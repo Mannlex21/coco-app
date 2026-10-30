@@ -18,7 +18,7 @@ import {
 	Spacing,
 	Colors,
 } from "@coco/shared/config/theme";
-import { useBusiness, useTheme } from "@coco/shared/hooks";
+import { useTheme } from "@coco/shared/hooks";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 

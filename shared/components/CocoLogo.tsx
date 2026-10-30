@@ -2,6 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import Svg, { Circle, Rect, Ellipse, Path, G } from "react-native-svg";
 import { Colors } from "../config/theme";
+import { useTheme } from "../hooks";
 
 interface Props {
 	size?: number;
@@ -15,6 +16,7 @@ export const CocoLogo: React.FC<Props> = ({
 	const isClient = variant === "client";
 	const isBusiness = variant === "business";
 	const isDriver = variant === "driver";
+	const { colors } = useTheme();
 
 	// Posición base: el cliente y negocio llevan hojas, bajamos un poco el coco
 	const baseY = isClient || isBusiness ? 54 : 58;
@@ -26,22 +28,22 @@ export const CocoLogo: React.FC<Props> = ({
 					<G>
 						<Path
 							d="M42 18 Q34 6 38 2 Q44 6 42 18"
-							fill={Colors.leafMed}
+							fill={colors.leafMed}
 						/>
 						<Path
 							d="M48 16 Q48 2 52 0 Q56 4 48 16"
-							fill={Colors.leafLight}
+							fill={colors.leafLight}
 						/>
 						<Path
 							d="M54 18 Q62 6 58 2 Q52 6 54 18"
-							fill={Colors.leafMed}
+							fill={colors.leafMed}
 						/>
 					</G>
 				)}
 
 				{/* --- COCO BASE --- */}
-				<Circle cx="48" cy={baseY} r="26" fill={Colors.cocoBase} />
-				<Circle cx="48" cy={baseY} r="18" fill={Colors.cocoInner} />
+				<Circle cx="48" cy={baseY} r="26" fill={colors.cocoBase} />
+				<Circle cx="48" cy={baseY} r="18" fill={colors.cocoInner} />
 
 				{/* --- CARA --- */}
 				<G>
@@ -49,19 +51,19 @@ export const CocoLogo: React.FC<Props> = ({
 						cx="41"
 						cy={baseY - 4}
 						r="4"
-						fill={Colors.cocoEyes}
+						fill={colors.cocoEyes}
 					/>
 					<Circle
 						cx="55"
 						cy={baseY - 4}
 						r="4"
-						fill={Colors.cocoEyes}
+						fill={colors.cocoEyes}
 					/>
 					<Circle
 						cx="48"
 						cy={baseY + 6}
 						r="3.5"
-						fill={Colors.cocoEyes}
+						fill={colors.cocoEyes}
 					/>
 					<Circle
 						cx="40"
@@ -107,7 +109,7 @@ export const CocoLogo: React.FC<Props> = ({
 					<G>
 						<Path
 							d="M22 46 Q22 20 48 20 Q74 20 74 46 L74 50 Q61 47 48 47 Q35 47 22 50 Z"
-							fill={Colors.driverBg}
+							fill={colors.driverBg}
 						/>
 						<Path
 							d="M28 43 Q28 35 48 35 Q68 35 68 43 L66 46 Q48 44 30 46 Z"

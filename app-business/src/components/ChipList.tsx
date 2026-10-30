@@ -21,7 +21,7 @@ export const ChipList = memo(
 		getLabel,
 		getKey,
 	}: ChipListProps<T>) => {
-		const { colors, isDark } = useTheme();
+		const { colors } = useTheme();
 
 		if (!items || items.length === 0) return null;
 

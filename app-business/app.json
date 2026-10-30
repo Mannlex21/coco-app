@@ -29,7 +29,11 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-asset"
+      "expo-asset",
+      "expo-font",
+      "expo-image-picker",
+      "expo-secure-store",
+      "expo-status-bar"
     ]
   }
 }

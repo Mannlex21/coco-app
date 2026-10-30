@@ -1,23 +1,36 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
 	StyleSheet,
 	Text,
 	View,
 	TextInput,
 	TouchableOpacity,
+	ActivityIndicator,
 } from "react-native";
-import { CocoLogo } from "@coco/shared/components/CocoLogo";
-import { AuthService } from "@/infrastructure/auth/AuthService";
-import { useDialog } from "@coco/shared/providers/DialogContext";
+import { CocoLogo } from "@coco/shared/components";
+import {
+	BorderRadius,
+	Colors,
+	FontSize,
+	FontWeight,
+	Shadow,
+	Spacing,
+} from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { StatusBar } from "expo-status-bar";
 
 export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [loading, setLoading] = useState(false);
+	const supabase = useSupabaseContext();
+	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 
 	const handleRegister = async () => {
 		const cleanEmail = email.trim();
-
+		setLoading(true);
 		if (cleanEmail === "" || password === "") {
 			showDialog({
 				title: "Error",
@@ -37,7 +50,11 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 		}
 
 		try {
-			await AuthService.register(cleanEmail, password);
+			const { error } = await supabase.auth.signUp({
+				email: cleanEmail,
+				password: password,
+			});
+			if (error) throw error;
 			showDialog({
 				title: "¡Éxito!",
 				message: "Cuenta creada",
@@ -47,10 +64,17 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 			console.error(error);
 
 			let errorMessage = "Ocurrió un problema al registrarte.";
-			if (error.code === "auth/email-already-in-use") {
+
+			if (error.message === "User already registered") {
 				errorMessage = "Este correo ya está registrado.";
-			} else if (error.code === "auth/invalid-email") {
+			} else if (
+				error.message ===
+				"Unable to validate email address: invalid format"
+			) {
 				errorMessage = "El formato del correo es inválido.";
+			} else if (error.status === 429) {
+				errorMessage =
+					"Demasiados intentos. Por favor intenta más tarde.";
 			}
 
 			showDialog({
@@ -58,12 +82,15 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 				message: errorMessage,
 				intent: "error",
 			});
+		} finally {
+			setLoading(false);
 		}
 	};
 
 	return (
 		<View style={styles.container}>
-			<CocoLogo size={120} />
+			<StatusBar style={"light"} animated={true} />
+			<CocoLogo variant="business" />
 			<Text style={styles.title}>Registro</Text>
 
 			<View style={styles.inputContainer}>
@@ -74,6 +101,7 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 					value={email}
 					onChangeText={setEmail}
 					autoCapitalize="none"
+					keyboardType="email-address"
 				/>
 				<TextInput
 					style={styles.input}
@@ -88,7 +116,18 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 					style={styles.button}
 					onPress={handleRegister}
 				>
-					<Text style={styles.buttonText}>Crear cuenta</Text>
+					{loading ? (
+						<ActivityIndicator color={colors.businessBg} />
+					) : (
+						<Text
+							style={[
+								styles.buttonText,
+								{ color: colors.businessBg },
+							]}
+						>
+							Crear cuenta
+						</Text>
+					)}
 				</TouchableOpacity>
 
 				<TouchableOpacity style={styles.backBtn} onPress={onBack}>
@@ -104,39 +143,49 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: "#1A7A4A",
+		backgroundColor: Colors.light.businessBg,
 		alignItems: "center",
 		justifyContent: "center",
-		padding: 30,
+		padding: Spacing.lg,
 	},
 	title: {
-		fontSize: 40,
-		fontWeight: "900",
-		color: "white",
-		marginBottom: 30,
+		fontSize: FontSize.hero,
+		fontWeight: FontWeight.black,
+		color: Colors.light.backgroundLight,
+		marginBottom: Spacing.lg,
+		letterSpacing: 1,
 	},
 	inputContainer: { width: "100%" },
 	input: {
-		backgroundColor: "rgba(255,255,255,0.2)",
-		borderRadius: 15,
-		padding: 18,
-		color: "white",
-		marginBottom: 15,
+		backgroundColor: "rgba(255,255,255,0.15)",
+		borderRadius: BorderRadius.md,
+		padding: Spacing.md,
+		color: Colors.light.backgroundLight,
+		marginBottom: Spacing.sm,
+		fontSize: FontSize.md,
+		borderWidth: 1,
+		borderColor: "rgba(255,255,255,0.2)",
 	},
 	button: {
-		backgroundColor: "white",
-		padding: 20,
-		borderRadius: 15,
+		backgroundColor: Colors.light.backgroundLight,
+		padding: Spacing.md,
+		borderRadius: BorderRadius.md,
 		alignItems: "center",
-		marginTop: 10,
-		elevation: 5,
+		marginTop: Spacing.sm,
+		...Shadow.md,
 	},
 	buttonText: {
-		color: "#444",
-		fontWeight: "800",
-		fontSize: 20,
-		letterSpacing: 1,
+		fontWeight: FontWeight.bold,
+		fontSize: FontSize.lg,
 	},
-	backBtn: { marginTop: 20, alignItems: "center" },
-	backText: { color: "white", fontWeight: "600", opacity: 0.9 },
+	backBtn: {
+		marginTop: Spacing.xl,
+		alignItems: "center",
+	},
+	backText: {
+		color: Colors.light.backgroundLight,
+		fontWeight: FontWeight.semibold,
+		opacity: 0.9,
+		textDecorationLine: "underline",
+	},
 });

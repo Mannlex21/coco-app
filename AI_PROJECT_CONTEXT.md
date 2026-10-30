@@ -1,0 +1,736 @@
+# AI_PROJECT_CONTEXT.md — Coco
+
+> **Single Source of Truth** para agentes de IA y desarrolladores.  
+> Generado a partir del código real del repositorio `coco-app` (no solo de la visión original).  
+> Complementa, y en varios puntos **corrige**, el documento de producto `COCO_PROJECT.md`.
+
+---
+
+## Cómo usar este archivo
+
+Cualquier IA que trabaje en este repo debe:
+
+1. Tratar **este archivo** como el mapa de arquitectura y convenciones vigentes.
+2. Tratar **`COCO_PROJECT.md`** como visión de producto, reglas de negocio y roadmap (algunas decisiones técnicas allí están **desactualizadas**).
+3. No inventar Turborepo, Nx, Expo Router, Redux, TanStack Query, Zod ni NativeWind: **no están en el código**.
+4. Distinguir claramente **lo implementado** vs **lo planeado**.
+
+---
+
+## 1. Visión General del Monorepo
+
+### 1.1 Propósito
+
+**Coco** es una plataforma de delivery e-commerce local para pueblos pequeños de México (arranque en Tuxpan, Nayarit). Digitaliza los “mandaditos”: conecta **clientes**, **negocios locales** y **repartidores**.
+
+Tres aplicaciones móviles independientes (una por rol), pensadas para publicarse por separado en Google Play, compartiendo dominio, tema y lógica en un paquete interno.
+
+| App | Nombre de producto | Rol | Madurez actual en código |
+|---|---|---|---|
+| `app-business` | Coco Negocios | Dueños/staff de negocios | **Más avanzada**: auth Supabase, dashboard, catálogo completo, perfil |
+| `app-client` | Coco | Clientes finales | **En scaffolding**: login/registro + dashboard copiado de negocios; catálogo/pedidos comentados |
+| `app-driver` | Coco Repartidor | Repartidores | **Placeholder**: pantalla de estado Firebase Auth, sin navegación de producto |
+
+### 1.2 Herramienta de gestión del monorepo
+
+**No hay Turborepo ni Nx.** El monorepo es **npm Workspaces** definidos en el `package.json` raíz:
+
+```json
+{
+  "name": "coco-app",
+  "private": true,
+  "workspaces": ["shared", "app-client", "app-business", "app-driver"]
+}
+```
+
+- Gestor: **npm** (`package-lock.json` en la raíz).
+- Paquete interno: `@coco/shared` (`"@coco/shared": "*"` en cada app).
+- Metro de cada app añade `watchFolders` al workspace root para resolver `shared/` y `node_modules` de la raíz.
+- TypeScript de cada app mapea:
+  - `@/*` → `./src/*` (código de la app)
+  - `@coco/shared` y `@coco/shared/*` → `../shared` (imports profundos, no solo el barrel)
+
+No existen scripts de orquestación en la raíz (ni `dev`, ni `lint`, ni `build` globales). Cada app se levanta desde su carpeta con Expo.
+
+### 1.3 Relación con `COCO_PROJECT.md`
+
+El documento de producto describe un MVP sobre **Firebase (Auth OTP, Firestore, RTDB, Storage, FCM)** y un patrón Repository estricto. El código vigente de negocio/cliente usa **Supabase (Auth email/password + Postgres + Storage)** como backend principal. Firebase permanece como dependencia y como config residual (sobre todo en `app-driver` y archivos `infrastructure/firebase/`).
+
+**Regla para IAs:** implementar features de catálogo, usuarios y negocios contra **Supabase**. No asumir que Firestore es la fuente de verdad del catálogo.
+
+---
+
+## 2. Estructura del Monorepo (Apps y Packages)
+
+### 2.1 Árbol principal (simplificado)
+
+```
+coco-app/
+├── package.json                 # workspaces + firebase raíz
+├── package-lock.json
+├── tsconfig.json                # extends expo/tsconfig.base (vacío)
+├── COCO_PROJECT.md              # visión de producto (parcialmente desfasada)
+├── AI_PROJECT_CONTEXT.md        # este archivo
+├── README.md                    # mínimo ("# coco-app")
+│
+├── shared/                      # paquete @coco/shared
+│   ├── package.json
+│   ├── index.ts                 # barrel incompleto (ver §2.3)
+│   ├── config/theme.ts          # paleta, spacing, tipografía, sombras
+│   ├── constants/               # TABLES, roles, PLATFORM, labels
+│   ├── core/entities/           # modelos de dominio TypeScript
+│   ├── hooks/                   # Zustand stores + hooks de datos Supabase
+│   ├── providers/               # Supabase, Dialog, ContextMenu
+│   ├── components/              # UI compartida (logo, dialog, Google button)
+│   └── infrastructure/supabase/ # client factory + StorageRepository
+│
+├── app-business/                # app Expo más completa
+│   ├── App.tsx                  # providers + gate auth
+│   ├── index.ts                 # registerRootComponent
+│   ├── app.json
+│   ├── babel.config.js          # alias @ + react-native-dotenv
+│   ├── metro.config.js          # watchFolders monorepo
+│   ├── env.d.ts
+│   └── src/
+│       ├── navigation/
+│       ├── screens/             # feature folders
+│       ├── components/          # UI local de la app
+│       ├── hooks/               # useAuth, hooks de tabs
+│       └── infrastructure/      # supabase + firebase por app
+│
+├── app-client/                  # misma forma, menos features
+│   ├── App.tsx                  # casi clon de app-business
+│   └── src/screens, navigation, infrastructure
+│
+└── app-driver/                  # scaffold
+    ├── App.tsx                  # UI placeholder + Firebase Auth
+    └── src/infrastructure/firebase/
+```
+
+No hay carpetas `apps/` ni `packages/` al estilo Turborepo. Las apps viven en la raíz: `app-*` + `shared`.
+
+No hay carpetas nativas `ios/` ni `android/` versionadas (flujo Expo managed / prebuild bajo demanda). `app-business` usa `expo run:android` / `expo run:ios` (implica prebuild cuando haga falta). `app-client` y `app-driver` usan `expo start --android|--ios`.
+
+### 2.2 Relación y dependencias internas
+
+```
+app-business ──depends──► @coco/shared
+app-client   ──depends──► @coco/shared
+app-driver   ──depends──► @coco/shared
+
+shared ──► zustand, @supabase/supabase-js, firebase (dep)
+shared ──peer──► react, react-native, react-native-svg
+```
+
+Cada app **instancia su propio cliente Supabase** (URL/anon key vía `@env`) y lo inyecta con `SupabaseProvider`. Los hooks de `shared` **nunca** crean el cliente: lo leen con `useSupabaseContext()`.
+
+Firebase se inicializa **por app** en `src/infrastructure/firebase/config.ts` (no hay adapter compartido en `shared/infrastructure/firebase/` pese a lo descrito en `COCO_PROJECT.md`).
+
+### 2.3 Barrel `@coco/shared` vs imports profundos
+
+`shared/index.ts` exporta entities, constants, theme, `useAppStore` y **`core/repositories`** — carpeta **inexistente**. El patrón real en las apps es importar **rutas profundas**:
+
+```ts
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { Colors } from "@coco/shared/config/theme";
+import { User } from "@coco/shared/core/entities/User";
+import { TABLES } from "@coco/shared/constants";
+import { CocoLogo } from "@coco/shared/components";
+```
+
+Al añadir código compartido, preferir paths profundos consistentes con el resto del repo, no asumir que el barrel raíz está completo.
+
+### 2.4 Organización de `shared/`
+
+| Ruta | Responsabilidad |
+|---|---|
+| `core/entities/` | Tipos de dominio (camelCase frontend) |
+| `hooks/use*Store.ts` | Zustand (estado en memoria; `useAppStore` persiste un subset) |
+| `hooks/supabase/use*.ts` | Acceso a Postgres: fetch, realtime, CRUD, mapping snake→camel |
+| `providers/` | Contextos React (Supabase client, diálogos, menú contextual) |
+| `infrastructure/supabase/` | Factory `getSupabaseClient` (poco usada por las apps) + `StorageRepository` |
+| `components/` | CocoLogo, AppDialog, GoogleButton, CocoLoadingScreen, CustomContextMenu |
+| `config/theme.ts` | Design tokens |
+| `constants/` | Tablas, roles, fees, labels de UI |
+
+---
+
+## 3. Stack Tecnológico y Dependencias
+
+### 3.1 Versiones clave (código actual)
+
+| Tecnología | Versión | Notas |
+|---|---|---|
+| Expo SDK | ~55.0.8 | Managed workflow |
+| React Native | 0.83.2 | Motor JS por defecto de Expo 55: **Hermes** |
+| React | 19.2.0 | |
+| TypeScript | ~5.9.2 | `strict: true` en apps y shared |
+| Node package manager | npm workspaces | |
+| Entry | `index.ts` → `registerRootComponent(App)` | No Expo Router |
+
+### 3.2 Librerías principales (realidad vs plan)
+
+| Área | En el código | NO está |
+|---|---|---|
+| Estado global | **Zustand 4.5** (`shared`) | Redux, Jotai, Recoil |
+| Datos / API | **Supabase JS 2.100** + hooks propios | TanStack Query, Axios, GraphQL |
+| Auth vigente (business/client) | **Supabase Auth** email + password | OTP SMS (planeado) |
+| Auth residual | Firebase Auth + AsyncStorage persistence | |
+| UI / estilos | **React Native StyleSheet** + tokens en `theme.ts` | NativeWind, Tamagui, Styled Components |
+| Iconos | `@expo/vector-icons` (Ionicons, MaterialIcons) | |
+| Navegación | **React Navigation 7** (native + stack + bottom-tabs) en `app-business` | Expo Router |
+| Formularios | Estado local `useState` + validación manual | React Hook Form, Zod |
+| Imágenes | `expo-image-picker`, `expo-image-manipulator`, `expo-file-system` (business) | |
+| Listas drag | `react-native-draggable-flatlist` (business) | |
+| Teclado | `react-native-keyboard-aware-scroll-view` (business) | |
+| Animación | `react-native-reanimated` 4 (business) | |
+| SVG | `react-native-svg` 15.15.3 | |
+| Env | `react-native-dotenv` → módulo `@env` | `expo-constants` extra, `react-native-config` |
+| Persistencia sesión Supabase | **expo-secure-store** (business) | |
+| Persistencia Firebase Auth | **AsyncStorage** | MMKV, SQLite |
+| Persistencia Zustand (`useAppStore`) | SecureStore adapter (cart + themeMode) | |
+| Fuentes | `@expo-google-fonts/pacifico` declarado en business | Tipografía de UI: pesos del sistema vía tokens |
+
+**Dependencia faltante / desalineada (importante):** `app-client/App.tsx` usa React Navigation, Safe Area, SecureStore y providers de shared, pero `app-client/package.json` **no declara** `@react-navigation/*`, `expo-secure-store`, `react-native-safe-area-context` ni `react-native-screens`. Tratarlo como trabajo en curso; al completar client hay que alinear dependencias con business.
+
+### 3.3 Backend y servicios
+
+| Servicio | Uso actual | Uso planeado (`COCO_PROJECT.md`) |
+|---|---|---|
+| **Supabase Postgres** | users, businesses, catalog (sections, products, modifiers, cross-sells) + Realtime | No estaba en el plan original |
+| **Supabase Auth** | Email/password; sesión en SecureStore | OTP teléfono Firebase |
+| **Supabase Storage** | Bucket `coco-media`; avatares y fotos de producto | Firebase Storage |
+| **Firebase Auth / Firestore / RTDB** | Config e init en las 3 apps; driver usa `onAuthStateChanged`; business/client aún importan config | Auth OTP, pedidos, tracking GPS |
+| FCM / Mapbox / MercadoPago | No implementados | Fases 1–5 del roadmap |
+
+### 3.4 Identidad visual (tokens reales en código)
+
+Tokens en `shared/config/theme.ts` (`Colors.light` / `Colors.dark`):
+
+| Token | Light (aprox.) | Rol |
+|---|---|---|
+| `clientBg` | `#1AB5AC` | Teal cliente / acento |
+| `businessBg` | `#1A7D78` | Teal negocio (tabs, primarios en app-business) |
+| `driverBg` | `#C8952A` | Dorado driver |
+| `backgroundLight` | `#FFFFFF` | Lienzo |
+| `surfaceLight` | `#FFFFFF` | Cards |
+| `textPrimaryLight` / `textSecondaryLight` | `#000` / `#666` | Tipografía |
+| Semánticos | success / error / warning / info + variantes Light | Estados |
+
+También: `Spacing`, `BorderRadius`, `FontSize`, `FontWeight`, `Shadow` (iOS shadow + Android elevation).
+
+`CocoLogo` (`shared/components/CocoLogo.tsx`) acepta `variant: "client" | "business" | "driver"` (hojas, gorro de chef, casco).
+
+Los hex de `COCO_PROJECT.md` §11 (verde selva `#1A7A4A`, naranja negocio, etc.) **no coinciden** con `theme.ts`. Seguir **el código de theme**.
+
+---
+
+## 4. Navegación y Arquitectura de Pantallas
+
+### 4.1 Gate de autenticación (business y client)
+
+`App.tsx`:
+
+1. `SupabaseProvider` con el cliente de la app.
+2. Splash `CocoLoadingScreen` mientras `isLoadingAuth` o splash de 3s (`appIsReady`).
+3. `supabase.auth.onAuthStateChange` → carga fila `users` → `setUser` + `loadActiveBusiness`.
+4. Si hay `user` → `MainNavigator`; si no → `AuthStack`.
+5. Providers de overlay: `SafeAreaProvider`, `ContextMenuProvider`, `DialogProvider`, `NavigationContainer` con tema derivado de Zustand.
+
+`AuthStack` **no es un navigator de React Navigation**: es un switch de estado `isRegistering` entre `LoginScreen` y `RegisterScreen`.
+
+### 4.2 `app-business` — stacks y tabs
+
+**Root stack** (`MainNavigator`) envuelve tabs + pantallas de formulario/modales (`headerShown: false`; títulos vía `route.params?.title`).
+
+**Bottom tabs:**
+
+| Tab | Componente | Estado |
+|---|---|---|
+| Inicio | `DashboardScreen` | Implementado (métricas aún mock/UI) |
+| Pedidos | Placeholder “Gestión de Pedidos (Próximamente)” | No implementado |
+| Catálogo | `CatalogScreen` | Implementado (4 sub-tabs internas) |
+| Perfil | `ProfileScreen` | Implementado |
+
+**Pantallas del root stack (sobre tabs):**
+
+| Name | Presentación | Feature |
+|---|---|---|
+| `BusinessSetup` | card | Alta/edición de negocio |
+| `ProductForm` | card | CRUD producto |
+| `ProductPicker` | modal | Selección de productos |
+| `ModifierGroupPicker` | modal | Selección de grupos |
+| `CrossSellItemsConfig` | modal | Items de venta cruzada |
+| `SectionPicker` | modal | Selección de secciones |
+| `ModifierPicker` | modal | Selección de opciones |
+| `ModifierForm` | modal | Form de modificador |
+| `SectionForm` | modal | Form de sección |
+| `ModifierGroupForm` | modal | Form de grupo |
+| `CrossSellAssociation` | modal | Asociación cross-sell |
+| `UserSetup` | modal | Editar perfil usuario |
+| `BusinessSchedule` | modal | Horario del negocio |
+
+Tabs internas de **Catálogo** (estado local, no React Navigation): `secciones` | `productos` | `grupoModificadores` | `ventasCruzadas`.
+
+### 4.3 `app-client` — navegación
+
+Misma estructura de archivos que business, pero:
+
+- Tab **Inicio** → `DashboardScreen` (copia visual de negocios, no marketplace de clientes).
+- Tabs Pedidos / Catálogo / Perfil **comentadas**.
+- Rutas de formularios de catálogo **comentadas**.
+
+El diseño de producto para cliente (`COCO_PROJECT.md` §11.6) pide: listado de negocios, chips de categoría, carrito, Mandaditos. **Eso no está construido.**
+
+### 4.4 `app-driver`
+
+Sin React Navigation. Una sola vista: logo, estado online/offline vía Firebase Auth, texto “Ver Pedidos” no navegable.
+
+### 4.5 Patrón de organización (pantallas / componentes)
+
+**Feature-based**, no Atomic Design formal.
+
+```
+src/screens/<Feature>/
+  <Feature>Screen.tsx
+  components/          # piezas solo de esa feature
+  screens/             # sub-pantallas (Profile)
+  Tabs/                # sub-features (Catalog)
+src/hooks/use<Feature>Tab.tsx   # orquestación UI + menús + navegación
+src/components/        # UI reutilizable de la app (no de shared)
+```
+
+Convención observada:
+
+- Pantallas exportan componentes nombrados (`export const DashboardScreen`).
+- Componentes de feature se reexportan con `index.ts` cuando hay varios.
+- Lógica de listados (búsqueda, context menu, move up/down, delete) vive en hooks `useProductsTab`, `useSectionsTab`, `useModifiersGroupTab`, `useCrossSellsTab`.
+- CRUD y mapping DB viven en `shared/hooks/supabase/*`.
+- Feedback al usuario: `useDialog()` / `useContextMenu()`, no `Alert` nativo como patrón principal.
+
+Estilos: `StyleSheet.create` en el mismo archivo, tokens de `@coco/shared/config/theme`, colores vía `useTheme().colors` (soporta light/dark desde Zustand).
+
+---
+
+## 5. Modelos de Datos y Estado Global
+
+### 5.1 Estrategia de nombres
+
+- **Frontend / TypeScript:** camelCase (`imageUrl`, `businessId`, `isAvailable`).
+- **Supabase (catálogo):** snake_case (`image_url`, `business_id`, `is_available`).
+- **Excepción:** `useBusiness` lee/escribe `businesses` con campos **camelCase en Postgres** (`ownerId`, `isOpen`, `createdAt`). No asumir un único convenio en todas las tablas.
+- Los hooks de catálogo mapean filas DB → entidades. Cross-sells tienen tipos `DB*` + `mapDBCrossSellToFrontend`.
+
+### 5.2 Roles
+
+```ts
+type RolesApp = "client" | "driver" | "business" | "none";
+type RolesBusiness = "owner" | "manager" | "employee";
+```
+
+`RolesBusiness` está definido pero el flujo de staff multi-rol **no está implementado** (los negocios se filtran por `ownerId`).
+
+### 5.3 Entidades TypeScript (`shared/core/entities`)
+
+#### User
+
+```ts
+interface User {
+  id: string;
+  phone: string;
+  name: string;
+  email?: string;
+  role: RolesApp;
+  fcmToken?: string;
+  status: "active" | "suspended" | "pending_verification";
+  avatarUrl?: string;
+  lastActiveBusinessId?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+```
+
+Tabla Supabase `users` (snake: `fcm_token`, `avatar_url`, `last_active_business_id`).
+
+#### Business
+
+Campos clave: `id`, `ownerId`, `name`, `description?`, `category` (`food|pharmacy|grocery|bakery|other`), `address`, `location: {lat,lng}`, `phone`, `logoUrl?`, `coverUrl?`, `isOpen`, `deliveryCost`, `ownDriverIds[]`, `plan` (`free|basic|premium`), `platformFee`, `weeklyDebt`, `lastPaymentDate?`, `paymentDeadline?`, `status` (`active|suspended|pending_approval`), `rating?`, `totalOrders?`, timestamps.
+
+Alta desde app: `status: "pending_approval"`, `plan: "free"`, `isOpen: false`.
+
+#### Product
+
+`id`, `businessId`, `name`, `description`, `price`, `imageUrl?`, `isAvailable`, `position`, timestamps, `sectionIds[]`, `modifierGroupIds[]`.  
+Relaciones N:N vía `product_sections` y `product_modifiers`.
+
+#### Section
+
+`id`, `businessId`, `name`, `description?`, `position`, `isAvailable`, `visualizationType`, timestamps, `products: Product[]` (hidratados en `useSection`).
+
+#### Modifier / ModifierGroup
+
+```ts
+interface Modifier {
+  id: string;
+  name: string;
+  extraPrice?: number;
+  isAvailable: boolean;
+}
+interface ModifierGroup {
+  id: string;
+  name: string;
+  internalName: string;
+  minSelectable: number;
+  maxSelectable: number;
+  isAvailable: boolean;
+  choices: Modifier[];
+}
+```
+
+Tablas: `modifier_groups`, `modifier_options`. El hook también expone `productsCount` y `businessId` aunque no estén en la interfaz base.
+
+#### ProductCrossSellGroup / Item
+
+Grupos de sugerencias por `originProductId`, con `visualizationType: "list" | "grid"`, items con `overridePrice` opcional y snapshot del producto sugerido.
+
+#### Order (dominio definido, **CRUD no implementado en UI**)
+
+`mode: "business_delivery" | "errand"`  
+`status: pending | accepted | assigned | in_transit | delivered | cancelled`  
+Items snapshot, costos (`deliveryCost`, `driverEarning`, fees, `total`), pago efectivo `paymentStatus`, mandaditos (Fase 2).
+
+#### DriverAccount, Message, TrackingLocation
+
+Definidos para fees semanales, chat por pedido y GPS RTDB. **Sin hooks de implementación.**
+
+### 5.4 Tablas Supabase conocidas por el código
+
+Declaradas en `TABLES`:
+
+- `businesses`
+- `sections`
+- `products`
+- `modifier_groups`
+- `modifier_options`
+- `product_cross_sell_groups`
+- `product_cross_sell_items`
+
+Usadas además (no siempre en `TABLES`):
+
+- `users`
+- `product_sections`
+- `product_modifiers`
+
+Storage: bucket **`coco-media`**. Path: `{entity}/{entityId}/.../file`  
+`EntityType`: `"customers" | "drivers" | "merchants"`.
+
+### 5.5 Contratos de API (no hay OpenAPI / Zod)
+
+El “contrato” es el cliente Supabase + mapping en hooks. Payloads típicos:
+
+**saveProduct**
+
+```ts
+{
+  sectionIds: string[];
+  modifierGroupIds?: string[];
+  name: string;
+  description: string;
+  price: number;
+  imageUrl?: string; // file:// → upload; URL pública se guarda
+  isAvailable: boolean;
+}
+```
+
+Imagen local `file://` → `StorageRepository.uploadImage` → `image_url`.  
+Luego replace de filas en `product_sections` y `product_modifiers`.
+
+**Errores de hooks:** `{ loadings, error, refetch }` + throw en mutaciones. UI captura con `try/catch` y `showDialog({ intent: "error" })`.
+
+No hay capa Repository de interfaces (`IOrderRepository`, etc.) aunque `shared/index.ts` intente exportarla. Los hooks **hablan a Supabase directo**.
+
+### 5.6 Estado global (Zustand)
+
+#### `useAppStore` (persistido parcialmente)
+
+Campos: `user`, `isLoadingAuth`, `activeOrder`, `activeBusiness`, `cart[]`, `cartBusinessId`, `themeMode`.
+
+Persistencia SecureStore (`name: "coco-app-storage"`), **solo**: `cart`, `cartBusinessId`, `themeMode`.  
+`user` **no** se persiste en Zustand: sale de la sesión Supabase.
+
+Carrito: un solo negocio a la vez; si cambia `businessId`, se reemplaza el carrito. Usado para el futuro flujo cliente; la app cliente aún no lo consume en UI de compra.
+
+#### Stores de catálogo (memoria, se limpian al logout conceptualmente)
+
+| Store | Estado | Mutadores |
+|---|---|---|
+| `useBusinessStore` | `businesses[]` | set/add/update/remove/clear |
+| `useProductStore` | `products[]`, `searchTerm` | idem |
+| `useSectionStore` | `sections[]`, `searchTerm` | idem |
+| `useModifierStore` | `modifiersGroup[]`, `searchTerm` | idem |
+| `useCrossSellStore` | `crossSellGroups[]`, `searchTerm` | add/update/remove local |
+
+Patrón: hook `useX` hace I/O Supabase (+ realtime en user/business) y escribe en el store; las pantallas leen el store a través del hook.
+
+#### `useTheme`
+
+Lee `themeMode` de `useAppStore` y expone `{ colors, isDark, toggleTheme }`.
+
+### 5.7 Persistencia resumida
+
+| Dato | Dónde |
+|---|---|
+| Sesión JWT Supabase | expo-secure-store (adapter en config de cada app) |
+| Sesión Firebase Auth | AsyncStorage (`getReactNativePersistence`) |
+| Carrito + tema | Zustand persist → SecureStore |
+| Catálogo / usuarios / negocios | Supabase Postgres (source of truth) |
+| Pedidos / GPS / chat | Planeado (Firestore + RTDB); no hay UI ni hooks |
+
+No hay MMKV ni SQLite.
+
+---
+
+## 6. Integraciones Nativas y Entorno
+
+### 6.1 Variables de entorno
+
+Mecanismo: **`react-native-dotenv`**.
+
+- Archivo: `.env` en la **raíz de cada app** que arranca Metro (`app-business/.env`, etc.).
+- Módulo TS: `import { SUPABASE_URL, ... } from "@env"`.
+- Tipado: `env.d.ts` en cada app.
+- `.env` está en `.gitignore`.
+
+Variables declaradas:
+
+```
+FIREBASE_API_KEY
+FIREBASE_AUTH_DOMAIN
+FIREBASE_DATABASE_URL
+FIREBASE_PROJECT_ID
+FIREBASE_STORAGE_BUCKET
+FIREBASE_MESSAGING_SENDER_ID
+FIREBASE_APP_ID
+SUPABASE_URL
+SUPABASE_ANON_KEY
+```
+
+`expo-constants` está instalado pero **no** es el canal de env vars.
+
+### 6.2 Configuración Expo (`app.json`)
+
+Común: portrait, splash blanco, `userInterfaceStyle: "light"` (el dark mode es in-app vía Zustand, no del sistema Expo), plugin `expo-asset`.
+
+| App | slug | Android package |
+|---|---|---|
+| app-business | `app-business` | `com.anonymous.appbusiness` |
+| app-client | `app-client` | (sin `package` explícito aún) |
+| app-driver | `app-driver` | (sin `package` explícito aún) |
+
+Los bundle ids de producto (`com.coco.client`, etc.) del documento de visión **aún no están aplicados**.
+
+No hay `eas.json` ni plugins nativos custom en el repo. No hay `google-services.json` / `GoogleService-Info.plist` versionados.
+
+### 6.3 Módulos nativos relevantes (vía Expo)
+
+- `expo-secure-store` — sesión y persist Zustand (business; client lo importa en config).
+- `expo-image-picker` / manipulator / file-system — fotos de catálogo y avatar.
+- `expo-font` + Pacifico — declarado en business.
+- `expo-auth-session` + `expo-crypto` — en **client** (Google OAuth futuro); `GoogleButton` hoy solo hace `console.log`.
+- `react-native-screens` + `safe-area-context` + `reanimated` — navegación business.
+
+Google Sign-In: UI lista, implementación pendiente (menciona SHA-1).
+
+### 6.4 Scripts de ejecución
+
+**No hay scripts en la raíz.** Desde cada app:
+
+```bash
+# Desarrollo Metro / Expo Go
+cd app-business   # o app-client / app-driver
+npx expo start
+
+# Business: native run (prebuild)
+npm run android   # expo run:android
+npm run ios       # expo run:ios
+npm run web       # expo start --web
+
+# Client / Driver
+npm run android   # expo start --android
+npm run ios       # expo start --ios
+```
+
+Linters: **no hay ESLint/Prettier config** en el repo. Calidad referida en comentarios a reglas SonarQube (S7764 `globalThis` para Firebase Auth, S2486 no dejar catch vacíos).
+
+Typecheck: `tsc` vía tsconfig de cada paquete; no hay script `typecheck` npm.
+
+Para que Metro resuelva el monorepo, **no mover** `metro.config.js` (`watchFolders` = workspace root + `nodeModulesPaths` app y root).
+
+Alias Babel obligatorio: `@` → `./src`. Shared se resuelve por workspace name `@coco/shared`.
+
+---
+
+## 7. Convenciones de Código y Buenas Prácticas
+
+### 7.1 Naming
+
+| Qué | Convención | Ejemplo |
+|---|---|---|
+| Pantallas | PascalCase + sufijo `Screen` | `DashboardScreen` |
+| Formularios | PascalCase + `Form` | `ProductForm` |
+| Tabs de catálogo | PascalCase + `Tab` | `ProductsTab` |
+| Hooks | `use` + dominio | `useProduct`, `useAuth` |
+| Stores Zustand | `useXStore` | `useProductStore` |
+| Componentes UI app | PascalCase descriptivo | `PrimaryButton`, `ChipList` |
+| Archivos | PascalCase para componentes; camelCase para services (`auth.service.ts`, `config.ts`) | |
+| Constantes | SCREAMING_SNAKE o objeto const | `TABLES`, `PLATFORM` |
+| Navegación | nombres en inglés de ruta, labels de tab en español | `ProductForm` vs tab `"Catálogo"` |
+| UI copy | Español (México) | diálogos, placeholders, labels de estado de pedido |
+
+### 7.2 Imports
+
+1. Preferir `@/` para código de la app.
+2. Preferir `@coco/shared/...` profundo para shared.
+3. Evitar imports relativos `../shared/...` (existen algunos en `App.tsx` de business/client: `../shared/providers`); al tocar esos archivos, alinear a `@coco/shared/providers`.
+
+### 7.3 Manejo de errores en peticiones
+
+Patrón estándar en hooks Supabase:
+
+```ts
+const [loadings, setLoadings] = useState({ fetch: true, save: false, delete: false, ... });
+const [error, setError] = useState<string | null>(null);
+const setFunctionLoading = (key, value) => setLoadings(prev => ({ ...prev, [key]: value }));
+```
+
+- Fetch: `try/catch` → `setError(message)` + `console.error`.
+- Mutaciones: `throw err` para que la pantalla muestre `showDialog`.
+- Auth login/register: mapear mensajes de Supabase a español (`Invalid login credentials`, `Email not confirmed`, `User already registered`, 429).
+- Diálogos: `intent: "error" | "success" | ...`.
+- No hay interceptor HTTP global.
+
+Realtime: canales `postgres_changes` en `users` (UPDATE por id) y `businesses` (eventos `*` filtrados por `ownerId`). Al desmontar, `removeChannel`.
+
+### 7.4 Hooks personalizados — capas
+
+```
+UI (Screen / Tab)
+  → hook de feature local (useProductsTab)  // menú, navegación, viewType
+    → hook de datos shared (useProduct)     // CRUD + loadings
+      → Zustand store + SupabaseContext
+        → Postgres / Storage
+```
+
+`useAuth` local de business (`src/hooks/useAuth.ts`) envuelve `signIn` / `signUp` / `signOut` de Supabase; las pantallas de Start a menudo llaman **directo** a `useSupabaseContext()`. Hay también `AuthService` Firebase (`infrastructure/auth/AuthService.ts`) **legado**, no usado por LoginScreen actual.
+
+Al implementar auth nueva, no mezclar Firebase y Supabase en el mismo flujo de sesión.
+
+### 7.5 Guías de diseño en código
+
+- Colores **siempre** de `useTheme()`, no hex sueltos (salvo sombras `#000` y algunos leftovers en driver).
+- Espaciado y tipo: `Spacing.*`, `FontSize.*`, `FontWeight.*`, `BorderRadius.*`, `Shadow.*`.
+- Tab bar height: constante `LAYOUT.TAB_BAR_HEIGHT` (70) + insets iOS; Android usa altura 90 en navigator.
+- Formularios largos: `KeyboardAwareScrollView` + `LAYOUT.KEYBOARD_EXTRA_SCROLL`.
+- Listados: búsqueda + pull-to-refresh + empty states (`EmptyState`) + skeletons (`Skeleton`) + FAB (`FloatingButton`).
+- Visualización catálogo: `list` | `grid` (`VisualizationPicker`).
+- Reorden: swap de `position` en DB (`moveProduct` / equivalentes).
+- Loading inicial de app: `CocoLoadingScreen` (mascota), no spinner genérico (excepto driver).
+
+### 7.6 Auth y sesión — flujo real (business/client)
+
+1. Usuario envía email/password.
+2. `supabase.auth.signInWithPassword` / `signUp`.
+3. Listener global hidrata `User` desde tabla `users` (fallback a metadata Auth si no hay fila).
+4. `loadActiveBusiness(last_active_business_id)` o primer negocio del owner.
+5. Logout: `LogoutCard` → `supabase.auth.signOut` → `user = null` → AuthStack.
+
+Planeado y **no hecho:** OTP SMS, 1 teléfono = 1 cuenta por app, bloqueo por deuda cruzada entre las 3 apps.
+
+### 7.7 Reglas de negocio relevantes (producto, aún no todas en código)
+
+Fuente: `COCO_PROJECT.md` + `shared/constants`:
+
+```ts
+PLATFORM = {
+  NAME: "Coco",
+  FEE_BUSINESS: 4,          // MXN por pedido al negocio
+  FEE_DRIVER: 2,            // MXN por entrega al independiente
+  WEEKLY_DEADLINE_DAYS: 7,
+  DRIVER_MAX_ACTIVE_ORDERS_MVP: 1,
+}
+MINIMUM_DRIVER_EARNINGS = { simple: 25, with_wait: 50, document: 30 }
+```
+
+Pedido Modo 1: pending → accepted → assigned → in_transit → delivered. Pago MVP: efectivo al repartidor.  
+Modo 2 mandaditos: Fase 2.  
+No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en código).
+
+### 7.8 Qué NO hacer al contribuir
+
+- No introducir un segundo sistema de estado (Redux/Query) sin decisión explícita; el patrón es Zustand + hooks.
+- No llamar Firestore para catálogo/usuarios de negocio.
+- No poner secretos en el repo; usar `.env` + `@env`.
+- No crear `packages/ui` estilo Nx; el shared ya existe como `@coco/shared`.
+- No asumir Expo Router file-based routes.
+- No copiar el dashboard de negocios como producto de cliente; el marketplace es otro flujo.
+- No completar Google Sign-In con exploits ni keys; falta SHA-1 / OAuth client IDs de forma oficial.
+
+---
+
+## 8. Estado de implementación (corte código actual)
+
+### Listo o avanzado (`app-business`)
+
+- Auth email/password Supabase + splash + gate.
+- Tema light/dark persistido.
+- Multi-negocio: lista, activo, setup, toggle abierto/cerrado.
+- Catálogo: secciones, productos (imagen, precio, disponibilidad, orden, secciones y modificadores), grupos de modificadores, ventas cruzadas.
+- Perfil: selector de negocio, preferencias, about, logout, edición de usuario, horario (pantalla existe).
+- Dashboard UI (cards de ventas, ratings, quick actions) — datos en gran medida de presentación / negocio activo, no analytics reales de pedidos.
+
+### Parcial (`app-client`)
+
+- Misma cáscara de auth y dashboard de socio.
+- Dependencias de navegación/secure-store incompletas en `package.json`.
+- Sin descubrimiento de negocios, carrito UI, checkout ni pedidos.
+
+### Mínimo (`app-driver`)
+
+- Shell visual + listener Firebase Auth.
+- Sin pedidos, GPS, fees ni OTP.
+
+### No implementado (dominio ya tipado)
+
+- Pedidos end-to-end, asignación de repartidor, chat, tracking RTDB, FCM, liquidación SPEI, Mapbox, MercadoPago, mandaditos, suspensión por deuda.
+
+---
+
+## 9. Decisiones vigentes para IAs (prioridad código > documento viejo)
+
+1. **Monorepo = npm workspaces**, apps hermanas + `@coco/shared`.
+2. **Backend de producto actual = Supabase**; Firebase es legado/plan de tracking.
+3. **Navegación = React Navigation 7**, no Expo Router.
+4. **UI = StyleSheet + theme tokens + feature folders**.
+5. **Estado = Zustand**; datos = hooks Supabase con mapping snake/camel.
+6. **Auth actual = email/password**; OTP es backlog de producto.
+7. **Idioma de UI = español**; nombres de código = inglés.
+8. Completar **app-business catálogo/perfil** está más cerca de “fuente de patrones”. Client y driver deben **reutilizar shared**, no duplicar stores ni theme.
+
+---
+
+## 10. Puntos de entrada rápidos para un agente
+
+| Tarea | Empieza aquí |
+|---|---|
+| Cambiar colores / spacing | `shared/config/theme.ts` |
+| Nueva entidad de dominio | `shared/core/entities/` + export en `entities/index.ts` |
+| Nuevo CRUD de negocio | `shared/hooks/supabase/useX.ts` + store Zustand + tab en `app-business` |
+| Nueva pantalla autenticada (negocio) | registrar en `app-business/src/navigation/MainNavigator.tsx` |
+| Auth / sesión | `App.tsx` + `infrastructure/supabase/config.ts` + tabla `users` |
+| Subir imagen | `StorageRepository` + bucket `coco-media` |
+| Texto de producto / fees | `shared/constants` y `COCO_PROJECT.md` |
+| Levantar la app de socios | `cd app-business && npx expo start` con `.env` válido |
+
+---
+
+*Fin de AI_PROJECT_CONTEXT.md. Si el código y este archivo divergen, actualizar este archivo en el mismo PR.*

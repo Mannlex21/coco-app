@@ -1,224 +1,199 @@
 import React, { useEffect, useState } from "react";
-import {
-	StyleSheet,
-	Text,
-	View,
-	ActivityIndicator,
-	TouchableOpacity,
-} from "react-native";
-
-import { CocoLogo } from "@coco/shared/components/CocoLogo";
-import { LoginScreen } from "@/screens/LoginScreen";
-import { RegisterScreen } from "@/screens/RegisterScreen";
-import { FontWeight } from "@coco/shared/config/theme";
+import { StyleSheet } from "react-native";
+import { Colors } from "@coco/shared/config/theme";
+import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
+import { MainNavigator } from "@/navigation/MainNavigator";
+import { AuthStack } from "@/navigation/AuthStack";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
-import { useSupabaseContext } from "@coco/shared/providers";
-import { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { User } from "@coco/shared/core/entities/User";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { StatusBar } from "expo-status-bar";
+import { supabase } from "@/infrastructure/supabase/config";
+import { ContextMenuProvider, DialogProvider } from "../shared/providers";
+import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
+import { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { RolesApp } from "@coco/shared/constants";
+import { useBusiness } from "@coco/shared/hooks";
+import { CocoLoadingScreen } from "@coco/shared/components";
 
-export default function App() {
-	const [loading, setLoading] = useState(true);
-	const { user, setUser } = useAppStore();
+function AppContent() {
+	const { user, setUser, themeMode, setLoadingAuth, isLoadingAuth } =
+		useAppStore();
+	const { loadActiveBusiness } = useBusiness();
+	const { isDark } = useTheme();
 	const [isRegistering, setIsRegistering] = useState(false);
-	const supabase = useSupabaseContext();
+	const [appIsReady, setAppIsReady] = useState(false);
+
+	const currentColors = Colors[themeMode];
+	const headerBgColor =
+		currentColors.surfaceLight || (isDark ? "#1C1C1E" : "#FFFFFF");
+
+	const CocoAppTheme = {
+		...DefaultTheme,
+		colors: {
+			...DefaultTheme.colors,
+			background: currentColors.backgroundLight,
+			primary: currentColors.businessBg,
+			card: headerBgColor,
+			text: currentColors.textPrimaryLight,
+		},
+	};
+
+	const mapearYSetearUsuario = async (supabaseUser: any) => {
+		try {
+			const { data: dbUser, error } = await supabase
+				.from("users")
+				.select("*")
+				.eq("id", supabaseUser.id)
+				.maybeSingle();
+
+			if (error)
+				console.error("❌ Error al traer usuario de la BD:", error);
+
+			if (dbUser) {
+				const domainUser: User = {
+					id: dbUser.id,
+					email: dbUser.email || supabaseUser.email || "",
+					name: dbUser.name || "Usuario",
+					status: dbUser.status || "active",
+					createdAt: new Date(dbUser.created_at || dbUser.createdAt),
+					updatedAt: dbUser.updated_at
+						? new Date(dbUser.updated_at)
+						: new Date(dbUser.updatedAt || dbUser.created_at),
+					phone: dbUser.phone || supabaseUser.phone || "",
+					role: (dbUser.role as RolesApp) || "none",
+				};
+
+				setUser(domainUser);
+
+				await loadActiveBusiness(
+					dbUser.last_active_business_id,
+					supabaseUser.id,
+				);
+			} else {
+				const fallbackUser: User = {
+					id: supabaseUser.id,
+					email: supabaseUser.email || "",
+					name:
+						supabaseUser.user_metadata?.full_name ||
+						supabaseUser.email?.split("@")[0] ||
+						"Usuario",
+					status: "active",
+					createdAt: new Date(supabaseUser.created_at),
+					updatedAt: supabaseUser.updated_at
+						? new Date(supabaseUser.updated_at)
+						: new Date(supabaseUser.created_at),
+					phone: supabaseUser.phone || "",
+					role: (supabaseUser.role as RolesApp) || "none",
+				};
+
+				setUser(fallbackUser);
+				await loadActiveBusiness(null, supabaseUser.id);
+			}
+		} catch (err) {
+			console.error("❌ Fallo crítico cargando perfil de usuario:", err);
+		}
+	};
 
 	useEffect(() => {
 		if (!supabase) return;
 
-		const checkInitialSession = async () => {
-			// 1. Forzamos a Supabase a leer el SecureStore manualmente al arrancar
-			const {
-				data: { session },
-			} = await supabase.auth.getSession();
+		let isMounted = true;
+		let isProcessingAuth = false;
 
-			if (session?.user) {
-				console.log("Sesión inicial encontrada en SecureStore!");
-				mapearYSetearUsuario(session.user);
-			}
-
-			// Ya sea que encontramos sesión o no, apagamos el loader inicial
-			setLoading(false);
-		};
-
-		// Función reutilizable para no repetir código
-		const mapearYSetearUsuario = (supabaseUser: any) => {
-			const domainUser: User = {
-				id: supabaseUser.id,
-				email: supabaseUser.email || "",
-				name:
-					supabaseUser.user_metadata?.full_name ||
-					supabaseUser.email?.split("@")[0] ||
-					"Usuario",
-				status: "active",
-				createdAt: new Date(supabaseUser.created_at),
-				updatedAt: supabaseUser.updated_at
-					? new Date(supabaseUser.updated_at)
-					: new Date(supabaseUser.created_at),
-				phone: supabaseUser.phone || "",
-				role: (supabaseUser.role as RolesApp) || "none",
-			};
-			setUser(domainUser);
-		};
-
-		// Ejecutamos la verificación inicial
-		checkInitialSession();
-
-		// 2. Dejamos el listener para futuros cambios (como logouts o logins)
 		const { data: authListener } = supabase.auth.onAuthStateChange(
 			async (event: AuthChangeEvent, session: Session | null) => {
-				console.log("Evento AuthStateChange:", event);
+				if (!isMounted || isProcessingAuth) return;
 
 				if (session?.user) {
-					mapearYSetearUsuario(session.user);
+					isProcessingAuth = true;
+					setLoadingAuth(true); // Solo se activa una vez de manera controlada
+
+					await mapearYSetearUsuario(session.user);
+
+					if (isMounted) setLoadingAuth(false);
+					isProcessingAuth = false;
 				} else {
 					setUser(null);
+					setLoadingAuth(false);
 				}
-
-				// Por si acaso, nos aseguramos de apagar el loading aquí también
-				setLoading(false);
 			},
 		);
 
-		// Limpieza del listener al desmontar el componente
 		return () => {
+			isMounted = false;
 			authListener.subscription.unsubscribe();
 		};
-	}, [supabase, setUser]);
+	}, []);
 
-	// Mientras Supabase nos dice si hay sesión o no, mostramos el spinner
-	if (loading) {
-		return (
-			<View style={[styles.container, { justifyContent: "center" }]}>
-				<ActivityIndicator size="large" color="white" />
-			</View>
-		);
+	useEffect(() => {
+		let timer: ReturnType<typeof setTimeout>;
+
+		async function prepare() {
+			try {
+				await new Promise((resolve) => {
+					timer = setTimeout(resolve, 3000);
+				});
+			} catch (e) {
+				console.warn(e);
+			} finally {
+				setAppIsReady(true);
+			}
+		}
+
+		prepare();
+
+		return () => {
+			if (timer) clearTimeout(timer);
+		};
+	}, []);
+
+	if (isLoadingAuth || !appIsReady) {
+		return <CocoLoadingScreen />;
 	}
 
-	// Si no hay usuario, mostramos el Login
-	if (!user) {
-		return isRegistering ? (
-			<RegisterScreen onBack={() => setIsRegistering(false)} />
-		) : (
-			<LoginScreen onRegister={() => setIsRegistering(true)} />
-		);
-	}
-
-	// Si ya hay usuario, mostramos la pantalla principal
 	return (
-		<View style={styles.container}>
-			<CocoLogo size={150} />
+		<SafeAreaProvider>
+			<SafeAreaView
+				style={[styles.container, { backgroundColor: headerBgColor }]}
+				edges={["top"]}
+			>
+				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+				<ContextMenuProvider>
+					<DialogProvider>
+						<NavigationContainer theme={CocoAppTheme}>
+							{user ? (
+								<MainNavigator />
+							) : (
+								<AuthStack
+									isRegistering={isRegistering}
+									setIsRegistering={setIsRegistering}
+								/>
+							)}
+						</NavigationContainer>
+					</DialogProvider>
+				</ContextMenuProvider>
+			</SafeAreaView>
+		</SafeAreaProvider>
+	);
+}
 
-			<Text style={styles.welcomeTitle}>
-				¡Hola, {user.email?.split("@")[0]}!
-			</Text>
-
-			<View style={styles.infoCard}>
-				<Text style={styles.infoText}>Sesión activa en Coco</Text>
-
-				{/* BOTÓN DE CERRAR SESIÓN */}
-				<TouchableOpacity
-					style={styles.logoutButton}
-					onPress={async () => await supabase.auth.signOut()}
-				>
-					<Text style={styles.logoutText}>Cerrar Sesión</Text>
-				</TouchableOpacity>
-			</View>
-		</View>
+export default function App() {
+	return (
+		<SupabaseProvider supabaseClient={supabase}>
+			<AppContent />
+		</SupabaseProvider>
 	);
 }
 
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: "#1A7A4A", // Verde Selva
-		alignItems: "center",
+	},
+	loadingContainer: {
+		flex: 1,
 		justifyContent: "center",
-		padding: 25,
-	},
-	title: {
-		fontSize: 36,
-		fontWeight: "900",
-		color: "white",
-		marginTop: 10,
-		marginBottom: 30,
-		letterSpacing: 1,
-		textTransform: "uppercase",
-	},
-	card: {
-		backgroundColor: "white",
-		padding: 25,
-		borderRadius: 30,
-		width: "100%",
 		alignItems: "center",
-		elevation: 12,
-		shadowColor: "#000",
-		shadowOffset: { width: 0, height: 6 },
-		shadowOpacity: 0.3,
-		shadowRadius: 10,
-	},
-	separator: {
-		height: 3,
-		width: 40,
-		backgroundColor: "#E76F51", // Naranja acento (Interior del coco)
-		marginVertical: 15,
-		borderRadius: 2,
-	},
-	status: {
-		fontSize: 18,
-		color: "#1A7A4A",
-		fontWeight: FontWeight.bold,
-		textAlign: "center",
-	},
-	buttonText: {
-		color: "#27AE60",
-		fontWeight: "800",
-		fontSize: 18,
-	},
-	footer: {
-		position: "absolute",
-		bottom: 40,
-		color: "rgba(255,255,255,0.7)",
-		fontSize: 12,
-		fontWeight: "600",
-	},
-	welcomeTitle: {
-		fontSize: 26,
-		fontWeight: "900",
-		color: "white",
-		marginTop: 20,
-		marginBottom: 30,
-	},
-	infoCard: {
-		backgroundColor: "rgba(255,255,255,0.15)",
-		padding: 25,
-		borderRadius: 20,
-		width: "100%",
-		alignItems: "center",
-		borderWidth: 1,
-		borderColor: "rgba(255,255,255,0.2)",
-	},
-	infoText: {
-		color: "white",
-		fontSize: 16,
-		marginBottom: 20,
-		opacity: 0.9,
-	},
-	logoutButton: {
-		backgroundColor: "#E67E22", // Naranja para que resalte del fondo verde
-		paddingVertical: 15,
-		paddingHorizontal: 40,
-		borderRadius: 12,
-		elevation: 3,
-		shadowColor: "#000",
-		shadowOffset: { width: 0, height: 2 },
-		shadowOpacity: 0.25,
-		shadowRadius: 3.84,
-	},
-	logoutText: {
-		color: "white",
-		fontWeight: "800",
-		fontSize: 16,
-		letterSpacing: 1,
 	},
 });
