@@ -11,7 +11,7 @@ export interface GeoLocation {
 export interface Business {
 	// Identificadores
 	id: string; // ID generado por Firestore
-	ownerId: string; // UID del usuario (dueño) en Firebase Auth
+	ownerId: string; // UID del usuario (dueño) en Supabase Auth
 
 	// Información Básica
 	name: string; // Nombre comercial (Ej: Tacos El Pastor)
