@@ -81,15 +81,20 @@ export function useSessionBootstrap(
 		};
 
 		const { data: authListener } = supabase.auth.onAuthStateChange(
-			async (_event: AuthChangeEvent, session: Session | null) => {
+			(_event: AuthChangeEvent, session: Session | null) => {
 				if (!isMounted || isProcessingAuth) return;
 
 				if (session?.user) {
 					isProcessingAuth = true;
 					setLoadingAuth(true);
-					await mapAndSetUser(session.user);
-					if (isMounted) setLoadingAuth(false);
-					isProcessingAuth = false;
+					// No hacer await de llamadas a supabase dentro de este callback:
+					// supabase-js lo ejecuta con su lock interno tomado y las consultas
+					// esperarian ese mismo lock (deadlock). Se difiere con setTimeout.
+					setTimeout(async () => {
+						await mapAndSetUser(session.user);
+						if (isMounted) setLoadingAuth(false);
+						isProcessingAuth = false;
+					}, 0);
 				} else {
 					setUser(null);
 					setLoadingAuth(false);
