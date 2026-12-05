@@ -6,7 +6,7 @@ Plataforma de delivery local con **3 apps móviles** (React Native + Expo) en un
 |---|---|---|
 | `app-business` | Coco Negocios (dueños de negocio) | **Más avanzada**: auth, multi-negocio, catálogo completo, perfil, dashboard (UI) |
 | `app-client` | Coco (clientes) | Parcial: auth + shell copiado de business. Sin marketplace, carrito UI ni pedidos |
-| `app-driver` | Coco Repartidor | Mínimo: shell visual + listener de Firebase Auth |
+| `app-driver` | Coco Repartidor | Mínimo: shell visual + listener de sesión de Supabase |
 | `shared` (`@coco/shared`) | Código común | Entidades, stores Zustand, hooks Supabase, theme, componentes, constantes |
 | `supabase/` | Migraciones y seeds | `migrations/` (baseline, storage, RLS), `seeds/dummy_data_*` |
 
@@ -16,7 +16,6 @@ Plataforma de delivery local con **3 apps móviles** (React Native + Expo) en un
 - Navegación: React Navigation 7 (stack + bottom-tabs), sin Expo Router
 - Estado: Zustand (en `shared`)
 - Backend: **Supabase** (Auth email/password, Postgres, Realtime, Storage bucket `coco-media`)
-- Firebase: solo config residual/legado (la visión original usaba Firebase; el código actual usa Supabase)
 - UI: `StyleSheet` + tokens en `shared/config/theme.ts`, tema light/dark in-app
 - Tipos de BD: generados con la CLI de Supabase (`shared/core/database.types.ts`) y mapeados a entidades en `shared/core/mappers.ts`
 - Calidad: ESLint 9 (`eslint-config-expo`) + Prettier, builds con EAS (`eas.json` por app)
@@ -56,13 +55,6 @@ Archivo `.env` en la raíz de cada app (ignorado por git), leído con `react-nat
 ```
 SUPABASE_URL=
 SUPABASE_ANON_KEY=
-FIREBASE_API_KEY=
-FIREBASE_AUTH_DOMAIN=
-FIREBASE_DATABASE_URL=
-FIREBASE_PROJECT_ID=
-FIREBASE_STORAGE_BUCKET=
-FIREBASE_MESSAGING_SENDER_ID=
-FIREBASE_APP_ID=
 ```
 
 ### Base de datos
@@ -102,4 +94,4 @@ Pendiente:
 
 - [`AI_PROJECT_CONTEXT.md`](./AI_PROJECT_CONTEXT.md): arquitectura, convenciones y estado reales. Fuente de verdad técnica.
 - [`COCO_PROJECT.md`](./COCO_PROJECT.md): visión de producto, modelo de negocio, diseño.
-  Donde difiere del código (Firebase vs Supabase), manda el código.
+  Donde difiere del código (Firebase vs Supabase), manda el código: el backend es solo Supabase.
