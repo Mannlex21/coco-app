@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
+import { mapBusiness } from "@coco/shared/core/mappers";
 import { Business } from "@coco/shared/core/entities/Business";
 import { useAppStore } from "../useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { TABLES } from "@coco/shared/constants";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
-
 export const useBusiness = () => {
 	const supabase = useSupabaseContext();
 	const { user, activeBusiness, setActiveBusiness } = useAppStore();
@@ -39,7 +39,7 @@ export const useBusiness = () => {
 
 			if (supabaseError) throw supabaseError;
 
-			const list = data as Business[];
+			const list = (data ?? []).map(mapBusiness);
 			setBusinesses(list);
 		} catch (err: any) {
 			console.error("Error fetching businesses:", err);
@@ -124,13 +124,13 @@ export const useBusiness = () => {
 			// Actualizamos el estado local (Zustand) manualmente para evitar delay del realtime
 			setBusinesses(
 				businesses.map((b) =>
-					b.id === businessId ? (data as Business) : b,
+					b.id === businessId ? mapBusiness(data) : b,
 				),
 			);
 
 			// Si el negocio editado es el activo, actualizamos el store global
 			if (activeBusiness?.id === businessId) {
-				setActiveBusiness(data as Business);
+				setActiveBusiness(mapBusiness(data));
 			}
 
 			return data;
@@ -194,7 +194,7 @@ export const useBusiness = () => {
 					if (supabaseError) throw supabaseError;
 
 					if (data) {
-						setActiveBusiness(data as Business);
+						setActiveBusiness(mapBusiness(data));
 						return;
 					}
 				}
@@ -210,7 +210,7 @@ export const useBusiness = () => {
 				if (listError) throw listError;
 
 				if (userBusinesses && userBusinesses.length > 0) {
-					const firstBusiness = userBusinesses[0] as Business;
+					const firstBusiness = mapBusiness(userBusinesses[0]);
 					setActiveBusiness(firstBusiness);
 					await supabase
 						.from("users")

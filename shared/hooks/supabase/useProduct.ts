@@ -1,3 +1,4 @@
+import { mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Product, Section } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
@@ -53,17 +54,7 @@ export const useProduct = () => {
 
 			if (supabaseError) throw supabaseError;
 
-			const mappedSections: Section[] = (data || []).map((item: any) => ({
-				id: item.id,
-				businessId: item.business_id,
-				name: item.name,
-				description: item.description,
-				position: item.position,
-				isAvailable: item.is_available,
-				visualizationType: item.visualization_type,
-				createdAt: new Date(item.created_at),
-				updatedAt: new Date(item.updated_at),
-			}));
+			const mappedSections: Section[] = (data || []).map((item) => mapSection(item));
 			setSections(mappedSections);
 		} catch (err) {
 			console.error(
@@ -240,7 +231,7 @@ export const useProduct = () => {
 				updated_at: new Date().toISOString(),
 			};
 
-			let currentProductId = productId;
+			let currentProductId: string | undefined = productId;
 
 			// 2. Crear o actualizar el producto base
 			if (productId) {
@@ -254,7 +245,7 @@ export const useProduct = () => {
 				const { data: lastProduct } = await supabase
 					.from(TABLES.PRODUCTS)
 					.select("position")
-					.eq("business_id", activeBusiness?.id)
+					.eq("business_id", activeBusiness?.id ?? "")
 					.order("position", { ascending: false })
 					.limit(1)
 					.maybeSingle();
@@ -271,10 +262,13 @@ export const useProduct = () => {
 				currentProductId = data.id;
 			}
 
+			if (!currentProductId) throw new Error("No se pudo obtener el id del producto");
+			const savedProductId: string = currentProductId;
+
 			await supabase
 				.from("product_sections")
 				.delete()
-				.eq("product_id", currentProductId);
+				.eq("product_id", savedProductId);
 
 			if (dataToSave.sectionIds && dataToSave.sectionIds.length > 0) {
 				const uniqueSectionIds = Array.from(
@@ -282,7 +276,7 @@ export const useProduct = () => {
 				);
 
 				const relationsToInsert = uniqueSectionIds.map((secId) => ({
-					product_id: currentProductId,
+					product_id: savedProductId,
 					section_id: secId,
 				}));
 
@@ -298,7 +292,7 @@ export const useProduct = () => {
 			await supabase
 				.from("product_modifiers")
 				.delete()
-				.eq("product_id", currentProductId);
+				.eq("product_id", savedProductId);
 
 			if (
 				dataToSave.modifierGroupIds &&
@@ -310,7 +304,7 @@ export const useProduct = () => {
 
 				const modifiersToInsert = uniqueModifierGroupIds.map(
 					(modGroupId) => ({
-						product_id: currentProductId,
+						product_id: savedProductId,
 						modifier_group_id: modGroupId,
 					}),
 				);
@@ -420,7 +414,7 @@ export const useProduct = () => {
 			const { data, error } = await supabase
 				.from(TABLES.PRODUCTS)
 				.select("id, position")
-				.eq("business_id", activeBusiness?.id)
+				.eq("business_id", activeBusiness?.id ?? "")
 				.eq("position", targetPos)
 				.single();
 

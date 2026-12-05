@@ -1,3 +1,4 @@
+import type { Enums } from "@coco/shared/core/database.types";
 import { Product } from "./Product";
 
 export interface Section {
@@ -7,7 +8,7 @@ export interface Section {
 	description?: string;
 	position: number;
 	isAvailable: boolean;
-	visualizationType: string;
+	visualizationType: Enums<"section_visualization_type">;
 	createdAt: Date;
 	updatedAt: Date;
 	products: Product[];

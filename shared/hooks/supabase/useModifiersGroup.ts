@@ -163,7 +163,7 @@ export const useModifiersGroup = () => {
 				updated_at: new Date().toISOString(),
 			};
 
-			let currentGroupId = groupId;
+			let currentGroupId: string | undefined = groupId;
 
 			if (groupId) {
 				const { error: supabaseError } = await supabase
@@ -183,14 +183,17 @@ export const useModifiersGroup = () => {
 				currentGroupId = data.id;
 			}
 
+			if (!currentGroupId) throw new Error("No se pudo obtener el id del grupo");
+			const savedGroupId: string = currentGroupId;
+
 			await supabase
 				.from("modifier_options")
 				.delete()
-				.eq("modifier_group_id", currentGroupId);
+				.eq("modifier_group_id", savedGroupId);
 
 			if (dataToSave.choices && dataToSave.choices.length > 0) {
 				const optionsToInsert = dataToSave.choices.map((choice) => ({
-					modifier_group_id: currentGroupId,
+					modifier_group_id: savedGroupId,
 					name: choice.name.trim(),
 					extra_price: choice.extraPrice || 0,
 					is_available: choice.isAvailable,

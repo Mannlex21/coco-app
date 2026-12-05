@@ -158,7 +158,7 @@ export const useCrossSells = () => {
 					.limit(1)
 					.maybeSingle();
 
-				const newPosition = lastGroup ? lastGroup.position + 1 : 1;
+				const newPosition = lastGroup ? (lastGroup.position ?? 0) + 1 : 1;
 
 				const { data: newGroup, error: supabaseError } = await supabase
 					.from(TABLES.PRODUCT_CROSS_SELL_GROUPS)
@@ -282,9 +282,15 @@ export const useCrossSells = () => {
 	) => {
 		setFunctionLoading("move", true);
 		try {
-			const { error: supabaseError } = await supabase
-				.from(TABLES.PRODUCT_CROSS_SELL_GROUPS)
-				.upsert(orderedGroups);
+			const results = await Promise.all(
+				orderedGroups.map((g) =>
+					supabase
+						.from(TABLES.PRODUCT_CROSS_SELL_GROUPS)
+						.update({ position: g.position })
+						.eq("id", g.id),
+				),
+			);
+			const supabaseError = results.find((r) => r.error)?.error;
 
 			if (supabaseError) throw supabaseError;
 

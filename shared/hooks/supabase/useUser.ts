@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { mapUser } from "@coco/shared/core/mappers";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { Business, User } from "@coco/shared/core/entities";
 import {
@@ -6,7 +7,6 @@ import {
 	StorageRepository,
 } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
-
 export const useUser = () => {
 	const supabase = useSupabaseContext();
 	const { user, setUser } = useAppStore();
@@ -30,23 +30,7 @@ export const useUser = () => {
 			if (error) throw error;
 
 			if (data) {
-				const updatedUserData: User = {
-					id: data.id,
-					name: data.name || "",
-					phone: data.phone || "",
-					email: data.email || "",
-					role: data.role || "business",
-					status: data.status || "active",
-					fcmToken: data.fcm_token,
-					avatarUrl: data.avatar_url,
-					lastActiveBusinessId: data.last_active_business_id,
-					createdAt: data.created_at
-						? new Date(data.created_at)
-						: new Date(),
-					updatedAt: data.updated_at
-						? new Date(data.updated_at)
-						: new Date(),
-				};
+				const updatedUserData: User = mapUser(data);
 				setUser(updatedUserData);
 			}
 		} catch (error) {

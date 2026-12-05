@@ -1,3 +1,5 @@
+import type { Enums } from "@coco/shared/core/database.types";
+import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback } from "react";
 import { Product, Section } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
@@ -104,18 +106,7 @@ export const useSection = () => {
 							updatedAt: new Date(p.updated_at),
 						}));
 
-					return {
-						id: item.id,
-						businessId: item.business_id,
-						name: item.name,
-						description: item.description,
-						position: item.position,
-						isAvailable: item.is_available,
-						visualizationType: item.visualization_type,
-						createdAt: new Date(item.created_at),
-						updatedAt: new Date(item.updated_at),
-						products: mappedProducts,
-					};
+					return mapSection(item, mappedProducts);
 				});
 				setSections(mappedSections);
 			} catch (err: any) {
@@ -176,32 +167,9 @@ export const useSection = () => {
 
 					const mappedProducts = rawProducts
 						.filter((p: any) => p !== null && p !== undefined)
-						.map((p: any) => ({
-							id: p.id,
-							businessId: p.business_id,
-							sectionIds: [data.id],
-							name: p.name,
-							description: p.description,
-							price: p.price,
-							imageUrl: p.image_url,
-							isAvailable: p.is_available,
-							position: p.position,
-							createdAt: new Date(p.created_at),
-							updatedAt: new Date(p.updated_at),
-						}));
+						.map((p: any) => mapProduct(p, [data.id]));
 
-					return {
-						id: data.id,
-						businessId: data.business_id,
-						name: data.name,
-						description: data.description,
-						position: data.position,
-						isAvailable: data.is_available,
-						visualizationType: data.visualization_type,
-						createdAt: new Date(data.created_at),
-						updatedAt: new Date(data.updated_at),
-						products: mappedProducts,
-					};
+					return mapSection(data, mappedProducts);
 				}
 				return null;
 			} catch (err: any) {
@@ -218,7 +186,7 @@ export const useSection = () => {
 			name: string;
 			description: string;
 			isAvailable: boolean;
-			visualizationType: string;
+			visualizationType: Enums<"section_visualization_type">;
 			productIds?: string[];
 		},
 	) => {
@@ -265,7 +233,7 @@ export const useSection = () => {
 					.limit(1)
 					.maybeSingle();
 
-				const nextPosition = lastSection ? lastSection.position + 1 : 1;
+				const nextPosition = lastSection ? (lastSection.position ?? 0) + 1 : 1;
 
 				const { data: newSectionData, error: supabaseError } =
 					await supabase
@@ -366,7 +334,8 @@ export const useSection = () => {
 			const updates = updatedSections.map((section) => ({
 				id: section.id,
 				position: section.position,
-				business_id: activeBusiness?.id,
+				business_id: activeBusiness?.id ?? null,
+				name: section.name,
 			}));
 
 			const { error } = await supabase
