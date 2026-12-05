@@ -50,8 +50,16 @@ export function useSessionBootstrap(
 					.eq("id", supabaseUser.id)
 					.maybeSingle();
 
-				if (error)
+				if (error) {
 					console.error("Error al traer usuario de la BD:", error);
+					// Un fallo de consulta no dice nada del rol: se conserva la sesión.
+					if (!useAppStore.getState().user) {
+						setAuthError(
+							"No se pudo cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo.",
+						);
+					}
+					return;
+				}
 
 				if (dbUser && dbUser.role !== role) {
 					await rejectWrongRole();
