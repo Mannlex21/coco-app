@@ -109,7 +109,7 @@ export const CocoLogo: React.FC<Props> = ({
 					<G>
 						<Path
 							d="M22 46 Q22 20 48 20 Q74 20 74 46 L74 50 Q61 47 48 47 Q35 47 22 50 Z"
-							fill={colors.driverBg}
+							fill="#F2C14E"
 						/>
 						<Path
 							d="M28 43 Q28 35 48 35 Q68 35 68 43 L66 46 Q48 44 30 46 Z"

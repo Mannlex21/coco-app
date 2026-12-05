@@ -11,10 +11,11 @@ import { RolesApp } from "@coco/shared/constants";
 
 /**
  * Escucha supabase.auth, carga la fila `users`, hace setUser y carga el negocio activo.
- * Compartido por app-business y app-client.
+ * Compartido por las tres apps. loadBusiness=false en apps sin negocio (driver).
  */
 export function useSessionBootstrap(
 	supabase: SupabaseClient | null | undefined,
+	{ loadBusiness = true }: { loadBusiness?: boolean } = {},
 ) {
 	const { setUser, setLoadingAuth } = useAppStore();
 	const { loadActiveBusiness } = useBusiness();
@@ -52,10 +53,12 @@ export function useSessionBootstrap(
 						role: (dbUser.role as RolesApp) || "none",
 					};
 					setUser(domainUser);
-					await loadActiveBusiness(
-						dbUser.last_active_business_id,
-						supabaseUser.id,
-					);
+					if (loadBusiness) {
+						await loadActiveBusiness(
+							dbUser.last_active_business_id,
+							supabaseUser.id,
+						);
+					}
 				} else {
 					const fallbackUser: User = {
 						id: supabaseUser.id,
@@ -73,7 +76,9 @@ export function useSessionBootstrap(
 						role: (supabaseUser.role as RolesApp) || "none",
 					};
 					setUser(fallbackUser);
-					await loadActiveBusiness(null, supabaseUser.id);
+					if (loadBusiness) {
+						await loadActiveBusiness(null, supabaseUser.id);
+					}
 				}
 			} catch (e) {
 				console.error("Error en mapAndSetUser:", e);
