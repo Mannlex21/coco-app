@@ -34,7 +34,7 @@ function AppContent() {
 		},
 	};
 
-	useSessionBootstrap(supabase, { loadBusiness: false });
+	useSessionBootstrap(supabase, { role: "driver", loadBusiness: false });
 
 	if (isLoadingAuth) {
 		return <CocoLoadingScreen />;

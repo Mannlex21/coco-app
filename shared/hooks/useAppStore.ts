@@ -17,6 +17,8 @@ export interface AppState {
 	isLoadingAuth: boolean;
 	setUser: (user: User | null) => void;
 	setLoadingAuth: (loading: boolean) => void;
+	authError: string | null;
+	setAuthError: (error: string | null) => void;
 	activeOrder: Order | null;
 	setActiveOrder: (order: Order | null) => void;
 	activeBusiness: Business | null;
@@ -53,6 +55,8 @@ export const useAppStore = create<AppState>()(
 			isLoadingAuth: true,
 			setUser: (user) => set({ user }),
 			setLoadingAuth: (isLoadingAuth) => set({ isLoadingAuth }),
+			authError: null,
+			setAuthError: (authError) => set({ authError }),
 			themeMode: "light",
 			setThemeMode: (mode) => set({ themeMode: mode }),
 			activeOrder: null,

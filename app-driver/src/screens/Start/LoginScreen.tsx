@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	StyleSheet,
 	Text,
@@ -19,6 +19,7 @@ import {
 	Colors,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
@@ -33,6 +34,14 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
 	const { showDialog } = useDialog();
 	const [loading, setLoading] = useState(false);
 	const supabase = useSupabaseContext();
+	const { authError, setAuthError } = useAppStore();
+
+	// Motivo por el que useSessionBootstrap cerró la sesión (cuenta de otra app).
+	useEffect(() => {
+		if (!authError) return;
+		showDialog({ title: "Error", message: authError, intent: "error" });
+		setAuthError(null);
+	}, [authError, showDialog, setAuthError]);
 
 	const handleLogin = async () => {
 		const cleanEmail = email.trim();

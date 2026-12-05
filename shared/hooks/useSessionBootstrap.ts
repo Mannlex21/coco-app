@@ -9,15 +9,23 @@ import { useBusiness } from "@coco/shared/hooks/supabase/useBusiness";
 import { User } from "@coco/shared/core/entities/User";
 import { RolesApp } from "@coco/shared/constants";
 
+const ROLE_LABELS: Record<RolesApp, string> = {
+	business: "negocios",
+	client: "clientes",
+	driver: "repartidores",
+	none: "otro tipo de cuenta",
+};
+
 /**
  * Escucha supabase.auth, carga la fila `users`, hace setUser y carga el negocio activo.
- * Compartido por las tres apps. loadBusiness=false en apps sin negocio (driver).
+ * Compartido por las tres apps. `role` es el rol que acepta la app: una cuenta con
+ * otro rol se cierra y deja el motivo en authError. loadBusiness=false en apps sin negocio.
  */
 export function useSessionBootstrap(
 	supabase: SupabaseClient | null | undefined,
-	{ loadBusiness = true }: { loadBusiness?: boolean } = {},
+	{ role, loadBusiness = true }: { role: RolesApp; loadBusiness?: boolean },
 ) {
-	const { setUser, setLoadingAuth } = useAppStore();
+	const { setUser, setLoadingAuth, setAuthError } = useAppStore();
 	const { loadActiveBusiness } = useBusiness();
 
 	useEffect(() => {
@@ -25,6 +33,14 @@ export function useSessionBootstrap(
 
 		let isMounted = true;
 		let isProcessingAuth = false;
+
+		const rejectWrongRole = async () => {
+			setAuthError(
+				`Esta cuenta no pertenece a la app de ${ROLE_LABELS[role]}. Usa la app que le corresponde o crea otra cuenta.`,
+			);
+			await supabase.auth.signOut();
+			setUser(null);
+		};
 
 		const mapAndSetUser = async (supabaseUser: any) => {
 			try {
@@ -37,7 +53,9 @@ export function useSessionBootstrap(
 				if (error)
 					console.error("Error al traer usuario de la BD:", error);
 
-				if (dbUser) {
+				if (dbUser && dbUser.role !== role) {
+					await rejectWrongRole();
+				} else if (dbUser) {
 					const domainUser: User = {
 						id: dbUser.id,
 						email: dbUser.email || supabaseUser.email || "",
@@ -60,25 +78,8 @@ export function useSessionBootstrap(
 						);
 					}
 				} else {
-					const fallbackUser: User = {
-						id: supabaseUser.id,
-						email: supabaseUser.email || "",
-						name:
-							supabaseUser.user_metadata?.full_name ||
-							supabaseUser.email?.split("@")[0] ||
-							"Usuario",
-						status: "active",
-						createdAt: new Date(supabaseUser.created_at),
-						updatedAt: supabaseUser.updated_at
-							? new Date(supabaseUser.updated_at)
-							: new Date(supabaseUser.created_at),
-						phone: supabaseUser.phone || "",
-						role: (supabaseUser.role as RolesApp) || "none",
-					};
-					setUser(fallbackUser);
-					if (loadBusiness) {
-						await loadActiveBusiness(null, supabaseUser.id);
-					}
+					// Sin fila en `users` no se puede verificar el rol de la cuenta.
+					await rejectWrongRole();
 				}
 			} catch (e) {
 				console.error("Error en mapAndSetUser:", e);
