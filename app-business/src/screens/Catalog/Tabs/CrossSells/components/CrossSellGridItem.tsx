@@ -189,3 +189,5 @@ const styles = StyleSheet.create({
 		marginTop: 1,
 	},
 });
+
+CrossSellGridItem.displayName = "CrossSellGridItem";

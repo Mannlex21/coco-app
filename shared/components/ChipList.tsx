@@ -109,3 +109,5 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 	},
 });
+
+ChipList.displayName = "ChipList";

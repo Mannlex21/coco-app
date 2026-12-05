@@ -73,8 +73,8 @@ export const RatingsCard = () => {
 						{ color: colors.textPrimaryLight },
 					]}
 				>
-					"La comida llegó super caliente y el sabor increíble.
-					¡Recomendado!"
+					&quot;La comida llegó super caliente y el sabor increíble.
+					¡Recomendado!&quot;
 				</Text>
 				<Text
 					style={[

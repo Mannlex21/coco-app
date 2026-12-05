@@ -92,3 +92,5 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.medium,
 	},
 });
+
+ToggleField.displayName = "ToggleField";

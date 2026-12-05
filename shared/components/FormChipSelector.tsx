@@ -197,3 +197,5 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 	},
 });
+
+FormChipSelector.displayName = "FormChipSelector";

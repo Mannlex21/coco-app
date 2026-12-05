@@ -200,3 +200,5 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 	},
 });
+
+ProductListItem.displayName = "ProductListItem";

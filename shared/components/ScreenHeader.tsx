@@ -86,3 +86,5 @@ const styles = StyleSheet.create({
 		padding: 15,
 	},
 });
+
+ScreenHeader.displayName = "ScreenHeader";
