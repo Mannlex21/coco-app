@@ -91,7 +91,7 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 	return (
 		<View style={styles.container}>
 			<StatusBar style={"light"} animated={true} />
-			<CocoLogo variant="business" />
+			<CocoLogo variant="client" />
 			<Text style={styles.title}>Registro</Text>
 
 			<View style={styles.inputContainer}>
@@ -118,12 +118,12 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 					onPress={handleRegister}
 				>
 					{loading ? (
-						<ActivityIndicator color={colors.businessBg} />
+						<ActivityIndicator color={colors.clientBg} />
 					) : (
 						<Text
 							style={[
 								styles.buttonText,
-								{ color: colors.businessBg },
+								{ color: colors.clientBg },
 							]}
 						>
 							Crear cuenta
@@ -144,7 +144,7 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: Colors.light.businessBg,
+		backgroundColor: Colors.light.clientBg,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,

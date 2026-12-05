@@ -111,12 +111,12 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
 
 				<TouchableOpacity style={styles.button} onPress={handleLogin}>
 					{loading ? (
-						<ActivityIndicator color={colors.businessBg} />
+						<ActivityIndicator color={colors.clientBg} />
 					) : (
 						<Text
 							style={[
 								styles.buttonText,
-								{ color: colors.businessBg },
+								{ color: colors.clientBg },
 							]}
 						>
 							Iniciar Sesión
@@ -151,7 +151,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: Colors.light.businessBg,
+		backgroundColor: Colors.light.clientBg,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
