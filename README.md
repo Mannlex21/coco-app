@@ -5,8 +5,8 @@ Plataforma de delivery local con **3 apps móviles** (React Native + Expo) en un
 | Paquete | Rol | Estado |
 |---|---|---|
 | `app-business` | Coco Negocios (dueños de negocio) | **Más avanzada**: auth, multi-negocio, catálogo completo, perfil, dashboard (UI) |
-| `app-client` | Coco (clientes) | Parcial: auth + shell copiado de business. Sin marketplace, carrito UI ni pedidos |
-| `app-driver` | Coco Repartidor | Mínimo: shell visual + listener de sesión de Supabase |
+| `app-client` | Coco (clientes) | Parcial: auth con su propio color y logo + shell copiado de business. Sin marketplace, carrito UI ni pedidos |
+| `app-driver` | Coco Repartidor | Inicial: login, registro y sesión con Supabase + pantalla de inicio (saludo, estado y logout) |
 | `shared` (`@coco/shared`) | Código común | Entidades, stores Zustand, hooks Supabase, theme, componentes, constantes |
 | `supabase/` | Migraciones y seeds | `migrations/` (baseline, storage, RLS), `seeds/dummy_data_*` |
 
@@ -57,9 +57,13 @@ SUPABASE_URL=
 SUPABASE_ANON_KEY=
 ```
 
+### Sesión y roles
+
+Las tres apps usan `useSessionBootstrap(supabase, { role, loadBusiness })`. Cada una solo acepta cuentas de su rol: si el rol no coincide, o no existe la fila en `users`, cierra la sesión y el login muestra el motivo (`authError` en `useAppStore`). Si la consulta falla (p. ej. sin red), la sesión se conserva y, si aún no había usuario cargado, el login muestra el error. `app-driver` pasa `loadBusiness: false` porque no carga negocio.
+
 ### Base de datos
 
-RLS activo en todas las tablas: el catálogo es de lectura pública y solo el dueño del negocio lo escribe; las direcciones son privadas; repartidores solo ven pedidos propios o `accepted` sin asignar. El rol (`users.role`) se fija en el registro (`options.data.role` de `signUp`: `business` o `client`) y un trigger impide cambiar `role` y `status` desde el cliente.
+RLS activo en todas las tablas: el catálogo es de lectura pública y solo el dueño del negocio lo escribe; las direcciones son privadas; repartidores solo ven pedidos propios o `accepted` sin asignar. El rol (`users.role`) se fija en el registro (`options.data.role` de `signUp`: `business`, `client` o `driver`) y un trigger impide cambiar `role` y `status` desde el cliente.
 
 Aplicar con `npx supabase db push` tras `supabase link`. Si la base ya existe, marcar baseline y storage como aplicadas: `npx supabase migration repair --status applied 20260101000000 20260101000100`. Los `seeds/dummy_data_*.sql` son manuales (llevan un `owner_id` fijo); edítalo antes de ejecutarlos en el SQL editor. Tipos: `npm run gen:types` (regenerar tras cada migración).
 
@@ -71,7 +75,7 @@ npm run lint           # ESLint (lint:fix para autocorregir)
 npm run format         # Prettier (format:check solo verifica)
 ```
 
-Estado: `tsc` limpio salvo `CatalogScreen.tsx` (tipo de `ScrollView` ref). ESLint tiene errores pendientes de las reglas de React Compiler (`react-hooks/refs`, `set-state-in-effect`) y el código aún no está formateado con Prettier.
+Estado: `tsc` limpio salvo `CatalogScreen.tsx` (tipo de `ScrollView` ref). ESLint tiene errores pendientes, entre ellos de las reglas de React Compiler (`react-hooks/refs`, `set-state-in-effect`). El código se formateó con Prettier (los `.md` quedan excluidos); `format:check` aún marca algunos `package.json` y `app.json`.
 
 ## Estado de `app-business`
 
@@ -88,7 +92,7 @@ Pendiente:
 
 - Tab **Pedidos** (placeholder)
 - Pedidos end-to-end, asignación de repartidor, chat, tracking, notificaciones push, pagos, mandaditos, suspensión por deuda
-- Auth por OTP (planeado), bundle ids definitivos, `eas.json`, linter y script de typecheck
+- Auth por OTP (planeado), bundle ids definitivos
 
 ## Documentación
 
