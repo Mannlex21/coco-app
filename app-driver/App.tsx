@@ -1,84 +1,86 @@
-import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View, ActivityIndicator } from "react-native";
-
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/infrastructure/supabase/config";
-import { CocoLogo } from "@coco/shared/components";
-import { StatusBar } from "expo-status-bar";
+import React, { useState } from "react";
+import { StyleSheet } from "react-native";
+import { Colors } from "@coco/shared/config/theme";
+import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
+import { MainNavigator } from "@/navigation/MainNavigator";
+import { AuthStack } from "@/navigation/AuthStack";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { FontWeight } from "@coco/shared";
+import { StatusBar } from "expo-status-bar";
+import { supabase } from "@/infrastructure/supabase/config";
+import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
+import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
+import { useSessionBootstrap } from "@coco/shared/hooks";
+import { CocoLoadingScreen } from "@coco/shared/components";
 
-export default function App() {
-	const [loading, setLoading] = useState(true);
-	const [session, setSession] = useState<Session | null>(null);
+function AppContent() {
+	const { user, themeMode, isLoadingAuth } = useAppStore();
 	const { isDark } = useTheme();
-	useEffect(() => {
-		const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
-			setSession(newSession);
-			setLoading(false);
-		});
-		return () => data.subscription.unsubscribe();
-	}, []);
+	const [isRegistering, setIsRegistering] = useState(false);
 
-	if (loading)
-		return (
-			<View style={[styles.container, { backgroundColor: "#eef2f3" }]}>
-				<ActivityIndicator size="large" color="#0A4A7A" />
-				<Text style={{ marginTop: 15, color: "#0A4A7A" }}>
-					Localizando Repartidor...
-				</Text>
-			</View>
-		);
+	const currentColors = Colors[themeMode];
+	const headerBgColor =
+		currentColors.surfaceLight || (isDark ? "#1C1C1E" : "#FFFFFF");
 
-	const email = session?.user.email;
+	const CocoAppTheme = {
+		...DefaultTheme,
+		colors: {
+			...DefaultTheme.colors,
+			background: currentColors.backgroundLight,
+			primary: currentColors.driverBg,
+			card: headerBgColor,
+			text: currentColors.textPrimaryLight,
+		},
+	};
+
+	useSessionBootstrap(supabase, { loadBusiness: false });
+
+	if (isLoadingAuth) {
+		return <CocoLoadingScreen />;
+	}
+
 	return (
-		<View style={styles.container}>
-			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
-			<CocoLogo size={280} variant="driver" />
-			<Text style={styles.title}>Coco Driver</Text>
-
-			<View style={styles.card}>
-				<Text style={styles.status}>
-					{email ? `En servicio: ${email}` : "Estado: Fuera de Línea"}
-				</Text>
-				<View style={styles.separator} />
-				<Text style={styles.buttonText}>
-					{email ? "Ver Pedidos" : "Conectarse para Repartir"}
-				</Text>
-			</View>
-		</View>
+		<SafeAreaProvider>
+			<SafeAreaView
+				style={[styles.container, { backgroundColor: headerBgColor }]}
+				edges={["top"]}
+			>
+				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+				<ContextMenuProvider>
+					<DialogProvider>
+						<NavigationContainer theme={CocoAppTheme}>
+							{user ? (
+								<MainNavigator />
+							) : (
+								<AuthStack
+									isRegistering={isRegistering}
+									setIsRegistering={setIsRegistering}
+								/>
+							)}
+						</NavigationContainer>
+					</DialogProvider>
+				</ContextMenuProvider>
+			</SafeAreaView>
+		</SafeAreaProvider>
 	);
 }
+
+export default function App() {
+	return (
+		<SupabaseProvider supabaseClient={supabase}>
+			<AppContent />
+		</SupabaseProvider>
+	);
+}
+
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: "#0A4A7A", // El azul profundo que pediste
-		alignItems: "center",
+	},
+	loadingContainer: {
+		flex: 1,
 		justifyContent: "center",
-		padding: 25,
-	},
-	title: {
-		fontSize: 36,
-		fontWeight: "900",
-		color: "white",
-		marginBottom: 30,
-		letterSpacing: 1,
-	},
-	card: {
-		backgroundColor: "white",
-		padding: 25,
-		borderRadius: 30,
-		width: "100%",
 		alignItems: "center",
-		elevation: 10,
 	},
-	separator: {
-		height: 3,
-		width: 40,
-		backgroundColor: "#FF8C42",
-		marginVertical: 15,
-		borderRadius: 2,
-	},
-	status: { fontSize: 18, color: "#0A4A7A", fontWeight: FontWeight.bold },
-	buttonText: { color: "#27AE60", fontWeight: "800", fontSize: 18 },
 });
