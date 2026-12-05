@@ -6,3 +6,4 @@ dist
 supabase
 shared/core/database.types.ts
 package-lock.json
+*.md
