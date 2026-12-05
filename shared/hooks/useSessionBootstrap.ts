@@ -1,5 +1,9 @@
 import { useEffect } from "react";
-import type { AuthChangeEvent, Session, SupabaseClient } from "@supabase/supabase-js";
+import type {
+	AuthChangeEvent,
+	Session,
+	SupabaseClient,
+} from "@supabase/supabase-js";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness } from "@coco/shared/hooks/supabase/useBusiness";
 import { User } from "@coco/shared/core/entities/User";
@@ -9,7 +13,9 @@ import { RolesApp } from "@coco/shared/constants";
  * Escucha supabase.auth, carga la fila `users`, hace setUser y carga el negocio activo.
  * Compartido por app-business y app-client.
  */
-export function useSessionBootstrap(supabase: SupabaseClient | null | undefined) {
+export function useSessionBootstrap(
+	supabase: SupabaseClient | null | undefined,
+) {
 	const { setUser, setLoadingAuth } = useAppStore();
 	const { loadActiveBusiness } = useBusiness();
 
@@ -27,7 +33,8 @@ export function useSessionBootstrap(supabase: SupabaseClient | null | undefined)
 					.eq("id", supabaseUser.id)
 					.maybeSingle();
 
-				if (error) console.error("Error al traer usuario de la BD:", error);
+				if (error)
+					console.error("Error al traer usuario de la BD:", error);
 
 				if (dbUser) {
 					const domainUser: User = {
@@ -35,7 +42,9 @@ export function useSessionBootstrap(supabase: SupabaseClient | null | undefined)
 						email: dbUser.email || supabaseUser.email || "",
 						name: dbUser.name || "Usuario",
 						status: dbUser.status || "active",
-						createdAt: new Date(dbUser.created_at || dbUser.createdAt),
+						createdAt: new Date(
+							dbUser.created_at || dbUser.createdAt,
+						),
 						updatedAt: dbUser.updated_at
 							? new Date(dbUser.updated_at)
 							: new Date(dbUser.updatedAt || dbUser.created_at),
@@ -43,7 +52,10 @@ export function useSessionBootstrap(supabase: SupabaseClient | null | undefined)
 						role: (dbUser.role as RolesApp) || "none",
 					};
 					setUser(domainUser);
-					await loadActiveBusiness(dbUser.last_active_business_id, supabaseUser.id);
+					await loadActiveBusiness(
+						dbUser.last_active_business_id,
+						supabaseUser.id,
+					);
 				} else {
 					const fallbackUser: User = {
 						id: supabaseUser.id,

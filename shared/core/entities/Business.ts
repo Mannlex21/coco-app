@@ -1,11 +1,7 @@
 export type BusinessStatus = "active" | "suspended" | "pending_approval";
 export type BusinessPlan = "free" | "basic" | "premium";
 export type BusinessCategory =
-	| "food"
-	| "pharmacy"
-	| "grocery"
-	| "bakery"
-	| "other";
+	"food" | "pharmacy" | "grocery" | "bakery" | "other";
 
 export interface GeoLocation {
 	lat: number;

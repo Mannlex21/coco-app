@@ -9,7 +9,11 @@ import {
 	StyleSheet,
 	View,
 } from "react-native";
-import { EmptyState, SearchInput, FloatingButton } from "@coco/shared/components";
+import {
+	EmptyState,
+	SearchInput,
+	FloatingButton,
+} from "@coco/shared/components";
 import { ModifierGroupListItem } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierGroupListItem";
 import { useModifiersGroupTab } from "@/hooks/useModifiersGroupTab";
 import { useAppStore } from "@coco/shared/hooks";

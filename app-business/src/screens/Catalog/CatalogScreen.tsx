@@ -15,10 +15,7 @@ import { ModifiersGroupTab } from "@/screens/Catalog/Tabs/ModifiersGroup/Modifie
 import { CrossSellsTab } from "@/screens/Catalog/Tabs/CrossSells/CrossSellsTab";
 
 type TabType =
-	| "secciones"
-	| "productos"
-	| "grupoModificadores"
-	| "ventasCruzadas";
+	"secciones" | "productos" | "grupoModificadores" | "ventasCruzadas";
 
 interface TabItem {
 	id: TabType;

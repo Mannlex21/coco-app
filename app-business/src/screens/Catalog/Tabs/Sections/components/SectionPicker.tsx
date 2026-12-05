@@ -16,7 +16,11 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSection } from "@coco/shared/hooks/supabase";
 import { Section } from "@coco/shared/core/entities";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { PrimaryButton, ScreenHeader, SearchInput } from "@coco/shared/components";
+import {
+	PrimaryButton,
+	ScreenHeader,
+	SearchInput,
+} from "@coco/shared/components";
 
 export const SectionPicker = () => {
 	const navigation = useNavigation<any>();

@@ -10,7 +10,11 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Spacing } from "@coco/shared/config/theme";
 import { useSectionsTab } from "@/hooks/useSectionsTab";
 import { SectionItem } from "@/screens/Catalog/Tabs/Sections/components/SectionItem";
-import { FloatingButton, SearchInput, EmptyState } from "@coco/shared/components";
+import {
+	FloatingButton,
+	SearchInput,
+	EmptyState,
+} from "@coco/shared/components";
 
 export const SectionsTab = () => {
 	const navigation = useNavigation<any>();
