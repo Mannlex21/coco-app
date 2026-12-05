@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View, ActivityIndicator } from "react-native";
 
-import { auth } from "./src/infrastructure/firebase/config";
-import { onAuthStateChanged, User } from "firebase/auth";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/infrastructure/supabase/config";
 import { CocoLogo } from "@coco/shared/components";
 import { StatusBar } from "expo-status-bar";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -10,15 +10,14 @@ import { FontWeight } from "@coco/shared";
 
 export default function App() {
 	const [loading, setLoading] = useState(true);
-	const [user, setUser] = useState<User | null>(null);
+	const [session, setSession] = useState<Session | null>(null);
 	const { isDark } = useTheme();
 	useEffect(() => {
-		console.log("Checking Firebase connection (Driver)...");
-		const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-			setUser(currentUser);
+		const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+			setSession(newSession);
 			setLoading(false);
 		});
-		return () => unsubscribe();
+		return () => data.subscription.unsubscribe();
 	}, []);
 
 	if (loading)
@@ -31,6 +30,7 @@ export default function App() {
 			</View>
 		);
 
+	const email = session?.user.email;
 	return (
 		<View style={styles.container}>
 			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
@@ -39,23 +39,16 @@ export default function App() {
 
 			<View style={styles.card}>
 				<Text style={styles.status}>
-					{user
-						? `En servicio: ${user.email}`
-						: "Estado: Fuera de Línea"}
+					{email ? `En servicio: ${email}` : "Estado: Fuera de Línea"}
 				</Text>
 				<View style={styles.separator} />
 				<Text style={styles.buttonText}>
-					{user ? "Ver Pedidos" : "Conectarse para Repartir"}
+					{email ? "Ver Pedidos" : "Conectarse para Repartir"}
 				</Text>
 			</View>
-
-			<Text style={styles.footer}>
-				Proyecto ID: {auth.app.options.projectId}
-			</Text>
 		</View>
 	);
 }
-
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
@@ -88,10 +81,4 @@ const styles = StyleSheet.create({
 	},
 	status: { fontSize: 18, color: "#0A4A7A", fontWeight: FontWeight.bold },
 	buttonText: { color: "#27AE60", fontWeight: "800", fontSize: 18 },
-	footer: {
-		position: "absolute",
-		bottom: 40,
-		color: "rgba(255,255,255,0.7)",
-		fontSize: 12,
-	},
 });
