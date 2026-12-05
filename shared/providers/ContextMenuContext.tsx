@@ -1,4 +1,7 @@
-import { ContextMenuItem, CustomContextMenu } from "@coco/shared/components";
+import {
+	ContextMenuItem,
+	CustomContextMenu,
+} from "@coco/shared/components/CustomContextMenu";
 import React, { createContext, useState, useContext } from "react";
 
 interface ContextMenuContextType {

@@ -6,7 +6,7 @@ import {
 	Spacing,
 	Shadow,
 } from "@coco/shared/config/theme";
-import { useTheme } from "@coco/shared/hooks";
+import { useTheme } from "@coco/shared/hooks/useTheme";
 
 type IoniconsProps = React.ComponentProps<typeof Ionicons>;
 type IoniconsName = IoniconsProps["name"];

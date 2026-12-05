@@ -6,7 +6,7 @@ import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 
-import { useSupabaseContext } from "@coco/shared/providers";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 export const useSection = () => {
 	const supabase = useSupabaseContext();

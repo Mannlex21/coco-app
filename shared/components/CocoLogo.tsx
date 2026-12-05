@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import Svg, { Circle, Rect, Ellipse, Path, G } from "react-native-svg";
 import { Colors } from "../config/theme";
-import { useTheme } from "../hooks";
+import { useTheme } from "@coco/shared/hooks/useTheme";
 
 interface Props {
 	size?: number;

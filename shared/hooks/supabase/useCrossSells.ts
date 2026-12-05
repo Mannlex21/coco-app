@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { TABLES } from "@coco/shared/constants";
-import { useSupabaseContext } from "@coco/shared/providers";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useCrossSellStore } from "@coco/shared/hooks/useCrossSellStore";
 import {
 	DBProductCrossSellGroup,

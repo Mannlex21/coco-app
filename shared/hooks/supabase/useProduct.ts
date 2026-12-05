@@ -2,7 +2,7 @@ import { mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Product, Section } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
-import { useSupabaseContext } from "@coco/shared/providers";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useProductStore } from "@coco/shared/hooks/useProductStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
