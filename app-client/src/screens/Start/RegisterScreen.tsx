@@ -53,6 +53,7 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 			const { error } = await supabase.auth.signUp({
 				email: cleanEmail,
 				password: password,
+				options: { data: { role: "client" } },
 			});
 			if (error) throw error;
 			showDialog({
