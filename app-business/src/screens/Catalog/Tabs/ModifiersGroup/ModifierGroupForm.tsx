@@ -26,10 +26,10 @@ import {
 	ToggleField,
 	ChipList,
 	PrimaryButton,
-} from "@/components";
+} from "@coco/shared/components";
 import { useModifiersGroup } from "@coco/shared/hooks/supabase/useModifiersGroup";
 import { Modifier } from "@coco/shared/core/entities";
-import { FormChipSelector } from "@/components/FormChipSelector";
+import { FormChipSelector } from "@coco/shared/components";
 
 interface RouteParams {
 	title?: string;

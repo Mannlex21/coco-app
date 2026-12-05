@@ -29,8 +29,8 @@ import {
 	InputField,
 	ToggleField,
 	PrimaryButton,
-} from "@/components";
-import { FormChipSelector } from "@/components/FormChipSelector";
+} from "@coco/shared/components";
+import { FormChipSelector } from "@coco/shared/components";
 import * as ImagePicker from "expo-image-picker";
 
 interface RouteParams {

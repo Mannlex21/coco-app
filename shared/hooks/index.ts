@@ -4,3 +4,4 @@ export * from "@coco/shared/hooks/supabase";
 export * from "@coco/shared/hooks/useSectionStore";
 export * from "@coco/shared/hooks/useProductStore";
 export * from "@coco/shared/hooks/useModifierStore";
+export * from "@coco/shared/hooks/useSessionBootstrap";

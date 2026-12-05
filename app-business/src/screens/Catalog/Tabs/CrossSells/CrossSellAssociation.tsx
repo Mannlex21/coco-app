@@ -24,8 +24,8 @@ import {
 	PrimaryButton,
 	ToggleField,
 	VisualizationPicker,
-} from "@/components";
-import { FormChipSelector } from "@/components/FormChipSelector";
+} from "@coco/shared/components";
+import { FormChipSelector } from "@coco/shared/components";
 
 interface RouteParams {
 	title?: string;

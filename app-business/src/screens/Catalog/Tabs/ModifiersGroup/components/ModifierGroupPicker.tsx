@@ -18,7 +18,7 @@ import {
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Ionicons } from "@expo/vector-icons";
-import { ScreenHeader, PrimaryButton } from "@/components";
+import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
 import { useModifiersGroup } from "@coco/shared/hooks/supabase"; // Usamos tu hook
 
 interface RouteParams {

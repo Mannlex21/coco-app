@@ -11,7 +11,7 @@ import {
 	Platform,
 } from "react-native";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
-import { InputField, ToggleField } from "@/components";
+import { InputField, ToggleField } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
 import { Modifier } from "@coco/shared/core/entities";
 

@@ -22,7 +22,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { User } from "@coco/shared/core/entities";
 import { useDialog } from "@coco/shared/providers";
-import { ScreenHeader, InputField } from "@/components";
+import { ScreenHeader, InputField } from "@coco/shared/components";
 
 export const UserSetupScreen = () => {
 	const { user } = useAppStore();

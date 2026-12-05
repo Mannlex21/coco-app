@@ -3,9 +3,9 @@ import { StyleSheet, Text, View, ActivityIndicator } from "react-native";
 
 import { auth } from "./src/infrastructure/firebase/config";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { CocoLogo } from "./src/components/CocoLogo";
+import { CocoLogo } from "@coco/shared/components";
 import { StatusBar } from "expo-status-bar";
-import { useTheme } from "../shared/hooks/useTheme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontWeight } from "@coco/shared";
 
 export default function App() {
@@ -34,7 +34,7 @@ export default function App() {
 	return (
 		<View style={styles.container}>
 			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
-			<CocoLogo size={280} />
+			<CocoLogo size={280} variant="driver" />
 			<Text style={styles.title}>Coco Driver</Text>
 
 			<View style={styles.card}>

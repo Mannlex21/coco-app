@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+﻿import React, { useState, useMemo } from "react";
 import {
 	FlatList,
 	Modal,
@@ -15,7 +15,7 @@ import {
 	BorderRadius,
 	Shadow,
 } from "@coco/shared/config/theme";
-import { SearchInput } from "@/components/SearchInput";
+import { SearchInput } from "@coco/shared/components/SearchInput";
 
 interface DropdownOption {
 	label: string;

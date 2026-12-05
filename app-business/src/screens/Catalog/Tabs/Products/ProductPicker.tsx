@@ -21,7 +21,7 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScreenHeader, PrimaryButton } from "@/components";
+import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
 
 export const ProductPicker = () => {
 	const navigation = useNavigation<any>();

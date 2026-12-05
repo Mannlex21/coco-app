@@ -4,7 +4,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness, useUser } from "@coco/shared/hooks/supabase";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { Skeleton } from "@/components/Skeleton";
+import { Skeleton } from "@coco/shared/components";
 
 export const DashboardHeader = () => {
 	const { colors } = useTheme();

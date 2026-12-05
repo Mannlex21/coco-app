@@ -13,7 +13,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, ScreenHeader, InputField } from "@/components";
+import { PrimaryButton, ScreenHeader, InputField } from "@coco/shared/components";
 
 export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};

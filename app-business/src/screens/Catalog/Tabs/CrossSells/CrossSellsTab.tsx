@@ -9,7 +9,7 @@ import {
 	StyleSheet,
 	View,
 } from "react-native";
-import { EmptyState, FloatingButton, CustomDropdown } from "@/components";
+import { EmptyState, FloatingButton, CustomDropdown } from "@coco/shared/components";
 import { useProductStore } from "@coco/shared/hooks";
 import { useCrossSellsTab } from "@/hooks/useCrossSellsTab";
 import { CrossSellGroupItem } from "./components/CrossSellGroupItem";

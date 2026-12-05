@@ -10,7 +10,7 @@ import {
 	PrimaryButton,
 	CustomDropdown,
 	InputField,
-} from "@/components";
+} from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
 
 export const CrossSellItemsConfig = () => {

@@ -17,7 +17,7 @@ import {
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Ionicons } from "@expo/vector-icons";
-import { ScreenHeader, PrimaryButton } from "@/components";
+import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
 import { Modifier } from "@coco/shared/core/entities/Modifier";
 import { useDialog } from "@coco/shared/providers";
 

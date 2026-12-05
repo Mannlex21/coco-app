@@ -13,7 +13,7 @@ import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, ScreenHeader, InputField } from "@/components";
+import { PrimaryButton, ScreenHeader, InputField } from "@coco/shared/components";
 
 export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};

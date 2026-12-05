@@ -13,7 +13,7 @@ import {
 	SearchInput,
 	FloatingButton,
 	VisualizationPicker,
-} from "@/components";
+} from "@coco/shared/components";
 import { ProductListItem } from "@/screens/Catalog/Tabs/Products/components/ProductListItem";
 import { ProductGridItem } from "@/screens/Catalog/Tabs/Products/components/ProductGridItem";
 import { useProductsTab } from "@/hooks/useProductsTab";

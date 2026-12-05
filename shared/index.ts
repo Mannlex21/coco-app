@@ -1,9 +1,6 @@
 // Entities
 export * from "@coco/shared/core/entities";
 
-// Repositories (interfaces)
-export * from "@coco/shared/core/repositories";
-
 // Hooks
 export { useAppStore } from "@coco/shared/hooks/useAppStore";
 
