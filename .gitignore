@@ -16,3 +16,47 @@ Desktop.ini
 # Variables de entorno (¡Súper importante para tu Firebase Config!)
 .env
 .env.local
+
+# Variables de entorno (variantes)
+.env.*
+!.env.example
+
+# Builds y carpetas nativas generadas (expo prebuild / EAS)
+dist/
+web-build/
+android/
+ios/
+*.tsbuildinfo
+
+# Credenciales y firmas (nunca subir)
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+
+# Supabase CLI (estado local, vinculo al proyecto)
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/config.toml.bak
+
+# Volcado de esquema local (la fuente es supabase/migrations)
+schema.sql
+
+# Logs y cobertura
+*.log
+yarn-error.log*
+coverage/
+
+# Sistema operativo y editores
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code (config local)
+.claude/settings.local.json

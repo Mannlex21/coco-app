@@ -1,36 +1,37 @@
 {
-  "name": "app-client",
-  "version": "1.0.0",
-  "main": "index.ts",
-  "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
-  },
-  "dependencies": {
-    "@coco/shared": "*",
-    "@expo/log-box": "~58.0.13",
-    "@expo/vector-icons": "^15.0.2",
-    "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "~58.0.21",
-    "expo-asset": "~58.0.19",
-    "expo-auth-session": "~58.0.16",
-    "expo-constants": "~58.0.14",
-    "expo-crypto": "~58.0.7",
-    "expo-linking": "~58.0.15",
-    "expo-status-bar": "~58.0.4",
-    "firebase": "^12.11.0",
-    "react": "19.3.0",
-    "react-native": "0.88.1",
-    "react-native-dotenv": "^3.4.11",
-    "react-native-svg": "15.16.0"
-  },
-  "devDependencies": {
-    "@types/react": "~19.3.0",
-    "babel-plugin-module-resolver": "^5.0.3",
-    "babel-preset-expo": "~58.0.0",
-    "typescript": "~6.0.3"
-  },
-  "private": true
+    "name":  "app-client",
+    "version":  "1.0.0",
+    "main":  "index.ts",
+    "scripts":  {
+                    "start":  "expo start",
+                    "android":  "expo start --android",
+                    "ios":  "expo start --ios",
+                    "web":  "expo start --web",
+                    "typecheck":  "tsc --noEmit"
+                },
+    "dependencies":  {
+                         "@coco/shared":  "*",
+                         "@expo/log-box":  "~58.0.13",
+                         "@expo/vector-icons":  "^15.1.1",
+                         "@react-native-async-storage/async-storage":  "2.2.0",
+                         "expo":  "~58.0.21",
+                         "expo-asset":  "~58.0.19",
+                         "expo-auth-session":  "~58.0.16",
+                         "expo-constants":  "~58.0.14",
+                         "expo-crypto":  "~58.0.7",
+                         "expo-linking":  "~58.0.15",
+                         "expo-status-bar":  "~58.0.4",
+                         "firebase":  "^12.11.0",
+                         "react":  "19.3.0",
+                         "react-native":  "0.88.1",
+                         "react-native-dotenv":  "^3.4.11",
+                         "react-native-svg":  "15.16.0"
+                     },
+    "devDependencies":  {
+                            "@types/react":  "~19.3.0",
+                            "babel-plugin-module-resolver":  "^5.0.3",
+                            "babel-preset-expo":  "~58.0.0",
+                            "typescript":  "~6.0.3"
+                        },
+    "private":  true
 }

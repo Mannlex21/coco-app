@@ -1,0 +1,8 @@
+node_modules
+.expo
+android
+ios
+dist
+supabase
+shared/core/database.types.ts
+package-lock.json

@@ -9,5 +9,20 @@
 	],
 	"dependencies": {
 		"firebase": "^12.11.0"
+	},
+	"scripts": {
+		"typecheck": "npm run typecheck --workspaces --if-present",
+		"gen:types": "supabase gen types typescript --remote > shared/core/database.types.ts",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"format": "prettier --write .",
+		"format:check": "prettier --check ."
+	},
+	"devDependencies": {
+		"eslint": "^9.39.5",
+		"eslint-config-expo": "^58.0.4",
+		"eslint-config-prettier": "^10.1.9",
+		"prettier": "^3.10.2",
+		"supabase": "^3.5.0"
 	}
 }
