@@ -79,6 +79,7 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	fulfillment: "delivery", // las ofertas son siempre entregas
 	depositAmount: 0,
 	noShow: false,
+	totalIsEstimate: false,
 	businessId: row.business_id ?? "",
 	status: "accepted",
 	clientId: "",

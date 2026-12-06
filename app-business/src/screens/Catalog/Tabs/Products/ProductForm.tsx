@@ -31,7 +31,12 @@ import {
 	PrimaryButton,
 } from "@coco/shared/components";
 import { FormChipSelector } from "@coco/shared/components";
-import { PRODUCT_TAGS } from "@coco/shared/core/entities";
+import {
+	PRODUCT_TAGS,
+	type PriceType,
+	type ProductKind,
+} from "@coco/shared/core/entities";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import * as ImagePicker from "expo-image-picker";
 
 interface RouteParams {
@@ -72,6 +77,31 @@ export const ProductForm = () => {
 	const bgApp = colors.backgroundLight;
 
 	const [loading, setLoading] = useState(false);
+	// Solo un negocio que atiende con cita puede ofrecer servicios.
+	const offersServices = useAppStore(
+		(s) => s.activeBusiness?.fulfillmentModes.includes("service") ?? false,
+	);
+
+	const choice = (label: string, active: boolean, onPress: () => void) => (
+		<TouchableOpacity
+			key={label}
+			style={[
+				styles.choice,
+				{ borderColor, backgroundColor: colors.surfaceLight },
+				active && {
+					backgroundColor: colors.businessBg,
+					borderColor: colors.businessBg,
+				},
+			]}
+			onPress={onPress}
+			disabled={loadings.save}
+			activeOpacity={0.7}
+		>
+			<Text style={{ color: active ? "#FFFFFF" : subTextColor }}>
+				{label}
+			</Text>
+		</TouchableOpacity>
+	);
 
 	const [formData, setFormData] = useState({
 		name: "",
@@ -82,6 +112,9 @@ export const ProductForm = () => {
 		compareAtPrice: "",
 		maxPerOrder: "",
 		calories: "",
+		kind: "product" as ProductKind,
+		priceType: "fixed" as PriceType,
+		durationMinutes: "",
 		tags: [] as string[],
 		selectedSection: [] as string[],
 		selectedModifierGroups: [] as string[],
@@ -131,6 +164,10 @@ export const ProductForm = () => {
 						maxPerOrder:
 							currentProduct.maxPerOrder?.toString() || "",
 						calories: currentProduct.calories?.toString() || "",
+						kind: currentProduct.kind,
+						priceType: currentProduct.priceType,
+						durationMinutes:
+							currentProduct.durationMinutes?.toString() || "",
 						tags: currentProduct.tags || [],
 						selectedSection: currentProduct.sectionIds || [],
 						selectedModifierGroups:
@@ -186,6 +223,17 @@ export const ProductForm = () => {
 			});
 		}
 
+		const isService = formData.kind === "service";
+		const duration = Number.parseInt(formData.durationMinutes, 10);
+		if (isService && !(duration >= 5 && duration <= 1440)) {
+			return showDialog({
+				title: "Atención",
+				message:
+					"Indica el tiempo máximo de ejecución del servicio (entre 5 y 1440 minutos).",
+				intent: "info",
+			});
+		}
+
 		const price = Number.parseFloat(formData.price) || 0;
 		const compareAtPrice = formData.compareAtPrice.trim()
 			? Number.parseFloat(formData.compareAtPrice)
@@ -209,6 +257,9 @@ export const ProductForm = () => {
 				compareAtPrice,
 				maxPerOrder: toPositiveInt(formData.maxPerOrder),
 				calories: toPositiveInt(formData.calories, true),
+				kind: formData.kind,
+				priceType: formData.priceType,
+				durationMinutes: isService ? duration : null,
 				tags: formData.tags,
 				sectionIds: formData.selectedSection,
 				modifierGroupIds: formData.selectedModifierGroups,
@@ -399,8 +450,48 @@ export const ProductForm = () => {
 					editable={!loadings.save}
 				/>
 
+				{offersServices && (
+					<>
+						<Text style={{ color: subTextColor, fontWeight: "600" }}>
+							¿Qué ofreces?
+						</Text>
+						<View style={styles.chips}>
+							{choice("Producto", formData.kind === "product", () =>
+								setFormData({ ...formData, kind: "product" }),
+							)}
+							{choice("Servicio con cita", formData.kind === "service", () =>
+								setFormData({ ...formData, kind: "service" }),
+							)}
+						</View>
+					</>
+				)}
+
+				<Text style={{ color: subTextColor, fontWeight: "600" }}>
+					Tipo de precio
+				</Text>
+				<View style={styles.chips}>
+					{choice("Precio fijo", formData.priceType === "fixed", () =>
+						setFormData({ ...formData, priceType: "fixed" }),
+					)}
+					{choice(
+						"Precio aproximado",
+						formData.priceType === "estimated",
+						() => setFormData({ ...formData, priceType: "estimated" }),
+					)}
+				</View>
+				{formData.priceType === "estimated" && (
+					<Text style={{ color: subTextColor, fontSize: FontSize.xs }}>
+						El cliente verá el precio como aproximado y tú fijas el monto final al
+						terminar el servicio.
+					</Text>
+				)}
+
 				<InputField
-					label="Precio (MXN)"
+					label={
+						formData.priceType === "estimated"
+							? "Precio aproximado (MXN)"
+							: "Precio (MXN)"
+					}
 					placeholder="0.00"
 					value={formData.price}
 					onChangeText={(val) =>
@@ -409,6 +500,22 @@ export const ProductForm = () => {
 					keyboardType="numeric"
 					editable={!loadings.save}
 				/>
+
+				{formData.kind === "service" && (
+					<InputField
+						label="Tiempo máximo de ejecución (minutos)"
+						placeholder="Ej. 60"
+						value={formData.durationMinutes}
+						onChangeText={(val) =>
+							setFormData({
+								...formData,
+								durationMinutes: val.replace(/\D/g, ""),
+							})
+						}
+						keyboardType="number-pad"
+						editable={!loadings.save}
+					/>
+				)}
 
 				<InputField
 					label="Precio anterior (opcional)"
@@ -595,6 +702,13 @@ export const ProductForm = () => {
 };
 
 const styles = StyleSheet.create({
+	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+	choice: {
+		paddingVertical: 8,
+		paddingHorizontal: 16,
+		borderRadius: 20,
+		borderWidth: 1,
+	},
 	scrollContent: {
 		paddingHorizontal: Spacing.md,
 		paddingBottom: Spacing.lg,

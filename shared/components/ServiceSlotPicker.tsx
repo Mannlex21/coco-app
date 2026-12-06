@@ -13,6 +13,8 @@ interface Props {
 	visible: boolean;
 	businessId: string;
 	timezone: string;
+	/** Lo que dura la cita; los horarios libres ya la descuentan. */
+	durationMinutes?: number;
 	title?: string;
 	confirmLabel?: string;
 	loading?: boolean;
@@ -28,7 +30,7 @@ export const ServiceSlotPicker = (props: Props) => (
 	</AnimatedModal>
 );
 
-const Sheet = ({ businessId, timezone, title, confirmLabel, loading, onClose, onPick }: Props) => {
+const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loading, onClose, onPick }: Props) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
 	const supabase = useSupabaseContext();
@@ -44,7 +46,11 @@ const Sheet = ({ businessId, timezone, title, confirmLabel, loading, onClose, on
 		setSlot(null);
 		setError(null);
 		supabase
-			.rpc("service_free_slots", { p_business: businessId, p_day: dayKey(day) })
+			.rpc("service_free_slots", {
+				p_business: businessId,
+				p_day: dayKey(day),
+				p_duration: durationMinutes,
+			})
 			.then(({ data, error: rpcError }) => {
 				if (cancelled) return;
 				if (rpcError) return setError("No se pudieron cargar los horarios.");
@@ -53,7 +59,7 @@ const Sheet = ({ businessId, timezone, title, confirmLabel, loading, onClose, on
 		return () => {
 			cancelled = true;
 		};
-	}, [day, businessId, supabase]);
+	}, [day, businessId, durationMinutes, supabase]);
 
 	return (
 		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>

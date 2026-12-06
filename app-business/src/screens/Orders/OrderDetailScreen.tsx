@@ -34,6 +34,7 @@ import { OrderCountdown } from "@/screens/Orders/components/OrderCountdown";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
 import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
+import { FinalPriceModal } from "@/screens/Orders/components/FinalPriceModal";
 import {
 	formatAppointment,
 	formatMoney,
@@ -64,6 +65,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		rescheduleService,
 		setDepositPaid,
 		markNoShow,
+		completeService,
 		cancelOrder,
 		assignOwnDriver,
 		offerToIndependents,
@@ -74,6 +76,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [cancelVisible, setCancelVisible] = useState(false);
 	const [assignVisible, setAssignVisible] = useState(false);
 	const [rescheduleVisible, setRescheduleVisible] = useState(false);
+	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
 	const remaining = useOrderCountdown(order?.expiresAt);
 	const timezone = useAppStore((state) => state.activeBusiness?.timezone ?? "America/Mexico_City");
 	const autoAssign = useAppStore(
@@ -248,7 +251,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							{order.servicePlace === "at_client"
 								? "Vas al domicilio del cliente"
 								: "El cliente va a tu negocio"}
+							{order.durationMinutes
+								? ` · Dura hasta ${order.durationMinutes} min`
+								: ""}
 						</Text>
+						{order.totalIsEstimate && (
+							<Text
+								style={{
+									color: colors.warning,
+									fontSize: FontSize.sm,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								Precio aproximado: al terminar fijas el monto final
+							</Text>
+						)}
 					</Card>
 				)}
 
@@ -280,7 +297,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						>
 							{order.depositPaidAt
 								? `Recibido el ${formatAppointment(order.depositPaidAt)}`
-								: "Pendiente: el cliente lo paga por transferencia"}
+								: order.depositDueAt
+									? `Pendiente: si no se paga antes de las ${order.depositDueAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}, el horario se libera`
+									: "Pendiente: el cliente lo paga por transferencia"}
 						</Text>
 						<Text
 							style={{
@@ -590,7 +609,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									: "Marcar como entregado"
 							}
 							loading={loadings.action}
-							onPress={() => run(() => completeOrder(order.id))}
+							onPress={() =>
+								isService
+									? order.totalIsEstimate
+										? setFinalPriceVisible(true)
+										: run(() => completeService(order.id))
+									: run(() => completeOrder(order.id))
+							}
 						/>
 					)}
 					{canMarkNoShow && (
@@ -694,10 +719,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</View>
 			)}
 
+			<FinalPriceModal
+				visible={finalPriceVisible}
+				estimate={order.total}
+				loading={loadings.action}
+				onClose={() => setFinalPriceVisible(false)}
+				onConfirm={(amount) => {
+					setFinalPriceVisible(false);
+					run(() => completeService(order.id, amount));
+				}}
+			/>
 			<ServiceSlotPicker
 				visible={rescheduleVisible}
 				businessId={order.businessId}
 				timezone={timezone}
+				durationMinutes={order.durationMinutes}
 				title="Reprogramar cita"
 				confirmLabel="Guardar nueva fecha"
 				loading={loadings.action}

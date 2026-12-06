@@ -20,6 +20,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 
 	const [deposit, setDeposit] = useState(String(business?.depositAmount ?? 0));
 	const [bank, setBank] = useState({ bankName: "", accountHolder: "", clabe: "", notes: "" });
+	const [holdMinutes, setHoldMinutes] = useState(String(business?.depositHoldMinutes ?? 60));
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
@@ -39,6 +40,14 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		if (Number.isNaN(amount) || amount < 0) {
 			return showDialog({ title: "Apartado", message: "Escribe un monto de 0 o más.", intent: "error" });
 		}
+		const hold = Number(holdMinutes);
+		if (!Number.isInteger(hold) || hold < 15 || hold > 2880) {
+			return showDialog({
+				title: "Tiempo para pagar",
+				message: "Escribe entre 15 y 2880 minutos (hasta 2 días).",
+				intent: "error",
+			});
+		}
 		const clabe = bank.clabe.replace(/\s/g, "");
 		if (clabe && !/^\d{18}$/.test(clabe)) {
 			return showDialog({ title: "CLABE", message: "La CLABE interbancaria tiene 18 dígitos.", intent: "error" });
@@ -52,7 +61,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		}
 		setSaving(true);
 		try {
-			await updateBusiness(business.id, { deposit_amount: amount });
+			await updateBusiness(business.id, { deposit_amount: amount, deposit_hold_minutes: hold });
 			await save({ ...bank, clabe });
 			showDialog({ title: "Guardado", message: "Tus clientes verán estos datos al agendar.", intent: "success" });
 		} catch (error: any) {
@@ -82,6 +91,19 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					editable={!saving}
 					showLabel
 				/>
+				<InputField
+					label="Tiempo para pagar el apartado (minutos)"
+					placeholder="60"
+					value={holdMinutes}
+					keyboardType="number-pad"
+					onChangeText={(v) => setHoldMinutes(v.replace(/\D/g, ""))}
+					editable={!saving}
+					showLabel
+				/>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+					Si el cliente no paga el apartado en ese tiempo, la cita se cancela sola y el horario
+					queda libre para otros clientes.
+				</Text>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold, marginTop: Spacing.sm }}>
 					Datos para la transferencia
 				</Text>

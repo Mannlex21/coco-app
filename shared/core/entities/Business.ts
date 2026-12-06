@@ -80,6 +80,7 @@ export interface Business {
 	serviceSlotMinutes: number; // duración de una cita (15 a 480)
 	serviceCapacity: number; // citas que puede atender a la vez (1 a 50)
 	deliveryMinVehicle?: VehicleType; // vehículo mínimo para sus entregas (ej. muebles)
+	depositHoldMinutes: number; // tiempo para pagar el apartado antes de liberar el horario
 	depositAmount: number; // apartado de una cita: se conserva si el cliente no asiste (0 = sin apartado)
 
 	// Configuración de Logística

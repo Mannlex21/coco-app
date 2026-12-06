@@ -197,6 +197,14 @@ export const useOrders = () => {
 		}
 	};
 
+	// Cierra una cita realizada; si el precio era aproximado se manda el monto final.
+	const completeService = (orderId: string, finalAmount?: number) =>
+		callOrderRpc(
+			"business_complete_service",
+			{ p_order_id: orderId, p_final_amount: finalAmount },
+			orderId,
+		);
+
 	// El dueño confirma que recibió (o no) la transferencia del apartado.
 	const setDepositPaid = (orderId: string, paid: boolean) =>
 		callOrderRpc("business_set_deposit_paid", { p_order_id: orderId, p_paid: paid }, orderId);
@@ -260,6 +268,7 @@ export const useOrders = () => {
 		rescheduleService,
 		setDepositPaid,
 		markNoShow,
+		completeService,
 		cancelOrder,
 		assignOwnDriver,
 		offerToIndependents,

@@ -29,7 +29,7 @@ export const EMPTY_AGENDA: Record<AgendaTab, { title: string; description: strin
 	},
 	history: { title: "Aún no hay historial", description: "Las citas realizadas se guardan aquí." },
 	cancelled: { title: "Sin citas canceladas", description: "Aquí verás las citas canceladas por ti o por el cliente." },
-	missed: { title: "Sin solicitudes vencidas", description: "Las solicitudes que no confirmaste a tiempo aparecen aquí." },
+	missed: { title: "Sin solicitudes vencidas", description: "Las solicitudes que no confirmaste a tiempo o cuyo apartado no se pagó a tiempo aparecen aquí." },
 	noShow: { title: "Sin inasistencias", description: "Las citas a las que el cliente no llegó aparecen aquí." },
 };
 
@@ -60,4 +60,8 @@ export const formatDeposit = (o: Order) =>
 		? null
 		: o.depositPaidAt
 			? `Apartado $${o.depositAmount.toFixed(0)} recibido`
-			: `Apartado $${o.depositAmount.toFixed(0)} pendiente`;
+			: `Apartado $${o.depositAmount.toFixed(0)} pendiente${
+					o.depositDueAt && o.status !== "cancelled"
+						? ` · vence ${o.depositDueAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`
+						: ""
+				}`;

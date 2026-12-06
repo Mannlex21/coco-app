@@ -12,6 +12,11 @@ export const PRODUCT_TAGS = [
 
 export type ProductTag = (typeof PRODUCT_TAGS)[number]["value"];
 
+// product: se entrega o recoge; service: se agenda como cita y dura `durationMinutes`.
+export type ProductKind = "product" | "service";
+// fixed: precio exacto; estimated: precio aproximado, el negocio fija el final al terminar.
+export type PriceType = "fixed" | "estimated";
+
 // 4. La interfaz maestra del Producto
 export interface Product {
 	id: string;
@@ -19,6 +24,9 @@ export interface Product {
 	name: string;
 	description: string;
 	price: number;
+	kind: ProductKind;
+	priceType: PriceType;
+	durationMinutes: number | null; // tiempo máximo de ejecución de un servicio
 	imageUrl?: string;
 	isAvailable: boolean;
 	soldOutUntil: Date | null; // "Agotado por hoy": no se vende hasta esa hora; luego vuelve solo

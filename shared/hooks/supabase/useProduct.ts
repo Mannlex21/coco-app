@@ -1,6 +1,11 @@
 import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Product, Section } from "@coco/shared/core/entities";
+import {
+	PriceType,
+	Product,
+	ProductKind,
+	Section,
+} from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -178,6 +183,9 @@ export const useProduct = () => {
 			tags: string[];
 			compareAtPrice: number | null;
 			calories: number | null;
+			kind: ProductKind;
+			priceType: PriceType;
+			durationMinutes: number | null;
 		},
 	) => {
 		if (!user?.lastActiveBusinessId || !dataToSave)
@@ -220,6 +228,10 @@ export const useProduct = () => {
 				tags: dataToSave.tags,
 				compare_at_price: dataToSave.compareAtPrice,
 				calories: dataToSave.calories,
+				kind: dataToSave.kind,
+				price_type: dataToSave.priceType,
+				duration_minutes:
+					dataToSave.kind === "service" ? dataToSave.durationMinutes : null,
 				updated_at: new Date().toISOString(),
 			};
 

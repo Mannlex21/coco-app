@@ -37,6 +37,9 @@ export const ProductTagsLine = ({
 		(t) => PRODUCT_TAGS.find((p) => p.value === t)?.label ?? t,
 	);
 	if (item.calories != null) parts.push(`${item.calories} kcal`);
+	if (item.priceType === "estimated") parts.push("Precio aproximado");
+	if (item.kind === "service" && item.durationMinutes)
+		parts.push(`${item.durationMinutes} min`);
 	return parts.length > 0 ? (
 		<Text
 			style={{

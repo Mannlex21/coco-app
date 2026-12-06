@@ -13,6 +13,7 @@ const make = (over: Partial<DriverOrder>): DriverOrder => ({
 	fulfillment: "delivery",
 	depositAmount: 0,
 	noShow: false,
+	totalIsEstimate: false,
 	businessId: "b1",
 	status: "accepted",
 	clientId: "",

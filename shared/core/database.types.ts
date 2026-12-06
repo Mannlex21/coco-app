@@ -176,6 +176,7 @@ export type Database = {
           delivery_min_vehicle: string | null
           deliveryCost: number | null
           deposit_amount: number
+          deposit_hold_minutes: number
           description: string | null
           fulfillment_modes: string[]
           id: string
@@ -215,6 +216,7 @@ export type Database = {
           delivery_min_vehicle?: string | null
           deliveryCost?: number | null
           deposit_amount?: number
+          deposit_hold_minutes?: number
           description?: string | null
           fulfillment_modes?: string[]
           id?: string
@@ -253,6 +255,7 @@ export type Database = {
           delivery_min_vehicle?: string | null
           deliveryCost?: number | null
           deposit_amount?: number
+          deposit_hold_minutes?: number
           description?: string | null
           fulfillment_modes?: string[]
           id?: string
@@ -877,9 +880,11 @@ export type Database = {
           delivery_cost: number
           delivery_location: NonNullable<Json>
           deposit_amount: number
+          deposit_due_at: string | null
           deposit_paid_at: string | null
           driver_id: string | null
           driver_type: string | null
+          duration_minutes: number | null
           errand_description: string | null
           errand_payment: string | null
           errand_type: string | null
@@ -899,6 +904,7 @@ export type Database = {
           status: string
           subtotal: number
           total: number
+          total_is_estimate: boolean
           updated_at: string | null
           vehicle_id: string | null
         }
@@ -918,9 +924,11 @@ export type Database = {
           delivery_cost: number
           delivery_location: NonNullable<Json>
           deposit_amount?: number
+          deposit_due_at?: string | null
           deposit_paid_at?: string | null
           driver_id?: string | null
           driver_type?: string | null
+          duration_minutes?: number | null
           errand_description?: string | null
           errand_payment?: string | null
           errand_type?: string | null
@@ -940,6 +948,7 @@ export type Database = {
           status?: string
           subtotal: number
           total: number
+          total_is_estimate?: boolean
           updated_at?: string | null
           vehicle_id?: string | null
         }
@@ -958,9 +967,11 @@ export type Database = {
           delivery_cost?: number
           delivery_location?: NonNullable<Json>
           deposit_amount?: number
+          deposit_due_at?: string | null
           deposit_paid_at?: string | null
           driver_id?: string | null
           driver_type?: string | null
+          duration_minutes?: number | null
           errand_description?: string | null
           errand_payment?: string | null
           errand_type?: string | null
@@ -980,6 +991,7 @@ export type Database = {
           status?: string
           subtotal?: number
           total?: number
+          total_is_estimate?: boolean
           updated_at?: string | null
           vehicle_id?: string | null
         }
@@ -1183,13 +1195,16 @@ export type Database = {
           compare_at_price: number | null
           created_at: string
           description: string | null
+          duration_minutes: number | null
           id: string
           image_url: string | null
           is_available: boolean
+          kind: string
           max_per_order: number | null
           name: string
           position: number
           price: number
+          price_type: string
           sold_out_until: string | null
           tags: string[]
           updated_at: string
@@ -1201,13 +1216,16 @@ export type Database = {
           compare_at_price?: number | null
           created_at?: string
           description?: string | null
+          duration_minutes?: number | null
           id?: string
           image_url?: string | null
           is_available?: boolean
+          kind?: string
           max_per_order?: number | null
           name: string
           position?: number
           price?: number
+          price_type?: string
           sold_out_until?: string | null
           tags?: string[]
           updated_at?: string
@@ -1218,13 +1236,16 @@ export type Database = {
           compare_at_price?: number | null
           created_at?: string
           description?: string | null
+          duration_minutes?: number | null
           id?: string
           image_url?: string | null
           is_available?: boolean
+          kind?: string
           max_per_order?: number | null
           name?: string
           position?: number
           price?: number
+          price_type?: string
           sold_out_until?: string | null
           tags?: string[]
           updated_at?: string
@@ -1449,6 +1470,22 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      book_service: {
+        Args: {
+          p_address: string
+          p_business: string
+          p_items: Json
+          p_location: Json
+          p_notes?: string
+          p_place: string
+          p_scheduled_for: string
+        }
+        Returns: string
+      }
+      business_complete_service: {
+        Args: { p_final_amount?: number; p_order_id: string }
+        Returns: undefined
+      }
       business_mark_no_show: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -1605,6 +1642,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      expire_unpaid_deposits: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       generate_driver_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -1680,11 +1721,16 @@ export type Database = {
         Returns: undefined
       }
       service_free_slots: {
-        Args: { p_business: string; p_day: string }
+        Args: { p_business: string; p_day: string; p_duration?: number }
         Returns: string[]
       }
       service_slot_free: {
-        Args: { p_at: string; p_business: string; p_exclude?: string }
+        Args: {
+          p_at: string
+          p_business: string
+          p_duration?: number
+          p_exclude?: string
+        }
         Returns: boolean
       }
       set_business_active: {
