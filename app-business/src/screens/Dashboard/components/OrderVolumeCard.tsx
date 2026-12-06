@@ -7,9 +7,11 @@ import {
 	BorderRadius,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useDashboardStats } from "@/hooks/useDashboardStats";
 
 export const OrderVolumeCard = () => {
 	const { colors } = useTheme();
+	const { deliveredMonth, cancelledMonth, monthChange } = useDashboardStats();
 
 	return (
 		<View
@@ -45,13 +47,24 @@ export const OrderVolumeCard = () => {
 							{ color: colors.textPrimaryLight },
 						]}
 					>
-						142
+						{deliveredMonth}
 					</Text>
-					<Text
-						style={[styles.percentage, { color: colors.success }]}
-					>
-						+12% vs mes ant.
-					</Text>
+					{monthChange !== null && (
+						<Text
+							style={[
+								styles.percentage,
+								{
+									color:
+										monthChange >= 0
+											? colors.success
+											: colors.error,
+								},
+							]}
+						>
+							{monthChange >= 0 ? "+" : ""}
+							{monthChange}% vs mes ant.
+						</Text>
+					)}
 				</View>
 			</View>
 			<View style={styles.dataRow}>
@@ -64,7 +77,7 @@ export const OrderVolumeCard = () => {
 					Cancelados
 				</Text>
 				<Text style={[styles.dataValue, { color: colors.error }]}>
-					3
+					{cancelledMonth}
 				</Text>
 			</View>
 		</View>

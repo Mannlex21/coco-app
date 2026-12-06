@@ -4,5 +4,5 @@ export * from "./QuickActionsCard";
 export * from "./TopProductsCard";
 export * from "./OrderVolumeCard";
 export * from "./SummaryCards";
-export * from "./SalesTotalCard";
+export * from "./PendingOrdersCard";
 export * from "./RatingsCard";

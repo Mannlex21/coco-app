@@ -10,7 +10,7 @@ import {
 	TopProductsCard,
 	OrderVolumeCard,
 	SummaryCards,
-	SalesTotalCard,
+	PendingOrdersCard,
 	RatingsCard,
 } from "@/screens/Dashboard/components";
 
@@ -34,8 +34,8 @@ export const DashboardScreen = () => {
 				}
 			>
 				<StatusCard />
+				<PendingOrdersCard />
 				<SummaryCards />
-				<SalesTotalCard />
 				<OrderVolumeCard />
 				<TopProductsCard />
 				<RatingsCard />
