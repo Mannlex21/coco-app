@@ -16,6 +16,13 @@ La invoca la base de datos (`public.send_push`), no las apps.
    ```
    Sin estos dos secretos `send_push()` no envía nada y solo registra un WARNING.
 
+## Requisitos para que lleguen a Android
+
+- `google-services.json` en cada app (la compilación lo lee) **y** la clave de cuenta de servicio de FCM v1 cargada en EAS (`eas credentials`). Sin la segunda, Expo responde `InvalidCredentials` y se registra en los logs de esta función (`MismatchSenderId` = el token viene de otro proyecto de Firebase).
+- No funcionan en Expo Go para Android: hace falta un build de desarrollo.
+- Opcional: `npx supabase secrets set EXPO_ACCESS_TOKEN=<token>` si la cuenta de Expo tiene la seguridad mejorada de push. Las ofertas (`channelId "offers"`) caducan a los 2 min (`ttl`); el resto, a las 24 h.
+- Desde la app: Perfil → Notificaciones → "Enviar notificación de prueba" (`send_test_push()`).
+
 ## Comprobar
 
 ```sql
