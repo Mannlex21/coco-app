@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
@@ -51,46 +51,83 @@ const getExpoPushToken = async (): Promise<string | null> => {
 	return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 };
 
+/** Lo que viaja en `data` de cada aviso (lo arma public.send_push en la base). */
+export interface PushData {
+	type?: string;
+	orderId?: string;
+	[key: string]: unknown;
+}
+
+type PushRoute = string | { name: string; params?: Record<string, unknown> };
+
 /**
- * Registra el token de push del usuario con sesion y abre el pedido al tocar un aviso.
- * Montar una sola vez en el navegador principal (necesita Supabase y un usuario).
- * `onOpenOrder` recibe el orderId que viaja en `data` de la notificacion.
+ * Abre la pantalla de un aviso: los de un pedido van al detalle y el resto a la pantalla que
+ * `routes` asigne a su `type`. Un tipo sin ruta solo abre la app.
  */
-export const usePushNotifications = (
-	onOpenOrder: (orderId: string) => void,
+export const openFromPush = (
+	navigation: { navigate: (name: string, params?: any) => void },
+	data: PushData,
+	routes: Record<string, PushRoute> = {},
 ) => {
+	if (typeof data.orderId === "string") {
+		return navigation.navigate("OrderDetail", { orderId: data.orderId });
+	}
+	const route = data.type ? routes[data.type] : undefined;
+	if (!route) return;
+	if (typeof route === "string") navigation.navigate(route);
+	else navigation.navigate(route.name, route.params);
+};
+
+/**
+ * Registra el token de push del usuario con sesion y reacciona al toque de un aviso.
+ * Montar una sola vez en el navegador principal (necesita Supabase y un usuario).
+ *
+ * Si el usuario niega el permiso o el token no se obtiene (por ejemplo, aun no hay
+ * google-services.json en la compilacion), se reintenta cada vez que la app vuelve a primer plano.
+ */
+export const usePushNotifications = (onOpen: (data: PushData) => void) => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((state) => state.user?.id);
 
 	useEffect(() => {
 		if (!userId) return;
 		let cancelled = false;
+		let registering = false;
 
-		(async () => {
+		const register = async () => {
+			if (registering || currentToken) return;
+			registering = true;
 			try {
 				const token = await getExpoPushToken();
 				if (!token || cancelled) return;
-				currentToken = token;
 				const { error } = await supabase.rpc("register_push_token", {
 					p_token: token,
 					p_platform: Platform.OS === "ios" ? "ios" : "android",
 				});
 				if (error) throw error;
+				currentToken = token;
 			} catch (err) {
 				console.error("Error registrando push:", err);
+			} finally {
+				registering = false;
 			}
-		})();
+		};
 
+		register();
+		const sub = AppState.addEventListener("change", (state) => {
+			if (state === "active") register();
+		});
 		return () => {
 			cancelled = true;
+			sub.remove();
 		};
 	}, [supabase, userId]);
 
 	// Cubre el toque con la app abierta, en segundo plano y al abrirla desde cerrada.
 	const response = Notifications.useLastNotificationResponse();
-	const orderId = response?.notification.request.content.data?.orderId;
 	useEffect(() => {
-		if (typeof orderId === "string") onOpenOrder(orderId);
+		const data = response?.notification.request.content.data;
+		if (data) onOpen(data as PushData);
 		// Solo reacciona a un toque nuevo, no a cambios de identidad del callback.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [response?.notification.request.identifier]);

@@ -1720,6 +1720,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      send_test_push: { Args: Record<PropertyKey, never>; Returns: number }
       service_free_slots: {
         Args: { p_business: string; p_day: string; p_duration?: number }
         Returns: string[]

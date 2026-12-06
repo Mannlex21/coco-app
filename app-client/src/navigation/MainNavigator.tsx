@@ -9,6 +9,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
+import { useNavigation } from "@react-navigation/native";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 
 const RootStack = createStackNavigator();
@@ -45,6 +47,10 @@ const PlaceholderScreen = ({
 );
 
 const TabNavigator = () => {
+	const navigation = useNavigation<any>();
+	// Registra el token y abre el pedido al tocar un aviso. Cuando la app tenga la pantalla de
+	// pedido ("OrderDetail") y las de mandados, agregar aquí sus rutas.
+	usePushNotifications((data) => openFromPush(navigation, data, {}));
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 

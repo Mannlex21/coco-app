@@ -11,7 +11,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
+import {
+	openFromPush,
+	usePushNotifications,
+} from "@coco/shared/hooks/usePushNotifications";
 import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
@@ -49,9 +52,13 @@ const TabNavigator = () => {
 			vibrationPattern: [0, 400, 200, 400, 200, 400],
 		}).catch((err) => console.error("Error creando canal de ofertas:", err));
 	}, []);
-	// Los avisos de pedido traen orderId; los de invitación no (abren Mis negocios).
-	usePushNotifications((orderId) =>
-		navigation.navigate("OrderDetail", { orderId }),
+	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
+	usePushNotifications((data) =>
+		openFromPush(navigation, data, {
+			driver_invitation: "Businesses",
+			link_updated: "Businesses",
+			settlement_reviewed: "Settlements",
+		}),
 	);
 
 	const offersCount = useDriverStore(

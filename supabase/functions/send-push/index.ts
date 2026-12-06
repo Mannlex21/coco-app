@@ -3,7 +3,13 @@
 // compartido, no con JWT: desplegar con --no-verify-jwt.
 //
 // Secretos de la funcion: PUSH_FUNCTION_SECRET (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY
-// los inyecta Supabase).
+// los inyecta Supabase). EXPO_ACCESS_TOKEN es opcional: solo si la cuenta de Expo tiene
+// activada la seguridad mejorada para push.
+//
+// Para que lleguen a Android hacen falta DOS cosas ademas de esta funcion:
+//   1. google-services.json en cada app (lo lee la compilacion), y
+//   2. la clave de cuenta de servicio de FCM v1 cargada en EAS (eas credentials).
+// Sin la segunda, Expo responde InvalidCredentials y se registra en los logs de esta funcion.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -50,7 +56,13 @@ Deno.serve(async (req) => {
 		const batch = tokens.slice(i, i + EXPO_BATCH_SIZE);
 		const res = await fetch(EXPO_PUSH_URL, {
 			method: "POST",
-			headers: { "Content-Type": "application/json", Accept: "application/json" },
+			headers: {
+				"Content-Type": "application/json",
+				Accept: "application/json",
+				...(Deno.env.get("EXPO_ACCESS_TOKEN")
+					? { Authorization: `Bearer ${Deno.env.get("EXPO_ACCESS_TOKEN")}` }
+					: {}),
+			},
 			body: JSON.stringify(
 				batch.map((to) => ({
 					to,
@@ -61,6 +73,8 @@ Deno.serve(async (req) => {
 					// app-driver) y archivo offer.wav empaquetado en la app (iOS).
 					sound: isOffer ? "offer.wav" : "default",
 					priority: "high",
+					// Una oferta que no se entrega a tiempo ya no sirve (vence en ~90 s).
+					ttl: isOffer ? 120 : 86400,
 					channelId: isOffer ? "offers" : "orders", // canales Android creados por la app
 				})),
 			),
@@ -71,8 +85,13 @@ Deno.serve(async (req) => {
 		}
 		const { data: tickets } = await res.json();
 		(tickets ?? []).forEach((t: any, idx: number) => {
-			if (t.status === "error" && t.details?.error === "DeviceNotRegistered") {
+			if (t.status !== "error") return;
+			if (t.details?.error === "DeviceNotRegistered") {
 				dead.push(batch[idx]);
+			} else {
+				// InvalidCredentials = falta la clave FCM v1 en EAS; MismatchSenderId = el token
+				// viene de otro proyecto de Firebase (otro google-services.json).
+				console.error("Expo push ticket error", t.details?.error ?? "", t.message ?? "");
 			}
 		});
 	}

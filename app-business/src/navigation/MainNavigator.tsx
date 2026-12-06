@@ -39,7 +39,10 @@ import { AgendaScreen } from "@/screens/Orders/AgendaScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { useOrdersRealtime } from "@coco/shared/hooks/supabase/useOrdersRealtime";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
-import { usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
+import {
+	openFromPush,
+	usePushNotifications,
+} from "@coco/shared/hooks/usePushNotifications";
 import { useNavigation } from "@react-navigation/native";
 
 const RootStack = createStackNavigator();
@@ -50,8 +53,13 @@ const TabNavigator = () => {
 	const { colors } = useTheme();
 	useOrdersRealtime();
 	const navigation = useNavigation<any>();
-	usePushNotifications((orderId) =>
-		navigation.navigate("OrderDetail", { orderId }),
+	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
+	usePushNotifications((data) =>
+		openFromPush(navigation, data, {
+			driver_accepted: "Drivers",
+			driver_left: "Drivers",
+			business_status: { name: "Tabs", params: { screen: "Perfil" } },
+		}),
 	);
 	// Un negocio con citas ve su Agenda en lugar de Pedidos.
 	const hasService = useAppStore(

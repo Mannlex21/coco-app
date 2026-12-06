@@ -1,10 +1,12 @@
-import { View, Text, Switch, StyleSheet } from "react-native";
+import { useState } from "react";
+import { View, Text, Switch, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ScreenHeader } from "@coco/shared/components";
 import { useUser } from "@coco/shared/hooks";
 import { useDialog } from "@coco/shared/providers";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 interface NotificationOption {
 	key: string;
@@ -55,9 +57,82 @@ const BUSINESS_OPTIONS: NotificationOption[] = [
 		hint: "Cuando un repartidor rechaza tu invitación o se sale de tu equipo.",
 	},
 	{
+		key: "no_driver",
+		label: "Sin repartidor disponible",
+		hint: "Cuando aceptas un pedido y ningún repartidor lo puede llevar.",
+	},
+	{
+		key: "order_taken",
+		label: "Pedido tomado",
+		hint: "Cuando un repartidor independiente toma tu pedido.",
+	},
+	{
+		key: "order_released",
+		label: "Pedido soltado",
+		hint: "Cuando un repartidor suelta un pedido que le habías asignado.",
+	},
+	{
+		key: "order_incident",
+		label: "Incidencias de entrega",
+		hint: "Cuando un repartidor reporta un problema con un pedido.",
+	},
+	{
+		key: "deposit_expired",
+		label: "Citas liberadas",
+		hint: "Cuando una cita se cancela porque no se pagó el apartado a tiempo.",
+	},
+	{
 		key: "business_status",
 		label: "Estado de tu negocio",
 		hint: "Cuando aprobamos, suspendemos o desactivamos tu negocio.",
+	},
+];
+
+const CLIENT_OPTIONS: NotificationOption[] = [
+	{
+		key: "order_confirmed",
+		label: "Pedidos y citas confirmados",
+		hint: "Cuando el negocio acepta tu pedido o confirma tu cita.",
+	},
+	{
+		key: "order_in_transit",
+		label: "Pedido en camino",
+		hint: "Cuando el repartidor sale a entregar.",
+	},
+	{
+		key: "order_delivered",
+		label: "Pedido entregado",
+		hint: "Cuando se confirma la entrega.",
+	},
+	{
+		key: "order_cancelled_by_business",
+		label: "Cancelaciones del negocio",
+		hint: "Cuando el negocio cancela tu pedido o tu cita.",
+	},
+	{
+		key: "order_rescheduled",
+		label: "Cambios de fecha",
+		hint: "Cuando el negocio cambia la fecha de tu cita.",
+	},
+	{
+		key: "deposit_received",
+		label: "Apartado recibido",
+		hint: "Cuando el negocio confirma que recibió tu apartado.",
+	},
+	{
+		key: "deposit_expired",
+		label: "Cita liberada",
+		hint: "Cuando tu cita se cancela porque no se pagó el apartado a tiempo.",
+	},
+	{
+		key: "errand_counteroffer",
+		label: "Contraofertas de mandados",
+		hint: "Cuando un repartidor propone otra tarifa para tu mandado.",
+	},
+	{
+		key: "errand_expired",
+		label: "Mandados sin repartidor",
+		hint: "Cuando nadie tomó tu mandado a tiempo.",
 	},
 ];
 
@@ -106,7 +181,45 @@ export const NotificationsScreen = ({ navigation }: any) => {
 	const { userData, updateNotificationPrefs } = useUser();
 	const prefs = userData?.notificationPrefs ?? {};
 	const options =
-		userData?.role === "driver" ? DRIVER_OPTIONS : BUSINESS_OPTIONS;
+		userData?.role === "driver"
+			? DRIVER_OPTIONS
+			: userData?.role === "client"
+				? CLIENT_OPTIONS
+				: BUSINESS_OPTIONS;
+	const supabase = useSupabaseContext();
+	const [testing, setTesting] = useState(false);
+
+	// Manda un aviso de prueba a este mismo usuario para comprobar que todo está configurado.
+	const sendTest = async () => {
+		setTesting(true);
+		try {
+			const { data, error } = await supabase.rpc("send_test_push");
+			if (error) throw error;
+			showDialog(
+				data === 0
+					? {
+							title: "Este dispositivo no está registrado",
+							message:
+								"Acepta el permiso de notificaciones y usa una versión instalada de la app (no Expo Go). Vuelve a abrir la app e inténtalo de nuevo.",
+							intent: "warning",
+						}
+					: {
+							title: "Aviso enviado",
+							message:
+								"En unos segundos debería llegarte una notificación. Si no llega, falta configurar Firebase o el servidor de avisos.",
+							intent: "success",
+						},
+			);
+		} catch (error: any) {
+			showDialog({
+				title: "No se pudo enviar",
+				message: error?.message ?? "Inténtalo de nuevo.",
+				intent: "error",
+			});
+		} finally {
+			setTesting(false);
+		}
+	};
 
 	const toggle = async (key: string, value: boolean) => {
 		try {
@@ -127,7 +240,7 @@ export const NotificationsScreen = ({ navigation }: any) => {
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
-			<View style={styles.content}>
+			<ScrollView contentContainerStyle={styles.content}>
 				{options.map((o) => (
 					<View
 						key={o.key}
@@ -164,7 +277,17 @@ export const NotificationsScreen = ({ navigation }: any) => {
 						/>
 					</View>
 				))}
-			</View>
+				<TouchableOpacity
+					style={[styles.testButton, { borderColor: accent }]}
+					onPress={sendTest}
+					disabled={testing}
+					activeOpacity={0.7}
+				>
+					<Text style={{ color: accent, fontWeight: FontWeight.semibold }}>
+						{testing ? "Enviando…" : "Enviar notificación de prueba"}
+					</Text>
+				</TouchableOpacity>
+			</ScrollView>
 		</View>
 	);
 };
@@ -180,4 +303,11 @@ const styles = StyleSheet.create({
 	},
 	label: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
 	hint: { fontSize: FontSize.sm, marginTop: 2 },
+	testButton: {
+		marginTop: Spacing.lg,
+		alignItems: "center",
+		paddingVertical: Spacing.md,
+		borderRadius: 12,
+		borderWidth: 1.5,
+	},
 });
