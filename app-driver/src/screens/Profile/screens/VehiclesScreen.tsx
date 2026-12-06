@@ -26,22 +26,12 @@ import {
 	PrimaryButton,
 	ScreenHeader,
 } from "@coco/shared/components";
+import { EMPTY_VEHICLE, VEHICLE_ICONS, VehicleFormFields } from "@/components/VehicleFormFields";
 import {
 	useVehicles,
 	type Vehicle,
 	type VehicleForm,
 } from "@/hooks/useVehicles";
-
-const EMPTY: VehicleForm = { type: "motorcycle", brand: "", model: "", color: "", plate: "" };
-const TYPES = Object.keys(VEHICLE_LABELS) as VehicleType[];
-const ICONS: Record<VehicleType, keyof typeof Ionicons.glyphMap> = {
-	bicycle: "bicycle-outline",
-	motorcycle: "speedometer-outline",
-	car: "car-outline",
-	pickup: "car-sport-outline",
-	van: "bus-outline",
-	truck: "cube-outline",
-};
 
 export const VehiclesScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
@@ -50,7 +40,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 	const { vehicles, loaded, save, setActive, remove } = useVehicles();
 	// null = lista; "new" = alta; Vehicle = edición.
 	const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
-	const [form, setForm] = useState<VehicleForm>(EMPTY);
+	const [form, setForm] = useState<VehicleForm>(EMPTY_VEHICLE);
 	const [busy, setBusy] = useState(false);
 
 	const run = async (action: () => Promise<void>) => {
@@ -71,7 +61,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 	const open = (v: Vehicle | "new") => {
 		setForm(
 			v === "new"
-				? EMPTY
+				? EMPTY_VEHICLE
 				: {
 						type: v.type,
 						brand: v.brand ?? "",
@@ -111,41 +101,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 				<KeyboardAwareScrollView
 					contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
 				>
-					<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Tipo</Text>
-					<View style={styles.chips}>
-						{TYPES.map((t) => {
-							const active = form.type === t;
-							return (
-								<TouchableOpacity
-									key={t}
-									style={[
-										styles.chip,
-										{ borderColor: colors.borderLight, backgroundColor: colors.surfaceLight },
-										active && { backgroundColor: colors.driverBg, borderColor: colors.driverBg },
-									]}
-									onPress={() => setForm((f) => ({ ...f, type: t }))}
-									disabled={busy}
-								>
-									<Text style={{ color: active ? "#FFFFFF" : colors.textSecondaryLight }}>
-										{VEHICLE_LABELS[t]}
-									</Text>
-								</TouchableOpacity>
-							);
-						})}
-					</View>
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-						Los fletes y mudanzas piden camioneta o más grande.
-					</Text>
-					<InputField label="Marca" placeholder="Ej. Nissan" value={form.brand}
-						onChangeText={(v) => setForm((f) => ({ ...f, brand: v }))} editable={!busy} showLabel />
-					<InputField label="Modelo" placeholder="Ej. NP300" value={form.model}
-						onChangeText={(v) => setForm((f) => ({ ...f, model: v }))} editable={!busy} showLabel />
-					<InputField label="Color" placeholder="Ej. Blanca" value={form.color}
-						onChangeText={(v) => setForm((f) => ({ ...f, color: v }))} editable={!busy} showLabel />
-					{form.type !== "bicycle" && (
-						<InputField label="Placa" placeholder="ABC-123" value={form.plate} autoCapitalize="characters"
-							onChangeText={(v) => setForm((f) => ({ ...f, plate: v }))} editable={!busy} showLabel />
-					)}
+					<VehicleFormFields form={form} setForm={setForm} busy={busy} />
 					<PrimaryButton title="Guardar vehículo" loading={busy} onPress={handleSave} />
 				</KeyboardAwareScrollView>
 			</View>
@@ -183,7 +139,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 						]}
 					>
 						<View style={styles.row}>
-							<Ionicons name={ICONS[v.type]} size={26} color={colors.driverBg} />
+							<Ionicons name={VEHICLE_ICONS[v.type]} size={26} color={colors.driverBg} />
 							<View style={{ flex: 1 }}>
 								<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
 									{VEHICLE_LABELS[v.type]}

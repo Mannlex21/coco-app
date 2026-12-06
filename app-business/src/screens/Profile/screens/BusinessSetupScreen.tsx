@@ -14,7 +14,9 @@ import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageR
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import {
 	BUSINESS_CATEGORY_LABELS,
+	BUSINESS_CATEGORY_GROUPS,
 	DEFAULT_FULFILLMENT_BY_CATEGORY,
+	DEFAULT_SERVICE_PLACES_BY_CATEGORY,
 	FULFILLMENT_LABELS,
 	SERVICE_PLACE_LABELS,
 	VEHICLE_LABELS,
@@ -531,8 +533,14 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					<Text style={[styles.label, { color: subTextColor }]}>
 						Categoría
 					</Text>
-					<View style={styles.chipWrapper}>
-						{categoryItems.map((item) => {
+					{BUSINESS_CATEGORY_GROUPS.map((group) => (
+					<View key={group.title}>
+						<Text style={[styles.label, { color: subTextColor, marginTop: 8 }]}>
+							{group.title}
+						</Text>
+						<View style={styles.chipWrapper}>
+						{group.categories.map((id) => {
+							const item = { id, name: BUSINESS_CATEGORY_LABELS[id] };
 							const isActive = form.category === item.id;
 							return (
 								<TouchableOpacity
@@ -559,6 +567,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 													item.id
 												] ?? ["delivery"],
 											);
+											setPlaces(
+												DEFAULT_SERVICE_PLACES_BY_CATEGORY[
+													item.id
+												] ?? ["at_business"],
+											);
 										}
 									}}
 									disabled={loading}
@@ -579,7 +592,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								</TouchableOpacity>
 							);
 						})}
+						</View>
 					</View>
+					))}
 				</View>
 
 				<View style={styles.divider}>

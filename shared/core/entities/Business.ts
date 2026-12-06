@@ -3,10 +3,20 @@ export type BusinessStatus =
 export type BusinessPlan = "free" | "basic" | "premium";
 export type BusinessCategory =
 	| "food"
-	| "pharmacy"
-	| "grocery"
+	| "cafe"
 	| "bakery"
+	| "grocery"
+	| "pharmacy"
 	| "retail"
+	| "hardware"
+	| "pets"
+	| "florist"
+	| "beauty"
+	| "health"
+	| "repairs"
+	| "auto"
+	| "professional"
+	| "education"
 	| "services"
 	| "other";
 

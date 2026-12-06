@@ -1,4 +1,4 @@
-import React, { ComponentProps, useEffect } from "react";
+import React, { ComponentProps, useEffect, useState } from "react";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -29,6 +29,8 @@ import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
 import { MyCodeScreen } from "@/screens/Profile/screens/MyCodeScreen";
 import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
 import { SettlementsScreen } from "@/screens/Profile/screens/SettlementsScreen";
+import { useVehicles } from "@/hooks/useVehicles";
+import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
 import { SuspendedScreen } from "@/screens/SuspendedScreen";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
@@ -156,6 +158,13 @@ export const MainNavigator = () => {
 			...(presentation === "modal" && { animation: "slide_from_bottom" }),
 		});
 	};
+
+	// Primer paso del repartidor: con qué vehículo trabaja (se puede omitir).
+	const { vehicles, loaded: vehiclesLoaded, save: saveVehicle } = useVehicles();
+	const [skippedVehicle, setSkippedVehicle] = useState(false);
+	if (vehiclesLoaded && vehicles.length === 0 && !skippedVehicle) {
+		return <VehicleOnboardingScreen save={saveVehicle} onSkip={() => setSkippedVehicle(true)} />;
+	}
 
 	return (
 		<RootStack.Navigator

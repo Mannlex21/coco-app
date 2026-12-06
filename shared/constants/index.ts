@@ -34,14 +34,38 @@ export const ORDER_STATUS_EMOJI: Record<string, string> = {
 };
 
 export const BUSINESS_CATEGORY_LABELS: Record<string, string> = {
-	food: "Restaurante / Comida",
-	pharmacy: "Farmacia",
+	food: "Restaurante / Comida rápida",
+	cafe: "Cafetería y postres",
+	bakery: "Panadería y pastelería",
 	grocery: "Abarrotes / Supermercado",
-	bakery: "Panadería",
-	retail: "Tienda (ropa, regalos, ferretería…)",
-	services: "Servicios (citas y visitas)",
+	pharmacy: "Farmacia",
+	retail: "Tienda (ropa, regalos, electrónica…)",
+	hardware: "Ferretería y materiales",
+	pets: "Mascotas (alimento y accesorios)",
+	florist: "Florería y regalos",
+	beauty: "Belleza y barbería",
+	health: "Salud y bienestar",
+	repairs: "Reparaciones y oficios a domicilio",
+	auto: "Taller y lavado de autos",
+	professional: "Asesoría y servicios profesionales",
+	education: "Clases y capacitación",
+	services: "Otros servicios con cita",
 	other: "Otro negocio",
 };
+
+// Cómo se agrupan los giros en el registro del negocio.
+export const BUSINESS_CATEGORY_GROUPS: { title: string; categories: string[] }[] = [
+	{ title: "Comida y bebida", categories: ["food", "cafe", "bakery"] },
+	{
+		title: "Tiendas y productos",
+		categories: ["grocery", "pharmacy", "retail", "hardware", "pets", "florist"],
+	},
+	{
+		title: "Servicios con cita",
+		categories: ["beauty", "health", "repairs", "auto", "professional", "education", "services"],
+	},
+	{ title: "Otros", categories: ["other"] },
+];
 
 // Qué suele ofrecer cada giro; solo es la sugerencia inicial al registrar el negocio.
 export const DEFAULT_FULFILLMENT_BY_CATEGORY: Record<
@@ -49,12 +73,27 @@ export const DEFAULT_FULFILLMENT_BY_CATEGORY: Record<
 	("delivery" | "pickup" | "service")[]
 > = {
 	food: ["delivery", "pickup"],
+	cafe: ["delivery", "pickup"],
+	bakery: ["delivery", "pickup"],
 	grocery: ["delivery", "pickup"],
 	pharmacy: ["delivery", "pickup"],
-	bakery: ["delivery", "pickup"],
 	retail: ["delivery", "pickup"],
+	hardware: ["delivery", "pickup"],
+	pets: ["delivery", "pickup"],
+	florist: ["delivery", "pickup"],
+	beauty: ["service"],
+	health: ["service"],
+	repairs: ["service"],
+	auto: ["service"],
+	professional: ["service"],
+	education: ["service"],
 	services: ["service"],
 	other: ["delivery"],
+};
+
+// Dónde suele atender cada servicio (sugerencia inicial): los oficios van al domicilio del cliente.
+export const DEFAULT_SERVICE_PLACES_BY_CATEGORY: Record<string, ("at_business" | "at_client")[]> = {
+	repairs: ["at_client"],
 };
 
 export const FULFILLMENT_LABELS = {
@@ -75,6 +114,16 @@ export const VEHICLE_LABELS = {
 	pickup: "Camioneta",
 	van: "Van",
 	truck: "Camión",
+} as const;
+
+// Qué permite cada vehículo: decide los pedidos, mandados y fletes que se le ofrecen.
+export const VEHICLE_DESCRIPTIONS = {
+	bicycle: "Entregas cortas y ligeras",
+	motorcycle: "Entregas y mandados rápidos",
+	car: "Entregas, mandados y paquetes medianos",
+	pickup: "Además, fletes ligeros y cargas voluminosas",
+	van: "Fletes, mudanzas pequeñas y mucha carga",
+	truck: "Fletes y mudanzas grandes",
 } as const;
 
 export const COLLECTIONS = {
