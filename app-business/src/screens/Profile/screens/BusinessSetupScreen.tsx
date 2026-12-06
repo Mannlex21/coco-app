@@ -12,7 +12,18 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
-import { BUSINESS_CATEGORY_LABELS } from "@coco/shared/constants";
+import {
+	BUSINESS_CATEGORY_LABELS,
+	DEFAULT_FULFILLMENT_BY_CATEGORY,
+	FULFILLMENT_LABELS,
+	SERVICE_PLACE_LABELS,
+	VEHICLE_LABELS,
+} from "@coco/shared/constants";
+import type {
+	FulfillmentMode,
+	ServicePlace,
+	VehicleType,
+} from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
@@ -22,6 +33,7 @@ import {
 	PrimaryButton,
 	ScreenHeader,
 	InputField,
+	NumberStepper,
 } from "@coco/shared/components";
 
 export const BusinessSetupScreen = ({ route, navigation }: any) => {
@@ -52,6 +64,28 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		prepTimeMinutes: business?.prepTimeMinutes?.toString() || "20",
 		minOrder: business?.minOrder?.toString() || "0",
 	});
+	// Cómo atiende el negocio: envío, recoger en el negocio y/o servicio con cita.
+	const [modes, setModes] = useState<FulfillmentMode[]>(
+		business?.fulfillmentModes ?? ["delivery", "pickup"],
+	);
+	const [places, setPlaces] = useState<ServicePlace[]>(
+		business?.servicePlaces ?? ["at_business"],
+	);
+	const [slotMinutes, setSlotMinutes] = useState<number>(
+		business?.serviceSlotMinutes ?? 60,
+	);
+	const [capacity, setCapacity] = useState<number>(
+		business?.serviceCapacity ?? 1,
+	);
+	const [minVehicle, setMinVehicle] = useState<VehicleType | null>(
+		business?.deliveryMinVehicle ?? null,
+	);
+	const hasDelivery = modes.includes("delivery");
+	const hasService = modes.includes("service");
+
+	const toggle = <T,>(list: T[], item: T) =>
+		list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+
 	// Imágenes nuevas elegidas (URI local); si es null se conserva la actual.
 	const [logoUri, setLogoUri] = useState<string | null>(null);
 	const [coverUri, setCoverUri] = useState<string | null>(null);
@@ -164,9 +198,24 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				intent: "error",
 			});
 		}
+		if (modes.length === 0) {
+			return showDialog({
+				title: "Cómo atiendes",
+				message: "Elige al menos una forma de atender a tus clientes.",
+				intent: "error",
+			});
+		}
+		if (hasService && places.length === 0) {
+			return showDialog({
+				title: "Lugar del servicio",
+				message: "Indica dónde das el servicio: en tu negocio o en casa del cliente.",
+				intent: "error",
+			});
+		}
 		if (
-			Number.isNaN(Number(form.deliveryCost)) ||
-			Number(form.deliveryCost) < 0
+			hasDelivery &&
+			(Number.isNaN(Number(form.deliveryCost)) ||
+				Number(form.deliveryCost) < 0)
 		) {
 			return showDialog({
 				title: "Error de costo",
@@ -191,6 +240,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					deliveryCost: Number(form.deliveryCost),
 					prepTimeMinutes: prepTime,
 					minOrder: Number(form.minOrder),
+					fulfillment_modes: modes,
+					service_places: hasService ? places : ["at_business"],
+					service_slot_minutes: slotMinutes,
+					service_capacity: capacity,
+					delivery_min_vehicle: hasDelivery ? minVehicle : null,
 				});
 			} else {
 				// CASO CREACIÓN DESDE CERO
@@ -203,6 +257,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					deliveryCost: Number(form.deliveryCost),
 					prepTimeMinutes: prepTime,
 					minOrder: Number(form.minOrder),
+					fulfillment_modes: modes,
+					service_places: hasService ? places : ["at_business"],
+					service_slot_minutes: slotMinutes,
+					service_capacity: capacity,
+					delivery_min_vehicle: hasDelivery ? minVehicle : null,
 				});
 			}
 
@@ -277,6 +336,33 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			id,
 			name,
 		}),
+	);
+
+	const chip = (label: string, active: boolean, onPress: () => void) => (
+		<TouchableOpacity
+			key={label}
+			style={[
+				styles.customChip,
+				{ borderColor, backgroundColor: colors.surfaceLight },
+				active && {
+					backgroundColor: colors.businessBg,
+					borderColor: colors.businessBg,
+				},
+			]}
+			onPress={() => !loading && onPress()}
+			disabled={loading}
+			activeOpacity={0.7}
+		>
+			<Text
+				style={[
+					styles.customChipText,
+					{ color: subTextColor },
+					active && { color: "#FFFFFF", fontWeight: "600" },
+				]}
+			>
+				{label}
+			</Text>
+		</TouchableOpacity>
 	);
 
 	return (
@@ -463,10 +549,18 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 											borderColor: colors.businessBg,
 										},
 									]}
-									onPress={() =>
-										!loading &&
-										handleInputChange("category", item.id)
-									}
+									onPress={() => {
+										if (loading) return;
+										handleInputChange("category", item.id);
+										// Solo al registrar: sugiere cómo suele atender ese giro.
+										if (!isEditing) {
+											setModes(
+												DEFAULT_FULFILLMENT_BY_CATEGORY[
+													item.id
+												] ?? ["delivery"],
+											);
+										}
+									}}
 									disabled={loading}
 									activeOpacity={0.7}
 								>
@@ -488,6 +582,86 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					</View>
 				</View>
 
+				<View style={styles.divider}>
+					<Text style={[styles.label, { color: subTextColor }]}>
+						Cómo atiendes a tus clientes
+					</Text>
+					<View style={styles.chipWrapper}>
+						{(Object.keys(FULFILLMENT_LABELS) as FulfillmentMode[]).map(
+							(m) =>
+								chip(FULFILLMENT_LABELS[m], modes.includes(m), () =>
+									setModes((prev) => toggle(prev, m)),
+								),
+						)}
+					</View>
+					{hasService && (
+						<>
+							<Text
+								style={[
+									styles.label,
+									{ color: subTextColor, marginTop: 14 },
+								]}
+							>
+								Dónde das el servicio
+							</Text>
+							<View style={styles.chipWrapper}>
+								{(
+									Object.keys(
+										SERVICE_PLACE_LABELS,
+									) as ServicePlace[]
+								).map((pl) =>
+									chip(
+										SERVICE_PLACE_LABELS[pl],
+										places.includes(pl),
+										() => setPlaces((prev) => toggle(prev, pl)),
+									),
+								)}
+							</View>
+							<NumberStepper
+								label="Duración de cada cita (minutos)"
+								description="El cliente elige la hora dentro de tu horario de atención."
+								value={slotMinutes}
+								min={15}
+								max={480}
+								onChange={setSlotMinutes}
+							/>
+							<NumberStepper
+								label="Citas a la vez"
+								description="Cuántas personas puedes atender al mismo tiempo."
+								value={capacity}
+								min={1}
+								max={50}
+								onChange={setCapacity}
+							/>
+						</>
+					)}
+					{hasDelivery && (
+						<>
+							<Text
+								style={[
+									styles.label,
+									{ color: subTextColor, marginTop: 14 },
+								]}
+							>
+								Vehículo mínimo para tus entregas
+							</Text>
+							<View style={styles.chipWrapper}>
+								{chip("Cualquiera", minVehicle === null, () =>
+									setMinVehicle(null),
+								)}
+								{(Object.keys(VEHICLE_LABELS) as VehicleType[]).map(
+									(v) =>
+										chip(
+											VEHICLE_LABELS[v],
+											minVehicle === v,
+											() => setMinVehicle(v),
+										),
+								)}
+							</View>
+						</>
+					)}
+				</View>
+
 				<InputField
 					label="Dirección física"
 					placeholder="Ej. Calle Nacional #12, Col. Centro"
@@ -497,6 +671,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					showLabel={true}
 				/>
 
+				{hasDelivery && (
 				<InputField
 					label="Costo de Envío Base (MXN)"
 					placeholder="0.00"
@@ -508,6 +683,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					showLabel={true}
 				/>
+				)}
 
 				<InputField
 					label="Pedido mínimo (MXN, 0 = sin mínimo)"

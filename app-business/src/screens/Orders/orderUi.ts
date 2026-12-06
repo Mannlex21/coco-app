@@ -87,8 +87,28 @@ export const MISSED_STATUS_META: (typeof ORDER_STATUS_META)[OrderStatus] = {
 	bg: "warningLight",
 };
 
-export const getOrderStatusMeta = (order: Order) =>
-	isMissedOrder(order) ? MISSED_STATUS_META : ORDER_STATUS_META[order.status];
+// Sin repartidor (recoger en tienda o cita) los estados se llaman distinto.
+const NO_DRIVER_LABELS: Partial<Record<OrderStatus, Record<string, string>>> = {
+	accepted: { pickup: "Preparando", service: "Cita confirmada" },
+	delivered: { pickup: "Entregado", service: "Realizada" },
+};
+
+export const getOrderStatusMeta = (order: Order) => {
+	if (isMissedOrder(order)) return MISSED_STATUS_META;
+	const meta = ORDER_STATUS_META[order.status];
+	const label = NO_DRIVER_LABELS[order.status]?.[order.fulfillment];
+	return label ? { ...meta, label } : meta;
+};
+
+// "sáb 12 dic, 16:00"
+export const formatAppointment = (date: Date) =>
+	date.toLocaleString("es-MX", {
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+		hour: "2-digit",
+		minute: "2-digit",
+	});
 
 export const CANCEL_REASONS = [
 	"Producto agotado",

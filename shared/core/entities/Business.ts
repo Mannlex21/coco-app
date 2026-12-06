@@ -2,7 +2,28 @@ export type BusinessStatus =
 	"active" | "suspended" | "pending_approval" | "inactive";
 export type BusinessPlan = "free" | "basic" | "premium";
 export type BusinessCategory =
-	"food" | "pharmacy" | "grocery" | "bakery" | "other";
+	| "food"
+	| "pharmacy"
+	| "grocery"
+	| "bakery"
+	| "retail"
+	| "services"
+	| "other";
+
+// Cómo entrega el negocio lo que vende:
+//   delivery: lo lleva un repartidor; pickup: el cliente lo recoge;
+//   service: cita agendada que atiende el propio negocio (sin repartidor).
+export type FulfillmentMode = "delivery" | "pickup" | "service";
+// Dónde se da el servicio: en el negocio o en casa del cliente.
+export type ServicePlace = "at_business" | "at_client";
+// De menor a mayor capacidad; un vehículo mayor cubre a uno menor.
+export type VehicleType =
+	| "bicycle"
+	| "motorcycle"
+	| "car"
+	| "pickup"
+	| "van"
+	| "truck";
 
 export interface GeoLocation {
 	lat: number;
@@ -43,6 +64,13 @@ export interface Business {
 	timezone: string; // Zona IANA con la que se leen los horarios de sus repartidores
 	autoAssignIndependents: boolean; // Al aceptar un pedido sin repartidor propio, se ofrece a independientes disponibles
 	autoAssignDrivers: boolean; // Al aceptar un pedido se asigna solo a un repartidor propio
+
+	// Cómo atiende el negocio (ver FulfillmentMode)
+	fulfillmentModes: FulfillmentMode[];
+	servicePlaces: ServicePlace[]; // solo si ofrece "service"
+	serviceSlotMinutes: number; // duración de una cita (15 a 480)
+	serviceCapacity: number; // citas que puede atender a la vez (1 a 50)
+	deliveryMinVehicle?: VehicleType; // vehículo mínimo para sus entregas (ej. muebles)
 
 	// Configuración de Logística
 	deliveryCost: number; // Costo de envío base (Ej: 20 MXN)

@@ -71,6 +71,7 @@ export const ERRAND_TYPE_LABEL: Record<ErrandType, string> = {
 	simple: "Mandado",
 	with_wait: "Mandado con espera",
 	document: "Documentos",
+	freight: "Flete",
 };
 
 export const ERRAND_PAYMENT_LABEL: Record<ErrandPayment, string> = {

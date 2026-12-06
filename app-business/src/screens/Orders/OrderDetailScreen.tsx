@@ -33,7 +33,9 @@ import { OrderCountdown } from "@/screens/Orders/components/OrderCountdown";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
 import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
+import { RescheduleModal } from "@/screens/Orders/components/RescheduleModal";
 import {
+	formatAppointment,
 	formatMoney,
 	formatTimeAgo,
 	isMissedOrder,
@@ -58,6 +60,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const {
 		loadings,
 		acceptOrder,
+		completeOrder,
+		rescheduleService,
 		cancelOrder,
 		assignOwnDriver,
 		offerToIndependents,
@@ -67,6 +71,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 	const [cancelVisible, setCancelVisible] = useState(false);
 	const [assignVisible, setAssignVisible] = useState(false);
+	const [rescheduleVisible, setRescheduleVisible] = useState(false);
 	const remaining = useOrderCountdown(order?.expiresAt);
 	const autoAssign = useAppStore(
 		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
@@ -112,7 +117,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 	const isPending = order.status === "pending";
 	const offered = order.offeredCount;
-	const acceptedHint = [
+	// Recoger en el negocio y las citas no llevan repartidor: las cierra el propio negocio.
+	const hasDriver = order.fulfillment === "delivery";
+	const isService = order.fulfillment === "service";
+	const acceptedHint = !hasDriver
+		? isService
+			? "Atiende al cliente en la fecha acordada y, al terminar, marca la cita como realizada. Si necesitas moverla, reprográmala."
+			: "Cuando el cliente recoja su pedido, márcalo como entregado."
+		: [
 		autoAssign ? "No hay repartidores propios disponibles." : null,
 		offered > 0
 			? `Ofrecido a ${offered} repartidor${offered === 1 ? "" : "es"} independiente${offered === 1 ? "" : "s"}; el primero que acepte se queda el pedido.`
@@ -199,6 +211,37 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
+				{isService && order.scheduledFor && (
+					<Card colors={colors}>
+						<Text
+							style={[
+								styles.cardTitle,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							CITA
+						</Text>
+						<Text
+							style={[
+								styles.strong,
+								{ color: colors.textPrimaryLight },
+							]}
+						>
+							{formatAppointment(order.scheduledFor)}
+						</Text>
+						<Text
+							style={{
+								color: colors.textSecondaryLight,
+								fontSize: FontSize.sm,
+							}}
+						>
+							{order.servicePlace === "at_client"
+								? "Vas al domicilio del cliente"
+								: "El cliente va a tu negocio"}
+						</Text>
+					</Card>
+				)}
+
 				<Card colors={colors}>
 					<Text
 						style={[
@@ -238,22 +281,24 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</Text>
 						</TouchableOpacity>
 					) : null}
-					<View style={styles.linkRow}>
-						<Ionicons
-							name="location-outline"
-							size={16}
-							color={colors.textSecondaryLight}
-						/>
-						<Text
-							style={{
-								color: colors.textPrimaryLight,
-								fontSize: FontSize.md,
-								flex: 1,
-							}}
-						>
-							{order.deliveryAddress}
-						</Text>
-					</View>
+					{(hasDriver || order.servicePlace === "at_client") && (
+						<View style={styles.linkRow}>
+							<Ionicons
+								name="location-outline"
+								size={16}
+								color={colors.textSecondaryLight}
+							/>
+							<Text
+								style={{
+									color: colors.textPrimaryLight,
+									fontSize: FontSize.md,
+									flex: 1,
+								}}
+							>
+								{order.deliveryAddress}
+							</Text>
+						</View>
+					)}
 				</Card>
 
 				<Card colors={colors}>
@@ -443,14 +488,49 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					{isPending && (
 						<PrimaryButton
 							title={
-								expired ? "Pedido vencido" : "Aceptar pedido"
+								expired
+									? "Pedido vencido"
+									: isService
+										? "Confirmar cita"
+										: "Aceptar pedido"
 							}
 							disabled={expired}
 							loading={loadings.action}
 							onPress={() => run(() => acceptOrder(order.id))}
 						/>
 					)}
-					{order.status === "accepted" && !autoAssign && (
+					{order.status === "accepted" && !hasDriver && (
+						<PrimaryButton
+							title={
+								isService
+									? "Cita realizada"
+									: "Marcar como entregado"
+							}
+							loading={loadings.action}
+							onPress={() => run(() => completeOrder(order.id))}
+						/>
+					)}
+					{order.status === "accepted" && isService && (
+						<TouchableOpacity
+							style={[
+								styles.cancelButton,
+								{ borderColor: colors.businessBg },
+							]}
+							onPress={() => setRescheduleVisible(true)}
+							disabled={loadings.action}
+							activeOpacity={0.8}
+						>
+							<Text
+								style={{
+									color: colors.businessBg,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								Reprogramar cita
+							</Text>
+						</TouchableOpacity>
+					)}
+					{order.status === "accepted" && hasDriver && !autoAssign && (
 						<View style={styles.assignRow}>
 							<PrimaryButton
 								title="Asignar repartidor propio"
@@ -511,6 +591,16 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</View>
 			)}
 
+			<RescheduleModal
+				visible={rescheduleVisible}
+				current={order.scheduledFor}
+				loading={loadings.action}
+				onClose={() => setRescheduleVisible(false)}
+				onConfirm={(date) => {
+					setRescheduleVisible(false);
+					run(() => rescheduleService(order.id, date));
+				}}
+			/>
 			<CancelOrderModal
 				visible={cancelVisible}
 				title={isPending ? "Rechazar pedido" : "Cancelar pedido"}

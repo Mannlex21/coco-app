@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { VEHICLE_LABELS } from "@coco/shared/constants";
 import type { DriverOrder } from "@/hooks/useDriverStore";
 import { formatCountdown } from "@/utils/countdown";
 import { etaMinutes } from "@/utils/geo";
@@ -21,7 +22,7 @@ export const OfferInfo = ({ order }: { order: DriverOrder }) => {
 
 	const km = order.deliveryDistanceKm;
 	const remaining = expiresAt ? expiresAt - now : null;
-	if (km === undefined && remaining === null) return null;
+	if (km === undefined && remaining === null && !order.minVehicle) return null;
 
 	return (
 		<View style={styles.row}>
@@ -30,6 +31,14 @@ export const OfferInfo = ({ order }: { order: DriverOrder }) => {
 					<Ionicons name="navigate-outline" size={14} color={colors.textSecondaryLight} />
 					<Text style={[styles.text, { color: colors.textSecondaryLight }]}>
 						{km} km · ~{etaMinutes(km)} min al cliente
+					</Text>
+				</View>
+			)}
+			{order.minVehicle && (
+				<View style={styles.item}>
+					<Ionicons name="car-outline" size={14} color={colors.textSecondaryLight} />
+					<Text style={[styles.text, { color: colors.textSecondaryLight }]}>
+						Requiere {VEHICLE_LABELS[order.minVehicle].toLowerCase()} o mayor
 					</Text>
 				</View>
 			)}

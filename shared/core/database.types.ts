@@ -137,8 +137,10 @@ export type Database = {
           coverUrl: string | null
           createdAt: string | null
           deactivatedFrom: string | null
+          delivery_min_vehicle: string | null
           deliveryCost: number | null
           description: string | null
+          fulfillment_modes: string[]
           id: string
           isOpen: boolean | null
           lastPaymentDate: string | null
@@ -154,6 +156,9 @@ export type Database = {
           platformFee: number | null
           prepTimeMinutes: number
           rating: number | null
+          service_capacity: number
+          service_places: string[]
+          service_slot_minutes: number
           status: string | null
           timezone: string
           totalOrders: number | null
@@ -170,8 +175,10 @@ export type Database = {
           coverUrl?: string | null
           createdAt?: string | null
           deactivatedFrom?: string | null
+          delivery_min_vehicle?: string | null
           deliveryCost?: number | null
           description?: string | null
+          fulfillment_modes?: string[]
           id?: string
           isOpen?: boolean | null
           lastPaymentDate?: string | null
@@ -187,6 +194,9 @@ export type Database = {
           platformFee?: number | null
           prepTimeMinutes?: number
           rating?: number | null
+          service_capacity?: number
+          service_places?: string[]
+          service_slot_minutes?: number
           status?: string | null
           timezone?: string
           totalOrders?: number | null
@@ -202,8 +212,10 @@ export type Database = {
           coverUrl?: string | null
           createdAt?: string | null
           deactivatedFrom?: string | null
+          delivery_min_vehicle?: string | null
           deliveryCost?: number | null
           description?: string | null
+          fulfillment_modes?: string[]
           id?: string
           isOpen?: boolean | null
           lastPaymentDate?: string | null
@@ -219,6 +231,9 @@ export type Database = {
           platformFee?: number | null
           prepTimeMinutes?: number
           rating?: number | null
+          service_capacity?: number
+          service_places?: string[]
+          service_slot_minutes?: number
           status?: string | null
           timezone?: string
           totalOrders?: number | null
@@ -379,6 +394,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "driver_settlements_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_vehicles: {
+        Row: {
+          brand: string | null
+          color: string | null
+          created_at: string
+          driver_id: string
+          id: string
+          is_active: boolean
+          model: string | null
+          photo_url: string | null
+          plate: string | null
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand?: string | null
+          color?: string | null
+          created_at?: string
+          driver_id: string
+          id?: string
+          is_active?: boolean
+          model?: string | null
+          photo_url?: string | null
+          plate?: string | null
+          type: string
+        }
+        Update: {
+          brand?: string | null
+          color?: string | null
+          created_at?: string
+          driver_id?: string
+          id?: string
+          is_active?: boolean
+          model?: string | null
+          photo_url?: string | null
+          plate?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_vehicles_driver_id_fkey"
             columns: ["driver_id"]
             isOneToOne: false
             referencedRelation: "users"
@@ -780,17 +843,22 @@ export type Database = {
           errand_payment: string | null
           errand_type: string | null
           expires_at: string | null
+          fulfillment: string
           id: string
           kind: string
+          min_vehicle: string | null
           notes: string | null
           payment_status: string
           pickup_address: string | null
           pickup_location: Json | null
           platform_fee: number
+          scheduled_for: string | null
+          service_place: string | null
           status: string
           subtotal: number
           total: number
           updated_at: string | null
+          vehicle_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -813,17 +881,22 @@ export type Database = {
           errand_payment?: string | null
           errand_type?: string | null
           expires_at?: string | null
+          fulfillment?: string
           id?: string
           kind?: string
+          min_vehicle?: string | null
           notes?: string | null
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
           platform_fee: number
+          scheduled_for?: string | null
+          service_place?: string | null
           status?: string
           subtotal: number
           total: number
           updated_at?: string | null
+          vehicle_id?: string | null
         }
         Update: {
           address_id?: string | null
@@ -845,17 +918,22 @@ export type Database = {
           errand_payment?: string | null
           errand_type?: string | null
           expires_at?: string | null
+          fulfillment?: string
           id?: string
           kind?: string
+          min_vehicle?: string | null
           notes?: string | null
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
           platform_fee?: number
+          scheduled_for?: string | null
+          service_place?: string | null
           status?: string
           subtotal?: number
           total?: number
           updated_at?: string | null
+          vehicle_id?: string | null
         }
         Relationships: [
           {
@@ -870,6 +948,13 @@ export type Database = {
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "driver_vehicles"
             referencedColumns: ["id"]
           },
         ]
@@ -1316,6 +1401,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      business_reschedule_service: {
+        Args: { p_at: string; p_order_id: string }
+        Returns: undefined
+      }
       cancel_errand: {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
@@ -1335,6 +1424,7 @@ export type Database = {
           p_delivery_location: Json
           p_description: string
           p_fee: number
+          p_min_vehicle?: string
           p_payment: string
           p_pickup_address: string
           p_pickup_location: Json
@@ -1362,6 +1452,7 @@ export type Database = {
         Args: { p_amount: number; p_order_id: string }
         Returns: undefined
       }
+      driver_delete_vehicle: { Args: { p_id: string }; Returns: undefined }
       driver_fee_per_delivery: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1385,6 +1476,7 @@ export type Database = {
           id: string
           items: Json
           kind: string
+          min_vehicle: string
           my_counteroffer: number
           offer_expires_at: string
           subtotal: number
@@ -1409,7 +1501,24 @@ export type Database = {
         Args: { p_kind: string; p_note?: string; p_order_id: string }
         Returns: undefined
       }
+      driver_save_vehicle: {
+        Args: {
+          p_brand: string
+          p_color: string
+          p_id: string
+          p_model: string
+          p_photo_url: string
+          p_plate: string
+          p_type: string
+        }
+        Returns: string
+      }
+      driver_set_active_vehicle: { Args: { p_id: string }; Returns: undefined }
       driver_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      driver_vehicle_ok: {
+        Args: { p_driver_id: string; p_min: string }
+        Returns: boolean
+      }
       driver_weekly_summary: {
         Args: { p_weeks?: number }
         Returns: {
@@ -1467,6 +1576,10 @@ export type Database = {
           on_shift: boolean
         }[]
       }
+      offer_open_orders_to_driver: {
+        Args: { p_driver_id: string }
+        Returns: undefined
+      }
       offer_order_to_independents: {
         Args: { p_order_id: string }
         Returns: number
@@ -1510,6 +1623,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      service_slot_free: {
+        Args: { p_at: string; p_business: string; p_exclude?: string }
+        Returns: boolean
+      }
       set_business_active: {
         Args: { p_active: boolean; p_business_id: string }
         Returns: undefined
@@ -1546,6 +1663,7 @@ export type Database = {
       }
       valid_opening_hours: { Args: { p: Json }; Returns: boolean }
       valid_schedule: { Args: { p: Json }; Returns: boolean }
+      vehicle_rank: { Args: { p_type: string }; Returns: number }
       within_opening_hours: {
         Args: { p_at?: string; p_hours: Json; p_timezone: string }
         Returns: boolean

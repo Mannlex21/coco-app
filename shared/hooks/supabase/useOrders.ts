@@ -166,6 +166,25 @@ export const useOrders = () => {
 	const acceptOrder = (orderId: string) =>
 		updateOrder(orderId, ["pending"], { status: "accepted" });
 
+	// Recogida en tienda o servicio: lo cierra el propio negocio (sin repartidor).
+	const completeOrder = (orderId: string) =>
+		updateOrder(orderId, ["accepted"], { status: "delivered" });
+
+	// Cambia la fecha de una cita ya confirmada; la base avisa al cliente.
+	const rescheduleService = async (orderId: string, at: Date) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc(
+				"business_reschedule_service",
+				{ p_order_id: orderId, p_at: at.toISOString() },
+			);
+			if (rpcError) throw rpcError;
+			await refreshOrder(orderId);
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
 	const cancelOrder = (orderId: string, reason: string) =>
 		updateOrder(orderId, ["pending", "accepted", "assigned"], {
 			status: "cancelled",
@@ -217,6 +236,8 @@ export const useOrders = () => {
 		refreshOrder,
 		onRefresh,
 		acceptOrder,
+		completeOrder,
+		rescheduleService,
 		cancelOrder,
 		assignOwnDriver,
 		offerToIndependents,

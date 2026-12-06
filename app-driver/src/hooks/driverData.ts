@@ -4,6 +4,7 @@ import type {
 	ErrandPayment,
 	ErrandType,
 	GeoLocation,
+	VehicleType,
 } from "@coco/shared/core/entities";
 import { mapOrder, mapOrderItem, type OrderItemRow } from "@coco/shared/core/mappers";
 import { TABLES } from "@coco/shared/constants";
@@ -68,12 +69,14 @@ interface OfferRow {
 	errand_description: string | null;
 	errand_payment: ErrandPayment | null;
 	my_counteroffer: number | null;
+	min_vehicle: VehicleType | null;
 }
 
 // Una oferta no trae cliente, dirección de entrega ni notas: eso se ve al aceptarla.
 const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	id: row.id,
 	kind: row.kind,
+	fulfillment: "delivery", // las ofertas son siempre entregas
 	businessId: row.business_id ?? "",
 	status: "accepted",
 	clientId: "",
@@ -100,6 +103,7 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	errandDescription: row.errand_description ?? undefined,
 	errandPayment: row.errand_payment ?? undefined,
 	myCounteroffer: row.my_counteroffer ?? undefined,
+	minVehicle: row.min_vehicle ?? undefined,
 });
 
 const fetchOffers = async (
@@ -310,6 +314,7 @@ export const fetchErrandSettings = async (
 			simple: values.get("errand_min_fee_simple") ?? 25,
 			with_wait: values.get("errand_min_fee_with_wait") ?? 50,
 			document: values.get("errand_min_fee_document") ?? 30,
+			freight: values.get("errand_min_fee_freight") ?? 150,
 		},
 		maxAdvance: values.get("errand_max_advance") ?? 500,
 	};

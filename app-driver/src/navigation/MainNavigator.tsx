@@ -26,6 +26,7 @@ import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
 import { MyCodeScreen } from "@/screens/Profile/screens/MyCodeScreen";
 import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
 import { SettlementsScreen } from "@/screens/Profile/screens/SettlementsScreen";
+import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
 import { SuspendedScreen } from "@/screens/SuspendedScreen";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -171,6 +172,11 @@ export const MainNavigator = () => {
 				name="Businesses"
 				component={BusinessesScreen}
 				options={getScreenOptions("Mis negocios")}
+			/>
+			<RootStack.Screen
+				name="Vehicles"
+				component={VehiclesScreen}
+				options={getScreenOptions("Mis vehículos")}
 			/>
 			<RootStack.Screen
 				name="Settlements"

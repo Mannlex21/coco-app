@@ -12,6 +12,7 @@ import { OrderCountdown } from "@/screens/Orders/components/OrderCountdown";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import {
 	countItems,
+	formatAppointment,
 	formatMoney,
 	formatTimeAgo,
 	shortOrderId,
@@ -58,7 +59,13 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 
 			<View style={styles.addressRow}>
 				<Ionicons
-					name="location-outline"
+					name={
+						order.fulfillment === "service"
+							? "calendar-outline"
+							: order.fulfillment === "pickup"
+								? "storefront-outline"
+								: "location-outline"
+					}
 					size={14}
 					color={colors.textSecondaryLight}
 				/>
@@ -69,7 +76,11 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 					]}
 					numberOfLines={1}
 				>
-					{order.deliveryAddress}
+					{order.fulfillment === "service" && order.scheduledFor
+						? `Cita: ${formatAppointment(order.scheduledFor)}`
+						: order.fulfillment === "pickup"
+							? "Recoge en el negocio"
+							: order.deliveryAddress}
 				</Text>
 			</View>
 

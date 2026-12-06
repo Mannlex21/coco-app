@@ -1,4 +1,9 @@
-import type { GeoLocation } from "@coco/shared/core/entities/Business";
+import type {
+	FulfillmentMode,
+	GeoLocation,
+	ServicePlace,
+	VehicleType,
+} from "@coco/shared/core/entities/Business";
 
 export type OrderStatus =
 	| "pending"
@@ -12,7 +17,7 @@ export type DriverType = "business" | "independent";
 // "system": cancelado automáticamente porque el negocio no respondió a tiempo.
 // "errand" = mandado: pedido sin negocio que toma un repartidor independiente.
 export type OrderKind = "business" | "errand";
-export type ErrandType = "simple" | "with_wait" | "document";
+export type ErrandType = "simple" | "with_wait" | "document" | "freight";
 // driver_advances: el repartidor pone el dinero y el cliente se lo paga al recibir.
 // driver_picks_up: el repartidor pasa primero por el dinero con el cliente.
 export type ErrandPayment = "driver_advances" | "driver_picks_up";
@@ -55,6 +60,14 @@ export interface Order {
 
 	deliveryAddress: string;
 	deliveryLocation?: GeoLocation;
+
+	// delivery: lo lleva un repartidor; pickup: recoge en el negocio; service: cita agendada.
+	// En pickup y service no hay repartidor ni envío.
+	fulfillment: FulfillmentMode;
+	scheduledFor?: Date; // fecha y hora de la cita (service)
+	servicePlace?: ServicePlace;
+	minVehicle?: VehicleType; // vehículo mínimo que exige el pedido
+	vehicleId?: string; // vehículo con el que lo lleva el repartidor
 
 	// Solo mandados. En un mandado `subtotal` es el dinero que se adelanta o recoge y
 	// `deliveryCost` la tarifa acordada.

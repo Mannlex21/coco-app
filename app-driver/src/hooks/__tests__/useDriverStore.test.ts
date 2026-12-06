@@ -10,6 +10,7 @@ import {
 const make = (over: Partial<DriverOrder>): DriverOrder => ({
 	id: "o1",
 	kind: "business",
+	fulfillment: "delivery",
 	businessId: "b1",
 	status: "accepted",
 	clientId: "",

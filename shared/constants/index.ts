@@ -38,8 +38,44 @@ export const BUSINESS_CATEGORY_LABELS: Record<string, string> = {
 	pharmacy: "Farmacia",
 	grocery: "Abarrotes / Supermercado",
 	bakery: "Panadería",
+	retail: "Tienda (ropa, regalos, ferretería…)",
+	services: "Servicios (citas y visitas)",
 	other: "Otro negocio",
 };
+
+// Qué suele ofrecer cada giro; solo es la sugerencia inicial al registrar el negocio.
+export const DEFAULT_FULFILLMENT_BY_CATEGORY: Record<
+	string,
+	("delivery" | "pickup" | "service")[]
+> = {
+	food: ["delivery", "pickup"],
+	grocery: ["delivery", "pickup"],
+	pharmacy: ["delivery", "pickup"],
+	bakery: ["delivery", "pickup"],
+	retail: ["delivery", "pickup"],
+	services: ["service"],
+	other: ["delivery"],
+};
+
+export const FULFILLMENT_LABELS = {
+	delivery: "Envío a domicilio",
+	pickup: "Recoger en el negocio",
+	service: "Servicio con cita",
+} as const;
+
+export const SERVICE_PLACE_LABELS = {
+	at_business: "En el negocio",
+	at_client: "En casa del cliente",
+} as const;
+
+export const VEHICLE_LABELS = {
+	bicycle: "Bicicleta",
+	motorcycle: "Moto",
+	car: "Auto",
+	pickup: "Camioneta",
+	van: "Van",
+	truck: "Camión",
+} as const;
 
 export const COLLECTIONS = {
 	USERS: "users",
