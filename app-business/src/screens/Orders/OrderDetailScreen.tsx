@@ -311,6 +311,16 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								? "El cliente no asistió: el apartado se conserva."
 								: "Si el cliente no asiste a su cita, el apartado se conserva."}
 						</Text>
+						{order.platformFee > 0 && (
+							<Text
+								style={{
+									color: colors.textSecondaryLight,
+									fontSize: FontSize.sm,
+								}}
+							>
+								Comisión de la plataforma: {formatMoney(order.platformFee)} (se suma a tu adeudo)
+							</Text>
+						)}
 						{(order.status === "pending" ||
 							order.status === "accepted") && (
 							<TouchableOpacity

@@ -15,6 +15,7 @@ import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useOrders } from "@coco/shared/hooks/supabase/useOrders";
+import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { EmptyState, MonthCalendar, NumberStepper } from "@coco/shared/components";
 import { dayKey, formatLongDate } from "@coco/shared/utils/calendar";
@@ -37,6 +38,9 @@ export const AgendaScreen = () => {
 	const { colors } = useTheme();
 	const business = useAppStore((s) => s.activeBusiness);
 	const { orders, loadings, onRefresh } = useOrders();
+	const settings = usePlatformSettings("service_");
+	const minDeposit = settings?.service_min_deposit ?? 0;
+	const needsDeposit = !!business && business.depositAmount < minDeposit;
 	const [tab, setTab] = useState<AgendaTab>("upcoming");
 	const [days, setDays] = useState(7);
 	const [day, setDay] = useState<Date>(new Date());
@@ -100,6 +104,19 @@ export const AgendaScreen = () => {
 				)}
 			</View>
 			{segment}
+			{needsDeposit && (
+				<TouchableOpacity
+					style={[styles.banner, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}
+					onPress={() => navigation.navigate("PaymentSettings")}
+					activeOpacity={0.8}
+				>
+					<Ionicons name="alert-circle-outline" size={20} color={colors.warning} />
+					<Text style={{ color: colors.textPrimaryLight, flex: 1, fontSize: FontSize.sm }}>
+						Tus clientes aún no pueden agendar: fija un apartado de al menos ${minDeposit.toFixed(0)}.
+					</Text>
+					<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+				</TouchableOpacity>
+			)}
 		</View>
 	);
 
@@ -241,6 +258,16 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 const styles = StyleSheet.create({
 	header: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
 	title: { fontSize: FontSize.title, fontWeight: FontWeight.black },
+	banner: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.sm,
+		marginHorizontal: Spacing.md,
+		marginBottom: Spacing.sm,
+		padding: Spacing.sm,
+		borderRadius: BorderRadius.md,
+		borderWidth: 1,
+	},
 	segment: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
 	segmentButton: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: BorderRadius.full, borderWidth: 1 },
 	tabsWrap: { borderBottomWidth: StyleSheet.hairlineWidth },

@@ -5,7 +5,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog } from "@coco/shared/providers/DialogContext";
-import { useBusiness, useBusinessPaymentInfo } from "@coco/shared/hooks/supabase";
+import {
+	serviceCommission,
+	useBusiness,
+	useBusinessPaymentInfo,
+	usePlatformSettings,
+} from "@coco/shared/hooks/supabase";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
 
@@ -17,6 +23,19 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const business = useAppStore((s) => s.activeBusiness);
 	const { updateBusiness } = useBusiness();
 	const { info, loaded, save } = useBusinessPaymentInfo(business?.id);
+	const settings = usePlatformSettings("service_");
+	const supabase = useSupabaseContext();
+	// Adeudo con la plataforma (comisiones de citas), siempre fresco.
+	const [debt, setDebt] = useState<number | null>(null);
+	useEffect(() => {
+		if (!business) return;
+		supabase
+			.from("businesses")
+			.select("weeklyDebt")
+			.eq("id", business.id)
+			.maybeSingle()
+			.then(({ data }) => setDebt(Number(data?.weeklyDebt ?? 0)));
+	}, [supabase, business]);
 
 	const [deposit, setDeposit] = useState(String(business?.depositAmount ?? 0));
 	const [bank, setBank] = useState({ bankName: "", accountHolder: "", clabe: "", notes: "" });
@@ -39,6 +58,14 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		const amount = Number(deposit);
 		if (Number.isNaN(amount) || amount < 0) {
 			return showDialog({ title: "Apartado", message: "Escribe un monto de 0 o más.", intent: "error" });
+		}
+		const minDeposit = settings?.service_min_deposit ?? 0;
+		if (amount < minDeposit) {
+			return showDialog({
+				title: "Apartado mínimo",
+				message: `Para recibir citas el apartado debe ser de al menos $${minDeposit.toFixed(0)}.`,
+				intent: "error",
+			});
 		}
 		const hold = Number(holdMinutes);
 		if (!Number.isInteger(hold) || hold < 15 || hold > 2880) {
@@ -82,6 +109,45 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					paga por transferencia, aparte de la app, y tú confirmas cuando lo recibes. Usa 0 si
 					no cobras apartado.
 				</Text>
+				{settings && (
+					<View
+						style={{
+							borderRadius: 12,
+							borderWidth: 1,
+							borderColor: colors.borderLight,
+							backgroundColor: colors.surfaceLight,
+							padding: Spacing.md,
+							gap: 4,
+						}}
+					>
+						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
+							Comisión de la plataforma
+						</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							{(settings.service_commission_fixed ?? 0) > 0
+								? `$${settings.service_commission_fixed.toFixed(2)} por cada cita cuyo apartado se confirma como recibido.`
+								: `${settings.service_commission_percent ?? 0}% del apartado de cada cita.`}{" "}
+							Se cobra cuando la cita se realiza o el cliente no asiste, y se suma a tu adeudo con la
+							plataforma. Si la cita se cancela, no se cobra.
+						</Text>
+						{Number(deposit) > 0 && (
+							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>
+								Con un apartado de ${Number(deposit).toFixed(0)}: comisión de $
+								{serviceCommission(settings, Number(deposit)).toFixed(2)}.
+							</Text>
+						)}
+						{(settings.service_min_deposit ?? 0) > 0 && (
+							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+								Apartado mínimo para recibir citas: ${settings.service_min_deposit.toFixed(0)}.
+							</Text>
+						)}
+						{debt !== null && (
+							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+								Adeudo acumulado: ${debt.toFixed(2)}
+							</Text>
+						)}
+					</View>
+				)}
 				<InputField
 					label="Apartado por cita (MXN)"
 					placeholder="0"
