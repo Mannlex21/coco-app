@@ -8,10 +8,13 @@ import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { fetchBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
-const ORDER_SELECT = "*, order_items(*, products(name))";
+const ORDER_SELECT = "*, order_items(*, products(name)), order_offers(count)";
 const HISTORY_LIMIT = 200;
 
-type OrderRow = Tables<"orders"> & { order_items: OrderItemRow[] | null };
+type OrderRow = Tables<"orders"> & {
+	order_items: OrderItemRow[] | null;
+	order_offers: { count: number }[] | null;
+};
 
 export interface OwnDriver {
 	id: string;
@@ -69,6 +72,7 @@ export const useOrders = () => {
 					row,
 					row.order_items ?? [],
 					row.driver_id ? names.get(row.driver_id) : undefined,
+					row.order_offers?.[0]?.count ?? 0,
 				),
 			);
 		},
@@ -168,6 +172,24 @@ export const useOrders = () => {
 			cancellation_reason: reason.trim(),
 		});
 
+	// Avisa a los independientes disponibles; el primero que acepte se queda el pedido.
+	const offerToIndependents = async (orderId: string) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc(
+				"offer_order_to_independents",
+				{ p_order_id: orderId },
+			);
+			if (rpcError) {
+				await refreshOrder(orderId);
+				throw rpcError;
+			}
+			await refreshOrder(orderId);
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
 	const assignOwnDriver = (orderId: string, driverId: string) =>
 		updateOrder(orderId, ["accepted"], {
 			status: "assigned",
@@ -183,7 +205,7 @@ export const useOrders = () => {
 		if (!businessId) return [];
 		const links = await fetchBusinessDrivers(supabase, businessId);
 		return links
-			.filter((l) => l.status === "active")
+			.filter((l) => l.status === "active" && !l.paused)
 			.map((l) => ({ id: l.driverId, name: l.name, phone: l.phone }));
 	}, [supabase, businessId]);
 
@@ -197,6 +219,7 @@ export const useOrders = () => {
 		acceptOrder,
 		cancelOrder,
 		assignOwnDriver,
+		offerToIndependents,
 		releaseDriver,
 		fetchOwnDrivers,
 	};

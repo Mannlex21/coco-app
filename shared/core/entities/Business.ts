@@ -29,6 +29,9 @@ export interface Business {
 
 	// Estado Operativo (Regla 6.1)
 	isOpen: boolean; // Switch manual para abrir/cerrar en el Dashboard
+	timezone: string; // Zona IANA con la que se leen los horarios de sus repartidores
+	autoAssignIndependents: boolean; // Al aceptar un pedido sin repartidor propio, se ofrece a independientes disponibles
+	autoAssignDrivers: boolean; // Al aceptar un pedido se asigna solo a un repartidor propio
 
 	// Configuración de Logística
 	deliveryCost: number; // Costo de envío base (Ej: 20 MXN)

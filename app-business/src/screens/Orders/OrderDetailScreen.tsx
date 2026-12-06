@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import {
 	useOrders,
 	type OwnDriver,
@@ -59,6 +60,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		acceptOrder,
 		cancelOrder,
 		assignOwnDriver,
+		offerToIndependents,
 		releaseDriver,
 		fetchOwnDrivers,
 	} = useOrders();
@@ -66,6 +68,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [cancelVisible, setCancelVisible] = useState(false);
 	const [assignVisible, setAssignVisible] = useState(false);
 	const remaining = useOrderCountdown(order?.expiresAt);
+	const autoAssign = useAppStore(
+		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
+	);
 
 	const run = async (action: () => Promise<void>) => {
 		try {
@@ -106,6 +111,19 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	}
 
 	const isPending = order.status === "pending";
+	const offered = order.offeredCount;
+	const acceptedHint = [
+		autoAssign ? "No hay repartidores propios disponibles." : null,
+		offered > 0
+			? `Ofrecido a ${offered} repartidor${offered === 1 ? "" : "es"} independiente${offered === 1 ? "" : "s"}; el primero que acepte se queda el pedido.`
+			: "Visible para repartidores independientes.",
+		autoAssign
+			? null
+			: "También puedes asignarlo a uno de tus repartidores.",
+	]
+		.filter(Boolean)
+		.join(" ");
+
 	const missed = isMissedOrder(order);
 	const expired = isPending && remaining !== null && remaining <= 0;
 	const canCancel = ["pending", "accepted", "assigned"].includes(
@@ -395,9 +413,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							fontSize: FontSize.sm,
 						}}
 					>
-						Este pedido ya está visible para repartidores
-						independientes. También puedes asignarlo a uno de tus
-						repartidores.
+						{acceptedHint}
 					</Text>
 				)}
 			</ScrollView>
@@ -423,12 +439,38 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => acceptOrder(order.id))}
 						/>
 					)}
-					{order.status === "accepted" && (
-						<PrimaryButton
-							title="Asignar repartidor propio"
-							disabled={loadings.action}
-							onPress={() => setAssignVisible(true)}
-						/>
+					{order.status === "accepted" && !autoAssign && (
+						<View style={styles.assignRow}>
+							<PrimaryButton
+								title="Asignar repartidor propio"
+								disabled={loadings.action}
+								onPress={() => setAssignVisible(true)}
+								style={styles.assignMain}
+							/>
+							<TouchableOpacity
+								style={[
+									styles.assignAuto,
+									{
+										borderColor: colors.businessBg,
+										backgroundColor: colors.businessLight,
+									},
+									loadings.action && { opacity: 0.6 },
+								]}
+								onPress={() =>
+									run(() => offerToIndependents(order.id))
+								}
+								disabled={loadings.action}
+								activeOpacity={0.8}
+								accessibilityRole="button"
+								accessibilityLabel="Ofrecer a repartidores independientes"
+							>
+								<Ionicons
+									name="megaphone-outline"
+									size={26}
+									color={colors.businessBg}
+								/>
+							</TouchableOpacity>
+						</View>
 					)}
 					{order.status === "assigned" && (
 						<PrimaryButton
@@ -575,6 +617,19 @@ const styles = StyleSheet.create({
 		padding: Spacing.md,
 		gap: Spacing.sm,
 		borderTopWidth: StyleSheet.hairlineWidth,
+	},
+	assignRow: {
+		flexDirection: "row",
+		gap: Spacing.sm,
+	},
+	assignMain: { flex: 1 },
+	assignAuto: {
+		width: 54,
+		minHeight: 54,
+		borderRadius: BorderRadius.md,
+		borderWidth: 1,
+		alignItems: "center",
+		justifyContent: "center",
 	},
 	cancelButton: {
 		alignItems: "center",

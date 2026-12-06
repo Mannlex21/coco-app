@@ -1,12 +1,16 @@
 import { useCallback, useState } from "react";
+import type { Json } from "@coco/shared/core/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { BusinessDriver } from "@coco/shared/core/entities";
+import type {
+	BusinessDriver,
+	DriverSchedule,
+} from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 const DRIVER_SELECT =
-	"id, driver_id, status, created_at, driver:users!business_drivers_driver_id_fkey(name, phone)";
+	"id, driver_id, status, paused, schedule, created_at, driver:users!business_drivers_driver_id_fkey(name, phone)";
 
 // RLS: el dueño ve sus vínculos y, por users_select_related, el nombre y teléfono
 // de cada repartidor (invitado o activo).
@@ -27,6 +31,8 @@ export const fetchBusinessDrivers = async (
 		name: row.driver?.name || "Repartidor",
 		phone: row.driver?.phone ?? "",
 		status: row.status,
+		paused: row.paused,
+		schedule: row.schedule ?? null,
 		createdAt: new Date(row.created_at),
 	}));
 };
@@ -133,6 +139,31 @@ export const useBusinessDrivers = () => {
 		[supabase],
 	);
 
+	// Pausa o reanuda al repartidor y fija su horario (null = sin horario fijo).
+	const updateDriver = useCallback(
+		async (
+			linkId: string,
+			paused: boolean,
+			schedule: DriverSchedule | null,
+		) => {
+			const { error: rpcError } = await supabase.rpc(
+				"update_business_driver",
+				{
+					p_link_id: linkId,
+					p_paused: paused,
+					p_schedule: schedule as unknown as Json,
+				},
+			);
+			if (rpcError) throw rpcError;
+			setDrivers((prev) =>
+				prev.map((d) =>
+					d.id === linkId ? { ...d, paused, schedule } : d,
+				),
+			);
+		},
+		[supabase],
+	);
+
 	return {
 		drivers,
 		loading,
@@ -142,5 +173,6 @@ export const useBusinessDrivers = () => {
 		inviteByCode,
 		inviteExisting,
 		removeDriver,
+		updateDriver,
 	};
 };

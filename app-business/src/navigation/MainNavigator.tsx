@@ -25,6 +25,7 @@ import { ModifierGroupPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/compo
 import { CrossSellAssociation } from "@/screens/Catalog/Tabs/CrossSells/CrossSellAssociation";
 import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSellItemsConfig";
 import { DriversScreen } from "@/screens/Profile/screens/DriversScreen";
+import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
@@ -244,6 +245,11 @@ export const MainNavigator = () => {
 				name="Drivers"
 				component={DriversScreen}
 				options={getScreenOptions("Mis repartidores")}
+			/>
+			<RootStack.Screen
+				name="DriverSettings"
+				component={DriverSettingsScreen}
+				options={getScreenOptions("Repartidor")}
 			/>
 			<RootStack.Screen
 				name="DriverAdd"

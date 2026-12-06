@@ -56,6 +56,9 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	logoUrl: row.logoUrl ?? undefined,
 	coverUrl: row.coverUrl ?? undefined,
 	isOpen: row.isOpen ?? false,
+	autoAssignDrivers: row.autoAssignDrivers ?? false,
+	autoAssignIndependents: row.autoAssignIndependents ?? false,
+	timezone: row.timezone ?? "America/Mexico_City",
 	deliveryCost: row.deliveryCost ?? 0,
 	ownDriverIds: row.ownDriverIds ?? [],
 	plan: (row.plan as BusinessPlan | null) ?? "free",
@@ -140,6 +143,7 @@ export const mapOrder = (
 	row: Tables<"orders">,
 	items: OrderItemRow[] = [],
 	driverName?: string,
+	offeredCount = 0,
 ): Order => ({
 	id: row.id,
 	businessId: row.business_id,
@@ -151,6 +155,7 @@ export const mapOrder = (
 	driverName,
 	driverType: (row.driver_type as DriverType | null) ?? undefined,
 	items: items.map(mapOrderItem),
+	offeredCount,
 	notes: row.notes ?? undefined,
 	deliveryAddress: row.delivery_address_text,
 	deliveryLocation:

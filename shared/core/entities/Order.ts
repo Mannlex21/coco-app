@@ -41,6 +41,7 @@ export interface Order {
 	driverType?: DriverType;
 
 	items: OrderItem[];
+	offeredCount: number; // independientes a quienes se ofreció el pedido
 	notes?: string;
 
 	deliveryAddress: string;

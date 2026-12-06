@@ -678,6 +678,19 @@ Cualquiera de los dos puede borrar el vínculo (el dueño lo quita o cancela la 
 
 **Decisiones:** un repartidor puede estar vinculado a varios negocios; la misma cuenta puede ser repartidor propio de un negocio y a la vez independiente (el tipo lo fija cada pedido al asignarse); `businesses."ownDriverIds"` queda sin uso y no se elimina todavía.
 
+### Asignación automática
+
+Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) y `autoAssignIndependents` (independientes).
+
+- **Al aceptar un pedido** (trigger `orders_auto_assign`): 1) si `autoAssignDrivers`, se asigna al propio activo **y En línea** con **menos pedidos en curso** (`pick_auto_driver`); 2) si no hay y `autoAssignIndependents`, se **ofrece** por push a los independientes disponibles y **el primero que acepta** se queda el pedido (`accept_independent_order`); 3) si nadie, push "Sin repartidor disponible" y el pedido sigue `accepted`, visible.
+- **Propios:** solo cuentan si están En línea, **sin pausa** y **dentro de su horario** (no se exige estar libres: pueden llevar varios pedidos).
+- **Pausa y horario por repartidor:** el dueño toca al repartidor en Mis repartidores → pausa (sin borrarlo) y horario fijo (días + entrada/salida; salida menor que entrada cruza la medianoche; sin horario = siempre de turno). La asignación manual no ofrece a los pausados. **Zona horaria por negocio** (`businesses.timezone`, selector en Mis repartidores; zonas de México: Centro, Pacífico, Sonora, Noroeste, Sureste; por defecto Centro). Los horarios de cada repartidor se leen con la zona de su negocio.
+- **Modo independiente:** un repartidor propio puede activarlo (`driver_availability.independent_mode`) y recibir ofertas de otros negocios solo **fuera de turno** (la base lo evalúa al buscar: al empezar su turno deja de recibir ofertas solo). Sin vínculos, un repartidor es independiente siempre. Falta el interruptor en `app-driver`.
+- **Independientes disponibles** = "En línea" (`driver_availability`) + sin pedido `assigned`/`in_transit`. Los propios del negocio no cuentan como independientes. `order_offers` guarda a quién se ofreció cada pedido.
+- **Detalle del pedido aceptado:** con `autoAssignDrivers` activo no hay botones; si no, "Asignar repartidor propio" + botón de ícono (megáfono) "Ofrecer a independientes" (`offer_order_to_independents`).
+- **Falta en `app-driver`:** interruptor En línea, ver ofertas y botón aceptar (la base ya está lista; probado con SQL).
+- Migraciones `20260101000800`, `0900`, `1000`, `1100` y `1200`.
+
 ### Por hacer: `app-driver`
 
 - **Sección "Invitaciones":** lista de invitaciones pendientes (negocio que invita) con **Aceptar** / **Rechazar**, y los negocios a los que ya pertenece, con opción de salirse. Usa `respond_driver_invitation` y borra su propio vínculo.

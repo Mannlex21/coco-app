@@ -10,9 +10,14 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { BusinessDriver } from "@coco/shared/core/entities";
+import type { Business, BusinessDriver } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import {
+	TIMEZONE_OPTIONS,
+	formatSchedule,
+} from "@/screens/Profile/utils/driverSchedule";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useDialog } from "@coco/shared/providers";
 import {
@@ -25,6 +30,8 @@ import {
 	EmptyState,
 	FloatingButton,
 	ScreenHeader,
+	ToggleField,
+	CustomDropdown,
 } from "@coco/shared/components";
 
 const getInitials = (name: string) =>
@@ -44,6 +51,18 @@ export const DriversScreen = () => {
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const { drivers, loading, error, fetchDrivers, removeDriver } =
 		useBusinessDrivers();
+	const { updateBusiness } = useBusiness();
+
+	const updateSetting = (changes: Partial<Business>) => {
+		if (!activeBusiness) return;
+		updateBusiness(activeBusiness.id, changes).catch(() =>
+			showDialog({
+				title: "Error",
+				message: "No se pudo cambiar el ajuste.",
+				intent: "error",
+			}),
+		);
+	};
 
 	// Al volver de "Agregar repartidor" la lista se refresca sola.
 	useFocusEffect(
@@ -76,7 +95,12 @@ export const DriversScreen = () => {
 	const renderItem = ({ item }: { item: BusinessDriver }) => {
 		const isPending = item.status === "pending";
 		return (
-			<View
+			<TouchableOpacity
+				disabled={isPending}
+				activeOpacity={0.7}
+				onPress={() =>
+					navigation.navigate("DriverSettings", { linkId: item.id })
+				}
 				style={[
 					styles.row,
 					{
@@ -121,13 +145,25 @@ export const DriversScreen = () => {
 							{item.phone}
 						</Text>
 					) : null}
+					{!isPending && (
+						<Text
+							style={[
+								styles.phone,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							{formatSchedule(item.schedule)}
+						</Text>
+					)}
 					<View
 						style={[
 							styles.badge,
 							{
 								backgroundColor: isPending
 									? colors.warningLight
-									: colors.successLight,
+									: item.paused
+										? colors.inputBg
+										: colors.successLight,
 							},
 						]}
 					>
@@ -137,11 +173,17 @@ export const DriversScreen = () => {
 								{
 									color: isPending
 										? colors.warning
-										: colors.success,
+										: item.paused
+											? colors.textSecondaryLight
+											: colors.success,
 								},
 							]}
 						>
-							{isPending ? "Esperando aceptación" : "Activo"}
+							{isPending
+								? "Esperando aceptación"
+								: item.paused
+									? "Pausado"
+									: "Activo"}
 						</Text>
 					</View>
 				</View>
@@ -157,7 +199,7 @@ export const DriversScreen = () => {
 						color={colors.error}
 					/>
 				</TouchableOpacity>
-			</View>
+			</TouchableOpacity>
 		);
 	};
 
@@ -206,6 +248,46 @@ export const DriversScreen = () => {
 						styles.list,
 						{ paddingBottom: insets.bottom + 96 },
 					]}
+					ListHeaderComponent={
+						<View style={styles.autoAssign}>
+							<ToggleField
+								label="Asignar a mis repartidores"
+								value={activeBusiness.autoAssignDrivers}
+								onValueChange={(value) =>
+									updateSetting({ autoAssignDrivers: value })
+								}
+								activeDescription="Al aceptar un pedido se asigna solo al repartidor propio con menos pedidos en curso."
+								inactiveDescription="Tú eliges el repartidor propio de cada pedido."
+							/>
+							<ToggleField
+								label="Ofrecer a repartidores independientes"
+								value={activeBusiness.autoAssignIndependents}
+								onValueChange={(value) =>
+									updateSetting({
+										autoAssignIndependents: value,
+									})
+								}
+								activeDescription="Si no hay un repartidor propio, se avisa a los independientes disponibles y el primero que acepte se queda el pedido."
+								inactiveDescription="Puedes ofrecer cada pedido a los independientes disponibles desde su detalle."
+							/>
+							<Text
+								style={[
+									styles.tzLabel,
+									{ color: colors.textPrimaryLight },
+								]}
+							>
+								Zona horaria de los horarios
+							</Text>
+							<CustomDropdown
+								options={TIMEZONE_OPTIONS}
+								value={activeBusiness.timezone}
+								onChange={(value) =>
+									value && updateSetting({ timezone: value })
+								}
+								colors={colors}
+							/>
+						</View>
+					}
 					ListEmptyComponent={
 						<EmptyState
 							isFiltering={false}
@@ -234,6 +316,13 @@ const styles = StyleSheet.create({
 		gap: Spacing.sm,
 	},
 	state: { marginTop: Spacing.xl },
+	autoAssign: { marginBottom: Spacing.sm },
+	tzLabel: {
+		fontSize: FontSize.md,
+		fontWeight: FontWeight.bold,
+		marginTop: Spacing.lg,
+		marginBottom: Spacing.xs,
+	},
 	error: {
 		textAlign: "center",
 		margin: Spacing.lg,
