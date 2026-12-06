@@ -2,6 +2,7 @@ export * from "@coco/shared/components/CustomContextMenu";
 export * from "@coco/shared/components/GoogleButton";
 export * from "@coco/shared/components/CocoLogo";
 export * from "@coco/shared/components/AppDialog";
+export * from "@coco/shared/components/AnimatedModal";
 export * from "@coco/shared/components/CocoLoadingScreen";
 export * from "@coco/shared/components/ChipList";
 export * from "@coco/shared/components/CustomDropdown";

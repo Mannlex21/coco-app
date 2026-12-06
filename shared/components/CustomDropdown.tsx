@@ -1,11 +1,10 @@
 import React, { useState, useMemo } from "react";
 import {
 	FlatList,
-	Modal,
 	StyleSheet,
 	Text,
 	TouchableOpacity,
-	TouchableWithoutFeedback,
+	useWindowDimensions,
 	View,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -16,6 +15,7 @@ import {
 	Shadow,
 } from "@coco/shared/config/theme";
 import { SearchInput } from "@coco/shared/components/SearchInput";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 
 interface DropdownOption {
 	label: string;
@@ -37,6 +37,7 @@ export const CustomDropdown = ({
 	onChange,
 	colors,
 }: CustomDropdownProps) => {
+	const { height: windowHeight } = useWindowDimensions();
 	const [isOpen, setIsOpen] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
 
@@ -118,129 +119,118 @@ export const CustomDropdown = ({
 			</View>
 
 			{/* Modal para mostrar las opciones */}
-			<Modal
+			<AnimatedModal
 				visible={isOpen}
-				transparent={true}
-				animationType="fade"
 				onRequestClose={() => {
 					setIsOpen(false);
 					setSearchQuery("");
 				}}
+				variant="center"
+				backdropOpacity={0.6}
 			>
-				<TouchableWithoutFeedback
-					onPress={() => {
-						setIsOpen(false);
-						setSearchQuery("");
-					}}
+				<View
+					style={[
+						styles.modalContent,
+						{ maxHeight: windowHeight * 0.6 },
+						{ backgroundColor: colors.surfaceLight },
+						Shadow.md,
+					]}
 				>
-					<View style={styles.modalOverlay}>
-						<View
+					<View
+						style={[
+							styles.header,
+							{ borderBottomColor: colors.borderLight },
+						]}
+					>
+						<Text
 							style={[
-								styles.modalContent,
-								{ backgroundColor: colors.surfaceLight },
-								Shadow.md,
+								styles.headerTitle,
+								{ color: colors.textPrimaryLight },
 							]}
 						>
-							<View
-								style={[
-									styles.header,
-									{ borderBottomColor: colors.borderLight },
-								]}
-							>
-								<Text
-									style={[
-										styles.headerTitle,
-										{ color: colors.textPrimaryLight },
-									]}
-								>
-									{placeholder}
-								</Text>
+							{placeholder}
+						</Text>
+						<TouchableOpacity
+							onPress={() => {
+								setIsOpen(false);
+								setSearchQuery("");
+							}}
+						>
+							<MaterialIcons
+								name="close"
+								size={22}
+								color={colors.textSecondaryLight}
+							/>
+						</TouchableOpacity>
+					</View>
+
+					{/* 🔍 AQUÍ ESTÁ TU COMPONENTE SEARCHINPUT */}
+					<View style={styles.searchWrapper}>
+						<SearchInput
+							placeholder="Buscar..."
+							value={searchQuery}
+							onChangeText={setSearchQuery}
+							colors={colors}
+						/>
+					</View>
+
+					<FlatList
+						data={filteredOptions}
+						keyExtractor={(item) => item.value}
+						contentContainerStyle={styles.listContent}
+						keyboardShouldPersistTaps="handled"
+						renderItem={({ item }) => {
+							const isSelected = item.value === value;
+							return (
 								<TouchableOpacity
-									onPress={() => {
-										setIsOpen(false);
-										setSearchQuery("");
+									style={[
+										styles.optionItem,
+										isSelected && {
+											backgroundColor: colors.inputBg,
+										},
+									]}
+									onPress={() => handleSelect(item.value)}
+								>
+									<Text
+										style={[
+											styles.optionText,
+											{
+												color: isSelected
+													? colors.clientBg
+													: colors.textPrimaryLight,
+												fontWeight: isSelected
+													? "600"
+													: "400",
+											},
+										]}
+									>
+										{item.label}
+									</Text>
+									{isSelected && (
+										<MaterialIcons
+											name="check"
+											size={20}
+											color={colors.clientBg}
+										/>
+									)}
+								</TouchableOpacity>
+							);
+						}}
+						ListEmptyComponent={
+							<View style={styles.emptyContainer}>
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										fontSize: FontSize.md,
 									}}
 								>
-									<MaterialIcons
-										name="close"
-										size={22}
-										color={colors.textSecondaryLight}
-									/>
-								</TouchableOpacity>
+									No se encontraron resultados
+								</Text>
 							</View>
-
-							{/* 🔍 AQUÍ ESTÁ TU COMPONENTE SEARCHINPUT */}
-							<View style={styles.searchWrapper}>
-								<SearchInput
-									placeholder="Buscar..."
-									value={searchQuery}
-									onChangeText={setSearchQuery}
-									colors={colors}
-								/>
-							</View>
-
-							<FlatList
-								data={filteredOptions}
-								keyExtractor={(item) => item.value}
-								contentContainerStyle={styles.listContent}
-								keyboardShouldPersistTaps="handled"
-								renderItem={({ item }) => {
-									const isSelected = item.value === value;
-									return (
-										<TouchableOpacity
-											style={[
-												styles.optionItem,
-												isSelected && {
-													backgroundColor:
-														colors.inputBg,
-												},
-											]}
-											onPress={() =>
-												handleSelect(item.value)
-											}
-										>
-											<Text
-												style={[
-													styles.optionText,
-													{
-														color: isSelected
-															? colors.clientBg
-															: colors.textPrimaryLight,
-														fontWeight: isSelected
-															? "600"
-															: "400",
-													},
-												]}
-											>
-												{item.label}
-											</Text>
-											{isSelected && (
-												<MaterialIcons
-													name="check"
-													size={20}
-													color={colors.clientBg}
-												/>
-											)}
-										</TouchableOpacity>
-									);
-								}}
-								ListEmptyComponent={
-									<View style={styles.emptyContainer}>
-										<Text
-											style={{
-												color: colors.textSecondaryLight,
-												fontSize: FontSize.md,
-											}}
-										>
-											No se encontraron resultados
-										</Text>
-									</View>
-								}
-							/>
-						</View>
-					</View>
-				</TouchableWithoutFeedback>
-			</Modal>
+						}
+					/>
+				</View>
+			</AnimatedModal>
 		</View>
 	);
 };
@@ -280,7 +270,6 @@ const styles = StyleSheet.create({
 	},
 	modalContent: {
 		width: "100%",
-		maxHeight: "60%",
 		borderRadius: BorderRadius.md,
 		overflow: "hidden",
 	},

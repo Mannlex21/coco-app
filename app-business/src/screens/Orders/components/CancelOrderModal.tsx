@@ -1,13 +1,10 @@
 import { useState } from "react";
 import {
-	Modal,
 	View,
 	Text,
 	StyleSheet,
 	TouchableOpacity,
 	TextInput,
-	KeyboardAvoidingView,
-	Platform,
 } from "react-native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
@@ -16,7 +13,7 @@ import {
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
-import { PrimaryButton } from "@coco/shared/components";
+import { AnimatedModal, PrimaryButton } from "@coco/shared/components";
 import { CANCEL_REASONS } from "@/screens/Orders/orderUi";
 
 interface CancelOrderModalProps {
@@ -34,20 +31,15 @@ export const CancelOrderModal = ({
 	onClose,
 	onConfirm,
 }: CancelOrderModalProps) => (
-	<Modal
-		visible={visible}
-		transparent
-		animationType="slide"
-		onRequestClose={onClose}
-	>
-		{/* Modal desmonta sus hijos al cerrarse, así el motivo se reinicia solo. */}
+	<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
+		{/* AnimatedModal desmonta sus hijos al cerrarse, así el motivo se reinicia solo. */}
 		<CancelSheet
 			title={title}
 			loading={loading}
 			onClose={onClose}
 			onConfirm={onConfirm}
 		/>
-	</Modal>
+	</AnimatedModal>
 );
 
 const CancelSheet = ({
@@ -60,15 +52,7 @@ const CancelSheet = ({
 	const [reason, setReason] = useState("");
 
 	return (
-		<KeyboardAvoidingView
-			style={styles.overlay}
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
-		>
-			<TouchableOpacity
-				style={StyleSheet.absoluteFill}
-				activeOpacity={1}
-				onPress={onClose}
-			/>
+		<>
 			<View
 				style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}
 			>
@@ -143,16 +127,11 @@ const CancelSheet = ({
 					</Text>
 				</TouchableOpacity>
 			</View>
-		</KeyboardAvoidingView>
+		</>
 	);
 };
 
 const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		justifyContent: "flex-end",
-		backgroundColor: "rgba(0,0,0,0.45)",
-	},
 	sheet: {
 		padding: Spacing.lg,
 		borderTopLeftRadius: BorderRadius.xl,

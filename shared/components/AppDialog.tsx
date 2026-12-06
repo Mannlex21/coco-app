@@ -1,12 +1,5 @@
 import React from "react";
-import {
-	Modal,
-	View,
-	Text,
-	TouchableOpacity,
-	TouchableWithoutFeedback,
-	StyleSheet,
-} from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import {
 	BorderRadius,
 	FontSize,
@@ -15,6 +8,7 @@ import {
 	Spacing,
 } from "../config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { AnimatedModal } from "./AnimatedModal";
 
 interface AppDialogProps {
 	visible: boolean;
@@ -68,109 +62,100 @@ export const AppDialog = ({
 	const confirmBgColor = getConfirmColor();
 
 	return (
-		<Modal
+		<AnimatedModal
 			visible={visible}
-			transparent
-			animationType="none"
 			onRequestClose={handleClose}
-			statusBarTranslucent={true}
+			variant="center"
+			backdropOpacity={0.25}
+			dismissOnBackdrop={type === "info"}
 		>
-			<TouchableWithoutFeedback
-				onPress={type === "info" ? handleClose : undefined}
+			<View
+				style={[
+					styles.alertContainer,
+					{ backgroundColor: colors.surfaceLight },
+				]}
 			>
-				<View style={styles.overlay}>
-					<TouchableWithoutFeedback>
-						<View
-							style={[
-								styles.alertContainer,
-								{ backgroundColor: colors.surfaceLight },
-							]}
-						>
-							<View style={styles.header}>
-								<Text
-									style={[
-										styles.title,
-										{ color: colors.textPrimaryLight },
-									]}
-								>
-									{title}
-								</Text>
-								<Text
-									style={[
-										styles.message,
-										{ color: colors.textSecondaryLight },
-									]}
-								>
-									{message}
-								</Text>
-							</View>
+				<View style={styles.header}>
+					<Text
+						style={[
+							styles.title,
+							{ color: colors.textPrimaryLight },
+						]}
+					>
+						{title}
+					</Text>
+					<Text
+						style={[
+							styles.message,
+							{ color: colors.textSecondaryLight },
+						]}
+					>
+						{message}
+					</Text>
+				</View>
 
-							<View
+				<View
+					style={[
+						styles.footer,
+						type === "info"
+							? styles.footerVertical
+							: styles.footerHorizontal,
+					]}
+				>
+					{type === "options" && (
+						<TouchableOpacity
+							style={[
+								styles.btn,
+								styles.flexBtn,
+								{
+									backgroundColor: colors.backgroundLight,
+									borderColor: colors.borderLight,
+									borderWidth: 1,
+									borderRadius: BorderRadius.md,
+								},
+							]}
+							onPress={handleClose}
+							activeOpacity={0.7}
+						>
+							<Text
 								style={[
-									styles.footer,
-									type === "info"
-										? styles.footerVertical
-										: styles.footerHorizontal,
+									styles.btnText,
+									{
+										color: colors.textPrimaryLight,
+									},
 								]}
 							>
-								{type === "options" && (
-									<TouchableOpacity
-										style={[
-											styles.btn,
-											styles.flexBtn,
-											{
-												backgroundColor:
-													colors.backgroundLight,
-												borderColor: colors.borderLight,
-												borderWidth: 1,
-												borderRadius: BorderRadius.md,
-											},
-										]}
-										onPress={handleClose}
-										activeOpacity={0.7}
-									>
-										<Text
-											style={[
-												styles.btnText,
-												{
-													color: colors.textPrimaryLight,
-												},
-											]}
-										>
-											{cancelText}
-										</Text>
-									</TouchableOpacity>
-								)}
+								{cancelText}
+							</Text>
+						</TouchableOpacity>
+					)}
 
-								<TouchableOpacity
-									style={[
-										styles.btn,
-										type === "options"
-											? styles.flexBtn
-											: styles.infoBtn,
-										{
-											backgroundColor: confirmBgColor,
-											borderRadius: BorderRadius.md,
-										},
-									]}
-									onPress={handleConfirm}
-									activeOpacity={0.7}
-								>
-									<Text
-										style={[
-											styles.btnText,
-											{ color: colors.textOnPrimary },
-										]}
-									>
-										{confirmText}
-									</Text>
-								</TouchableOpacity>
-							</View>
-						</View>
-					</TouchableWithoutFeedback>
+					<TouchableOpacity
+						style={[
+							styles.btn,
+							type === "options"
+								? styles.flexBtn
+								: styles.infoBtn,
+							{
+								backgroundColor: confirmBgColor,
+								borderRadius: BorderRadius.md,
+							},
+						]}
+						onPress={handleConfirm}
+						activeOpacity={0.7}
+					>
+						<Text
+							style={[
+								styles.btnText,
+								{ color: colors.textOnPrimary },
+							]}
+						>
+							{confirmText}
+						</Text>
+					</TouchableOpacity>
 				</View>
-			</TouchableWithoutFeedback>
-		</Modal>
+			</View>
+		</AnimatedModal>
 	);
 };
 

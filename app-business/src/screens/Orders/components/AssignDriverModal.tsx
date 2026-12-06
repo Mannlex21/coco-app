@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-	Modal,
 	View,
+	useWindowDimensions,
 	Text,
 	StyleSheet,
 	TouchableOpacity,
@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { AnimatedModal } from "@coco/shared/components";
 import type { OwnDriver } from "@coco/shared/hooks/supabase/useOrders";
 import {
 	BorderRadius,
@@ -31,19 +32,14 @@ export const AssignDriverModal = ({
 	onClose,
 	onSelect,
 }: AssignDriverModalProps) => (
-	<Modal
-		visible={visible}
-		transparent
-		animationType="slide"
-		onRequestClose={onClose}
-	>
-		{/* Modal desmonta sus hijos al cerrarse: cada apertura vuelve a cargar la lista. */}
+	<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
+		{/* AnimatedModal desmonta sus hijos al cerrarse: cada apertura vuelve a cargar la lista. */}
 		<DriverSheet
 			loadDrivers={loadDrivers}
 			onClose={onClose}
 			onSelect={onSelect}
 		/>
-	</Modal>
+	</AnimatedModal>
 );
 
 const DriverSheet = ({
@@ -52,6 +48,7 @@ const DriverSheet = ({
 	onSelect,
 }: Omit<AssignDriverModalProps, "visible">) => {
 	const { colors } = useTheme();
+	const { height } = useWindowDimensions();
 	const [drivers, setDrivers] = useState<OwnDriver[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -68,14 +65,15 @@ const DriverSheet = ({
 	}, [loadDrivers]);
 
 	return (
-		<View style={styles.overlay}>
-			<TouchableOpacity
-				style={StyleSheet.absoluteFill}
-				activeOpacity={1}
-				onPress={onClose}
-			/>
+		<>
 			<View
-				style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}
+				style={[
+					styles.sheet,
+					{
+						backgroundColor: colors.surfaceLight,
+						maxHeight: height * 0.7,
+					},
+				]}
 			>
 				<Text
 					style={[styles.title, { color: colors.textPrimaryLight }]}
@@ -157,22 +155,16 @@ const DriverSheet = ({
 					</Text>
 				</TouchableOpacity>
 			</View>
-		</View>
+		</>
 	);
 };
 
 const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		justifyContent: "flex-end",
-		backgroundColor: "rgba(0,0,0,0.45)",
-	},
 	sheet: {
 		padding: Spacing.lg,
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
 		gap: Spacing.sm + 2,
-		maxHeight: "70%",
 	},
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	hint: { fontSize: FontSize.sm, lineHeight: 20 },
