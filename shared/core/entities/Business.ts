@@ -8,6 +8,14 @@ export interface GeoLocation {
 	lng: number;
 }
 
+// Un día del horario de atención (day: 0 = domingo; close menor que open cruza la medianoche).
+export interface OpeningDay {
+	day: number;
+	open: string; // "HH:MM"
+	close: string; // "HH:MM"
+	isClosed: boolean;
+}
+
 export interface Business {
 	// Identificadores
 	id: string; // ID generado por Firestore
@@ -29,6 +37,7 @@ export interface Business {
 
 	// Estado Operativo (Regla 6.1)
 	isOpen: boolean; // Switch manual para abrir/cerrar en el Dashboard
+	openingHours: OpeningDay[]; // Horario de atención, informativo (abrir/cerrar sigue siendo manual)
 	timezone: string; // Zona IANA con la que se leen los horarios de sus repartidores
 	autoAssignIndependents: boolean; // Al aceptar un pedido sin repartidor propio, se ofrece a independientes disponibles
 	autoAssignDrivers: boolean; // Al aceptar un pedido se asigna solo a un repartidor propio

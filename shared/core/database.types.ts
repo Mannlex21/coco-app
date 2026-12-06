@@ -140,6 +140,7 @@ export type Database = {
 					location: Json | null;
 					logoUrl: string | null;
 					name: string;
+					openingHours: NonNullable<Json>;
 					ownDriverIds: string[] | null;
 					ownerId: string;
 					paymentDeadline: string | null;
@@ -169,6 +170,7 @@ export type Database = {
 					location?: Json | null;
 					logoUrl?: string | null;
 					name: string;
+					openingHours?: NonNullable<Json>;
 					ownDriverIds?: string[] | null;
 					ownerId: string;
 					paymentDeadline?: string | null;
@@ -197,6 +199,7 @@ export type Database = {
 					location?: Json | null;
 					logoUrl?: string | null;
 					name?: string;
+					openingHours?: NonNullable<Json>;
 					ownDriverIds?: string[] | null;
 					ownerId?: string;
 					paymentDeadline?: string | null;
@@ -981,6 +984,7 @@ export type Database = {
 				};
 				Returns: undefined;
 			};
+			valid_opening_hours: { Args: { p: Json }; Returns: boolean };
 		};
 		Enums: {
 			section_visualization_type: "list" | "grid";

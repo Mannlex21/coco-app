@@ -12,10 +12,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Business, BusinessDriver } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import {
-	TIMEZONE_OPTIONS,
-	formatSchedule,
-} from "@/screens/Profile/utils/driverSchedule";
+import { formatSchedule } from "@/screens/Profile/utils/driverSchedule";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
@@ -31,7 +28,6 @@ import {
 	FloatingButton,
 	ScreenHeader,
 	ToggleField,
-	CustomDropdown,
 } from "@coco/shared/components";
 
 const getInitials = (name: string) =>
@@ -270,22 +266,6 @@ export const DriversScreen = () => {
 								activeDescription="Si no hay un repartidor propio, se avisa a los independientes disponibles y el primero que acepte se queda el pedido."
 								inactiveDescription="Puedes ofrecer cada pedido a los independientes disponibles desde su detalle."
 							/>
-							<Text
-								style={[
-									styles.tzLabel,
-									{ color: colors.textPrimaryLight },
-								]}
-							>
-								Zona horaria de los horarios
-							</Text>
-							<CustomDropdown
-								options={TIMEZONE_OPTIONS}
-								value={activeBusiness.timezone}
-								onChange={(value) =>
-									value && updateSetting({ timezone: value })
-								}
-								colors={colors}
-							/>
 						</View>
 					}
 					ListEmptyComponent={
@@ -317,12 +297,6 @@ const styles = StyleSheet.create({
 	},
 	state: { marginTop: Spacing.xl },
 	autoAssign: { marginBottom: Spacing.sm },
-	tzLabel: {
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.bold,
-		marginTop: Spacing.lg,
-		marginBottom: Spacing.xs,
-	},
 	error: {
 		textAlign: "center",
 		margin: Spacing.lg,

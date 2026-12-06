@@ -1,6 +1,7 @@
 import type { Tables } from "@coco/shared/core/database.types";
 import type {
 	Business,
+	OpeningDay,
 	BusinessCategory,
 	BusinessPlan,
 	BusinessStatus,
@@ -59,6 +60,7 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	autoAssignDrivers: row.autoAssignDrivers ?? false,
 	autoAssignIndependents: row.autoAssignIndependents ?? false,
 	timezone: row.timezone ?? "America/Mexico_City",
+	openingHours: (row.openingHours as unknown as OpeningDay[]) ?? [],
 	deliveryCost: row.deliveryCost ?? 0,
 	ownDriverIds: row.ownDriverIds ?? [],
 	plan: (row.plan as BusinessPlan | null) ?? "free",

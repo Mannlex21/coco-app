@@ -23,11 +23,8 @@ import {
 	ScreenHeader,
 	ToggleField,
 } from "@coco/shared/components";
-import {
-	WEEK_DAYS,
-	formatTimeInput,
-	isValidTime,
-} from "@/screens/Profile/utils/driverSchedule";
+import { WEEK_DAYS } from "@/screens/Profile/utils/driverSchedule";
+import { formatTimeInput, isValidTime } from "@/screens/Profile/utils/time";
 
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 0];
 
@@ -210,7 +207,8 @@ export const DriverSettingsScreen = () => {
 							]}
 						>
 							Formato 24 horas. Si la salida es menor que la
-							entrada, el turno cruza la medianoche.
+							entrada, el turno cruza la medianoche. Se usa la
+							zona horaria de tu negocio (Horarios de atención).
 						</Text>
 					</View>
 				)}

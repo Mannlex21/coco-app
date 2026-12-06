@@ -6,17 +6,24 @@ import {
 	StyleSheet,
 	Platform,
 	TouchableOpacity,
-	Switch,
+	TextInput,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useBusiness } from "@coco/shared/hooks/supabase";
+import type { OpeningDay } from "@coco/shared/core/entities";
+import {
+	TIMEZONE_OPTIONS,
+	formatTimeInput,
+	isValidTime,
+} from "@/screens/Profile/utils/time";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	PrimaryButton,
 	ScreenHeader,
 	InputField,
+	CustomDropdown,
 } from "@coco/shared/components";
 
 export const BusinessScheduleScreen = ({ route, navigation }: any) => {
@@ -25,18 +32,13 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
+	const { updateBusiness } = useBusiness();
 	const [loading, setLoading] = useState(false);
 	const borderColor = colors.borderLight;
 
-	const [hours, setHours] = useState([
-		{ day: 0, open: "09:00", close: "22:00", isClosed: false },
-		{ day: 1, open: "09:00", close: "22:00", isClosed: false },
-		{ day: 2, open: "09:00", close: "22:00", isClosed: false },
-		{ day: 3, open: "09:00", close: "22:00", isClosed: false },
-		{ day: 4, open: "09:00", close: "22:00", isClosed: false },
-		{ day: 5, open: "09:00", close: "22:00", isClosed: false },
-		{ day: 6, open: "09:00", close: "22:00", isClosed: false },
-	]);
+	const [hours, setHours] = useState<OpeningDay[]>(business.openingHours);
+	const [timezone, setTimezone] = useState<string>(business.timezone);
+
 	const toggleDayClosed = (dayIndex: number) => {
 		setHours((prev) =>
 			prev.map((h) =>
@@ -45,10 +47,50 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 		);
 	};
 
+	const setTime = (
+		dayIndex: number,
+		field: "open" | "close",
+		raw: string,
+	) => {
+		setHours((prev) =>
+			prev.map((h) =>
+				h.day === dayIndex
+					? { ...h, [field]: formatTimeInput(raw) }
+					: h,
+			),
+		);
+	};
+
+	const isValid = hours.every(
+		(h) =>
+			h.isClosed ||
+			(isValidTime(h.open) && isValidTime(h.close) && h.open !== h.close),
+	);
+
 	const handleSave = async () => {
 		setLoading(true);
-		setTimeout(() => setLoading(false), 1000); // Simulación
+		try {
+			await updateBusiness(business.id, {
+				openingHours: hours,
+				timezone,
+			});
+			navigation.goBack();
+		} catch {
+			showDialog({
+				title: "Error",
+				message: "No se pudo guardar el horario.",
+				intent: "error",
+			});
+		} finally {
+			setLoading(false);
+		}
 	};
+
+	const timeStyle = (value: string) => ({
+		color: colors.textPrimaryLight,
+		backgroundColor: colors.inputBg,
+		borderColor: isValidTime(value) ? colors.borderLight : colors.error,
+	});
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
@@ -66,6 +108,26 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
+				<Text
+					style={[styles.tzLabel, { color: colors.textPrimaryLight }]}
+				>
+					Zona horaria
+				</Text>
+				<CustomDropdown
+					options={TIMEZONE_OPTIONS}
+					value={timezone}
+					onChange={(value) => value && setTimezone(value)}
+					colors={colors}
+				/>
+				<Text
+					style={[
+						styles.tzHint,
+						{ color: colors.textSecondaryLight },
+					]}
+				>
+					También se usa para los horarios de tus repartidores.
+				</Text>
+
 				<View
 					style={[
 						styles.hoursContainer,
@@ -127,14 +189,39 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 								</TouchableOpacity>
 
 								{!dayItem.isClosed && (
-									<Text
-										style={{
-											color: colors.textPrimaryLight,
-											fontSize: 13,
-										}}
-									>
-										{dayItem.open} - {dayItem.close}
-									</Text>
+									<View style={styles.times}>
+										<TextInput
+											value={dayItem.open}
+											onChangeText={(t) =>
+												setTime(dayItem.day, "open", t)
+											}
+											keyboardType="number-pad"
+											maxLength={5}
+											style={[
+												styles.timeInput,
+												timeStyle(dayItem.open),
+											]}
+										/>
+										<Text
+											style={{
+												color: colors.textSecondaryLight,
+											}}
+										>
+											-
+										</Text>
+										<TextInput
+											value={dayItem.close}
+											onChangeText={(t) =>
+												setTime(dayItem.day, "close", t)
+											}
+											keyboardType="number-pad"
+											maxLength={5}
+											style={[
+												styles.timeInput,
+												timeStyle(dayItem.close),
+											]}
+										/>
+									</View>
 								)}
 							</View>
 						);
@@ -154,6 +241,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 					title="Guardar Cambios"
 					onPress={handleSave}
 					loading={loading}
+					disabled={!isValid}
 					marginBottom={Platform.OS === "ios" ? insets.bottom : 12}
 				/>
 			</View>
@@ -188,6 +276,22 @@ const styles = StyleSheet.create({
 	switchLabel: {
 		fontSize: FontSize.md,
 		fontWeight: FontWeight.semibold,
+	},
+	tzLabel: {
+		fontSize: FontSize.md,
+		fontWeight: FontWeight.bold,
+		marginTop: 10,
+		marginBottom: 6,
+	},
+	tzHint: { fontSize: FontSize.sm, marginTop: 6, marginBottom: 15 },
+	times: { flexDirection: "row", alignItems: "center", gap: 6 },
+	timeInput: {
+		width: 62,
+		textAlign: "center",
+		borderWidth: 1,
+		borderRadius: 6,
+		paddingVertical: 4,
+		fontSize: 13,
 	},
 	hoursContainer: {
 		borderWidth: 1,
