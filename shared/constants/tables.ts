@@ -9,6 +9,7 @@ export const TABLES = {
 	BUSINESS_HOURS: "business_hours",
 	ORDERS: "orders",
 	ORDER_ITEMS: "order_items",
+	BUSINESS_DRIVERS: "business_drivers",
 	USER_ADDRESSES: "user_addresses",
 } as const;
 

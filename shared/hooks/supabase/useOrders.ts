@@ -5,6 +5,7 @@ import { Order } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { fetchBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 const ORDER_SELECT = "*, order_items(*, products(name))";
@@ -177,22 +178,14 @@ export const useOrders = () => {
 	const releaseDriver = (orderId: string) =>
 		updateOrder(orderId, ["assigned"], { status: "accepted" });
 
+	// Repartidores propios: los vinculados y ya aceptados por el repartidor.
 	const fetchOwnDrivers = useCallback(async (): Promise<OwnDriver[]> => {
-		const ids = activeBusiness?.ownDriverIds ?? [];
-		if (ids.length === 0) return [];
-
-		const { data, error: supabaseError } = await supabase
-			.from("users")
-			.select("id, name, phone")
-			.in("id", ids);
-		if (supabaseError) throw supabaseError;
-
-		return (data ?? []).map((u) => ({
-			id: u.id,
-			name: u.name ?? "Repartidor",
-			phone: u.phone ?? "",
-		}));
-	}, [supabase, activeBusiness?.ownDriverIds]);
+		if (!businessId) return [];
+		const links = await fetchBusinessDrivers(supabase, businessId);
+		return links
+			.filter((l) => l.status === "active")
+			.map((l) => ({ id: l.driverId, name: l.name, phone: l.phone }));
+	}, [supabase, businessId]);
 
 	return {
 		orders,

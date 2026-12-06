@@ -6,3 +6,4 @@ export * from "@coco/shared/hooks/supabase/useCrossSells";
 export * from "@coco/shared/hooks/supabase/useModifiersGroup";
 export * from "@coco/shared/hooks/supabase/useOrders";
 export * from "@coco/shared/hooks/supabase/useOrdersRealtime";
+export * from "@coco/shared/hooks/supabase/useBusinessDrivers";

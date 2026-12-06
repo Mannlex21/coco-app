@@ -7,14 +7,11 @@ import {
 	BorderRadius,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useDashboardStats } from "@/hooks/useDashboardStats";
 
 export const TopProductsCard = () => {
 	const { colors } = useTheme();
-	const products = [
-		{ rank: 1, name: "Hamburguesa Doble Queso", count: "45 ord." },
-		{ rank: 2, name: "Papas Fritas Grandes", count: "32 ord." },
-		{ rank: 3, name: "Malteada de Oreo", count: "28 ord." },
-	];
+	const { topProducts } = useDashboardStats();
 
 	return (
 		<View
@@ -34,15 +31,20 @@ export const TopProductsCard = () => {
 			>
 				Más vendidos
 			</Text>
-			{products.map((item) => (
-				<View key={item.rank} style={styles.productRow}>
+			{topProducts.length === 0 && (
+				<Text style={{ color: colors.textSecondaryLight }}>
+					Aún no hay ventas este mes
+				</Text>
+			)}
+			{topProducts.map((item, index) => (
+				<View key={item.name} style={styles.productRow}>
 					<Text
 						style={[
 							styles.productRank,
 							{ color: colors.businessBg },
 						]}
 					>
-						{item.rank}
+						{index + 1}
 					</Text>
 					<Text
 						style={[
@@ -58,7 +60,7 @@ export const TopProductsCard = () => {
 							{ color: colors.textSecondaryLight },
 						]}
 					>
-						{item.count}
+						{item.count} uds.
 					</Text>
 				</View>
 			))}

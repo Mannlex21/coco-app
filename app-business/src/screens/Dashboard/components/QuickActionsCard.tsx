@@ -12,7 +12,7 @@ import { useNavigation } from "@react-navigation/native";
 
 export const QuickActionsCard = () => {
 	const { colors } = useTheme();
-	const navigation = useNavigation();
+	const navigation = useNavigation<any>();
 
 	const textColor = colors.textPrimaryLight;
 	const subTextColor = colors.textSecondaryLight;
@@ -26,28 +26,22 @@ export const QuickActionsCard = () => {
 			title: "Mi Menú",
 			subtitle: "Platillos y precios",
 			icon: "restaurant-outline",
-			screen: "MenuManagement",
+			screen: "Catálogo",
 		},
 		{
 			id: "history",
 			title: "Historial",
 			subtitle: "Ver órdenes pasadas",
 			icon: "time-outline",
-			screen: "OrderHistory",
-		},
-		{
-			id: "promo",
-			title: "Promociones",
-			subtitle: "Crear descuentos",
-			icon: "ticket-outline",
-			screen: "Promotions",
+			screen: "Pedidos",
+			params: { tab: "history", at: Date.now() },
 		},
 		{
 			id: "settings",
 			title: "Ajustes",
-			subtitle: "Horarios y datos",
+			subtitle: "Negocio y preferencias",
 			icon: "settings-outline",
-			screen: "BusinessSettings",
+			screen: "Perfil",
 		},
 	];
 
@@ -74,7 +68,7 @@ export const QuickActionsCard = () => {
 							},
 						]}
 						onPress={() =>
-							navigation.navigate(action.screen as never)
+							navigation.navigate(action.screen, action.params)
 						}
 						activeOpacity={0.7}
 					>

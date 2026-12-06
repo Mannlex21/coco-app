@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	View,
 	Text,
@@ -8,7 +8,7 @@ import {
 	ActivityIndicator,
 	TouchableOpacity,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -52,7 +52,15 @@ export const OrdersScreen = () => {
 	const { colors } = useTheme();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const { orders, loadings, error, onRefresh } = useOrders();
+	const route = useRoute<any>();
 	const [activeTab, setActiveTab] = useState<OrdersTab>("new");
+
+	// El dashboard abre una pestaña concreta con route.params.tab.
+	const requestedTab: OrdersTab | undefined = route.params?.tab;
+	const requestedAt: number | undefined = route.params?.at;
+	useEffect(() => {
+		if (requestedTab) setActiveTab(requestedTab);
+	}, [requestedTab, requestedAt]);
 
 	const ordersByTab = useMemo(() => {
 		const grouped: Record<OrdersTab, Order[]> = {

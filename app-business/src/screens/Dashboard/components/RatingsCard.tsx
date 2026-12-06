@@ -7,10 +7,14 @@ import {
 	FontWeight,
 	BorderRadius,
 } from "@coco/shared/config/theme";
+import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 export const RatingsCard = () => {
 	const { colors } = useTheme();
+	const { activeBusiness } = useBusiness();
+	const rating = activeBusiness?.rating ?? 0;
+	const totalOrders = activeBusiness?.totalOrders ?? 0;
 
 	return (
 		<View
@@ -28,7 +32,7 @@ export const RatingsCard = () => {
 					{ color: colors.textPrimaryLight },
 				]}
 			>
-				Calificaciones y Reseñas
+				Calificación
 			</Text>
 			<View style={styles.ratingHeader}>
 				<Text
@@ -37,14 +41,18 @@ export const RatingsCard = () => {
 						{ color: colors.textPrimaryLight },
 					]}
 				>
-					4.8
+					{rating > 0 ? rating.toFixed(1) : "—"}
 				</Text>
 				<View style={styles.starsWrapper}>
 					<View style={styles.starsRow}>
 						{[1, 2, 3, 4, 5].map((s) => (
 							<Ionicons
 								key={s}
-								name="star"
+								name={
+									s <= Math.round(rating)
+										? "star"
+										: "star-outline"
+								}
 								size={14}
 								color={colors.warning}
 							/>
@@ -56,34 +64,9 @@ export const RatingsCard = () => {
 							{ color: colors.textSecondaryLight },
 						]}
 					>
-						Basado en 120 reseñas
+						{totalOrders} pedidos en total
 					</Text>
 				</View>
-			</View>
-
-			<View
-				style={[
-					styles.reviewBox,
-					{ backgroundColor: colors.surfaceLight },
-				]}
-			>
-				<Text
-					style={[
-						styles.reviewText,
-						{ color: colors.textPrimaryLight },
-					]}
-				>
-					&quot;La comida llegó super caliente y el sabor increíble.
-					¡Recomendado!&quot;
-				</Text>
-				<Text
-					style={[
-						styles.reviewAuthor,
-						{ color: colors.textSecondaryLight },
-					]}
-				>
-					- Juan M.
-				</Text>
 			</View>
 		</View>
 	);

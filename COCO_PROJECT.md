@@ -1,7 +1,7 @@
 # Coco — Documentación del Proyecto
 
 > Última actualización: Diciembre 2026  
-> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil y **pedidos** (recepción, aceptación con tiempo límite, asignación). Falta notificaciones push, repartidores propios y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
+> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación) y **notificaciones push** (estas dos últimas sin probar en dispositivo). Falta el lado de `app-driver` (código e invitaciones) y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
 >
 > **Nota:** el diseño original usaba Firebase. El backend vigente es Supabase y está descrito en las secciones marcadas como *Actualizado* y en "Presupuesto y Backend"; la sección 13 y el corte del 26-Mar-2026 conservan decisiones históricas de la etapa Firebase.
 
@@ -68,7 +68,7 @@ Expandirse a otros pueblos similares de México con la misma infraestructura. El
 - Liquida fee semanal a la plataforma por SPEI
 
 ### 3.3 Repartidor del Negocio
-- Registrado directamente por el negocio en la app
+- Tiene su propia cuenta de repartidor y el negocio lo vincula con un código que él genera; debe aceptar la invitación (ver "Repartidores propios")
 - Solo recibe pedidos de ese negocio
 - Su sueldo es un acuerdo privado con el negocio, **completamente fuera de la app**
 - No paga ningún fee a la plataforma
@@ -216,7 +216,7 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 ```
 
 Transiciones que el negocio puede hacer (las valida un trigger en la base, no la app):
-`pending → accepted`, `pending|accepted|assigned → cancelled` (motivo obligatorio), `accepted → assigned` (solo con un repartidor de `ownDriverIds`) y `assigned → accepted` (liberar). `in_transit` y `delivered` los avanza el repartidor.
+`pending → accepted`, `pending|accepted|assigned → cancelled` (motivo obligatorio), `accepted → assigned` (solo con un repartidor activo del negocio en `business_drivers`) y `assigned → accepted` (liberar). `in_transit` y `delivered` los avanza el repartidor.
 
 ---
 
@@ -272,13 +272,14 @@ Al iniciar sesión en cualquier app:
 | Tabla | Para qué | Estado |
 |---|---|---|
 | `users` | Perfil y rol (`client` / `business` / `driver`); se crea por trigger al registrarse | ✅ |
-| `businesses` | Negocios (dueño, categoría, dirección, `isOpen`, `deliveryCost`, `ownDriverIds`, plan, deuda semanal) | ✅ |
+| `businesses` | Negocios (dueño, categoría, dirección, `isOpen`, `deliveryCost`, `ownDriverIds` (en desuso), plan, deuda semanal) | ✅ |
 | `business_hours` | Horario semanal | ✅ tabla; la pantalla aún no guarda |
 | `sections`, `products`, `product_sections` | Catálogo | ✅ |
 | `modifier_groups`, `modifier_options`, `product_modifiers` | Modificadores | ✅ |
 | `product_cross_sell_groups`, `product_cross_sell_items` | Ventas cruzadas | ✅ |
 | `user_addresses` | Direcciones del cliente | ✅ tabla; sin UI |
 | `orders`, `order_items` | Pedidos | ✅ ver 9.2 |
+| `business_drivers`, `driver_link_codes` | Vínculo negocio–repartidor (pendiente/activo) y códigos de un solo uso | ✅ ver "Repartidores propios" |
 | `driver_accounts` (fees semanales), `messages` (chat), tracking GPS | Liquidación, chat y seguimiento | ⏳ no existen aún |
 
 Seguridad: RLS activo en todas las tablas (ver `20260101000200_rls_hardening.sql`). El catálogo es de lectura pública y solo el dueño lo escribe.
@@ -307,7 +308,7 @@ created_at, updated_at, delivered_at?
 Reglas aplicadas en la base (`orders_guard_update`):
 - Nadie puede cambiar cliente, montos, dirección ni `expires_at` de un pedido existente.
 - El negocio solo hace las transiciones permitidas (sección 7); cancelar exige motivo y fija `cancelled_by = business`.
-- Asignar exige un repartidor que esté en `ownDriverIds` del negocio.
+- Asignar exige un repartidor con vínculo `active` en `business_drivers` para ese negocio.
 - No se puede aceptar un pedido vencido; `cancelled_by = system` solo lo escribe el sistema.
 - **Vencimiento:** `pg_cron` ejecuta cada minuto `expire_pending_orders()`, que cancela los `pending` con `expires_at` pasado ("El negocio no respondió a tiempo"). El plazo está en `order_accept_timeout()` (10 minutos).
 - `orders` y `order_items` están publicadas en Realtime (filtradas por RLS).
@@ -352,7 +353,7 @@ El tiempo límite para aceptar un pedido (10 min) vive en la base (`order_accept
 | Tareas programadas | `pg_cron` | Vencimiento de pedidos sin respuesta |
 | Autenticación | Supabase Auth (correo/contraseña y Google; OTP diferido) | Ver "Presupuesto y Backend" |
 | Almacenamiento | Supabase Storage (bucket `coco-media`) | Imágenes de productos y comprobantes |
-| Notificaciones push | Expo Push / FCM | Pendiente |
+| Notificaciones push | Expo Push → FCM (Android) / APNs (iOS) | 🟡 Implementada en `app-business`; falta probarla en dispositivo (ver "Notificaciones push") |
 | Mapas (MVP) | Solo texto de estado | Evitar complejidad en MVP |
 | Mapas (Fase 5) | Mapbox | Free tier generoso |
 | Pagos (Fase 4) | MercadoPago | Acepta OXXO, tarjetas, SPEI |
@@ -454,8 +455,8 @@ Elementos de la pantalla principal de la app cliente:
 - ✅ Auth con Supabase (correo/contraseña); OTP por SMS diferido
 - ✅ Registro de negocios y catálogo de productos
 - 🟡 Flujo de pedido Modo 1: ✅ lado negocio (recibir, aceptar/rechazar, asignar repartidor propio, tiempo límite); ⏳ crear pedido (cliente) y entrega (repartidor)
-- ⏳ Notificaciones push (con recordatorio a los 5 min antes de vencer un pedido)
-- 🟡 Panel básico de negocios (dashboard aún con datos de presentación)
+- 🟡 Notificaciones push: servidor y app de negocios escritos y desplegados; falta probar en dispositivo (con recordatorio a los 5 min antes de vencer un pedido)
+- 🟡 Panel básico de negocios (dashboard con datos reales de pedidos; falta calificación real y fee de plataforma)
 - ⏳ Seguimiento de pedido por texto (sin mapa)
 
 ### Fase 2 — Engagement (estimado: 3 semanas)
@@ -542,15 +543,20 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 ### 🟡 Parcial
 - `app-client`: login/registro y shell copiado de business; sin marketplace, carrito ni creación de pedidos (**los pedidos de prueba se crean con el seed**).
 - `app-driver`: login, registro, sesión y pantalla de inicio; sin pedidos disponibles ni entrega.
-- Dashboard de `app-business`: tarjetas con datos de presentación, no calculados desde `orders`.
+- Dashboard de `app-business`: la tarjeta de calificación sigue siendo de presentación (ver "Dashboard: por hacer").
 
 ### ⏳ Pendiente de la Fase 1
-- Notificaciones push (y recordatorio a los 5 min antes de vencer un pedido).
-- Alta y gestión de **repartidores propios** (hoy el selector lee `ownDriverIds`, sin pantalla para registrarlos).
-- Dashboard con datos reales de pedidos.
-- Accesos rápidos del dashboard rotos (`MenuManagement`, `OrderHistory`, `Promotions`, `BusinessSettings` no están registrados en el navegador).
+- Notificaciones push: ver la sección "Notificaciones push" más abajo. Pendiente probar el flujo completo en el emulador con el build de desarrollo, y iOS (cuenta Apple Developer).
+- **Repartidores propios:** lado negocio y base de datos escritos (ver "Repartidores propios"); falta la sección de invitaciones y el código en `app-driver`.
 - Ubicación del negocio (`location` lat/lng): el alta solo pide dirección en texto.
 - Guardado real del horario del negocio (la pantalla simula el guardado).
+
+### ⏳ Dashboard: por hacer
+- **Calificación real:** la tarjeta lee `businesses.rating` y `totalOrders`, que ningún proceso calcula (casi siempre 0). Falta modelar reseñas (tabla, captura en `app-client`) y calcular el promedio. Hasta entonces la tarjeta queda como presentación.
+- **Fee de la plataforma:** mostrar el fee acumulado (`platform_fee` de los pedidos entregados desde `lastPaymentDate`), `weeklyDebt` y `paymentDeadline`. Depende del paso 12 del flujo (registrar fee acumulado) y de la activación de cobros en el mes 5.
+- **Cálculo en base de datos:** el dashboard calcula con los últimos 200 pedidos del store; con volumen alto el mes y el comparativo salen incompletos. Pasar a una consulta agregada en Supabase.
+- Pedidos perdidos por falta de respuesta (`cancelled_by = system`) como métrica.
+- Analytics avanzados (ventas por día, horas pico): Fase 4 / plan premium.
 
 ### ⏳ Fases siguientes
 Chat por pedido, tracking GPS, liquidaciones semanales con comprobante, suspensión por deuda, mandaditos, OTP por SMS, Mapbox y MercadoPago.
@@ -596,3 +602,87 @@ El diseño original usa OTP por SMS (sección 8.2). Cada SMS tiene costo y un fo
 - La cancelación la hace la **base de datos** con `pg_cron` cada minuto (job `expire-pending-orders`), no la app: un temporizador en el teléfono falla si el negocio cierra la app. La app solo muestra la cuenta regresiva a partir de `expires_at`.
 - **Pendiente:** notificaciones push, con un recordatorio a los 5 minutos antes de cancelar. Sin ellas, un negocio con la app cerrada no se entera del pedido y se le cancela. Hacerlo antes de operar con negocios reales.
 - Más adelante: contar pedidos perdidos por falta de respuesta (aviso o límite). Fuera de la Fase 1.
+
+---
+
+## Notificaciones push (Corte 06-Dic-2026)
+
+> Estado: escritas y desplegadas, **aún sin probar en un dispositivo**. Solo `app-business` registra tokens y recibe avisos; `app-client` y `app-driver` quedan para cuando tengan flujo de pedidos.
+
+### Arquitectura
+
+```
+Evento en orders (insert / cancelación) o pg_cron (recordatorio)
+  → public.send_push()            [pg_net, asíncrono; no rompe la operación si falla]
+    → Edge Function send-push     [secreto compartido en header; lee push_tokens]
+      → Expo Push API → FCM (Android) / APNs (iOS)
+```
+
+La base decide cuándo avisar, igual que con el vencimiento de pedidos, así funciona con la app cerrada. Avisos al dueño del negocio: **pedido nuevo**, **recordatorio** cuando faltan 5 min o menos para vencer (`order_reminder_lead()`), **cancelado por el cliente** y **vencido** (`cancelled_by = system`).
+
+| Pieza | Dónde |
+|---|---|
+| Tokens y funciones SQL, triggers, job `remind-expiring-orders` | `supabase/migrations/20260101000600_push_notifications.sql` |
+| Envío a Expo; borra tokens con `DeviceNotRegistered` | `supabase/functions/send-push/` (desplegar con `--no-verify-jwt`) |
+| Registro del token, canal Android `orders`, abrir pedido al tocar el aviso | `shared/hooks/usePushNotifications.ts`, montado en `MainNavigator` |
+| Borrado del token al cerrar sesión | `LogoutCard` (`unregisterPushToken`) |
+
+`push_tokens` solo se escribe con `register_push_token()` (SECURITY DEFINER): un teléfono puede cambiar de cuenta y el token pasa al nuevo usuario. La URL y el secreto de la función viven en **Vault** (`push_function_url`, `push_function_secret`) y como secreto de la función (`PUSH_FUNCTION_SECRET`); sin ellos `send_push()` solo emite un WARNING.
+
+### Firebase solo como credencial de FCM
+
+Se usa un proyecto Firebase únicamente para obtener las credenciales de FCM que Android exige: `google-services.json` (dentro de la app) y la clave de cuenta de servicio (FCM V1, subida a EAS). No se usa Firebase Auth, Firestore ni RTDB; el backend sigue siendo Supabase. iOS usará APNs a través de Expo, sin Firebase.
+
+### Identificadores y compilación
+
+- Paquete Android de `app-business`: `com.coco_app.business` (debe coincidir con el registro en Firebase; en Play Store no se puede cambiar después). `app-client` y `app-driver` conservan los de Expo por defecto y conviene fijarlos antes de registrarlos en Firebase.
+- Un proyecto Firebase para las 3 apps, una app Android registrada por cada una, cada una con su `google-services.json`.
+- `google-services.json` está en `.gitignore`. `app-business/app.config.js` toma la ruta de la variable de archivo `GOOGLE_SERVICES_JSON` de EAS (secreta) o, en local, del archivo.
+- **Expo Go no sirve para push** (Android, desde SDK 53): se usa un build de desarrollo (`expo-dev-client`). Compilar: `npx eas-cli build --profile development --platform android`, instalar el APK y abrir con `expo start --dev-client`. Los cambios de TypeScript se recargan sin recompilar; solo hay build nuevo al cambiar librerías nativas, `app.json` o credenciales.
+- **La compilación local en Windows falla** en `react-native-worklets` (CMake 3.22.1 del SDK no admite rutas de más de 260 caracteres, aun con rutas largas activadas en Windows ni con `subst`). Opciones: build en EAS (usada), mover el repo a una ruta corta como `C:\coco`, o probar un CMake más nuevo. `JAVA_HOME` apunta a JDK 11; Gradle necesita 17+ (hay JDK 17 y 21 en `C:\Java`).
+
+### Pendiente
+
+- Probar de punta a punta: token en `push_tokens`, aviso de pedido nuevo, recordatorio, cancelación y vencimiento.
+- iOS: cuenta Apple Developer (99 USD/año), credenciales APNs vía EAS y prueba en iPhone real (el simulador no recibe push). Costo no incluido en "Presupuesto y Backend".
+- Registrar tokens en `app-client` y `app-driver` y definir sus avisos.
+- Vigilar cuota de EAS Build en plan gratuito.
+
+---
+
+## Repartidores propios (Corte 06-Dic-2026)
+
+> Estado: base de datos aplicada en Supabase y lado negocio escrito; **sin probar en la app**. La parte de `app-driver` (generar el código y aceptar invitaciones) está pendiente, por lo que hoy no se puede completar el flujo desde la interfaz.
+
+Un repartidor es una cuenta con rol `driver` que existe por sí sola, sin negocio. El negocio lo vincula con consentimiento de las dos partes:
+
+```
+1. Repartidor  → genera su código (RPC generate_driver_code): 8 hex, 24 h, un solo uso
+2. Repartidor  → se lo da al dueño (WhatsApp, en persona)
+3. Dueño       → Perfil → Equipo → Mis repartidores → Agregar: escribe el código
+                 (RPC invite_driver_by_code) → vínculo "pending"; el código se consume
+4. Repartidor  → acepta la invitación (RPC respond_driver_invitation) → "active"
+                 (si la rechaza, el vínculo se borra)
+5. Dueño       → ya puede asignarle pedidos (el trigger exige vínculo "active")
+```
+
+**Dueño con varios negocios:** los repartidores se vinculan por negocio (un repartidor solo recibe pedidos de los negocios donde aceptó). Para no repetir el código, en "Agregar repartidor" aparece **"De mis otros negocios"**: invita sin código a un repartidor ya activo en otro negocio del mismo dueño (`invite_existing_driver`); también debe aceptar. No permite buscar usuarios.
+
+Cualquiera de los dos puede borrar el vínculo (el dueño lo quita o cancela la invitación; el repartidor se sale). El código es lo que evita que un dueño vincule a cualquiera sin su conocimiento y que se pueda buscar quién tiene cuenta.
+
+| Pieza | Dónde |
+|---|---|
+| Tablas, RLS, funciones, guardia de asignación; migra los `ownDriverIds` existentes a vínculos activos | `supabase/migrations/20260101000700_business_drivers.sql` |
+| Hook y consulta de vínculos | `shared/hooks/supabase/useBusinessDrivers.ts` (`useOrders.fetchOwnDrivers` ahora lee de aquí) |
+| Interfaz de negocio | `TeamCard` (Perfil) → `DriversScreen` (lista, estado, quitar) → `DriverAddScreen` (canjear código) |
+
+**Decisiones:** un repartidor puede estar vinculado a varios negocios; la misma cuenta puede ser repartidor propio de un negocio y a la vez independiente (el tipo lo fija cada pedido al asignarse); `businesses."ownDriverIds"` queda sin uso y no se elimina todavía.
+
+### Por hacer: `app-driver`
+
+- **Sección "Invitaciones":** lista de invitaciones pendientes (negocio que invita) con **Aceptar** / **Rechazar**, y los negocios a los que ya pertenece, con opción de salirse. Usa `respond_driver_invitation` y borra su propio vínculo.
+- **Mi código:** pantalla para generar y mostrar el código (`generate_driver_code`) con opción de compartirlo.
+- Aviso push al repartidor cuando recibe una invitación (reutilizando `send_push`).
+- Aviso al dueño cuando el repartidor acepta o rechaza.
+- Más adelante: límite de intentos al canjear códigos (hoy el espacio de 8 hex y la vigencia de 24 h lo hacen poco práctico de adivinar, pero no hay límite).
+
