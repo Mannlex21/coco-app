@@ -7,3 +7,4 @@ export * from "@coco/shared/hooks/supabase/useModifiersGroup";
 export * from "@coco/shared/hooks/supabase/useOrders";
 export * from "@coco/shared/hooks/supabase/useOrdersRealtime";
 export * from "@coco/shared/hooks/supabase/useBusinessDrivers";
+export * from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";

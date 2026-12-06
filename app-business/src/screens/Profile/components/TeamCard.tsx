@@ -3,10 +3,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 
 export const TeamCard = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
+	const hasService = useAppStore(
+		(s) => s.activeBusiness?.fulfillmentModes.includes("service") ?? false,
+	);
 
 	return (
 		<View style={styles.sectionContainer}>
@@ -40,6 +44,34 @@ export const TeamCard = () => {
 					color={colors.textSecondaryLight}
 				/>
 			</TouchableOpacity>
+			{hasService && (
+				<TouchableOpacity
+					style={styles.optionRow}
+					onPress={() => navigation.navigate("PaymentSettings")}
+					activeOpacity={0.6}
+				>
+					<View style={styles.optionLeft}>
+						<Ionicons
+							name="card-outline"
+							size={22}
+							color={colors.textSecondaryLight}
+						/>
+						<Text
+							style={[
+								styles.optionLabel,
+								{ color: colors.textPrimaryLight },
+							]}
+						>
+							Apartado y datos bancarios
+						</Text>
+					</View>
+					<Ionicons
+						name="chevron-forward"
+						size={20}
+						color={colors.textSecondaryLight}
+					/>
+				</TouchableOpacity>
+			)}
 		</View>
 	);
 };

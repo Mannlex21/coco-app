@@ -46,7 +46,7 @@ const EMPTY_COPY: Record<OrdersTab, { title: string; description: string }> = {
 	},
 };
 
-export const OrdersScreen = () => {
+export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
@@ -70,6 +70,7 @@ export const OrdersScreen = () => {
 			history: [],
 		};
 		for (const order of orders) {
+			if (order.fulfillment === "service") continue; // las citas van en la agenda
 			const tab = ORDER_TABS.find((t) => t.matches(order));
 			if (tab) grouped[tab.id].push(order);
 		}
@@ -87,6 +88,7 @@ export const OrdersScreen = () => {
 				{ backgroundColor: colors.backgroundLight },
 			]}
 		>
+			{!embedded && (
 			<View
 				style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}
 			>
@@ -107,6 +109,7 @@ export const OrdersScreen = () => {
 					</Text>
 				)}
 			</View>
+			)}
 
 			<View
 				style={[styles.tabs, { borderBottomColor: colors.borderLight }]}

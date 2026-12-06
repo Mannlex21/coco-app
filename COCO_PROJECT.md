@@ -777,13 +777,21 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - No hay todavía recordatorio automático de la cita (pendiente) ni calendario visual para el dueño: la lista "En curso" muestra la fecha de cada cita.
 - Al reprogramar, la fecha se captura como DD/MM/AAAA y HH:MM en la hora del dispositivo del dueño.
 
+**Agenda, apartado e inasistencia (migración `3400`):**
+- **Selector de fechas:** `service_free_slots(negocio, día)` devuelve las horas libres de un día según el horario, la duración de la cita y el cupo. `app-business` lo usa en "Reprogramar cita" y `app-client` lo usará al agendar con los componentes compartidos `MonthCalendar` y `ServiceSlotPicker`.
+- **Agenda (`app-business`):** si el negocio ofrece citas, la pestaña "Pedidos" pasa a ser **Agenda** (si además entrega o vende, se alterna entre "Citas" y "Pedidos"). Pestañas: Calendario (mes con puntos y lista del día), Próximos (rango de días ajustable de 1 a 60; incluye solicitudes por confirmar y citas cuya hora ya pasó), Historial, Cancelados, No aceptados (solicitudes vencidas) y No asistió.
+- **Apartado:** el dueño fija `businesses.deposit_amount` (0 = sin apartado) en Perfil → Apartado y datos bancarios. Cada cita lo copia en `orders.deposit_amount` (el cliente no puede cambiarlo). Se paga por transferencia, aparte de la app, y el dueño lo confirma con `business_set_deposit_paid(pedido, true|false)` (el cliente recibe push). No bloquea confirmar la cita: el detalle muestra si está pendiente o recibido.
+- **No asistió:** `business_mark_no_show(pedido)` solo funciona en una cita confirmada cuya hora ya llegó; queda `cancelled` con `no_show = true` y el apartado se conserva.
+- **Datos bancarios:** `business_payment_info` (banco, titular, CLABE de 18 dígitos, indicaciones). Solo el dueño los edita; los ven el dueño y los clientes con un pedido en ese negocio (`useBusinessPaymentInfo` en shared, pensado para la pantalla del cliente).
+- El apartado no se descuenta automáticamente del total: es un acuerdo entre negocio y cliente.
+
 **Vehículos del repartidor (migración `3100`):** `driver_vehicles` (bicicleta, moto, auto, camioneta, van, camión; marca, modelo, color y placa, obligatoria salvo en bicicleta). Un repartidor puede registrar hasta `driver_max_vehicles` (5) pero **solo uno está en uso** (índice único); el primero queda en uso solo. `driver_save_vehicle`, `driver_set_active_vehicle` y `driver_delete_vehicle` son las únicas vías; no se cambia de vehículo (ni de tipo el vehículo en uso) con pedidos asignados o en camino. Los tipos van de menor a mayor (`vehicle_rank`): un vehículo mayor cubre a uno menor.
 - `orders.min_vehicle` es el vehículo mínimo del pedido (NULL = cualquiera, también sin vehículo registrado). Un mandado de tipo **`freight`** (flete, mínimo `errand_min_fee_freight` $150) exige al menos camioneta; `create_errand` acepta `p_min_vehicle` para cualquier mandado. Las ofertas, aceptar, contraofertar y aceptar la contraoferta, y la asignación automática de repartidores propios respetan el requisito. Al asignarse un pedido se guarda `orders.vehicle_id` (el vehículo en uso); el cliente y el negocio del pedido pueden ver ese vehículo.
 - Al cambiar de vehículo se le abren las ofertas que ahora sí puede tomar. En `app-driver`: Perfil → Mis vehículos, y la oferta muestra "Requiere camioneta o mayor".
 - Borrar la cuenta borra también sus vehículos.
 
 **Pruebas:** mínimos, cupo, fechas pasadas, modos no ofrecidos, reprogramación, cierre de citas y recogidas, vehículos (uno en uso, placa, flete con bici vs. van, cambio con pedido en curso) se probaron en la base dentro de una transacción con rollback. Falta probar en dispositivo.
-**Pendiente en `app-client`:** elegir entrega / recoger / cita al pedir, selector de fecha y horas libres, ver el vehículo del repartidor, y crear fletes.
+**Pendiente en `app-client`:** elegir entrega / recoger / cita al pedir, selector de fecha y horas libres (usar `ServiceSlotPicker`), mostrar apartado y datos bancarios, ver el vehículo del repartidor, y crear fletes.
 
 ### Pendiente en `app-driver`
 

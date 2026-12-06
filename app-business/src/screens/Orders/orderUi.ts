@@ -96,6 +96,7 @@ const NO_DRIVER_LABELS: Partial<Record<OrderStatus, Record<string, string>>> = {
 export const getOrderStatusMeta = (order: Order) => {
 	if (isMissedOrder(order)) return MISSED_STATUS_META;
 	const meta = ORDER_STATUS_META[order.status];
+	if (order.noShow) return { ...meta, label: "No asistió" };
 	const label = NO_DRIVER_LABELS[order.status]?.[order.fulfillment];
 	return label ? { ...meta, label } : meta;
 };

@@ -185,6 +185,26 @@ export const useOrders = () => {
 		}
 	};
 
+	// Llamadas a funciones de la base sobre una cita; luego se recarga el pedido.
+	const callOrderRpc = async (fn: string, args: Record<string, unknown>, orderId: string) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc(fn as any, args as any);
+			if (rpcError) throw rpcError;
+			await refreshOrder(orderId);
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
+	// El dueño confirma que recibió (o no) la transferencia del apartado.
+	const setDepositPaid = (orderId: string, paid: boolean) =>
+		callOrderRpc("business_set_deposit_paid", { p_order_id: orderId, p_paid: paid }, orderId);
+
+	// El cliente no llegó a su cita: queda cancelada como inasistencia y se conserva el apartado.
+	const markNoShow = (orderId: string) =>
+		callOrderRpc("business_mark_no_show", { p_order_id: orderId }, orderId);
+
 	const cancelOrder = (orderId: string, reason: string) =>
 		updateOrder(orderId, ["pending", "accepted", "assigned"], {
 			status: "cancelled",
@@ -238,6 +258,8 @@ export const useOrders = () => {
 		acceptOrder,
 		completeOrder,
 		rescheduleService,
+		setDepositPaid,
+		markNoShow,
 		cancelOrder,
 		assignOwnDriver,
 		offerToIndependents,

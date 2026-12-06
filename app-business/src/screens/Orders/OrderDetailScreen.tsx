@@ -27,13 +27,13 @@ import {
 import {
 	EmptyState,
 	PrimaryButton,
+	ServiceSlotPicker,
 	ScreenHeader,
 } from "@coco/shared/components";
 import { OrderCountdown } from "@/screens/Orders/components/OrderCountdown";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
 import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
-import { RescheduleModal } from "@/screens/Orders/components/RescheduleModal";
 import {
 	formatAppointment,
 	formatMoney,
@@ -62,6 +62,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		acceptOrder,
 		completeOrder,
 		rescheduleService,
+		setDepositPaid,
+		markNoShow,
 		cancelOrder,
 		assignOwnDriver,
 		offerToIndependents,
@@ -73,6 +75,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [assignVisible, setAssignVisible] = useState(false);
 	const [rescheduleVisible, setRescheduleVisible] = useState(false);
 	const remaining = useOrderCountdown(order?.expiresAt);
+	const timezone = useAppStore((state) => state.activeBusiness?.timezone ?? "America/Mexico_City");
 	const autoAssign = useAppStore(
 		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
 	);
@@ -120,6 +123,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	// Recoger en el negocio y las citas no llevan repartidor: las cierra el propio negocio.
 	const hasDriver = order.fulfillment === "delivery";
 	const isService = order.fulfillment === "service";
+	const hasDeposit = isService && order.depositAmount > 0;
+	// Cita confirmada cuya hora ya llegó: se puede marcar la inasistencia del cliente.
+	const canMarkNoShow =
+		isService &&
+		order.status === "accepted" &&
+		!!order.scheduledFor &&
+		order.scheduledFor <= new Date();
 	const acceptedHint = !hasDriver
 		? isService
 			? "Atiende al cliente en la fecha acordada y, al terminar, marca la cita como realizada. Si necesitas moverla, reprográmala."
@@ -239,6 +249,79 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								? "Vas al domicilio del cliente"
 								: "El cliente va a tu negocio"}
 						</Text>
+					</Card>
+				)}
+
+				{hasDeposit && (
+					<Card colors={colors}>
+						<Text
+							style={[
+								styles.cardTitle,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							APARTADO
+						</Text>
+						<Text
+							style={[
+								styles.strong,
+								{ color: colors.textPrimaryLight },
+							]}
+						>
+							{formatMoney(order.depositAmount)}
+						</Text>
+						<Text
+							style={{
+								color: order.depositPaidAt
+									? colors.success
+									: colors.warning,
+								fontWeight: FontWeight.semibold,
+							}}
+						>
+							{order.depositPaidAt
+								? `Recibido el ${formatAppointment(order.depositPaidAt)}`
+								: "Pendiente: el cliente lo paga por transferencia"}
+						</Text>
+						<Text
+							style={{
+								color: colors.textSecondaryLight,
+								fontSize: FontSize.sm,
+							}}
+						>
+							{order.noShow
+								? "El cliente no asistió: el apartado se conserva."
+								: "Si el cliente no asiste a su cita, el apartado se conserva."}
+						</Text>
+						{(order.status === "pending" ||
+							order.status === "accepted") && (
+							<TouchableOpacity
+								style={[
+									styles.cancelButton,
+									{ borderColor: colors.businessBg },
+								]}
+								disabled={loadings.action}
+								activeOpacity={0.8}
+								onPress={() =>
+									run(() =>
+										setDepositPaid(
+											order.id,
+											!order.depositPaidAt,
+										),
+									)
+								}
+							>
+								<Text
+									style={{
+										color: colors.businessBg,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									{order.depositPaidAt
+										? "Marcar como no recibido"
+										: "Confirmar apartado recibido"}
+								</Text>
+							</TouchableOpacity>
+						)}
 					</Card>
 				)}
 
@@ -510,6 +593,26 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => completeOrder(order.id))}
 						/>
 					)}
+					{canMarkNoShow && (
+						<TouchableOpacity
+							style={[
+								styles.cancelButton,
+								{ borderColor: colors.error },
+							]}
+							onPress={() => run(() => markNoShow(order.id))}
+							disabled={loadings.action}
+							activeOpacity={0.8}
+						>
+							<Text
+								style={{
+									color: colors.error,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								El cliente no asistió
+							</Text>
+						</TouchableOpacity>
+					)}
 					{order.status === "accepted" && isService && (
 						<TouchableOpacity
 							style={[
@@ -591,12 +694,15 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</View>
 			)}
 
-			<RescheduleModal
+			<ServiceSlotPicker
 				visible={rescheduleVisible}
-				current={order.scheduledFor}
+				businessId={order.businessId}
+				timezone={timezone}
+				title="Reprogramar cita"
+				confirmLabel="Guardar nueva fecha"
 				loading={loadings.action}
 				onClose={() => setRescheduleVisible(false)}
-				onConfirm={(date) => {
+				onPick={(date) => {
 					setRescheduleVisible(false);
 					run(() => rescheduleService(order.id, date));
 				}}

@@ -29,10 +29,13 @@ import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
+import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
+import { AgendaScreen } from "@/screens/Orders/AgendaScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { useOrdersRealtime } from "@coco/shared/hooks/supabase/useOrdersRealtime";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
@@ -49,6 +52,10 @@ const TabNavigator = () => {
 	const navigation = useNavigation<any>();
 	usePushNotifications((orderId) =>
 		navigation.navigate("OrderDetail", { orderId }),
+	);
+	// Un negocio con citas ve su Agenda en lugar de Pedidos.
+	const hasService = useAppStore(
+		(state) => state.activeBusiness?.fulfillmentModes.includes("service") ?? false,
 	);
 	const pendingCount = useOrderStore(
 		(state) => state.orders.filter((o) => o.status === "pending").length,
@@ -86,7 +93,13 @@ const TabNavigator = () => {
 							iconName = focused ? "home" : "home-outline";
 							break;
 						case "Pedidos":
-							iconName = focused ? "receipt" : "receipt-outline";
+							iconName = hasService
+								? focused
+									? "calendar"
+									: "calendar-outline"
+								: focused
+									? "receipt"
+									: "receipt-outline";
 							break;
 						case "Catálogo":
 							iconName = focused
@@ -113,8 +126,9 @@ const TabNavigator = () => {
 			<Tab.Screen name="Inicio" component={DashboardScreen} />
 			<Tab.Screen
 				name="Pedidos"
-				component={OrdersScreen}
+				component={hasService ? AgendaScreen : OrdersScreen}
 				options={{
+					tabBarLabel: hasService ? "Agenda" : "Pedidos",
 					tabBarBadge: pendingCount > 0 ? pendingCount : undefined,
 					tabBarBadgeStyle: { backgroundColor: colors.warning },
 				}}
@@ -249,6 +263,11 @@ export const MainNavigator = () => {
 				name="Drivers"
 				component={DriversScreen}
 				options={getScreenOptions("Mis repartidores")}
+			/>
+			<RootStack.Screen
+				name="PaymentSettings"
+				component={PaymentSettingsScreen}
+				options={getScreenOptions("Apartado y cobros")}
 			/>
 			<RootStack.Screen
 				name="DriverSettings"

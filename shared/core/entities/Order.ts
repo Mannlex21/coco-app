@@ -66,6 +66,9 @@ export interface Order {
 	fulfillment: FulfillmentMode;
 	scheduledFor?: Date; // fecha y hora de la cita (service)
 	servicePlace?: ServicePlace;
+	depositAmount: number; // apartado de la cita, por transferencia aparte
+	depositPaidAt?: Date; // el negocio confirmó que lo recibió
+	noShow: boolean; // el cliente no asistió (la cita queda cancelada)
 	minVehicle?: VehicleType; // vehículo mínimo que exige el pedido
 	vehicleId?: string; // vehículo con el que lo lleva el repartidor
 

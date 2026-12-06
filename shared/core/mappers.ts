@@ -74,6 +74,7 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	servicePlaces: (row.service_places as ServicePlace[]) ?? ["at_business"],
 	serviceSlotMinutes: row.service_slot_minutes ?? 60,
 	serviceCapacity: row.service_capacity ?? 1,
+	depositAmount: Number(row.deposit_amount ?? 0),
 	deliveryMinVehicle:
 		(row.delivery_min_vehicle as VehicleType | null) ?? undefined,
 	autoAssignDrivers: row.autoAssignDrivers ?? false,
@@ -194,6 +195,9 @@ export const mapOrder = (
 	fulfillment: (row.fulfillment as FulfillmentMode) ?? "delivery",
 	scheduledFor: toOptionalDate(row.scheduled_for),
 	servicePlace: (row.service_place as ServicePlace | null) ?? undefined,
+	depositAmount: Number(row.deposit_amount ?? 0),
+	depositPaidAt: toOptionalDate(row.deposit_paid_at),
+	noShow: row.no_show ?? false,
 	minVehicle: (row.min_vehicle as VehicleType | null) ?? undefined,
 	vehicleId: row.vehicle_id ?? undefined,
 	errandType: (row.errand_type as ErrandType | null) ?? undefined,

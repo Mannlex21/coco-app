@@ -38,6 +38,15 @@ export interface OpeningDay {
 	isClosed: boolean;
 }
 
+// Datos para que el cliente transfiera el apartado. Solo los ven el dueño y sus clientes.
+export interface BusinessPaymentInfo {
+	businessId: string;
+	bankName: string;
+	accountHolder: string;
+	clabe: string;
+	notes: string;
+}
+
 export interface Business {
 	// Identificadores
 	id: string; // ID generado por Firestore
@@ -71,6 +80,7 @@ export interface Business {
 	serviceSlotMinutes: number; // duración de una cita (15 a 480)
 	serviceCapacity: number; // citas que puede atender a la vez (1 a 50)
 	deliveryMinVehicle?: VehicleType; // vehículo mínimo para sus entregas (ej. muebles)
+	depositAmount: number; // apartado de una cita: se conserva si el cliente no asiste (0 = sin apartado)
 
 	// Configuración de Logística
 	deliveryCost: number; // Costo de envío base (Ej: 20 MXN)
