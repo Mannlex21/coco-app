@@ -8,6 +8,14 @@ import {
 	StorageRepository,
 } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+export interface DeletionSummary {
+	businessesDeleted: number;
+	businessesKept: number;
+	ordersInProgress: number;
+	ordersKept: number;
+	debt: number;
+}
+
 export const useUser = () => {
 	const supabase = useSupabaseContext();
 	const { user, setUser, setActiveBusiness } = useAppStore();
@@ -184,8 +192,26 @@ export const useUser = () => {
 		}
 	};
 
-	// Elimina la cuenta y todo lo del usuario en el servidor; luego cierra la sesión local.
-	const deleteAccount = async () => {
+	// Confirma la identidad volviendo a iniciar sesión con la contraseña.
+	const confirmPassword = async (password: string) => {
+		if (!user?.email) throw new Error("Tu cuenta no tiene correo.");
+		const { error } = await supabase.auth.signInWithPassword({
+			email: user.email,
+			password,
+		});
+		if (error) throw new Error("La contraseña es incorrecta.");
+	};
+
+	// Qué pasaría al eliminar la cuenta (negocios, pedidos, bloqueos).
+	const getDeletionSummary = async (): Promise<DeletionSummary> => {
+		const { data, error } = await supabase.rpc("account_deletion_summary");
+		if (error) throw error;
+		return data as unknown as DeletionSummary;
+	};
+
+	// Pide la contraseña, elimina la cuenta en el servidor y cierra la sesión local.
+	const deleteAccount = async (password: string) => {
+		await confirmPassword(password);
 		const { error } = await supabase.rpc("delete_my_account");
 		if (error) throw error;
 		await unregisterPushToken(supabase);
@@ -194,7 +220,14 @@ export const useUser = () => {
 		setUser(null);
 	};
 
-	const changePassword = async (newPassword: string) => {
+	// Pide la contraseña actual: se comprueba iniciando sesión de nuevo con ella.
+	const changePassword = async (
+		currentPassword: string,
+		newPassword: string,
+	) => {
+		await confirmPassword(currentPassword).catch(() => {
+			throw new Error("La contraseña actual es incorrecta.");
+		});
 		const { error } = await supabase.auth.updateUser({
 			password: newPassword,
 		});
@@ -208,6 +241,7 @@ export const useUser = () => {
 		updateLastActiveBusiness,
 		updateNotificationPrefs,
 		deleteAccount,
+		getDeletionSummary,
 		changePassword,
 	};
 };

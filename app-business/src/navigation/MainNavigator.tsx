@@ -27,6 +27,7 @@ import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSel
 import { DriversScreen } from "@/screens/Profile/screens/DriversScreen";
 import { LegalScreen } from "@/screens/Profile/screens/LegalScreen";
 import { NotificationsScreen } from "@/screens/Profile/screens/NotificationsScreen";
+import { DeleteAccountScreen } from "@/screens/Profile/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@/screens/Profile/screens/ChangePasswordScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
@@ -268,6 +269,11 @@ export const MainNavigator = () => {
 				name="Notifications"
 				component={NotificationsScreen}
 				options={getScreenOptions("Notificaciones")}
+			/>
+			<RootStack.Screen
+				name="DeleteAccount"
+				component={DeleteAccountScreen}
+				options={getScreenOptions("Eliminar cuenta")}
 			/>
 			<RootStack.Screen
 				name="ChangePassword"

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import type {
 	AuthChangeEvent,
 	Session,
@@ -78,7 +79,10 @@ export function useSessionBootstrap(
 						phone: dbUser.phone || supabaseUser.phone || "",
 						role: (dbUser.role as RolesApp) || "none",
 						notificationPrefs:
-							(dbUser.notification_prefs as Record<string, boolean>) ?? {},
+							(dbUser.notification_prefs as Record<
+								string,
+								boolean
+							>) ?? {},
 					};
 					setUser(domainUser);
 					if (loadBusiness) {
@@ -123,4 +127,17 @@ export function useSessionBootstrap(
 			authListener.subscription.unsubscribe();
 		};
 	}, []);
+
+	// En React Native supabase-js no renueva el token mientras la app está en segundo
+	// plano ni al volver; sin esto el JWT vence ("PGRST303 JWT expired") y las consultas fallan.
+	useEffect(() => {
+		if (!supabase) return;
+		if (AppState.currentState === "active")
+			supabase.auth.startAutoRefresh();
+		const sub = AppState.addEventListener("change", (state) => {
+			if (state === "active") supabase.auth.startAutoRefresh();
+			else supabase.auth.stopAutoRefresh();
+		});
+		return () => sub.remove();
+	}, [supabase]);
 }

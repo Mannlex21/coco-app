@@ -13,6 +13,22 @@ const BUCKET = "coco-media";
 export class StorageRepository {
 	constructor(private readonly supabase: SupabaseClient) {}
 
+	/** Borra todos los archivos de una carpeta (ej. el logo de un negocio). */
+	async deleteFolder(
+		entity: EntityType,
+		entityId: string,
+		subPath: string[] = [],
+	): Promise<void> {
+		const folder = [entity, entityId, ...subPath].join("/");
+		const { data, error } = await this.supabase.storage
+			.from(BUCKET)
+			.list(folder);
+		if (error || !data?.length) return;
+		await this.supabase.storage
+			.from(BUCKET)
+			.remove(data.map((f) => `${folder}/${f.name}`));
+	}
+
 	/**
 	 * Sube un archivo organizándolo por Entidad > ID > Subcarpetas
 	 * @param fileUri - URI local de la imagen

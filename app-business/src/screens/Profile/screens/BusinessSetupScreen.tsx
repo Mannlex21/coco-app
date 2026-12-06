@@ -55,6 +55,10 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	// Imágenes nuevas elegidas (URI local); si es null se conserva la actual.
 	const [logoUri, setLogoUri] = useState<string | null>(null);
 	const [coverUri, setCoverUri] = useState<string | null>(null);
+	const [removeLogo, setRemoveLogo] = useState(false);
+	const [removeCover, setRemoveCover] = useState(false);
+	const shownLogo = removeLogo ? null : (logoUri ?? business?.logoUrl);
+	const shownCover = removeCover ? null : (coverUri ?? business?.coverUrl);
 	const isInactive = business?.status === "inactive";
 
 	const pickImage = async (
@@ -205,8 +209,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			if (!isEditing && created) savedId = created.id;
 
 			// Imágenes: se suben ya con el id del negocio y se guardan sus URLs
-			if (logoUri || coverUri) {
-				const images: { logoUrl?: string; coverUrl?: string } = {};
+			if (logoUri || coverUri || removeLogo || removeCover) {
+				const images: {
+					logoUrl?: string | null;
+					coverUrl?: string | null;
+				} = {};
 				try {
 					if (logoUri)
 						images.logoUrl = await uploadBusinessImage(
@@ -220,6 +227,18 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							savedId,
 							"cover",
 						);
+					if (removeLogo && !logoUri) {
+						images.logoUrl = null;
+						await storage.deleteFolder("merchants", savedId, [
+							"logo",
+						]);
+					}
+					if (removeCover && !coverUri) {
+						images.coverUrl = null;
+						await storage.deleteFolder("merchants", savedId, [
+							"cover",
+						]);
+					}
 					await updateBusiness(savedId, images);
 				} catch (imgError) {
 					console.error("Error al subir imágenes:", imgError);
@@ -296,13 +315,18 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							borderColor: borderColor,
 						},
 					]}
-					onPress={() => pickImage([16, 9], setCoverUri)}
+					onPress={() =>
+						pickImage([16, 9], (uri) => {
+							setCoverUri(uri);
+							setRemoveCover(false);
+						})
+					}
 					disabled={loading}
 					activeOpacity={0.8}
 				>
-					{coverUri || business?.coverUrl ? (
+					{shownCover ? (
 						<Image
-							source={{ uri: coverUri ?? business.coverUrl }}
+							source={{ uri: shownCover }}
 							style={styles.coverImage}
 						/>
 					) : (
@@ -326,13 +350,18 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							borderColor: borderColor,
 						},
 					]}
-					onPress={() => pickImage([1, 1], setLogoUri)}
+					onPress={() =>
+						pickImage([1, 1], (uri) => {
+							setLogoUri(uri);
+							setRemoveLogo(false);
+						})
+					}
 					disabled={loading}
 					activeOpacity={0.8}
 				>
-					{logoUri || business?.logoUrl ? (
+					{shownLogo ? (
 						<Image
-							source={{ uri: logoUri ?? business.logoUrl }}
+							source={{ uri: shownLogo }}
 							style={styles.logoImage}
 						/>
 					) : (
@@ -351,6 +380,35 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						<Ionicons name="camera" size={12} color="#FFFFFF" />
 					</View>
 				</TouchableOpacity>
+
+				{(shownLogo || shownCover) && (
+					<View style={styles.removeRow}>
+						{shownLogo && (
+							<TouchableOpacity
+								onPress={() => {
+									setLogoUri(null);
+									setRemoveLogo(true);
+								}}
+							>
+								<Text style={{ color: colors.error }}>
+									Quitar logo
+								</Text>
+							</TouchableOpacity>
+						)}
+						{shownCover && (
+							<TouchableOpacity
+								onPress={() => {
+									setCoverUri(null);
+									setRemoveCover(true);
+								}}
+							>
+								<Text style={{ color: colors.error }}>
+									Quitar portada
+								</Text>
+							</TouchableOpacity>
+						)}
+					</View>
+				)}
 
 				<InputField
 					label="Nombre comercial"
@@ -571,6 +629,12 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 		// Al usar flex-start evitamos que el chip intente estirarse para llenar espacio
 		alignSelf: "flex-start",
+	},
+	removeRow: {
+		flexDirection: "row",
+		gap: 20,
+		marginTop: 8,
+		marginLeft: 16,
 	},
 	cover: {
 		height: 140,

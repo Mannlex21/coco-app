@@ -16,11 +16,20 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { changePassword } = useUser();
+	const [current, setCurrent] = useState("");
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
 	const [loading, setLoading] = useState(false);
 
 	const handleSave = async () => {
+		if (!current) {
+			return showDialog({
+				title: "Falta la contraseña actual",
+				message:
+					"Escribe tu contraseña actual para confirmar el cambio.",
+				intent: "error",
+			});
+		}
 		if (password.length < 6) {
 			return showDialog({
 				title: "Contraseña muy corta",
@@ -37,7 +46,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 		}
 		setLoading(true);
 		try {
-			await changePassword(password);
+			await changePassword(current, password);
 			showDialog({
 				title: "Contraseña actualizada",
 				message: "Tu contraseña se cambió correctamente.",
@@ -66,6 +75,14 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				<Text style={{ color: colors.textSecondaryLight }}>
 					Elige una contraseña nueva de al menos 6 caracteres.
 				</Text>
+				<InputField
+					label="Contraseña actual"
+					value={current}
+					onChangeText={setCurrent}
+					secureTextEntry
+					autoCapitalize="none"
+					editable={!loading}
+				/>
 				<InputField
 					label="Nueva contraseña"
 					value={password}

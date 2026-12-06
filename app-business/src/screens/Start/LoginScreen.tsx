@@ -25,9 +25,13 @@ import { StatusBar } from "expo-status-bar";
 
 interface LoginProps {
 	onRegister: () => void;
+	onForgotPassword: () => void;
 }
 
-export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
+export const LoginScreen: React.FC<LoginProps> = ({
+	onRegister,
+	onForgotPassword,
+}) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const { colors } = useTheme();
@@ -117,6 +121,15 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
 					value={password}
 					onChangeText={setPassword}
 				/>
+
+				<TouchableOpacity
+					style={styles.forgotBtn}
+					onPress={onForgotPassword}
+				>
+					<Text style={styles.forgotText}>
+						¿Olvidaste tu contraseña?
+					</Text>
+				</TouchableOpacity>
 
 				<TouchableOpacity style={styles.button} onPress={handleLogin}>
 					{loading ? (
@@ -210,6 +223,12 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		fontWeight: FontWeight.semibold,
 		opacity: 0.8,
+	},
+	forgotBtn: { alignSelf: "flex-end", paddingVertical: Spacing.xs },
+	forgotText: {
+		color: Colors.light.backgroundLight,
+		opacity: 0.9,
+		fontSize: FontSize.sm,
 	},
 	registerBtn: {
 		marginTop: Spacing.xl,

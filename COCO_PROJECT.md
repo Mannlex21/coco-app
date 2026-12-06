@@ -562,18 +562,15 @@ Pendientes de `app-business` (el resto de la app está funcionando):
 - **Push en iOS:** necesita la cuenta de Apple Developer (APNs vía EAS) y una prueba en iPhone real.
 - **Perfil y negocio, faltantes:**
   - **Textos legales:** los términos y la política de privacidad son un texto base escrito sin abogado; revisarlos antes de publicar en las tiendas. Falta además publicarlos en una URL pública (las tiendas la piden).
-  - **Soporte:** se quitó "Ayuda y Soporte" (WhatsApp). Si se quiere un canal de contacto, decidir cuál (correo, formulario).
-  - **Eliminar cuenta con historial:** una cuenta con pedidos como cliente o repartidor no se puede eliminar desde la app; decidir si anonimizar en lugar de borrar cuando existan `app-client` y `app-driver`.
+  - **Soporte (WhatsApp):** el botón "Ayuda y Soporte" ya abre WhatsApp, pero `shared/config/support.ts` tiene el número vacío (`SUPPORT_WHATSAPP`); ponerlo a 10 dígitos. A futuro: chat dentro de la app.
+  - **Recuperar contraseña:** la pantalla "¿Olvidaste tu contraseña?" usa un código de 6 dígitos por correo. **Hay que editar la plantilla "Reset Password" en Supabase (Authentication → Email Templates) para que incluya `{{ .Token }}`**; con la plantilla por defecto solo llega un enlace y el código no existe. Probarla de punta a punta.
   - **Aprobación de negocios:** nadie pasa un negocio de `pending_approval` a `active` ni lo suspende; hoy se hace a mano en la base. Falta un panel o proceso de administración.
   - **Cobro de adeudo:** el adeudo (`weeklyDebt`) bloquea eliminar la cuenta pero no hay forma de liquidarlo ni de verlo en la app.
+  - **Cambiar el correo** de la cuenta: no existe.
+  - **Imágenes:** no se redimensionan (solo calidad 0.6 y recorte del selector); considerar `expo-image-manipulator` (requiere nuevo dev build). Al reemplazar un logo con otra extensión, el archivo viejo queda en Storage.
   - **Tiempo de preparación y pedido mínimo:** ya se guardan y el servidor valida el mínimo; `app-client` debe mostrarlos (y el tiempo servirá para calcular cuándo debe llegar el repartidor).
   - **Notificaciones:** los interruptores solo cubren avisos de pedidos; si se añaden más tipos de aviso, agregarlos a la pantalla.
-  - **Contraseña:** el cambio no pide la contraseña actual y no hay "Olvidé mi contraseña" en el flujo de ingreso (revisar).
-  - **Correo:** no se puede cambiar el correo de la cuenta.
-  - **Logo y portada:** no se recortan ni comprimen más allá de la calidad del selector; no hay opción de quitarlas una vez subidas.
-- **Canal de notificaciones de Android:** `setNotificationChannelAsync` falló de forma intermitente al arrancar (NullPointerException); hacer que su fallo no bloquee el registro del token (`shared/hooks/usePushNotifications.ts`).
-- **Errores de tipos previos:** `CatalogScreen.tsx` tiene errores de `tsc` en `scrollTo` (ya existían).
-- **Catálogo:** nada bloqueante. Ideas descartadas por ahora: "agotado por hoy" para modificadores/opciones (solo existe para productos), orden de secciones por horario.
+  - **Eliminar cuenta:** con historial se anonimiza (migración `2000`): se conservan los pedidos, el acceso queda bloqueado y los negocios con pedidos quedan desactivados. Pendiente definir cuánto tiempo conservar esos pedidos y qué datos del cliente (dirección de entrega) se purgan con el tiempo.
 
 **Depende de otras apps**
 - `app-driver`: "Mi código", Invitaciones, interruptor En línea, modo independiente, ver y aceptar ofertas, push al repartidor. Sin esto la asignación automática (propios e independientes) no puede elegir a nadie.
@@ -750,11 +747,13 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - El atajo `invite_existing_driver` no usa código y no se limita.
 
 
-### Perfil, cuenta y estado del negocio (migraciones `1800` y `1900`)
+### Perfil, cuenta y estado del negocio (migraciones `1800` a `2100`)
 
 - **Tiempo de preparación** (`prepTimeMinutes`, 5–180) y **pedido mínimo** (`minOrder`) por negocio. El trigger `orders_check_business` rechaza pedidos bajo el mínimo o a negocios `suspended`/`inactive`. El tiempo de preparación aún no lo muestra `app-client`.
 - **Estados del negocio:** `pending_approval`, `active`, `suspended`, `inactive`. El dueño desactiva/reactiva con `set_business_active` (rechaza con pedidos en curso; guarda `deactivatedFrom`). Un negocio `inactive`/`suspended` queda cerrado y no puede abrir (ni a mano ni por horario automático).
 - **Campos protegidos:** el dueño ya no puede cambiar `status`, `plan`, `platformFee`, `weeklyDebt`, fechas de pago, `rating`, `totalOrders` ni `ownerId` con un UPDATE (trigger `businesses_guard`; al crear se fuerzan `pending_approval`/`free`). Tampoco puede borrar el negocio directo (`businesses_guard_delete`). Las funciones internas activan `coco.business_admin`.
-- **Eliminar cuenta:** `delete_my_account()` borra negocios (con catálogo y pedidos), perfil y acceso. Se rechaza con pedidos en curso, adeudo, o historial como cliente/repartidor.
+- **Eliminar cuenta:** `delete_my_account()`. Se rechaza con pedidos en curso (como dueño, cliente o repartidor) o adeudo. Sin historial borra todo; con historial **anonimiza** (nombre, teléfono, correo y foto; acceso bloqueado) y conserva los pedidos; los negocios con pedidos quedan desactivados y sin teléfono ni imágenes, y los demás se borran. `coco.business_admin` también permite a funciones internas cambiar `users.status`.
+- **Pantalla Eliminar cuenta** (migración `2200`, `account_deletion_summary()`): explica qué se elimina y qué se conserva (con conteos), muestra por adelantado lo que bloquea la baja (pedidos en curso, adeudo) y pide la contraseña para confirmar (se reautentica con `signInWithPassword`).
+- **Sesión:** `useSessionBootstrap` ahora activa/detiene `auth.startAutoRefresh` según `AppState`; antes el token vencía en segundo plano (`PGRST303 JWT expired`).
 - **Notificaciones:** `users.notification_prefs` (claves = `data.type`: `new_order`, `order_reminder`, `order_expired`, `order_cancelled`); `send_push` las respeta. Los avisos sin clave siempre se envían.
-- **app-business:** logo y portada (editar negocio), validación de teléfono a 10 dígitos, badge de estado real en el perfil, pantallas Legal (términos y privacidad, textos base por revisar con un abogado), Notificaciones y Cambiar contraseña, correo visible y "Eliminar mi cuenta" en Mi Perfil, versión leída de la app. Se quitó "Ayuda y Soporte" (WhatsApp).
+- **app-business:** logo y portada (editar negocio), validación de teléfono a 10 dígitos, badge de estado real en el perfil, pantallas Legal (términos y privacidad, textos base por revisar con un abogado), Notificaciones, Cambiar contraseña (pide la actual) y recuperar contraseña por código, correo visible y "Eliminar mi cuenta" en Mi Perfil, quitar logo/portada, "Ayuda y Soporte" por WhatsApp, versión leída de la app.

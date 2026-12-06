@@ -1,12 +1,43 @@
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import {
+	View,
+	Text,
+	StyleSheet,
+	TouchableOpacity,
+	Linking,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useNavigation } from "@react-navigation/native";
+import { useDialog } from "@coco/shared/providers";
+import { SUPPORT_WHATSAPP } from "@coco/shared/config/support";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
 export const AboutCard = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
+	const { showDialog } = useDialog();
+
+	const openSupport = async () => {
+		if (!SUPPORT_WHATSAPP) {
+			return showDialog({
+				title: "Soporte no disponible",
+				message: "Por ahora no hay un canal de soporte configurado.",
+				intent: "error",
+			});
+		}
+		const text = encodeURIComponent("Hola, necesito ayuda con Coco.");
+		try {
+			await Linking.openURL(
+				`https://wa.me/52${SUPPORT_WHATSAPP}?text=${text}`,
+			);
+		} catch {
+			showDialog({
+				title: "No se pudo abrir WhatsApp",
+				message: "Verifica que tengas WhatsApp instalado.",
+				intent: "error",
+			});
+		}
+	};
 
 	// Mapeo semántico directo
 	const separatorColor = colors.borderLight;
@@ -20,6 +51,32 @@ export const AboutCard = () => {
 			<Text style={[styles.sectionTitle, { color: colors.businessBg }]}>
 				Acerca de Coco
 			</Text>
+
+			{/* Ayuda y Soporte (WhatsApp) */}
+			<TouchableOpacity
+				style={[
+					styles.optionRow,
+					{ borderBottomColor: separatorColor },
+				]}
+				onPress={openSupport}
+				activeOpacity={0.6}
+			>
+				<View style={styles.optionLeft}>
+					<Ionicons
+						name="logo-whatsapp"
+						size={22}
+						color={iconColor}
+					/>
+					<Text style={[styles.optionLabel, { color: textColor }]}>
+						Ayuda y Soporte
+					</Text>
+				</View>
+				<Ionicons
+					name="chevron-forward"
+					size={20}
+					color={subTextColor}
+				/>
+			</TouchableOpacity>
 
 			{/* Términos y Condiciones */}
 			<TouchableOpacity

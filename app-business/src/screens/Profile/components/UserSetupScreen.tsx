@@ -30,7 +30,7 @@ export const UserSetupScreen = () => {
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation();
 	const { showDialog } = useDialog();
-	const { updateProfile, deleteAccount } = useUser();
+	const { updateProfile } = useUser();
 	const navigation_ = useNavigation<any>();
 
 	const [form, setForm] = useState({
@@ -40,7 +40,6 @@ export const UserSetupScreen = () => {
 	});
 
 	const [isSaving, setIsSaving] = useState(false);
-	const [isDeleting, setIsDeleting] = useState(false);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
 	const [imageToUpload, setImageToUpload] = useState<string | null>(null);
 
@@ -129,33 +128,6 @@ export const UserSetupScreen = () => {
 			setIsSaving(false);
 			setIsUploadingImage(false);
 		}
-	};
-
-	const handleDeleteAccount = () => {
-		showDialog({
-			title: "Eliminar mi cuenta",
-			message:
-				"Se borrarán tu perfil, tus negocios, su catálogo y sus pedidos. Esta acción no se puede deshacer.",
-			intent: "error",
-			type: "options",
-			onConfirm: () => {
-				(async () => {
-					setIsDeleting(true);
-					try {
-						await deleteAccount();
-					} catch (error: any) {
-						setIsDeleting(false);
-						showDialog({
-							title: "No se pudo eliminar",
-							message:
-								error?.message ??
-								"Inténtalo de nuevo en un momento.",
-							intent: "error",
-						});
-					}
-				})();
-			},
-		});
 	};
 
 	const getInitials = () => {
@@ -329,8 +301,7 @@ export const UserSetupScreen = () => {
 					</TouchableOpacity>
 					<TouchableOpacity
 						style={styles.accountRow}
-						onPress={handleDeleteAccount}
-						disabled={isDeleting}
+						onPress={() => navigation_.navigate("DeleteAccount")}
 						activeOpacity={0.6}
 					>
 						<Ionicons
@@ -344,9 +315,7 @@ export const UserSetupScreen = () => {
 								{ color: colors.error },
 							]}
 						>
-							{isDeleting
-								? "Eliminando..."
-								: "Eliminar mi cuenta"}
+							Eliminar mi cuenta
 						</Text>
 					</TouchableOpacity>
 				</View>

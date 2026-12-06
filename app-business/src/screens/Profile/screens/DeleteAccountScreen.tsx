@@ -1,0 +1,271 @@
+import { useEffect, useState } from "react";
+import {
+	View,
+	Text,
+	ScrollView,
+	StyleSheet,
+	ActivityIndicator,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import {
+	FontSize,
+	FontWeight,
+	Spacing,
+	BorderRadius,
+} from "@coco/shared/config/theme";
+import {
+	ScreenHeader,
+	InputField,
+	PrimaryButton,
+} from "@coco/shared/components";
+import { useUser } from "@coco/shared/hooks";
+import type { DeletionSummary } from "@coco/shared/hooks/supabase/useUser";
+import { useDialog } from "@coco/shared/providers";
+
+const plural = (n: number, one: string, many: string) =>
+	`${n} ${n === 1 ? one : many}`;
+
+export const DeleteAccountScreen = ({ navigation }: any) => {
+	const { colors } = useTheme();
+	const insets = useSafeAreaInsets();
+	const { showDialog } = useDialog();
+	const { getDeletionSummary, deleteAccount } = useUser();
+	const [summary, setSummary] = useState<DeletionSummary | null>(null);
+	const [loadError, setLoadError] = useState(false);
+	const [password, setPassword] = useState("");
+	const [deleting, setDeleting] = useState(false);
+
+	useEffect(() => {
+		getDeletionSummary()
+			.then(setSummary)
+			.catch(() => setLoadError(true));
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	const blockers: string[] = [];
+	if (summary && summary.ordersInProgress > 0)
+		blockers.push(
+			`Tienes ${plural(summary.ordersInProgress, "pedido en curso", "pedidos en curso")}. Termínalos o cancélalos primero.`,
+		);
+	if (summary && summary.debt > 0)
+		blockers.push(
+			`Tienes un adeudo de $${summary.debt.toFixed(2)} con la plataforma. Liquídalo primero.`,
+		);
+
+	const handleDelete = async () => {
+		if (!password) {
+			return showDialog({
+				title: "Falta la contraseña",
+				message: "Escribe tu contraseña para confirmar.",
+				intent: "error",
+			});
+		}
+		setDeleting(true);
+		try {
+			await deleteAccount(password);
+			// La sesión se cierra y la app vuelve al inicio sola.
+		} catch (error: any) {
+			setDeleting(false);
+			showDialog({
+				title: "No se pudo eliminar",
+				message: error?.message ?? "Inténtalo de nuevo en un momento.",
+				intent: "error",
+			});
+		}
+	};
+
+	const Item = ({
+		icon,
+		text,
+		color,
+	}: {
+		icon: keyof typeof Ionicons.glyphMap;
+		text: string;
+		color?: string;
+	}) => (
+		<View style={styles.item}>
+			<Ionicons
+				name={icon}
+				size={20}
+				color={color ?? colors.textSecondaryLight}
+			/>
+			<Text style={[styles.itemText, { color: colors.textPrimaryLight }]}>
+				{text}
+			</Text>
+		</View>
+	);
+
+	return (
+		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<ScreenHeader
+				title="Eliminar cuenta"
+				onBack={() => navigation.goBack()}
+				fontSizeTitle={FontSize.xl}
+			/>
+			<ScrollView
+				contentContainerStyle={[
+					styles.content,
+					{ paddingBottom: insets.bottom + Spacing.lg },
+				]}
+				keyboardShouldPersistTaps="handled"
+			>
+				<View style={styles.hero}>
+					<Ionicons name="warning" size={44} color={colors.error} />
+					<Text
+						style={[
+							styles.title,
+							{ color: colors.textPrimaryLight },
+						]}
+					>
+						Esta acción no se puede deshacer
+					</Text>
+				</View>
+
+				{!summary && !loadError && (
+					<ActivityIndicator color={colors.businessBg} />
+				)}
+				{loadError && (
+					<Text style={{ color: colors.error }}>
+						No pudimos revisar tu cuenta. Revisa tu conexión y
+						vuelve a intentarlo.
+					</Text>
+				)}
+
+				{summary && (
+					<>
+						<Text
+							style={[
+								styles.section,
+								{ color: colors.businessBg },
+							]}
+						>
+							Qué se elimina
+						</Text>
+						<Item
+							icon="person-outline"
+							text="Tu perfil: nombre, teléfono, correo y foto, y tu acceso a Coco."
+						/>
+						<Item
+							icon="notifications-off-outline"
+							text="Tus notificaciones y tus dispositivos registrados."
+						/>
+						{summary.businessesDeleted > 0 && (
+							<Item
+								icon="storefront-outline"
+								text={`${plural(summary.businessesDeleted, "negocio sin pedidos", "negocios sin pedidos")} con todo su catálogo, imágenes y configuración.`}
+							/>
+						)}
+
+						{(summary.businessesKept > 0 ||
+							summary.ordersKept > 0) && (
+							<>
+								<Text
+									style={[
+										styles.section,
+										{ color: colors.businessBg },
+									]}
+								>
+									Qué se conserva
+								</Text>
+								{summary.ordersKept > 0 && (
+									<Item
+										icon="receipt-outline"
+										text={`${plural(summary.ordersKept, "pedido", "pedidos")} de tu historial, sin tu nombre ni tus datos de contacto. Los clientes y repartidores que participaron en ellos lo siguen viendo.`}
+									/>
+								)}
+								{summary.businessesKept > 0 && (
+									<Item
+										icon="pause-circle-outline"
+										text={`${plural(summary.businessesKept, "negocio con pedidos", "negocios con pedidos")}: se desactiva${summary.businessesKept === 1 ? "" : "n"} y se le${summary.businessesKept === 1 ? "" : "s"} quita el teléfono, el logo y la portada, pero no se borra${summary.businessesKept === 1 ? "" : "n"}.`}
+									/>
+								)}
+							</>
+						)}
+
+						{blockers.length > 0 ? (
+							<View
+								style={[
+									styles.blockBox,
+									{
+										borderColor: colors.error,
+										backgroundColor: colors.errorLight,
+									},
+								]}
+							>
+								<Text
+									style={[
+										styles.blockTitle,
+										{ color: colors.error },
+									]}
+								>
+									Todavía no puedes eliminarla
+								</Text>
+								{blockers.map((b) => (
+									<Text
+										key={b}
+										style={{ color: colors.error }}
+									>
+										• {b}
+									</Text>
+								))}
+							</View>
+						) : (
+							<>
+								<Text
+									style={[
+										styles.section,
+										{ color: colors.businessBg },
+									]}
+								>
+									Confirma con tu contraseña
+								</Text>
+								<InputField
+									label="Contraseña"
+									value={password}
+									onChangeText={setPassword}
+									secureTextEntry
+									autoCapitalize="none"
+									editable={!deleting}
+								/>
+								<PrimaryButton
+									title="Eliminar mi cuenta definitivamente"
+									onPress={handleDelete}
+									loading={deleting}
+									style={{ backgroundColor: colors.error }}
+								/>
+							</>
+						)}
+					</>
+				)}
+			</ScrollView>
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	content: { padding: Spacing.md, gap: Spacing.sm },
+	hero: { alignItems: "center", gap: Spacing.sm, marginVertical: Spacing.md },
+	title: {
+		fontSize: FontSize.lg,
+		fontWeight: FontWeight.bold,
+		textAlign: "center",
+	},
+	section: {
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.bold,
+		textTransform: "uppercase",
+		marginTop: Spacing.md,
+	},
+	item: { flexDirection: "row", gap: Spacing.md, alignItems: "flex-start" },
+	itemText: { flex: 1, fontSize: FontSize.md, lineHeight: 21 },
+	blockBox: {
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+		padding: Spacing.md,
+		gap: Spacing.xs,
+		marginTop: Spacing.md,
+	},
+	blockTitle: { fontWeight: FontWeight.bold },
+});
