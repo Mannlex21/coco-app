@@ -1,7 +1,9 @@
 # Coco — Documentación del Proyecto
 
-> Última actualización: Marzo 2026  
-> Estado: Diseño y arquitectura definidos. Scaffolding iniciado. Pendiente de desarrollo.
+> Última actualización: Diciembre 2026  
+> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil y **pedidos** (recepción, aceptación con tiempo límite, asignación). Falta notificaciones push, repartidores propios y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
+>
+> **Nota:** el diseño original usaba Firebase. El backend vigente es Supabase y está descrito en las secciones marcadas como *Actualizado* y en "Presupuesto y Backend"; la sección 13 y el corte del 26-Mar-2026 conservan decisiones históricas de la etapa Firebase.
 
 ---
 
@@ -168,7 +170,7 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 
 ### 6.2 Repartidores independientes
 
-- **1 número de celular = 1 cuenta**. Firebase Auth con OTP previene duplicados
+- **1 número de celular = 1 cuenta** (objetivo con OTP por SMS; hoy el acceso es correo y contraseña, ver sección 8.2)
 - Si no liquidan su fee en **7 días** → cuenta suspendida automáticamente
 - Verificación de pago: suben foto del comprobante en la app → el admin aprueba manualmente (en MVP)
 - En futuro: el pago se hará directo desde la app (MercadoPago)
@@ -186,26 +188,35 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 
 ## 7. Flujo Completo de un Pedido (Modo 1)
 
+> *Actualizado Dic-2026.* Pasos 1-3 aún sin implementar en `app-client`; 4-7 implementados en `app-business`.
+
 ```
 1.  Cliente abre app Coco → ve listado de negocios abiertos
 2.  Selecciona negocio → navega productos → agrega al carrito
 3.  Confirma pedido → ve: subtotal + costo envío + total
-4.  Pedido creado en Firestore con status: "pending"
-5.  Notificación push al negocio
-6.  Negocio acepta → status: "accepted"
-7.  Negocio asigna repartidor (propio o independiente disponible)
-    → status: "assigned"
-    → notificación push al repartidor y al cliente
-8.  Repartidor acepta → activa GPS → status: "in_transit"
-9.  Cliente ve pantalla de seguimiento:
+4.  Pedido creado en Supabase (orders + order_items) con status: "pending"
+    y expires_at = ahora + 10 min (la base lo calcula)
+5.  Realtime notifica al negocio (vibración + badge en la pestaña Pedidos).
+    Notificación push: PENDIENTE
+6.  Negocio acepta → status: "accepted" (visible para repartidores independientes)
+    - Si rechaza → "cancelled" (cancelled_by = business, con motivo)
+    - Si no responde en 10 min → "cancelled" automático (cancelled_by = system),
+      aparece en la pestaña "No aceptados"
+7.  Negocio asigna un repartidor propio → status: "assigned"
+    (o un independiente toma el pedido aceptado). Puede liberarlo (vuelve a "accepted")
+8.  Repartidor acepta → activa GPS → status: "in_transit"            [pendiente en app-driver]
+9.  Cliente ve pantalla de seguimiento:                              [pendiente]
     MVP  → texto con estados + última ubicación hace X segundos
     v2.0 → mapa en tiempo real con Mapbox
 10. Repartidor llega → entrega → confirma entrega en app
-    → status: "delivered"
+    → status: "delivered" (delivered_at lo fija la base)           [pendiente]
 11. Cliente paga en efectivo al repartidor (producto + envío)
-12. App registra: fee acumulado al negocio + fee acumulado al repartidor
-13. Cada lunes → notificación automática de liquidación semanal
+12. App registra: fee acumulado al negocio + fee acumulado al repartidor [pendiente]
+13. Cada lunes → notificación automática de liquidación semanal      [pendiente]
 ```
+
+Transiciones que el negocio puede hacer (las valida un trigger en la base, no la app):
+`pending → accepted`, `pending|accepted|assigned → cancelled` (motivo obligatorio), `accepted → assigned` (solo con un repartidor de `ownDriverIds`) y `assigned → accepted` (liberar). `in_transit` y `delivered` los avanza el repartidor.
 
 ---
 
@@ -226,8 +237,9 @@ Cada cuenta es completamente independiente entre sí (diferente perfil, diferent
 
 ### 8.2 Autenticación
 
-- Método: **OTP por SMS** (Firebase Auth con número de teléfono)
-- 1 número = máximo 1 cuenta por app (Firebase lo previene nativamente)
+- Método objetivo: **OTP por SMS** (diferido por costo, ver "Presupuesto y Backend")
+- **Hoy:** correo + contraseña (y Google) con **Supabase Auth**; el rol (`users.role`) se fija al registrarse y cada app solo acepta su rol
+- 1 número = máximo 1 cuenta por app (a garantizar cuando se active el OTP)
 - Al registrarse se elige el rol y ya no cambia
 
 ### 8.3 Cambio entre apps/roles
@@ -253,262 +265,122 @@ Al iniciar sesión en cualquier app:
 
 ## 9. Modelo de Datos
 
-### 9.1 Colecciones en Firestore
+> *Actualizado Dic-2026.* El modelo real vive en `supabase/migrations/` y en `shared/core/database.types.ts`. Los nombres de columna del negocio usan camelCase (`ownerId`, `isOpen`, …) y el resto snake_case.
 
-#### `users/{userId}`
-```typescript
-{
-  id: string
-  phone: string              // único por app, verificado OTP
-  name: string
-  role: 'client' | 'business' | 'driver'
-  fcmToken?: string          // para notificaciones push
-  status: 'active' | 'suspended' | 'pending_verification'
-  avatarUrl?: string
-  createdAt: Date
-  updatedAt: Date
-}
-```
+### 9.1 Tablas en Supabase (Postgres)
 
-#### `businesses/{businessId}`
-```typescript
-{
-  id: string
-  ownerId: string            // User.id del dueño
-  name: string
-  description?: string
-  category: 'food' | 'pharmacy' | 'grocery' | 'bakery' | 'other'
-  address: string
-  location: { lat: number, lng: number }
-  phone: string
-  logoUrl?: string
-  isOpen: boolean
-  deliveryCost: number       // costo de envío visible al cliente
-  platformFee: number        // fee de la plataforma (default según config global)
-  ownDriverIds: string[]     // IDs de repartidores empleados
-  plan: 'free' | 'basic' | 'premium'
-  weeklyDebt: number         // fee acumulado pendiente
-  lastPaymentDate?: Date
-  paymentDeadline?: Date
-  status: 'active' | 'suspended' | 'pending_approval'
-  createdAt: Date
-  updatedAt: Date
-}
-```
+| Tabla | Para qué | Estado |
+|---|---|---|
+| `users` | Perfil y rol (`client` / `business` / `driver`); se crea por trigger al registrarse | ✅ |
+| `businesses` | Negocios (dueño, categoría, dirección, `isOpen`, `deliveryCost`, `ownDriverIds`, plan, deuda semanal) | ✅ |
+| `business_hours` | Horario semanal | ✅ tabla; la pantalla aún no guarda |
+| `sections`, `products`, `product_sections` | Catálogo | ✅ |
+| `modifier_groups`, `modifier_options`, `product_modifiers` | Modificadores | ✅ |
+| `product_cross_sell_groups`, `product_cross_sell_items` | Ventas cruzadas | ✅ |
+| `user_addresses` | Direcciones del cliente | ✅ tabla; sin UI |
+| `orders`, `order_items` | Pedidos | ✅ ver 9.2 |
+| `driver_accounts` (fees semanales), `messages` (chat), tracking GPS | Liquidación, chat y seguimiento | ⏳ no existen aún |
 
-#### `products/{productId}`
-```typescript
-{
-  id: string
-  businessId: string
-  name: string
-  description?: string
-  price: number
-  imageUrl?: string
-  isAvailable: boolean
-  category?: string          // categoría interna del negocio
-  sortOrder?: number
-  createdAt: Date
-  updatedAt: Date
-}
-```
+Seguridad: RLS activo en todas las tablas (ver `20260101000200_rls_hardening.sql`). El catálogo es de lectura pública y solo el dueño lo escribe.
 
-#### `orders/{orderId}`
-```typescript
-{
-  id: string
-  mode: 'business_delivery' | 'errand'
-  status: 'pending' | 'accepted' | 'assigned' | 'in_transit' | 'delivered' | 'cancelled'
-  clientId: string
-  businessId?: string        // solo Modo 1
-  driverId?: string
-  driverType?: 'business' | 'independent'
+### 9.2 Pedidos
 
-  // Modo 1
-  items?: [{
-    productId: string
-    productName: string      // snapshot del momento del pedido
-    productPrice: number     // snapshot del momento del pedido
-    quantity: number
-    subtotal: number
-  }]
-  subtotal?: number
-
-  // Modo 2 (Fase 2)
-  errandDescription?: string
-  errandType?: 'simple' | 'with_wait' | 'document'
-  errandPaymentMethod?: 'driver_advances' | 'driver_picks_up'
-  errandEstimatedAmount?: number
-
-  // Dirección de entrega
-  deliveryAddress: string
-  deliveryLocation: { lat: number, lng: number }
-
-  // Costos
-  deliveryCost: number               // costo envío al cliente
-  driverEarning: number              // lo que gana el repartidor
-  platformFeeFromBusiness: number    // fee cobrado al negocio
-  platformFeeFromDriver: number      // fee cobrado al repartidor independiente
-  total: number                      // subtotal + deliveryCost
-
-  // Pago
-  paymentStatus: 'pending' | 'paid'
-  driverReceiptUrl?: string          // comprobante del repartidor
-
-  // Cancelación
-  cancelledBy?: 'client' | 'business' | 'driver'
-  cancellationReason?: string
-
-  createdAt: Date
-  updatedAt: Date
-  deliveredAt?: Date
-}
-```
-
-#### `orders/{orderId}/messages/{messageId}` *(subcolección)*
-```typescript
-{
-  id: string
-  orderId: string
-  senderId: string
-  senderRole: 'client' | 'driver' | 'business'
-  senderName: string
-  text: string
-  createdAt: Date
-  readAt?: Date
-}
-```
-
-#### `driverAccounts/{driverId}`
-```typescript
-{
-  driverId: string
-  type: 'business' | 'independent'
-  businessId?: string               // si es repartidor de negocio
-  maxActiveOrders: number           // MVP: 1 | futuro: 2+
-  activeOrdersCount: number
-  weeklyFeeOwed: number
-  lastPaymentDate?: Date
-  paymentDeadline?: Date
-  receiptImageUrl?: string          // comprobante subido
-  status: 'active' | 'pending_payment' | 'suspended'
-  createdAt: Date
-  updatedAt: Date
-}
-```
-
-### 9.2 Realtime Database (solo tracking GPS)
+`orders` (columnas principales):
 
 ```
-tracking/{orderId}/
-  driverId: string
-  orderId: string
-  lat: number
-  lng: number
-  heading?: number           // dirección en grados (para rotar ícono futuro)
-  speed?: number             // km/h
-  updatedAt: number          // timestamp unix
-
-  // Futuro (múltiples pedidos)
-  activeOrderIds?: string[]
-  waypoints?: [{
-    orderId: string
-    lat: number
-    lng: number
-    distanceMeters: number
-    estimatedArrivalMinutes: number
-  }]
+id, business_id, client_id, driver_id?, address_id?
+client_name, client_phone            -- snapshot, los llena un trigger al insertar
+delivery_address_text, delivery_location (jsonb {lat,lng})
+subtotal, delivery_cost, platform_fee, total
+status: pending | accepted | assigned | in_transit | delivered | cancelled
+driver_type?: business | independent
+payment_status: pending | paid       -- MVP: efectivo al entregar
+notes?
+expires_at?                           -- límite para aceptar (solo pending)
+cancelled_by?: client | business | driver | system
+cancellation_reason?
+created_at, updated_at, delivered_at?
 ```
 
-### 9.3 Constantes globales configurables
+`order_items`: `order_id`, `product_id`, `product_name` (snapshot), `quantity`, `price_at_order`, `selected_modifiers` (jsonb `[{name, price}]`).
+
+Reglas aplicadas en la base (`orders_guard_update`):
+- Nadie puede cambiar cliente, montos, dirección ni `expires_at` de un pedido existente.
+- El negocio solo hace las transiciones permitidas (sección 7); cancelar exige motivo y fija `cancelled_by = business`.
+- Asignar exige un repartidor que esté en `ownDriverIds` del negocio.
+- No se puede aceptar un pedido vencido; `cancelled_by = system` solo lo escribe el sistema.
+- **Vencimiento:** `pg_cron` ejecuta cada minuto `expire_pending_orders()`, que cancela los `pending` con `expires_at` pasado ("El negocio no respondió a tiempo"). El plazo está en `order_accept_timeout()` (10 minutos).
+- `orders` y `order_items` están publicadas en Realtime (filtradas por RLS).
+
+### 9.3 Pendiente de modelar
+
+- **Mandaditos (Fase 3):** `mode`, `errand_*` y tarifas mínimas; el modelo original está en el historial de git de este documento.
+- **`driver_accounts`:** tipo de repartidor, `maxActiveOrders`, `activeOrdersCount`, `weeklyFeeOwed`, comprobante y estado de suspensión.
+- **`messages`:** chat por pedido.
+- **Tracking GPS:** el diseño original usaba Realtime Database de Firebase; con Supabase se evaluaría Realtime Broadcast o una tabla de ubicación.
+
+### 9.4 Constantes globales configurables
+
+En `shared/constants/index.ts`:
 
 ```typescript
-PLATFORM_FEE_BUSINESS = 4        // MXN por pedido al negocio
-PLATFORM_FEE_DRIVER = 2          // MXN por entrega al repartidor independiente
-WEEKLY_DEADLINE_DAYS = 7         // días para liquidar antes de suspensión
-DRIVER_MAX_ACTIVE_ORDERS = 1     // MVP, cambiar a 2+ en el futuro
-
-MINIMUM_DRIVER_EARNINGS = {
-  simple: 25,
-  with_wait: 50,
-  document: 30,
+PLATFORM = {
+  FEE_BUSINESS: 4,                  // MXN por pedido al negocio
+  FEE_DRIVER: 2,                    // MXN por entrega al repartidor independiente
+  WEEKLY_DEADLINE_DAYS: 7,          // días para liquidar antes de suspensión
+  DRIVER_MAX_ACTIVE_ORDERS_MVP: 1,  // MVP, cambiar a 2+ en el futuro
 }
+MINIMUM_DRIVER_EARNINGS = { simple: 25, with_wait: 50, document: 30 }
 ```
+
+El tiempo límite para aceptar un pedido (10 min) vive en la base (`order_accept_timeout()`), no en la app.
 
 ---
 
 ## 10. Arquitectura Técnica
 
+> *Actualizado Dic-2026.* El diseño original usaba Firebase; el backend vigente es **Supabase**.
+
 ### 10.1 Resumen del Stack
 
 | Capa | Tecnología | Justificación |
 |---|---|---|
-| App móvil | React Native + Expo | El dev conoce React. iOS + Android desde un código |
-| Base de datos | Firebase Firestore | Tiempo real nativo, gratis en arranque, fácil auth |
-| GPS en tiempo real | Firebase Realtime DB | Más rápido que Firestore para actualizaciones frecuentes |
-| Autenticación | Firebase Auth (OTP SMS) | Gratis, previene cuentas duplicadas por número |
-| Notificaciones push | Firebase Cloud Messaging | Gratis, integrado con Expo |
-| Almacenamiento | Firebase Storage | Imágenes de productos y comprobantes de pago |
+| App móvil | React Native 0.88 + Expo 58, React 19, TypeScript | El dev conoce React. iOS + Android desde un código |
+| Navegación | React Navigation 7 (stack + bottom-tabs) | Sin Expo Router |
+| Base de datos | Supabase Postgres + RLS | Seguridad por fila, SQL y migraciones versionadas |
+| Tiempo real | Supabase Realtime (`postgres_changes`) | Pedidos entrantes sin polling; respeta RLS |
+| Tareas programadas | `pg_cron` | Vencimiento de pedidos sin respuesta |
+| Autenticación | Supabase Auth (correo/contraseña y Google; OTP diferido) | Ver "Presupuesto y Backend" |
+| Almacenamiento | Supabase Storage (bucket `coco-media`) | Imágenes de productos y comprobantes |
+| Notificaciones push | Expo Push / FCM | Pendiente |
 | Mapas (MVP) | Solo texto de estado | Evitar complejidad en MVP |
-| Mapas (Fase 2) | Mapbox | Free tier generoso, mejor precio que Google Maps a escala |
-| Pagos (Fase 4) | MercadoPago | Acepta OXXO, tarjetas, SPEI. Más confiable en México |
+| Mapas (Fase 5) | Mapbox | Free tier generoso |
+| Pagos (Fase 4) | MercadoPago | Acepta OXXO, tarjetas, SPEI |
 | Estado global | Zustand | Ligero, sin boilerplate |
-| Formularios | React Hook Form + Zod | Validación robusta con TypeScript |
 
 ### 10.2 Organización del Repositorio
 
-Monorepo simplificado (sin Turborepo ni Nx, solo paths relativos TypeScript):
+Monorepo con npm workspaces (sin Turborepo ni Nx):
 
 ```
-coco-monorepo/
-├── shared/                          ← código compartido entre las 3 apps
-│   ├── core/
-│   │   ├── entities/                ← User, Business, Product, Order, Driver, Message
-│   │   └── repositories/           ← interfaces (contratos agnósticos a Firebase)
-│   ├── infrastructure/
-│   │   └── firebase/               ← implementaciones concretas de Firebase
-│   │       ├── config.ts
-│   │       ├── FirebaseAuthRepository.ts
-│   │       ├── FirebaseOrderRepository.ts
-│   │       ├── FirebaseTrackingRepository.ts
-│   │       └── FirebaseChatRepository.ts
-│   ├── hooks/                       ← useAuth, useOrders, useTracking, useChat
-│   ├── constants/                   ← fees, colecciones, rutas RTDB
-│   └── config/
-│       └── theme.ts                 ← colores, tipografía, espaciado
-│
-├── app-client/                      ← App "Coco" (clientes)
-│   ├── app.json                     ← bundle id: com.coco.client
-│   └── src/screens/
-│
-├── app-business/                    ← App "Coco Negocios"
-│   ├── app.json                     ← bundle id: com.coco.business
-│   └── src/screens/
-│
-└── app-driver/                      ← App "Coco Repartidor"
-    ├── app.json                     ← bundle id: com.coco.driver
-    └── src/screens/
+coco-app/
+├── shared/          ← @coco/shared: entidades, mappers, stores Zustand, hooks de Supabase,
+│                      theme, componentes y constantes compartidos
+├── app-business/    ← "Coco Negocios"  (src/{components,hooks,navigation,screens})
+├── app-client/      ← "Coco" (clientes)
+├── app-driver/      ← "Coco Repartidor"
+└── supabase/        ← migrations/ (esquema, RLS, pedidos) y seeds/ (datos de prueba)
 ```
 
-### 10.3 Patrón Repository (clave para migración futura)
+Las apps importan `shared` por rutas profundas (`@coco/shared/hooks/useTheme`).
 
-La app nunca llama a Firebase directamente. Todo pasa por interfaces:
+### 10.3 Capa de datos
 
-```
-Pantallas / Componentes
-        ↓
-    Hooks (useOrders, useAuth, useTracking...)
-        ↓
-    Interfaces / Contratos (IOrderRepository, IAuthRepository...)
-        ↓
-    Firebase Adapter  ←── único lugar donde existe Firebase
-```
-
-**Cuando se migre a MongoDB u otro backend en el futuro**, solo se reemplaza el Firebase Adapter. Las pantallas y hooks no cambian nada.
+No existe un patrón Repository: las pantallas usan **hooks** que hablan con Supabase directamente y guardan el resultado en **stores de Zustand** (`useOrders` + `useOrderStore`, `useSection` + `useSectionStore`, …). Los tipos de la base se generan con `npm run gen:types` y `shared/core/mappers.ts` los convierte a las entidades de `shared/core/entities`. Si algún día se cambia de backend, el cambio se concentra en `shared/hooks/supabase/`.
 
 ### 10.4 Tracking GPS — Arquitectura lista para Mapbox
 
-El hook `useTracking` ya lee de Realtime Database desde el día 1. En MVP muestra texto. Cuando se agregue Mapbox, solo se agrega el componente visual — el hook no cambia:
+Planeado (aún no implementado): un hook `useTracking` leería la ubicación del repartidor en tiempo real. En MVP muestra texto. Cuando se agregue Mapbox, solo se agrega el componente visual — el hook no cambia:
 
 ```typescript
 // MVP
@@ -520,14 +392,7 @@ El hook `useTracking` ya lee de Realtime Database desde el día 1. En MVP muestr
 
 ### 10.5 Costos de infraestructura
 
-| Servicio | Plan | Costo mensual |
-|---|---|---|
-| Firebase (Auth + Firestore + RTDB + Storage + FCM) | Spark (gratis) | $0 |
-| Expo (desarrollo y builds) | Free | $0 |
-| Mapbox (cuando se implemente) | Free tier (50k cargas/mes) | $0 |
-| Google Play Store | $25 USD único pago por cuenta | $25 USD total |
-| App Store (si se publica en iOS) | Developer Program | $99 USD/año |
-| **Total arranque** | | **$25–$124 USD** |
+Ver la sección **"Presupuesto y Backend"** al final: Supabase gratuito en desarrollo, Pro (~25 USD/mes) antes de operar con negocios reales, y 25 USD únicos de Google Play.
 
 ---
 
@@ -585,17 +450,17 @@ Elementos de la pantalla principal de la app cliente:
 
 ## 12. Roadmap
 
-### Fase 1 — MVP core (estimado: 4 semanas)
-- Auth OTP por SMS con Firebase
-- Registro de negocios y catálogo de productos
-- Flujo completo de pedido Modo 1 (cliente → negocio → repartidor)
-- Notificaciones push con FCM
-- Panel básico de negocios
-- Seguimiento de pedido por texto (sin mapa)
+### Fase 1 — MVP core (estimado: 4 semanas) — *en curso*
+- ✅ Auth con Supabase (correo/contraseña); OTP por SMS diferido
+- ✅ Registro de negocios y catálogo de productos
+- 🟡 Flujo de pedido Modo 1: ✅ lado negocio (recibir, aceptar/rechazar, asignar repartidor propio, tiempo límite); ⏳ crear pedido (cliente) y entrega (repartidor)
+- ⏳ Notificaciones push (con recordatorio a los 5 min antes de vencer un pedido)
+- 🟡 Panel básico de negocios (dashboard aún con datos de presentación)
+- ⏳ Seguimiento de pedido por texto (sin mapa)
 
 ### Fase 2 — Engagement (estimado: 3 semanas)
-- Chat en tiempo real por pedido (Firestore subcolecciones)
-- Rastreo GPS en tiempo real (Realtime Database)
+- Chat en tiempo real por pedido (tabla `messages` + Supabase Realtime)
+- Rastreo GPS en tiempo real (por definir con Supabase Realtime)
 - Historial de pedidos
 - Panel de liquidaciones semanales (negocio y repartidor)
 - Comprobantes de pago (foto desde app)
@@ -642,10 +507,14 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 | 13 | El pago al repartidor del negocio es externo a la app | Gestionar en app | Reduce responsabilidad legal y complejidad del MVP |
 | 14 | Liquidación semanal manual con foto de comprobante | Pago automático | Más simple para MVP, se automatiza en Fase 4 con MercadoPago |
 
+> **Reemplazadas por Supabase (Dic-2026):** #2 (Firebase para MVP), #3 (patrón Repository), #8 (OTP por celular, diferido por costo) y #9 (Realtime Database para GPS, por definir). Ver "Presupuesto y Backend".
+
 
 ---
 
 ## Decisiones Técnicas Registradas (Corte 26-Mar-2026)
+
+> **Histórico, obsoleto:** corresponde a la etapa con Firebase (AsyncStorage, `globalThis`, `getAuth`). Ya no aplica al código actual.
 
 | Decisión | Alternativa descartada | Razón Técnica (Resumen) |
 |---|---|---|
@@ -657,22 +526,40 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 
 ---
 
-## Estado Actual de Implementación (Corte 26-Mar-2026)
+## Estado Actual de Implementación (Corte 05-Dic-2026)
 
-### ✅ Infraestructura Base (Finalizado)
-* **Seguridad:** Inyección de variables de entorno mediante `@env` para el `firebaseConfig`.
-* **Auth Service:** Singleton de autenticación robusto, persistente y libre de warnings de SonarQube.
-* **Arquitectura:** Migración de lógica compartida a modelos internos para maximizar la velocidad de desarrollo (Time-to-Market).
+### ✅ `app-business` (Coco Negocios)
+- Login y registro con Supabase, splash y gate de sesión; solo acepta cuentas de rol `business`.
+- Tema claro/oscuro persistido; multi-negocio (lista, activo, alta, abrir/cerrar).
+- Catálogo completo: secciones, productos (imagen, precio, disponibilidad, orden), grupos de modificadores y ventas cruzadas.
+- Perfil: selector de negocio, preferencias, edición de usuario, logout.
+- **Pedidos:** pestañas *Nuevos / En curso / No aceptados / Historial*, detalle con cliente, productos con extras, notas y totales; aceptar, rechazar (con motivo), asignar o liberar repartidor propio y cancelar. Actualización en tiempo real, vibración al llegar un pedido, globo con el conteo de nuevos y cuenta regresiva de 10 minutos para aceptar.
 
-### 🚧 Fase de Producto (En Desarrollo)
-* **Domain Models:** Creación de interfaces `IProduct` e `IOrder` para el flujo de Tuxpan.
-* **Componentes:** Maquetación de `FlatList` para el catálogo de cocos y bebidas.
+### ✅ Base de datos y backend
+- Migraciones: baseline, políticas de storage, RLS, protección de rol, **flujo de pedidos** y **vencimiento de pedidos** (`pg_cron`).
+- Seeds de prueba en `supabase/seeds/` (4 negocios + pedidos ficticios de la taquería con script de limpieza).
+
+### 🟡 Parcial
+- `app-client`: login/registro y shell copiado de business; sin marketplace, carrito ni creación de pedidos (**los pedidos de prueba se crean con el seed**).
+- `app-driver`: login, registro, sesión y pantalla de inicio; sin pedidos disponibles ni entrega.
+- Dashboard de `app-business`: tarjetas con datos de presentación, no calculados desde `orders`.
+
+### ⏳ Pendiente de la Fase 1
+- Notificaciones push (y recordatorio a los 5 min antes de vencer un pedido).
+- Alta y gestión de **repartidores propios** (hoy el selector lee `ownDriverIds`, sin pantalla para registrarlos).
+- Dashboard con datos reales de pedidos.
+- Accesos rápidos del dashboard rotos (`MenuManagement`, `OrderHistory`, `Promotions`, `BusinessSettings` no están registrados en el navegador).
+- Ubicación del negocio (`location` lat/lng): el alta solo pide dirección en texto.
+- Guardado real del horario del negocio (la pantalla simula el guardado).
+
+### ⏳ Fases siguientes
+Chat por pedido, tracking GPS, liquidaciones semanales con comprobante, suspensión por deuda, mandaditos, OTP por SMS, Mapbox y MercadoPago.
 
 ---
 
 ## Presupuesto y Backend (Corte 05-Dic-2026)
 
-> El backend real es **Supabase** (Postgres + Auth + Realtime + Storage). Las menciones a Firebase en las secciones 8, 9 y 10 son del diseño original y están desfasadas; donde difieran, manda el código y `AI_PROJECT_CONTEXT.md`. Los precios son orientativos: verificarlos en la página de precios de cada servicio antes de decidir.
+> El backend real es **Supabase** (Postgres + Auth + Realtime + Storage). La sección 13 y el corte del 26-Mar-2026 todavía mencionan Firebase por ser históricos; donde difieran, manda el código y `AI_PROJECT_CONTEXT.md`. Los precios son orientativos: verificarlos en la página de precios de cada servicio antes de decidir.
 
 ### Decisión: mantener Supabase con presupuesto reducido
 
@@ -703,12 +590,9 @@ El diseño original usa OTP por SMS (sección 8.2). Cada SMS tiene costo y un fo
 
 `pg_cron` y `pg_net` están disponibles en el proyecto (aún sin instalar; se activan con `create extension` o desde Dashboard → Database → Extensions). Sirven para jobs ligeros en la base de datos, por ejemplo vencer pedidos sin respuesta. Limitación: mientras el proyecto gratuito esté pausado, el cron no corre.
 
-### Pendiente de decidir: tiempo límite para aceptar pedidos
+### Tiempo límite para aceptar pedidos (implementado)
 
-Propuesta (no implementada):
-
-- Un pedido `pending` vence a los **10 minutos** (constante ajustable) y pasa a `cancelled` con `cancelled_by = 'system'` y motivo "El negocio no respondió".
-- La cancelación la hace la **base de datos** con `pg_cron` cada minuto, no la app (un temporizador en el teléfono falla si el negocio cierra la app). Columna `expires_at` llenada por el servidor; la app solo muestra la cuenta regresiva.
-- Requiere agregar `'system'` a la restricción de `cancelled_by` y a los tipos.
-- **Condición previa: notificaciones push.** Sin ellas, un negocio con la app cerrada no se entera del pedido. Agregar además un recordatorio a los 5 minutos antes de cancelar.
+- Un pedido `pending` vence a los **10 minutos** (`order_accept_timeout()` en la base) y pasa a `cancelled` con `cancelled_by = 'system'` y motivo "El negocio no respondió a tiempo". Aparece en la pestaña **No aceptados** de `app-business`.
+- La cancelación la hace la **base de datos** con `pg_cron` cada minuto (job `expire-pending-orders`), no la app: un temporizador en el teléfono falla si el negocio cierra la app. La app solo muestra la cuenta regresiva a partir de `expires_at`.
+- **Pendiente:** notificaciones push, con un recordatorio a los 5 minutos antes de cancelar. Sin ellas, un negocio con la app cerrada no se entera del pedido y se le cancela. Hacerlo antes de operar con negocios reales.
 - Más adelante: contar pedidos perdidos por falta de respuesta (aviso o límite). Fuera de la Fase 1.

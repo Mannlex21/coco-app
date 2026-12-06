@@ -4,11 +4,11 @@ Plataforma de delivery local con **3 apps móviles** (React Native + Expo) en un
 
 | Paquete | Rol | Estado |
 |---|---|---|
-| `app-business` | Coco Negocios (dueños de negocio) | **Más avanzada**: auth, multi-negocio, catálogo completo, perfil, dashboard (UI) |
+| `app-business` | Coco Negocios (dueños de negocio) | **Más avanzada**: auth, multi-negocio, catálogo completo, perfil, pedidos, dashboard (UI) |
 | `app-client` | Coco (clientes) | Parcial: auth con su propio color y logo + shell copiado de business. Sin marketplace, carrito UI ni pedidos |
 | `app-driver` | Coco Repartidor | Inicial: login, registro y sesión con Supabase + pantalla de inicio (saludo, estado y logout) |
 | `shared` (`@coco/shared`) | Código común | Entidades, stores Zustand, hooks Supabase, theme, componentes, constantes |
-| `supabase/` | Migraciones y seeds | `migrations/` (baseline, storage, RLS), `seeds/dummy_data_*` |
+| `supabase/` | Migraciones y seeds | `migrations/` (baseline, storage, RLS, pedidos y vencimiento), `seeds/dummy_data_*` |
 
 ## Stack
 
@@ -87,11 +87,11 @@ Implementado:
 - Catálogo: secciones, productos (imagen, precio, disponibilidad, orden), grupos de modificadores, ventas cruzadas
 - Perfil: selector de negocio, preferencias, edición de usuario, horario del negocio, logout
 - Dashboard: cards de ventas, pedidos, ratings y acciones rápidas (datos aún de presentación)
+- Pedidos: pestañas Nuevos / En curso / No aceptados / Historial, detalle, aceptar/rechazar con motivo, asignar repartidor propio, tiempo real y cuenta regresiva de 10 min para aceptar (vence automáticamente con `pg_cron`)
 
 Pendiente:
 
-- Tab **Pedidos** (placeholder)
-- Pedidos end-to-end, asignación de repartidor, chat, tracking, notificaciones push, pagos, mandaditos, suspensión por deuda
+- Pedidos end-to-end (falta el flujo del cliente y la entrega del repartidor), alta de repartidores propios, chat, tracking, notificaciones push, pagos, mandaditos, suspensión por deuda
 - Auth por OTP (planeado), bundle ids definitivos
 
 ## Documentación

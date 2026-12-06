@@ -248,7 +248,7 @@ Los hex de `COCO_PROJECT.md` §11 (verde selva `#1A7A4A`, naranja negocio, etc.)
 | Tab | Componente | Estado |
 |---|---|---|
 | Inicio | `DashboardScreen` | Implementado (métricas aún mock/UI) |
-| Pedidos | Placeholder “Gestión de Pedidos (Próximamente)” | No implementado |
+| Pedidos | `OrdersScreen` (tabs internas `new` / `active` / `missed` / `history`) | Implementado |
 | Catálogo | `CatalogScreen` | Implementado (4 sub-tabs internas) |
 | Perfil | `ProfileScreen` | Implementado |
 
@@ -269,6 +269,7 @@ Los hex de `COCO_PROJECT.md` §11 (verde selva `#1A7A4A`, naranja negocio, etc.)
 | `CrossSellAssociation` | modal | Asociación cross-sell |
 | `UserSetup` | modal | Editar perfil usuario |
 | `BusinessSchedule` | modal | Horario del negocio |
+| `OrderDetail` | card | Detalle del pedido y acciones (aceptar, rechazar, asignar, liberar, cancelar) |
 
 Tabs internas de **Catálogo** (estado local, no React Navigation): `secciones` | `productos` | `grupoModificadores` | `ventasCruzadas`.
 
@@ -393,11 +394,13 @@ Tablas: `modifier_groups`, `modifier_options`. El hook también expone `products
 
 Grupos de sugerencias por `originProductId`, con `visualizationType: "list" | "grid"`, items con `overridePrice` opcional y snapshot del producto sugerido.
 
-#### Order (dominio definido, **CRUD no implementado en UI**)
+#### Order (implementado en `app-business`)
 
-`mode: "business_delivery" | "errand"`  
+Entidad alineada al esquema Supabase (`shared/core/entities/Order.ts`, mapper `mapOrder`).  
 `status: pending | accepted | assigned | in_transit | delivered | cancelled`  
-Items snapshot, costos (`deliveryCost`, `driverEarning`, fees, `total`), pago efectivo `paymentStatus`, mandaditos (Fase 2).
+`cancelledBy: client | business | driver | system` (`system` = venció sin respuesta; pestaña "No aceptados").  
+Campos clave: `clientName`/`clientPhone` (snapshot), `items[]` con `productName`, `unitPrice`, `modifiers[]`, `subtotal`, `deliveryCost`, `platformFee`, `total`, `paymentStatus`, `expiresAt?`, `driverId?`/`driverName?`/`driverType?`.  
+Mandaditos (`errand`) quedaron fuera hasta la Fase 3.
 
 #### DriverAccount, Message, TrackingLocation
 
@@ -414,6 +417,7 @@ Declaradas en `TABLES`:
 - `modifier_options`
 - `product_cross_sell_groups`
 - `product_cross_sell_items`
+- `business_hours`, `orders`, `order_items`, `user_addresses`
 
 Usadas además (no siempre en `TABLES`):
 
@@ -484,7 +488,8 @@ Lee `themeMode` de `useAppStore` y expone `{ colors, isDark, toggleTheme }`.
 | Sesión Firebase Auth | AsyncStorage (`getReactNativePersistence`) |
 | Carrito + tema | Zustand persist → SecureStore |
 | Catálogo / usuarios / negocios | Supabase Postgres (source of truth) |
-| Pedidos / GPS / chat | Planeado (Firestore + RTDB); no hay UI ni hooks |
+| Pedidos | Supabase (`orders`, `order_items`) + Zustand (`useOrderStore`) + Realtime (`useOrdersRealtime`) |
+| GPS / chat | Planeado; no hay UI ni hooks |
 
 No hay MMKV ni SQLite.
 
@@ -686,7 +691,8 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 - Multi-negocio: lista, activo, setup, toggle abierto/cerrado.
 - Catálogo: secciones, productos (imagen, precio, disponibilidad, orden, secciones y modificadores), grupos de modificadores, ventas cruzadas.
 - Perfil: selector de negocio, preferencias, about, logout, edición de usuario, horario (pantalla existe).
-- Dashboard UI (cards de ventas, ratings, quick actions) — datos en gran medida de presentación / negocio activo, no analytics reales de pedidos.
+- Pedidos: lista por pestañas, detalle, aceptar/rechazar/cancelar con motivo, asignar o liberar repartidor propio, Realtime, vibración, globo de pendientes y cuenta regresiva de 10 min (vencimiento por `pg_cron`; reglas de transición en el trigger `orders_guard_update`).
+- Dashboard UI (cards de ventas, ratings, quick actions) — datos en gran medida de presentación / negocio activo, no analytics reales de pedidos. Los accesos rápidos apuntan a pantallas no registradas.
 
 ### Parcial (`app-client`)
 
@@ -701,7 +707,7 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 
 ### No implementado (dominio ya tipado)
 
-- Pedidos end-to-end, asignación de repartidor, chat, tracking RTDB, FCM, liquidación SPEI, Mapbox, MercadoPago, mandaditos, suspensión por deuda.
+- Creación de pedidos (cliente), entrega (repartidor), alta de repartidores propios, chat, tracking GPS, notificaciones push, liquidación SPEI, Mapbox, MercadoPago, mandaditos, suspensión por deuda.
 
 ---
 
