@@ -128,8 +128,24 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 								? `$${settings.service_commission_fixed.toFixed(2)} por cada cita cuyo apartado se confirma como recibido.`
 								: `${settings.service_commission_percent ?? 0}% del apartado de cada cita.`}{" "}
 							Se cobra cuando la cita se realiza o el cliente no asiste, y se suma a tu adeudo con la
-							plataforma. Si la cita se cancela, no se cobra.
+							plataforma.
+							{(settings.service_commission_min ?? 0) > 0
+								? ` La comisión mínima por cita es de $${settings.service_commission_min.toFixed(0)}.`
+								: ""}
 						</Text>
+						{(settings.service_cancel_fee_percent ?? 0) > 0 && (
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								Cancelar una cita ya aceptada es gratis durante los primeros{" "}
+								{settings.service_cancel_grace_minutes ?? 0} min; después se te cobra{" "}
+								{settings.service_cancel_fee_percent}% de esa comisión.
+							</Text>
+						)}
+						{(settings.service_unconfirmed_limit ?? 0) > 0 && (
+							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+								Si dejas vencer {settings.service_unconfirmed_limit} citas sin confirmar en{" "}
+								{settings.service_unconfirmed_days ?? 0} días, tu negocio se suspende.
+							</Text>
+						)}
 						{Number(deposit) > 0 && (
 							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>
 								Con un apartado de ${Number(deposit).toFixed(0)}: comisión de $
