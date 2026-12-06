@@ -667,3 +667,48 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 ### 🚧 Fase de Producto (En Desarrollo)
 * **Domain Models:** Creación de interfaces `IProduct` e `IOrder` para el flujo de Tuxpan.
 * **Componentes:** Maquetación de `FlatList` para el catálogo de cocos y bebidas.
+
+---
+
+## Presupuesto y Backend (Corte 05-Dic-2026)
+
+> El backend real es **Supabase** (Postgres + Auth + Realtime + Storage). Las menciones a Firebase en las secciones 8, 9 y 10 son del diseño original y están desfasadas; donde difieran, manda el código y `AI_PROJECT_CONTEXT.md`. Los precios son orientativos: verificarlos en la página de precios de cada servicio antes de decidir.
+
+### Decisión: mantener Supabase con presupuesto reducido
+
+| Decisión | Alternativa descartada | Razón |
+|---|---|---|
+| Mantener Supabase | Firebase / autoalojar Postgres en un VPS | El esquema, RLS, Realtime, Storage y migraciones ya están construidos sobre Supabase; migrar costaría semanas del único desarrollador. Firestore cobra por lecturas (riesgo de factura con tiempo real). Autoalojar obliga a gestionar respaldos, seguridad, tiempo real y auth sin equipo. |
+| Plan gratuito en desarrollo y primeros meses | Pagar Pro desde el día 1 | Cuesta $0 y encaja con los 3 meses de lanzamiento gratuito. Un pueblo de ~30,000 habitantes cabe en sus límites al inicio. |
+| Pasar a **Pro (~25 USD/mes)** antes de operar con negocios reales | Producción en plan gratuito | El plan gratuito **pausa el proyecto tras ~7 días sin actividad** y **no incluye respaldos**. Con pedidos reales y cobro en efectivo no es aceptable perder la base de datos. Se puede posponer hasta que haya negocios usando la app. |
+
+### Costos esperados
+
+| Concepto | Costo | Cuándo |
+|---|---|---|
+| Supabase plan gratuito | $0 | Desarrollo y pruebas |
+| Supabase Pro | ~25 USD/mes | Al lanzar con usuarios reales |
+| Google Play Store | 25 USD, pago único | Al publicar |
+| Notificaciones push (Expo Push / FCM) | $0 | Fase 1 |
+| Mapas (Mapbox, plan gratuito) | $0 | Fase 5 |
+| SMS para OTP | Por SMS enviado (proveedor tipo Twilio) | **Diferido**, ver abajo |
+
+Gasto realista hasta el lanzamiento: ~25 USD (Play Store). Después: ~25 USD/mes por Supabase Pro.
+
+### Autenticación y costo de SMS
+
+El diseño original usa OTP por SMS (sección 8.2). Cada SMS tiene costo y un formulario de registro abusado puede salir caro. Hoy el login es **correo y contraseña** (y Google). **Mantener ese método durante el MVP** y dejar el OTP para cuando haya ingresos que lo justifiquen; al activarlo, limitar los reintentos por número.
+
+### Tareas programadas: `pg_cron`
+
+`pg_cron` y `pg_net` están disponibles en el proyecto (aún sin instalar; se activan con `create extension` o desde Dashboard → Database → Extensions). Sirven para jobs ligeros en la base de datos, por ejemplo vencer pedidos sin respuesta. Limitación: mientras el proyecto gratuito esté pausado, el cron no corre.
+
+### Pendiente de decidir: tiempo límite para aceptar pedidos
+
+Propuesta (no implementada):
+
+- Un pedido `pending` vence a los **10 minutos** (constante ajustable) y pasa a `cancelled` con `cancelled_by = 'system'` y motivo "El negocio no respondió".
+- La cancelación la hace la **base de datos** con `pg_cron` cada minuto, no la app (un temporizador en el teléfono falla si el negocio cierra la app). Columna `expires_at` llenada por el servidor; la app solo muestra la cuenta regresiva.
+- Requiere agregar `'system'` a la restricción de `cancelled_by` y a los tipos.
+- **Condición previa: notificaciones push.** Sin ellas, un negocio con la app cerrada no se entera del pedido. Agregar además un recordatorio a los 5 minutos antes de cancelar.
+- Más adelante: contar pedidos perdidos por falta de respuesta (aviso o límite). Fuera de la Fase 1.
