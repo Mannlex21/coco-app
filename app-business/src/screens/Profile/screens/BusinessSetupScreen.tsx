@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import {
 	View,
@@ -6,7 +6,12 @@ import {
 	StyleSheet,
 	Platform,
 	TouchableOpacity,
+	Image,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
+import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { BUSINESS_CATEGORY_LABELS } from "@coco/shared/constants";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
@@ -23,7 +28,10 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};
 	const isEditing = !!business?.id;
 
-	const { registerBusiness, updateBusiness } = useBusiness();
+	const supabase = useSupabaseContext();
+	const storage = useMemo(() => new StorageRepository(supabase), [supabase]);
+	const { registerBusiness, updateBusiness, setBusinessActive } =
+		useBusiness();
 
 	const [loading, setLoading] = useState(false);
 	const { showDialog } = useDialog();
@@ -41,7 +49,78 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		address: business?.address || "",
 		phone: business?.phone || "",
 		deliveryCost: business?.deliveryCost?.toString() || "20",
+		prepTimeMinutes: business?.prepTimeMinutes?.toString() || "20",
+		minOrder: business?.minOrder?.toString() || "0",
 	});
+	// Imágenes nuevas elegidas (URI local); si es null se conserva la actual.
+	const [logoUri, setLogoUri] = useState<string | null>(null);
+	const [coverUri, setCoverUri] = useState<string | null>(null);
+	const isInactive = business?.status === "inactive";
+
+	const pickImage = async (
+		aspect: [number, number],
+		onPick: (uri: string) => void,
+	) => {
+		const { status } =
+			await ImagePicker.requestMediaLibraryPermissionsAsync();
+		if (status !== "granted") {
+			return showDialog({
+				title: "Permiso denegado",
+				message: "Necesitamos permiso para acceder a tus fotos.",
+				intent: "error",
+			});
+		}
+		const result = await ImagePicker.launchImageLibraryAsync({
+			mediaTypes: ["images"],
+			allowsEditing: true,
+			aspect,
+			quality: 0.6,
+		});
+		if (!result.canceled) onPick(result.assets[0].uri);
+	};
+
+	const uploadBusinessImage = async (
+		uri: string,
+		businessId: string,
+		kind: "logo" | "cover",
+	) => {
+		const res = await storage.uploadImage(
+			uri,
+			"merchants",
+			businessId,
+			[kind],
+			kind,
+		);
+		if (res.error || !res.url) throw new Error(res.error ?? "Sin URL");
+		return `${res.url}?t=${Date.now()}`;
+	};
+
+	const handleToggleActive = () => {
+		showDialog({
+			title: isInactive ? "Reactivar negocio" : "Desactivar negocio",
+			message: isInactive
+				? "Tu negocio volverá a estar disponible. Podrás abrirlo cuando quieras."
+				: "Tu negocio dejará de recibir pedidos y no aparecerá a los clientes. Tu catálogo y tu información se conservan y puedes reactivarlo cuando quieras.",
+			intent: isInactive ? "success" : "error",
+			type: "options",
+			onConfirm: () => {
+				(async () => {
+					try {
+						await setBusinessActive(business.id, isInactive);
+						navigation.goBack();
+					} catch (error: any) {
+						showDialog({
+							title: "No se pudo completar",
+							message:
+								error?.message ??
+								"Inténtalo de nuevo en un momento.",
+							intent: "error",
+						});
+					}
+				})();
+			},
+		});
+	};
 
 	const handleInputChange = (key: keyof typeof form, value: string) => {
 		setForm((prev) => ({ ...prev, [key]: value }));
@@ -49,6 +128,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 	const handleSave = async () => {
 		// Validaciones (igual para ambos casos)
+		const phoneDigits = form.phone.replace(/\D/g, "");
 		if (!form.name.trim() || !form.address.trim() || !form.phone.trim()) {
 			return showDialog({
 				title: "Campos incompletos",
@@ -58,6 +138,28 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			});
 		}
 
+		if (phoneDigits.length !== 10) {
+			return showDialog({
+				title: "Teléfono inválido",
+				message: "Escribe tu número a 10 dígitos, sin lada del país.",
+				intent: "error",
+			});
+		}
+		const prepTime = Number(form.prepTimeMinutes);
+		if (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180) {
+			return showDialog({
+				title: "Tiempo de preparación",
+				message: "Escribe un número de minutos entre 5 y 180.",
+				intent: "error",
+			});
+		}
+		if (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0) {
+			return showDialog({
+				title: "Pedido mínimo",
+				message: "El pedido mínimo debe ser 0 o mayor.",
+				intent: "error",
+			});
+		}
 		if (
 			Number.isNaN(Number(form.deliveryCost)) ||
 			Number(form.deliveryCost) < 0
@@ -72,6 +174,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		try {
 			setLoading(true);
 
+			let savedId: string = business?.id;
+			let created: { id: string } | undefined;
 			if (isEditing) {
 				// CASO EDICIÓN
 				await updateBusiness(business.id, {
@@ -79,19 +183,54 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					category: form.category,
 					description: form.description.trim(),
 					address: form.address.trim(),
-					phone: form.phone.trim(),
+					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost),
+					prepTimeMinutes: prepTime,
+					minOrder: Number(form.minOrder),
 				});
 			} else {
 				// CASO CREACIÓN DESDE CERO
-				await registerBusiness({
+				created = await registerBusiness({
 					name: form.name.trim(),
 					category: form.category,
 					description: form.description.trim(),
 					address: form.address.trim(),
-					phone: form.phone.trim(),
+					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost),
+					prepTimeMinutes: prepTime,
+					minOrder: Number(form.minOrder),
 				});
+			}
+
+			if (!isEditing && created) savedId = created.id;
+
+			// Imágenes: se suben ya con el id del negocio y se guardan sus URLs
+			if (logoUri || coverUri) {
+				const images: { logoUrl?: string; coverUrl?: string } = {};
+				try {
+					if (logoUri)
+						images.logoUrl = await uploadBusinessImage(
+							logoUri,
+							savedId,
+							"logo",
+						);
+					if (coverUri)
+						images.coverUrl = await uploadBusinessImage(
+							coverUri,
+							savedId,
+							"cover",
+						);
+					await updateBusiness(savedId, images);
+				} catch (imgError) {
+					console.error("Error al subir imágenes:", imgError);
+					return showDialog({
+						title: "Negocio guardado sin imágenes",
+						message:
+							"Los datos se guardaron, pero no pudimos subir las imágenes. Edita el negocio para intentarlo de nuevo.",
+						intent: "error",
+						onConfirm: () => navigation.goBack(),
+					});
+				}
 			}
 
 			showDialog({
@@ -145,6 +284,73 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				<Text style={[styles.headerSub, { color: subTextColor }]}>
 					Esta información será visible para tus clientes.
 				</Text>
+
+				<Text style={[styles.label, { color: subTextColor }]}>
+					Portada y logo
+				</Text>
+				<TouchableOpacity
+					style={[
+						styles.cover,
+						{
+							backgroundColor: colors.surfaceLight,
+							borderColor: borderColor,
+						},
+					]}
+					onPress={() => pickImage([16, 9], setCoverUri)}
+					disabled={loading}
+					activeOpacity={0.8}
+				>
+					{coverUri || business?.coverUrl ? (
+						<Image
+							source={{ uri: coverUri ?? business.coverUrl }}
+							style={styles.coverImage}
+						/>
+					) : (
+						<View style={styles.imageEmpty}>
+							<Ionicons
+								name="image-outline"
+								size={28}
+								color={subTextColor}
+							/>
+							<Text style={{ color: subTextColor }}>
+								Agregar portada
+							</Text>
+						</View>
+					)}
+				</TouchableOpacity>
+				<TouchableOpacity
+					style={[
+						styles.logo,
+						{
+							backgroundColor: colors.surfaceLight,
+							borderColor: borderColor,
+						},
+					]}
+					onPress={() => pickImage([1, 1], setLogoUri)}
+					disabled={loading}
+					activeOpacity={0.8}
+				>
+					{logoUri || business?.logoUrl ? (
+						<Image
+							source={{ uri: logoUri ?? business.logoUrl }}
+							style={styles.logoImage}
+						/>
+					) : (
+						<Ionicons
+							name="storefront-outline"
+							size={30}
+							color={subTextColor}
+						/>
+					)}
+					<View
+						style={[
+							styles.logoBadge,
+							{ backgroundColor: colors.businessBg },
+						]}
+					>
+						<Ionicons name="camera" size={12} color="#FFFFFF" />
+					</View>
+				</TouchableOpacity>
 
 				<InputField
 					label="Nombre comercial"
@@ -244,6 +450,64 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					showLabel={true}
 				/>
+
+				<InputField
+					label="Pedido mínimo (MXN, 0 = sin mínimo)"
+					placeholder="0"
+					value={form.minOrder}
+					keyboardType="numeric"
+					onChangeText={(text) => handleInputChange("minOrder", text)}
+					editable={!loading}
+					showLabel={true}
+				/>
+
+				<InputField
+					label="Tiempo de preparación (minutos)"
+					placeholder="20"
+					value={form.prepTimeMinutes}
+					keyboardType="number-pad"
+					onChangeText={(text) =>
+						handleInputChange("prepTimeMinutes", text)
+					}
+					editable={!loading}
+					showLabel={true}
+				/>
+
+				{isEditing && business.status !== "suspended" && (
+					<TouchableOpacity
+						style={[
+							styles.dangerRow,
+							{
+								borderColor: isInactive
+									? colors.businessBg
+									: colors.error,
+							},
+						]}
+						onPress={handleToggleActive}
+						disabled={loading}
+						activeOpacity={0.7}
+					>
+						<Ionicons
+							name={isInactive ? "play-circle" : "pause-circle"}
+							size={22}
+							color={
+								isInactive ? colors.businessBg : colors.error
+							}
+						/>
+						<Text
+							style={{
+								color: isInactive
+									? colors.businessBg
+									: colors.error,
+								fontWeight: FontWeight.bold,
+							}}
+						>
+							{isInactive
+								? "Reactivar negocio"
+								: "Desactivar negocio"}
+						</Text>
+					</TouchableOpacity>
+				)}
 			</KeyboardAwareScrollView>
 			<View
 				style={[
@@ -307,6 +571,50 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 		// Al usar flex-start evitamos que el chip intente estirarse para llenar espacio
 		alignSelf: "flex-start",
+	},
+	cover: {
+		height: 140,
+		borderRadius: 12,
+		borderWidth: 1,
+		overflow: "hidden",
+	},
+	coverImage: { width: "100%", height: "100%" },
+	imageEmpty: {
+		flex: 1,
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 4,
+	},
+	logo: {
+		width: 80,
+		height: 80,
+		borderRadius: 40,
+		borderWidth: 1,
+		marginTop: -36,
+		marginLeft: 16,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	logoImage: { width: "100%", height: "100%", borderRadius: 40 },
+	logoBadge: {
+		position: "absolute",
+		right: 0,
+		bottom: 0,
+		width: 24,
+		height: 24,
+		borderRadius: 12,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	dangerRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 8,
+		borderWidth: 1,
+		borderRadius: 12,
+		paddingVertical: 14,
+		marginTop: 28,
 	},
 	customChipText: {
 		fontSize: 14,

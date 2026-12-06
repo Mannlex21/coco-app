@@ -25,6 +25,9 @@ import { ModifierGroupPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/compo
 import { CrossSellAssociation } from "@/screens/Catalog/Tabs/CrossSells/CrossSellAssociation";
 import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSellItemsConfig";
 import { DriversScreen } from "@/screens/Profile/screens/DriversScreen";
+import { LegalScreen } from "@/screens/Profile/screens/LegalScreen";
+import { NotificationsScreen } from "@/screens/Profile/screens/NotificationsScreen";
+import { ChangePasswordScreen } from "@/screens/Profile/screens/ChangePasswordScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
@@ -255,6 +258,21 @@ export const MainNavigator = () => {
 				name="DriverAdd"
 				component={DriverAddScreen}
 				options={getScreenOptions("Agregar repartidor", "modal")}
+			/>
+			<RootStack.Screen
+				name="Legal"
+				component={LegalScreen}
+				options={getScreenOptions("Legal")}
+			/>
+			<RootStack.Screen
+				name="Notifications"
+				component={NotificationsScreen}
+				options={getScreenOptions("Notificaciones")}
+			/>
+			<RootStack.Screen
+				name="ChangePassword"
+				component={ChangePasswordScreen}
+				options={getScreenOptions("Cambiar contraseña")}
 			/>
 			<RootStack.Screen
 				name="BusinessSchedule"

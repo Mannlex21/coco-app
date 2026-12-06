@@ -224,24 +224,17 @@ export const useBusiness = () => {
 		[supabase, setActiveBusiness],
 	);
 
-	const deleteBusiness = async (businessId: string) => {
+	// Desactiva o reactiva el negocio (el servidor rechaza si hay pedidos en curso).
+	const setBusinessActive = async (businessId: string, active: boolean) => {
 		setFunctionLoading("delete", true);
 		try {
-			const { error: supabaseError } = await supabase
-				.from(TABLES.BUSINESSES)
-				.delete()
-				.eq("id", businessId);
-
+			const { error: supabaseError } = await supabase.rpc(
+				"set_business_active",
+				{ p_business_id: businessId, p_active: active },
+			);
 			if (supabaseError) throw supabaseError;
-
-			setBusinesses(businesses.filter((b) => b.id !== businessId));
-
-			if (activeBusiness?.id === businessId) {
-				setActiveBusiness(null);
-			}
-		} catch (err) {
-			console.error("Error al borrar:", err);
-			throw err;
+			await fetchBusinesses();
+			await loadActiveBusiness(businessId, user?.id);
 		} finally {
 			setFunctionLoading("delete", false);
 		}
@@ -270,7 +263,7 @@ export const useBusiness = () => {
 		updateBusiness,
 		toggleBusinessStatus,
 		onRefresh,
-		deleteBusiness,
+		setBusinessActive,
 		error,
 		refetch: fetchBusinesses,
 		loadings,

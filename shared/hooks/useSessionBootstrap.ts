@@ -77,6 +77,8 @@ export function useSessionBootstrap(
 							: new Date(dbUser.updatedAt || dbUser.created_at),
 						phone: dbUser.phone || supabaseUser.phone || "",
 						role: (dbUser.role as RolesApp) || "none",
+						notificationPrefs:
+							(dbUser.notification_prefs as Record<string, boolean>) ?? {},
 					};
 					setUser(domainUser);
 					if (loadBusiness) {

@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, ScrollView, Platform } from "react-native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, Spacing, FontWeight } from "@coco/shared/config/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Constants from "expo-constants";
 import {
 	BusinessSelectorCard,
 	PreferencesCard,
@@ -41,7 +42,8 @@ export const ProfileScreen = () => {
 					<LogoutCard />
 
 					<Text style={[styles.versionText, { color: subTextColor }]}>
-						Coco App - Socio v1.0.0 (Beta)
+						Coco App - Socio v
+						{Constants.expoConfig?.version ?? "1.0.0"} (Beta)
 					</Text>
 				</ScrollView>
 			</View>

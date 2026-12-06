@@ -1,12 +1,12 @@
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDialog } from "@coco/shared/providers";
+import { useNavigation } from "@react-navigation/native";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
 export const PreferencesCard = () => {
 	const { colors, isDark, toggleTheme } = useTheme();
-	const { showDialog } = useDialog();
+	const navigation = useNavigation<any>();
 
 	// Mapeo semántico directo
 	const separatorColor = colors.borderLight;
@@ -52,13 +52,7 @@ export const PreferencesCard = () => {
 			{/* Opción de Notificaciones */}
 			<TouchableOpacity
 				style={[styles.optionRow, { borderBottomWidth: 0 }]}
-				onPress={() =>
-					showDialog({
-						title: "Próximamente",
-						message: "Ajustes de notificaciones de pedidos.",
-						intent: "success",
-					})
-				}
+				onPress={() => navigation.navigate("Notifications")}
 				activeOpacity={0.6}
 			>
 				<View style={styles.optionLeft}>

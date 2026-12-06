@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { mapUser } from "@coco/shared/core/mappers";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
-import { Business, User } from "@coco/shared/core/entities";
+import { Business, NotificationPrefs, User } from "@coco/shared/core/entities";
+import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import {
 	EntityType,
 	StorageRepository,
@@ -9,7 +10,7 @@ import {
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 export const useUser = () => {
 	const supabase = useSupabaseContext();
-	const { user, setUser } = useAppStore();
+	const { user, setUser, setActiveBusiness } = useAppStore();
 	const [loadingUser, setLoadingUser] = useState(true);
 	const storageRepository = useMemo(
 		() => new StorageRepository(supabase),
@@ -169,10 +170,44 @@ export const useUser = () => {
 		}
 	};
 
+	const updateNotificationPrefs = async (prefs: NotificationPrefs) => {
+		if (!user?.id) return;
+		const previous = user.notificationPrefs;
+		setUser({ ...user, notificationPrefs: prefs });
+		const { error } = await supabase
+			.from("users")
+			.update({ notification_prefs: prefs })
+			.eq("id", user.id);
+		if (error) {
+			setUser({ ...user, notificationPrefs: previous });
+			throw error;
+		}
+	};
+
+	// Elimina la cuenta y todo lo del usuario en el servidor; luego cierra la sesión local.
+	const deleteAccount = async () => {
+		const { error } = await supabase.rpc("delete_my_account");
+		if (error) throw error;
+		await unregisterPushToken(supabase);
+		await supabase.auth.signOut();
+		setActiveBusiness(null);
+		setUser(null);
+	};
+
+	const changePassword = async (newPassword: string) => {
+		const { error } = await supabase.auth.updateUser({
+			password: newPassword,
+		});
+		if (error) throw error;
+	};
+
 	return {
 		userData: user,
 		loadingUser,
 		updateProfile,
 		updateLastActiveBusiness,
+		updateNotificationPrefs,
+		deleteAccount,
+		changePassword,
 	};
 };

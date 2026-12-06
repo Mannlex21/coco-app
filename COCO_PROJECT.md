@@ -554,11 +554,23 @@ Pendientes de `app-business` (el resto de la app está funcionando):
 - Horario automático: ver en el emulador que el negocio se abra y cierre solo (y que el cambio llegue a la app por realtime).
 - Que "Agotado por hoy" vuelva solo pasada la medianoche del negocio.
 - Probar que un repartidor propio acepte una oferta como independiente (hoy solo hay pruebas SQL; falta `app-driver`).
+- Perfil (cambios del 06-Dic): subida de logo y portada (se corrigió `StorageRepository`, que usaba un `FormData` que el fetch de Expo ya no acepta; falta confirmarla en el celular, igual que la foto de perfil y las imágenes de producto), pantallas Legal, Notificaciones y Cambiar contraseña, "Eliminar mi cuenta", Desactivar/Reactivar negocio y el badge de estado.
 
 **Por construir**
 - **Horario del negocio:** ya abre y cierra solo (ver "Horario automático"); falta mostrarlo al cliente en `app-client`.
 - **Ubicación del negocio** (`location` lat/lng): **en espera por decisión del dueño**. El alta solo pide dirección en texto; sin coordenadas no hay cercanía ni mapa. Cuando se retome: botón "Usar mi ubicación" (GPS, `expo-location`, requiere nuevo build de EAS) solo en la edición del negocio, o geocodificación de la dirección.
 - **Push en iOS:** necesita la cuenta de Apple Developer (APNs vía EAS) y una prueba en iPhone real.
+- **Perfil y negocio, faltantes:**
+  - **Textos legales:** los términos y la política de privacidad son un texto base escrito sin abogado; revisarlos antes de publicar en las tiendas. Falta además publicarlos en una URL pública (las tiendas la piden).
+  - **Soporte:** se quitó "Ayuda y Soporte" (WhatsApp). Si se quiere un canal de contacto, decidir cuál (correo, formulario).
+  - **Eliminar cuenta con historial:** una cuenta con pedidos como cliente o repartidor no se puede eliminar desde la app; decidir si anonimizar en lugar de borrar cuando existan `app-client` y `app-driver`.
+  - **Aprobación de negocios:** nadie pasa un negocio de `pending_approval` a `active` ni lo suspende; hoy se hace a mano en la base. Falta un panel o proceso de administración.
+  - **Cobro de adeudo:** el adeudo (`weeklyDebt`) bloquea eliminar la cuenta pero no hay forma de liquidarlo ni de verlo en la app.
+  - **Tiempo de preparación y pedido mínimo:** ya se guardan y el servidor valida el mínimo; `app-client` debe mostrarlos (y el tiempo servirá para calcular cuándo debe llegar el repartidor).
+  - **Notificaciones:** los interruptores solo cubren avisos de pedidos; si se añaden más tipos de aviso, agregarlos a la pantalla.
+  - **Contraseña:** el cambio no pide la contraseña actual y no hay "Olvidé mi contraseña" en el flujo de ingreso (revisar).
+  - **Correo:** no se puede cambiar el correo de la cuenta.
+  - **Logo y portada:** no se recortan ni comprimen más allá de la calidad del selector; no hay opción de quitarlas una vez subidas.
 - **Canal de notificaciones de Android:** `setNotificationChannelAsync` falló de forma intermitente al arrancar (NullPointerException); hacer que su fallo no bloquee el registro del token (`shared/hooks/usePushNotifications.ts`).
 - **Errores de tipos previos:** `CatalogScreen.tsx` tiene errores de `tsc` en `scrollTo` (ya existían).
 - **Catálogo:** nada bloqueante. Ideas descartadas por ahora: "agotado por hoy" para modificadores/opciones (solo existe para productos), orden de secciones por horario.
@@ -736,3 +748,13 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - Máximo **5 intentos fallidos en 15 minutos** por usuario al canjear un código de repartidor (`invite_driver_by_code`); pasado el límite se bloquea (incluso con un código válido) hasta que los intentos salgan de la ventana. Un canje exitoso borra los intentos.
 - Un código inexistente o vencido **devuelve `null`** en vez de lanzar error: una excepción revertiría el registro del intento. El cliente lo traduce a "Código inválido o vencido". Tabla `code_redeem_attempts` (sin políticas; solo escribe la función; se purga a 1 día).
 - El atajo `invite_existing_driver` no usa código y no se limita.
+
+
+### Perfil, cuenta y estado del negocio (migraciones `1800` y `1900`)
+
+- **Tiempo de preparación** (`prepTimeMinutes`, 5–180) y **pedido mínimo** (`minOrder`) por negocio. El trigger `orders_check_business` rechaza pedidos bajo el mínimo o a negocios `suspended`/`inactive`. El tiempo de preparación aún no lo muestra `app-client`.
+- **Estados del negocio:** `pending_approval`, `active`, `suspended`, `inactive`. El dueño desactiva/reactiva con `set_business_active` (rechaza con pedidos en curso; guarda `deactivatedFrom`). Un negocio `inactive`/`suspended` queda cerrado y no puede abrir (ni a mano ni por horario automático).
+- **Campos protegidos:** el dueño ya no puede cambiar `status`, `plan`, `platformFee`, `weeklyDebt`, fechas de pago, `rating`, `totalOrders` ni `ownerId` con un UPDATE (trigger `businesses_guard`; al crear se fuerzan `pending_approval`/`free`). Tampoco puede borrar el negocio directo (`businesses_guard_delete`). Las funciones internas activan `coco.business_admin`.
+- **Eliminar cuenta:** `delete_my_account()` borra negocios (con catálogo y pedidos), perfil y acceso. Se rechaza con pedidos en curso, adeudo, o historial como cliente/repartidor.
+- **Notificaciones:** `users.notification_prefs` (claves = `data.type`: `new_order`, `order_reminder`, `order_expired`, `order_cancelled`); `send_push` las respeta. Los avisos sin clave siempre se envían.
+- **app-business:** logo y portada (editar negocio), validación de teléfono a 10 dígitos, badge de estado real en el perfil, pantallas Legal (términos y privacidad, textos base por revisar con un abogado), Notificaciones y Cambiar contraseña, correo visible y "Eliminar mi cuenta" en Mi Perfil, versión leída de la app. Se quitó "Ayuda y Soporte" (WhatsApp).

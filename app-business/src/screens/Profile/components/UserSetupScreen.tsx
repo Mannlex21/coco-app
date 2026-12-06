@@ -30,7 +30,8 @@ export const UserSetupScreen = () => {
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation();
 	const { showDialog } = useDialog();
-	const { updateProfile } = useUser();
+	const { updateProfile, deleteAccount } = useUser();
+	const navigation_ = useNavigation<any>();
 
 	const [form, setForm] = useState({
 		name: "",
@@ -39,6 +40,7 @@ export const UserSetupScreen = () => {
 	});
 
 	const [isSaving, setIsSaving] = useState(false);
+	const [isDeleting, setIsDeleting] = useState(false);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
 	const [imageToUpload, setImageToUpload] = useState<string | null>(null);
 
@@ -127,6 +129,33 @@ export const UserSetupScreen = () => {
 			setIsSaving(false);
 			setIsUploadingImage(false);
 		}
+	};
+
+	const handleDeleteAccount = () => {
+		showDialog({
+			title: "Eliminar mi cuenta",
+			message:
+				"Se borrarán tu perfil, tus negocios, su catálogo y sus pedidos. Esta acción no se puede deshacer.",
+			intent: "error",
+			type: "options",
+			onConfirm: () => {
+				(async () => {
+					setIsDeleting(true);
+					try {
+						await deleteAccount();
+					} catch (error: any) {
+						setIsDeleting(false);
+						showDialog({
+							title: "No se pudo eliminar",
+							message:
+								error?.message ??
+								"Inténtalo de nuevo en un momento.",
+							intent: "error",
+						});
+					}
+				})();
+			},
+		});
 	};
 
 	const getInitials = () => {
@@ -239,6 +268,12 @@ export const UserSetupScreen = () => {
 					keyboardType="phone-pad"
 				/>
 
+				<InputField
+					label="Correo electrónico"
+					value={user?.email ?? ""}
+					editable={false}
+				/>
+
 				{/* Botón Guardar */}
 				<TouchableOpacity
 					style={[
@@ -258,6 +293,63 @@ export const UserSetupScreen = () => {
 						</Text>
 					)}
 				</TouchableOpacity>
+
+				<View style={styles.accountSection}>
+					<Text
+						style={[
+							styles.accountTitle,
+							{ color: colors.businessBg },
+						]}
+					>
+						Cuenta
+					</Text>
+					<TouchableOpacity
+						style={[
+							styles.accountRow,
+							{ borderBottomColor: separatorColor },
+						]}
+						onPress={() => navigation_.navigate("ChangePassword")}
+						activeOpacity={0.6}
+					>
+						<Ionicons
+							name="key-outline"
+							size={22}
+							color={subTextColor}
+						/>
+						<Text
+							style={[styles.accountLabel, { color: textColor }]}
+						>
+							Cambiar contraseña
+						</Text>
+						<Ionicons
+							name="chevron-forward"
+							size={20}
+							color={subTextColor}
+						/>
+					</TouchableOpacity>
+					<TouchableOpacity
+						style={styles.accountRow}
+						onPress={handleDeleteAccount}
+						disabled={isDeleting}
+						activeOpacity={0.6}
+					>
+						<Ionicons
+							name="trash-outline"
+							size={22}
+							color={colors.error}
+						/>
+						<Text
+							style={[
+								styles.accountLabel,
+								{ color: colors.error },
+							]}
+						>
+							{isDeleting
+								? "Eliminando..."
+								: "Eliminar mi cuenta"}
+						</Text>
+					</TouchableOpacity>
+				</View>
 			</ScrollView>
 		</View>
 	);
@@ -319,6 +411,26 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		alignItems: "center",
 		marginTop: Spacing.xl, // Espacio superior para separarlo del último input
+	},
+	accountSection: { marginTop: Spacing.xl },
+	accountTitle: {
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.bold,
+		textTransform: "uppercase",
+		marginBottom: Spacing.xs,
+	},
+	accountRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.md,
+		paddingVertical: Spacing.md,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: "transparent",
+	},
+	accountLabel: {
+		flex: 1,
+		fontSize: FontSize.md,
+		fontWeight: FontWeight.medium,
 	},
 	actionButtonText: {
 		color: "white",

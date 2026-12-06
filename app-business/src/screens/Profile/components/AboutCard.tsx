@@ -1,12 +1,12 @@
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDialog } from "@coco/shared/providers";
+import { useNavigation } from "@react-navigation/native";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
 export const AboutCard = () => {
 	const { colors } = useTheme();
-	const { showDialog } = useDialog();
+	const navigation = useNavigation<any>();
 
 	// Mapeo semántico directo
 	const separatorColor = colors.borderLight;
@@ -21,51 +21,13 @@ export const AboutCard = () => {
 				Acerca de Coco
 			</Text>
 
-			{/* Ayuda y Soporte */}
-			<TouchableOpacity
-				style={[
-					styles.optionRow,
-					{ borderBottomColor: separatorColor },
-				]}
-				onPress={() =>
-					showDialog({
-						title: "Soporte",
-						message: "Abriendo chat de WhatsApp con soporte...",
-						intent: "success",
-					})
-				}
-				activeOpacity={0.6}
-			>
-				<View style={styles.optionLeft}>
-					<Ionicons
-						name="chatbubble-ellipses"
-						size={22}
-						color={iconColor}
-					/>
-					<Text style={[styles.optionLabel, { color: textColor }]}>
-						Ayuda y Soporte
-					</Text>
-				</View>
-				<Ionicons
-					name="chevron-forward"
-					size={20}
-					color={subTextColor}
-				/>
-			</TouchableOpacity>
-
 			{/* Términos y Condiciones */}
 			<TouchableOpacity
 				style={[
 					styles.optionRow,
 					{ borderBottomColor: separatorColor },
 				]}
-				onPress={() =>
-					showDialog({
-						title: "Legal",
-						message: "Abriendo términos y condiciones...",
-						intent: "success",
-					})
-				}
+				onPress={() => navigation.navigate("Legal", { kind: "terms" })}
 				activeOpacity={0.6}
 			>
 				<View style={styles.optionLeft}>
@@ -89,11 +51,7 @@ export const AboutCard = () => {
 			<TouchableOpacity
 				style={[styles.optionRow, { borderBottomWidth: 0 }]}
 				onPress={() =>
-					showDialog({
-						title: "Legal",
-						message: "Abriendo política de privacidad...",
-						intent: "success",
-					})
+					navigation.navigate("Legal", { kind: "privacy" })
 				}
 				activeOpacity={0.6}
 			>

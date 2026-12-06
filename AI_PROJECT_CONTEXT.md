@@ -761,3 +761,4 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 - Pendientes de `app-business`: ver "Pendiente de la Fase 1" en `COCO_PROJECT.md` (por probar en dispositivo, por construir, y lo que depende de `app-driver` / `app-client`).
 - Horario automático: `businesses."autoSchedule"` + cron `apply_opening_schedule` (cada minuto, solo en transiciones del horario). Migración `1600`.
 - Canje de códigos: `invite_driver_by_code` limita a 5 fallos / 15 min (`code_redeem_attempts`) y devuelve `null` si el código no vale (migración `1700`).
+- Perfil/cuenta (migraciones `1800`, `1900`): `prepTimeMinutes`, `minOrder`, estado `inactive` con `set_business_active`, campos del negocio protegidos (`businesses_guard`), `delete_my_account()`, `users.notification_prefs` respetado por `send_push`. Ver COCO_PROJECT.md.

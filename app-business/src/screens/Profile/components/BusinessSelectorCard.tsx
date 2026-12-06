@@ -1,3 +1,4 @@
+import { canOpenBusiness } from "@/utils/businessStatus";
 import {
 	View,
 	Text,
@@ -64,6 +65,46 @@ export const BusinessSelectorCard = () => {
 			});
 		}
 
+		const canOpen = canOpenBusiness(business.status);
+		const openOption: ContextMenuItem[] = canOpen
+			? [
+					{
+						label: business.isOpen
+							? "Cerrar Negocio"
+							: "Abrir Negocio",
+						textColor: business.isOpen
+							? colors.error
+							: colors.businessBg,
+						iconBg: business.isOpen
+							? colors.errorLight
+							: colors.successLight,
+						icon: (
+							<Ionicons
+								name={
+									business.isOpen
+										? "close-circle"
+										: "checkmark-circle"
+								}
+								size={20}
+								color={
+									business.isOpen
+										? colors.error
+										: colors.businessBg
+								}
+							/>
+						),
+						onPress: () => {
+							(async () => {
+								await toggleBusinessStatus(
+									business.id,
+									business.isOpen,
+								);
+							})();
+						},
+					},
+				]
+			: [];
+
 		return [
 			...options,
 			{
@@ -92,34 +133,7 @@ export const BusinessSelectorCard = () => {
 					navigation.navigate("BusinessSchedule", { business });
 				},
 			},
-			{
-				label: business.isOpen ? "Cerrar Negocio" : "Abrir Negocio",
-				textColor: business.isOpen ? colors.error : colors.businessBg,
-				iconBg: business.isOpen
-					? colors.errorLight
-					: colors.successLight,
-				icon: (
-					<Ionicons
-						name={
-							business.isOpen
-								? "close-circle"
-								: "checkmark-circle"
-						}
-						size={20}
-						color={
-							business.isOpen ? colors.error : colors.businessBg
-						}
-					/>
-				),
-				onPress: () => {
-					(async () => {
-						await toggleBusinessStatus(
-							business.id,
-							business.isOpen,
-						);
-					})();
-				},
-			},
+			...openOption,
 		];
 	};
 	const handleOpenMenu = (business: Business) => {

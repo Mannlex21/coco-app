@@ -21,7 +21,10 @@ import type {
 	OrderStatus,
 	PaymentStatus,
 } from "@coco/shared/core/entities/Order";
-import type { UserStatus } from "@coco/shared/core/entities/User";
+import type {
+	NotificationPrefs,
+	UserStatus,
+} from "@coco/shared/core/entities/User";
 import type { RolesApp } from "@coco/shared/constants";
 
 const toDate = (value: string | null | undefined): Date =>
@@ -39,6 +42,8 @@ export const mapUser = (row: Tables<"users">): User => ({
 	status: (row.status as UserStatus | null) ?? "active",
 	fcmToken: row.fcm_token ?? undefined,
 	avatarUrl: row.avatar_url ?? undefined,
+	notificationPrefs:
+		(row.notification_prefs as NotificationPrefs | null) ?? {},
 	lastActiveBusinessId: row.last_active_business_id ?? undefined,
 	createdAt: toDate(row.created_at),
 	updatedAt: toDate(row.updated_at),
@@ -65,6 +70,8 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	autoSchedule: row.autoSchedule ?? false,
 	openingHours: (row.openingHours as unknown as OpeningDay[]) ?? [],
 	deliveryCost: row.deliveryCost ?? 0,
+	prepTimeMinutes: row.prepTimeMinutes ?? 20,
+	minOrder: row.minOrder ?? 0,
 	plan: (row.plan as BusinessPlan | null) ?? "free",
 	platformFee: row.platformFee ?? 0,
 	weeklyDebt: row.weeklyDebt ?? 0,

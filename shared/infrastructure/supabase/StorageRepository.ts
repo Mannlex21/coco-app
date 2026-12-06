@@ -41,19 +41,14 @@ export class StorageRepository {
 
 			const fullPath = pathSegments.join("/");
 
-			const formData = new FormData();
-			formData.append("file", {
-				uri: fileUri,
-				name: nameToUse,
-				type: `image/${fileExt === "jpg" ? "jpeg" : fileExt}`,
-			} as any);
+			// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
+			// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
+			const contentType = `image/${fileExt === "jpg" ? "jpeg" : fileExt}`;
+			const body = await (await fetch(fileUri)).arrayBuffer();
 
 			const { error: uploadError } = await this.supabase.storage
 				.from(BUCKET)
-				.upload(fullPath, formData, {
-					contentType: `image/${fileExt}`,
-					upsert: true,
-				});
+				.upload(fullPath, body, { contentType, upsert: true });
 
 			if (uploadError) throw uploadError;
 

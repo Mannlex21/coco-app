@@ -10,6 +10,7 @@ import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useNavigation } from "@react-navigation/native";
+import { canOpenBusiness } from "@/utils/businessStatus";
 
 export const StatusCard = () => {
 	const { colors, isDark } = useTheme();
@@ -22,6 +23,16 @@ export const StatusCard = () => {
 
 	const handleToggle = async () => {
 		if (!activeBusiness || loadings.toggle) return;
+		if (!canOpenBusiness(activeBusiness.status)) {
+			return showDialog({
+				title: "Negocio no disponible",
+				message:
+					activeBusiness.status === "inactive"
+						? "Tu negocio está desactivado. Reactívalo desde Perfil → Información del negocio."
+						: "Tu negocio está suspendido. Contacta a la plataforma.",
+				intent: "error",
+			});
+		}
 		try {
 			await toggleBusinessStatus(
 				activeBusiness.id,
@@ -128,7 +139,13 @@ export const StatusCard = () => {
 							},
 						]}
 					>
-						{activeBusiness.isOpen ? "Abierto" : "Pausado"}
+						{activeBusiness.status === "inactive"
+							? "Desactivado"
+							: activeBusiness.status === "suspended"
+								? "Suspendido"
+								: activeBusiness.isOpen
+									? "Abierto"
+									: "Pausado"}
 					</Text>
 				</View>
 			</View>

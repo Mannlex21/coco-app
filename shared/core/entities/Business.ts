@@ -1,4 +1,5 @@
-export type BusinessStatus = "active" | "suspended" | "pending_approval";
+export type BusinessStatus =
+	"active" | "suspended" | "pending_approval" | "inactive";
 export type BusinessPlan = "free" | "basic" | "premium";
 export type BusinessCategory =
 	"food" | "pharmacy" | "grocery" | "bakery" | "other";
@@ -45,6 +46,8 @@ export interface Business {
 
 	// Configuración de Logística
 	deliveryCost: number; // Costo de envío base (Ej: 20 MXN)
+	prepTimeMinutes: number; // Tiempo estimado de preparación (5 a 180 min)
+	minOrder: number; // Subtotal mínimo para aceptar un pedido (0 = sin mínimo)
 
 	// Modelo de Negocio y Monetización (Regla 5.1)
 	plan: BusinessPlan; // 'basic', 'premium', etc.

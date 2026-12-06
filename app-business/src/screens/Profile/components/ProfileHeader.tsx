@@ -18,9 +18,13 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useNavigation } from "@react-navigation/native";
+import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
 
 export const ProfileHeader = () => {
-	const { user } = useAppStore();
+	const { user, activeBusiness } = useAppStore();
+	const statusBadge = activeBusiness
+		? BUSINESS_STATUS_BADGE[activeBusiness.status]
+		: null;
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation<any>();
@@ -95,14 +99,23 @@ export const ProfileHeader = () => {
 					</Text>
 
 					{/* Badge Verificado */}
-					<View style={styles.badge}>
-						<Ionicons
-							name="shield-checkmark"
-							size={12}
-							color="white"
-						/>
-						<Text style={styles.badgeText}>Socio Verificado</Text>
-					</View>
+					{statusBadge && (
+						<View
+							style={[
+								styles.badge,
+								{ backgroundColor: statusBadge.color },
+							]}
+						>
+							<Ionicons
+								name={statusBadge.icon}
+								size={12}
+								color="white"
+							/>
+							<Text style={styles.badgeText}>
+								{statusBadge.label}
+							</Text>
+						</View>
+					)}
 				</View>
 
 				{/* Botón de Editar */}
@@ -157,7 +170,6 @@ const styles = StyleSheet.create({
 	badge: {
 		flexDirection: "row",
 		alignItems: "center",
-		backgroundColor: "#4CAF50",
 		paddingVertical: 2,
 		paddingHorizontal: Spacing.sm,
 		borderRadius: BorderRadius.sm,
