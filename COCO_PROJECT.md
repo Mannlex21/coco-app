@@ -352,7 +352,7 @@ El tiempo límite para aceptar un pedido (10 min) vive en la base (`order_accept
 | Tareas programadas | `pg_cron` | Vencimiento de pedidos sin respuesta |
 | Autenticación | Supabase Auth (correo/contraseña y Google; OTP diferido) | Ver "Presupuesto y Backend" |
 | Almacenamiento | Supabase Storage (bucket `coco-media`) | Imágenes de productos y comprobantes |
-| Notificaciones push | Expo Push / FCM | Pendiente |
+| Notificaciones push | Expo Push → FCM (Android) / APNs (iOS) | 🟡 Implementada en `app-business`; falta probarla en dispositivo (ver "Notificaciones push") |
 | Mapas (MVP) | Solo texto de estado | Evitar complejidad en MVP |
 | Mapas (Fase 5) | Mapbox | Free tier generoso |
 | Pagos (Fase 4) | MercadoPago | Acepta OXXO, tarjetas, SPEI |
@@ -454,8 +454,8 @@ Elementos de la pantalla principal de la app cliente:
 - ✅ Auth con Supabase (correo/contraseña); OTP por SMS diferido
 - ✅ Registro de negocios y catálogo de productos
 - 🟡 Flujo de pedido Modo 1: ✅ lado negocio (recibir, aceptar/rechazar, asignar repartidor propio, tiempo límite); ⏳ crear pedido (cliente) y entrega (repartidor)
-- ⏳ Notificaciones push (con recordatorio a los 5 min antes de vencer un pedido)
-- 🟡 Panel básico de negocios (dashboard aún con datos de presentación)
+- 🟡 Notificaciones push: servidor y app de negocios escritos y desplegados; falta probar en dispositivo (con recordatorio a los 5 min antes de vencer un pedido)
+- 🟡 Panel básico de negocios (dashboard con datos reales de pedidos; falta calificación real y fee de plataforma)
 - ⏳ Seguimiento de pedido por texto (sin mapa)
 
 ### Fase 2 — Engagement (estimado: 3 semanas)
@@ -542,15 +542,20 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 ### 🟡 Parcial
 - `app-client`: login/registro y shell copiado de business; sin marketplace, carrito ni creación de pedidos (**los pedidos de prueba se crean con el seed**).
 - `app-driver`: login, registro, sesión y pantalla de inicio; sin pedidos disponibles ni entrega.
-- Dashboard de `app-business`: tarjetas con datos de presentación, no calculados desde `orders`.
+- Dashboard de `app-business`: la tarjeta de calificación sigue siendo de presentación (ver "Dashboard: por hacer").
 
 ### ⏳ Pendiente de la Fase 1
-- Notificaciones push (y recordatorio a los 5 min antes de vencer un pedido).
+- Notificaciones push: ver la sección "Notificaciones push" más abajo. Pendiente probar el flujo completo en el emulador con el build de desarrollo, y iOS (cuenta Apple Developer).
 - Alta y gestión de **repartidores propios** (hoy el selector lee `ownDriverIds`, sin pantalla para registrarlos).
-- Dashboard con datos reales de pedidos.
-- Accesos rápidos del dashboard rotos (`MenuManagement`, `OrderHistory`, `Promotions`, `BusinessSettings` no están registrados en el navegador).
 - Ubicación del negocio (`location` lat/lng): el alta solo pide dirección en texto.
 - Guardado real del horario del negocio (la pantalla simula el guardado).
+
+### ⏳ Dashboard: por hacer
+- **Calificación real:** la tarjeta lee `businesses.rating` y `totalOrders`, que ningún proceso calcula (casi siempre 0). Falta modelar reseñas (tabla, captura en `app-client`) y calcular el promedio. Hasta entonces la tarjeta queda como presentación.
+- **Fee de la plataforma:** mostrar el fee acumulado (`platform_fee` de los pedidos entregados desde `lastPaymentDate`), `weeklyDebt` y `paymentDeadline`. Depende del paso 12 del flujo (registrar fee acumulado) y de la activación de cobros en el mes 5.
+- **Cálculo en base de datos:** el dashboard calcula con los últimos 200 pedidos del store; con volumen alto el mes y el comparativo salen incompletos. Pasar a una consulta agregada en Supabase.
+- Pedidos perdidos por falta de respuesta (`cancelled_by = system`) como métrica.
+- Analytics avanzados (ventas por día, horas pico): Fase 4 / plan premium.
 
 ### ⏳ Fases siguientes
 Chat por pedido, tracking GPS, liquidaciones semanales con comprobante, suspensión por deuda, mandaditos, OTP por SMS, Mapbox y MercadoPago.
@@ -596,3 +601,49 @@ El diseño original usa OTP por SMS (sección 8.2). Cada SMS tiene costo y un fo
 - La cancelación la hace la **base de datos** con `pg_cron` cada minuto (job `expire-pending-orders`), no la app: un temporizador en el teléfono falla si el negocio cierra la app. La app solo muestra la cuenta regresiva a partir de `expires_at`.
 - **Pendiente:** notificaciones push, con un recordatorio a los 5 minutos antes de cancelar. Sin ellas, un negocio con la app cerrada no se entera del pedido y se le cancela. Hacerlo antes de operar con negocios reales.
 - Más adelante: contar pedidos perdidos por falta de respuesta (aviso o límite). Fuera de la Fase 1.
+
+---
+
+## Notificaciones push (Corte 06-Dic-2026)
+
+> Estado: escritas y desplegadas, **aún sin probar en un dispositivo**. Solo `app-business` registra tokens y recibe avisos; `app-client` y `app-driver` quedan para cuando tengan flujo de pedidos.
+
+### Arquitectura
+
+```
+Evento en orders (insert / cancelación) o pg_cron (recordatorio)
+  → public.send_push()            [pg_net, asíncrono; no rompe la operación si falla]
+    → Edge Function send-push     [secreto compartido en header; lee push_tokens]
+      → Expo Push API → FCM (Android) / APNs (iOS)
+```
+
+La base decide cuándo avisar, igual que con el vencimiento de pedidos, así funciona con la app cerrada. Avisos al dueño del negocio: **pedido nuevo**, **recordatorio** cuando faltan 5 min o menos para vencer (`order_reminder_lead()`), **cancelado por el cliente** y **vencido** (`cancelled_by = system`).
+
+| Pieza | Dónde |
+|---|---|
+| Tokens y funciones SQL, triggers, job `remind-expiring-orders` | `supabase/migrations/20260101000600_push_notifications.sql` |
+| Envío a Expo; borra tokens con `DeviceNotRegistered` | `supabase/functions/send-push/` (desplegar con `--no-verify-jwt`) |
+| Registro del token, canal Android `orders`, abrir pedido al tocar el aviso | `shared/hooks/usePushNotifications.ts`, montado en `MainNavigator` |
+| Borrado del token al cerrar sesión | `LogoutCard` (`unregisterPushToken`) |
+
+`push_tokens` solo se escribe con `register_push_token()` (SECURITY DEFINER): un teléfono puede cambiar de cuenta y el token pasa al nuevo usuario. La URL y el secreto de la función viven en **Vault** (`push_function_url`, `push_function_secret`) y como secreto de la función (`PUSH_FUNCTION_SECRET`); sin ellos `send_push()` solo emite un WARNING.
+
+### Firebase solo como credencial de FCM
+
+Se usa un proyecto Firebase únicamente para obtener las credenciales de FCM que Android exige: `google-services.json` (dentro de la app) y la clave de cuenta de servicio (FCM V1, subida a EAS). No se usa Firebase Auth, Firestore ni RTDB; el backend sigue siendo Supabase. iOS usará APNs a través de Expo, sin Firebase.
+
+### Identificadores y compilación
+
+- Paquete Android de `app-business`: `com.coco_app.business` (debe coincidir con el registro en Firebase; en Play Store no se puede cambiar después). `app-client` y `app-driver` conservan los de Expo por defecto y conviene fijarlos antes de registrarlos en Firebase.
+- Un proyecto Firebase para las 3 apps, una app Android registrada por cada una, cada una con su `google-services.json`.
+- `google-services.json` está en `.gitignore`. `app-business/app.config.js` toma la ruta de la variable de archivo `GOOGLE_SERVICES_JSON` de EAS (secreta) o, en local, del archivo.
+- **Expo Go no sirve para push** (Android, desde SDK 53): se usa un build de desarrollo (`expo-dev-client`). Compilar: `npx eas-cli build --profile development --platform android`, instalar el APK y abrir con `expo start --dev-client`. Los cambios de TypeScript se recargan sin recompilar; solo hay build nuevo al cambiar librerías nativas, `app.json` o credenciales.
+- **La compilación local en Windows falla** en `react-native-worklets` (CMake 3.22.1 del SDK no admite rutas de más de 260 caracteres, aun con rutas largas activadas en Windows ni con `subst`). Opciones: build en EAS (usada), mover el repo a una ruta corta como `C:\coco`, o probar un CMake más nuevo. `JAVA_HOME` apunta a JDK 11; Gradle necesita 17+ (hay JDK 17 y 21 en `C:\Java`).
+
+### Pendiente
+
+- Probar de punta a punta: token en `push_tokens`, aviso de pedido nuevo, recordatorio, cancelación y vencimiento.
+- iOS: cuenta Apple Developer (99 USD/año), credenciales APNs vía EAS y prueba en iPhone real (el simulador no recibe push). Costo no incluido en "Presupuesto y Backend".
+- Registrar tokens en `app-client` y `app-driver` y definir sus avisos.
+- Vigilar cuota de EAS Build en plan gratuito.
+
