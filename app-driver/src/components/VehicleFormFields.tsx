@@ -1,25 +1,17 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useEffect, type Dispatch, type SetStateAction } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { VEHICLE_DESCRIPTIONS, VEHICLE_LABELS } from "@coco/shared/constants";
-import type { VehicleType } from "@coco/shared/core/entities";
+import { useCatalogs } from "@coco/shared/hooks/supabase";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { InputField } from "@coco/shared/components";
 import type { VehicleForm } from "@/hooks/useVehicles";
 
-export const EMPTY_VEHICLE: VehicleForm = { type: "motorcycle", brand: "", model: "", color: "", plate: "" };
+// El tipo se elige al abrir el formulario (el primero que ofrezca la base, prefiriendo moto).
+export const EMPTY_VEHICLE: VehicleForm = { type: "", brand: "", model: "", color: "", plate: "" };
 
-export const VEHICLE_TYPES = Object.keys(VEHICLE_LABELS) as VehicleType[];
-
-export const VEHICLE_ICONS: Record<VehicleType, keyof typeof Ionicons.glyphMap> = {
-	bicycle: "bicycle-outline",
-	motorcycle: "speedometer-outline",
-	car: "car-outline",
-	pickup: "car-sport-outline",
-	van: "bus-outline",
-	truck: "cube-outline",
-};
+export const vehicleIcon = (icon: string | undefined) =>
+	(icon && icon in Ionicons.glyphMap ? icon : "car-outline") as keyof typeof Ionicons.glyphMap;
 
 interface Props {
 	form: VehicleForm;
@@ -30,33 +22,45 @@ interface Props {
 /** Tipo de vehículo (con lo que permite cada uno) y sus datos. Lo usan el alta inicial y "Mis vehículos". */
 export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 	const { colors } = useTheme();
+	const { vehicleTypes, vehicle } = useCatalogs();
+	// Alta nueva: preselecciona un tipo en cuanto hay catálogo.
+	useEffect(() => {
+		if (!form.type && vehicleTypes.length > 0) {
+			const first = vehicleTypes.find((v) => v.id === "motorcycle") ?? vehicleTypes[0];
+			setForm((f) => ({ ...f, type: first.id }));
+		}
+	}, [form.type, vehicleTypes, setForm]);
+	// Editar un vehículo cuyo tipo ya no se ofrece: se conserva como opción.
+	const options = vehicleTypes.some((v) => v.id === form.type) || !vehicle(form.type)
+		? vehicleTypes
+		: [...vehicleTypes, vehicle(form.type)!];
 	return (
 		<>
 			<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Tipo de vehículo</Text>
 			<View style={{ gap: Spacing.sm }}>
-				{VEHICLE_TYPES.map((t) => {
-					const active = form.type === t;
+				{options.map((t) => {
+					const active = form.type === t.id;
 					return (
 						<TouchableOpacity
-							key={t}
+							key={t.id}
 							style={[
 								styles.option,
 								{ borderColor: colors.borderLight, backgroundColor: colors.surfaceLight },
 								active && { borderColor: colors.driverBg, backgroundColor: colors.infoLight },
 							]}
-							onPress={() => setForm((f) => ({ ...f, type: t }))}
+							onPress={() => setForm((f) => ({ ...f, type: t.id }))}
 							disabled={busy}
 							activeOpacity={0.8}
 						>
 							<Ionicons
-								name={VEHICLE_ICONS[t]}
+								name={vehicleIcon(t.icon)}
 								size={26}
 								color={active ? colors.driverBg : colors.textSecondaryLight}
 							/>
 							<View style={{ flex: 1 }}>
-								<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{VEHICLE_LABELS[t]}</Text>
+								<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{t.label}</Text>
 								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-									{VEHICLE_DESCRIPTIONS[t]}
+									{t.description}
 								</Text>
 							</View>
 							{active && <Ionicons name="checkmark-circle" size={22} color={colors.driverBg} />}
@@ -70,7 +74,7 @@ export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 				onChangeText={(v) => setForm((f) => ({ ...f, model: v }))} editable={!busy} showLabel />
 			<InputField label="Color" placeholder="Ej. Blanca" value={form.color}
 				onChangeText={(v) => setForm((f) => ({ ...f, color: v }))} editable={!busy} showLabel />
-			{form.type !== "bicycle" && (
+			{(vehicle(form.type)?.requiresPlate ?? true) && (
 				<InputField label="Placa" placeholder="ABC-123" value={form.plate} autoCapitalize="characters"
 					onChangeText={(v) => setForm((f) => ({ ...f, plate: v }))} editable={!busy} showLabel />
 			)}

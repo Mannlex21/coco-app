@@ -39,6 +39,67 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_categories: {
+        Row: {
+          active: boolean
+          default_fulfillment_modes: string[]
+          default_service_places: string[]
+          group_id: string
+          id: string
+          label: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          default_fulfillment_modes?: string[]
+          default_service_places?: string[]
+          group_id: string
+          id: string
+          label: string
+          position?: number
+        }
+        Update: {
+          active?: boolean
+          default_fulfillment_modes?: string[]
+          default_service_places?: string[]
+          group_id?: string
+          id?: string
+          label?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_categories_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "business_category_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_category_groups: {
+        Row: {
+          active: boolean
+          id: string
+          position: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          id: string
+          position?: number
+          title: string
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          position?: number
+          title?: string
+        }
+        Relationships: []
+      }
       business_drivers: {
         Row: {
           accepted_at: string | null
@@ -288,7 +349,22 @@ export type Database = {
           updatedAt?: string | null
           weeklyDebt?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "businesses_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "business_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "businesses_delivery_min_vehicle_fkey"
+            columns: ["delivery_min_vehicle"]
+            isOneToOne: false
+            referencedRelation: "vehicle_types"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       code_redeem_attempts: {
         Row: {
@@ -493,6 +569,13 @@ export type Database = {
             columns: ["driver_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_vehicles_type_fkey"
+            columns: ["type"]
+            isOneToOne: false
+            referencedRelation: "vehicle_types"
             referencedColumns: ["id"]
           },
         ]
@@ -1032,6 +1115,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "orders_min_vehicle_fkey"
+            columns: ["min_vehicle"]
+            isOneToOne: false
+            referencedRelation: "vehicle_types"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "orders_vehicle_id_fkey"
             columns: ["vehicle_id"]
             isOneToOne: false
@@ -1473,6 +1563,40 @@ export type Database = {
           role?: string | null
           status?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      vehicle_types: {
+        Row: {
+          active: boolean
+          allows_freight: boolean
+          description: string
+          icon: string
+          id: string
+          label: string
+          rank: number
+          requires_plate: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          allows_freight?: boolean
+          description?: string
+          icon?: string
+          id: string
+          label: string
+          rank: number
+          requires_plate?: boolean
+        }
+        Update: {
+          active?: boolean
+          allows_freight?: boolean
+          description?: string
+          icon?: string
+          id?: string
+          label?: string
+          rank?: number
+          requires_plate?: boolean
         }
         Relationships: []
       }

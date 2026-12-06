@@ -9,3 +9,4 @@ export * from "@coco/shared/hooks/supabase/useOrdersRealtime";
 export * from "@coco/shared/hooks/supabase/useBusinessDrivers";
 export * from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
 export * from "@coco/shared/hooks/supabase/usePlatformSettings";
+export * from "@coco/shared/hooks/supabase/useCatalogs";

@@ -13,13 +13,8 @@ import * as ImagePicker from "expo-image-picker";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import {
-	BUSINESS_CATEGORY_LABELS,
-	BUSINESS_CATEGORY_GROUPS,
-	DEFAULT_FULFILLMENT_BY_CATEGORY,
-	DEFAULT_SERVICE_PLACES_BY_CATEGORY,
 	FULFILLMENT_LABELS,
 	SERVICE_PLACE_LABELS,
-	VEHICLE_LABELS,
 } from "@coco/shared/constants";
 import type {
 	FulfillmentMode,
@@ -29,7 +24,7 @@ import type {
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
-import { useBusiness } from "@coco/shared/hooks/supabase";
+import { useBusiness, useCatalogs } from "@coco/shared/hooks/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	PrimaryButton,
@@ -82,6 +77,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const [minVehicle, setMinVehicle] = useState<VehicleType | null>(
 		business?.deliveryMinVehicle ?? null,
 	);
+	const catalogs = useCatalogs();
 	const hasDelivery = modes.includes("delivery");
 	const hasService = modes.includes("service");
 
@@ -333,13 +329,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		}
 	};
 
-	const categoryItems = Object.entries(BUSINESS_CATEGORY_LABELS).map(
-		([id, name]) => ({
-			id,
-			name,
-		}),
-	);
-
 	const chip = (label: string, active: boolean, onPress: () => void) => (
 		<TouchableOpacity
 			key={label}
@@ -533,14 +522,14 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					<Text style={[styles.label, { color: subTextColor }]}>
 						Categoría
 					</Text>
-					{BUSINESS_CATEGORY_GROUPS.map((group) => (
-					<View key={group.title}>
+					{catalogs.categoryGroups(business?.category).map((group) => (
+					<View key={group.id}>
 						<Text style={[styles.label, { color: subTextColor, marginTop: 8 }]}>
 							{group.title}
 						</Text>
 						<View style={styles.chipWrapper}>
-						{group.categories.map((id) => {
-							const item = { id, name: BUSINESS_CATEGORY_LABELS[id] };
+						{group.categories.map((cat) => {
+							const item = { id: cat.id, name: cat.label };
 							const isActive = form.category === item.id;
 							return (
 								<TouchableOpacity
@@ -562,16 +551,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 										handleInputChange("category", item.id);
 										// Solo al registrar: sugiere cómo suele atender ese giro.
 										if (!isEditing) {
-											setModes(
-												DEFAULT_FULFILLMENT_BY_CATEGORY[
-													item.id
-												] ?? ["delivery"],
-											);
-											setPlaces(
-												DEFAULT_SERVICE_PLACES_BY_CATEGORY[
-													item.id
-												] ?? ["at_business"],
-											);
+											setModes(cat.defaultModes);
+											setPlaces(cat.defaultPlaces);
 										}
 									}}
 									disabled={loading}
@@ -664,13 +645,10 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								{chip("Cualquiera", minVehicle === null, () =>
 									setMinVehicle(null),
 								)}
-								{(Object.keys(VEHICLE_LABELS) as VehicleType[]).map(
-									(v) =>
-										chip(
-											VEHICLE_LABELS[v],
-											minVehicle === v,
-											() => setMinVehicle(v),
-										),
+								{catalogs.vehicleTypes.map((v) =>
+									chip(v.label, minVehicle === v.id, () =>
+										setMinVehicle(v.id),
+									),
 								)}
 							</View>
 						</>

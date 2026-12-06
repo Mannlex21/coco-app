@@ -1,24 +1,7 @@
 export type BusinessStatus =
 	"active" | "suspended" | "pending_approval" | "inactive";
 export type BusinessPlan = "free" | "basic" | "premium";
-export type BusinessCategory =
-	| "food"
-	| "cafe"
-	| "bakery"
-	| "grocery"
-	| "pharmacy"
-	| "retail"
-	| "hardware"
-	| "pets"
-	| "florist"
-	| "beauty"
-	| "health"
-	| "repairs"
-	| "auto"
-	| "professional"
-	| "education"
-	| "services"
-	| "other";
+export type BusinessCategory = string; // id de business_categories (lo administra el admin)
 
 // Cómo entrega el negocio lo que vende:
 //   delivery: lo lleva un repartidor; pickup: el cliente lo recoge;
@@ -27,13 +10,7 @@ export type FulfillmentMode = "delivery" | "pickup" | "service";
 // Dónde se da el servicio: en el negocio o en casa del cliente.
 export type ServicePlace = "at_business" | "at_client";
 // De menor a mayor capacidad; un vehículo mayor cubre a uno menor.
-export type VehicleType =
-	| "bicycle"
-	| "motorcycle"
-	| "car"
-	| "pickup"
-	| "van"
-	| "truck";
+export type VehicleType = string; // id de vehicle_types (lo administra el admin)
 
 export interface GeoLocation {
 	lat: number;

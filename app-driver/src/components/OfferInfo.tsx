@@ -3,13 +3,14 @@ import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
-import { VEHICLE_LABELS } from "@coco/shared/constants";
+import { useCatalogs } from "@coco/shared/hooks/supabase";
 import type { DriverOrder } from "@/hooks/useDriverStore";
 import { formatCountdown } from "@/utils/countdown";
 import { etaMinutes } from "@/utils/geo";
 
 /** Distancia/tiempo estimado del trayecto y cuenta regresiva de una oferta. */
 export const OfferInfo = ({ order }: { order: DriverOrder }) => {
+	const { vehicleLabel } = useCatalogs();
 	const { colors } = useTheme();
 	const expiresAt = order.offerExpiresAt?.getTime();
 	const [now, setNow] = useState(Date.now());
@@ -38,7 +39,7 @@ export const OfferInfo = ({ order }: { order: DriverOrder }) => {
 				<View style={styles.item}>
 					<Ionicons name="car-outline" size={14} color={colors.textSecondaryLight} />
 					<Text style={[styles.text, { color: colors.textSecondaryLight }]}>
-						Requiere {VEHICLE_LABELS[order.minVehicle].toLowerCase()} o mayor
+						Requiere {vehicleLabel(order.minVehicle).toLowerCase()} o mayor
 					</Text>
 				</View>
 			)}

@@ -12,7 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
-import { VEHICLE_LABELS } from "@coco/shared/constants";
+import { useCatalogs } from "@coco/shared/hooks/supabase";
 import type { VehicleType } from "@coco/shared/core/entities";
 import {
 	BorderRadius,
@@ -26,7 +26,7 @@ import {
 	PrimaryButton,
 	ScreenHeader,
 } from "@coco/shared/components";
-import { EMPTY_VEHICLE, VEHICLE_ICONS, VehicleFormFields } from "@/components/VehicleFormFields";
+import { EMPTY_VEHICLE, vehicleIcon, VehicleFormFields } from "@/components/VehicleFormFields";
 import {
 	useVehicles,
 	type Vehicle,
@@ -38,6 +38,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { vehicles, loaded, save, setActive, remove } = useVehicles();
+	const { vehicle, vehicleLabel } = useCatalogs();
 	// null = lista; "new" = alta; Vehicle = edición.
 	const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
 	const [form, setForm] = useState<VehicleForm>(EMPTY_VEHICLE);
@@ -82,7 +83,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 	const handleDelete = (v: Vehicle) =>
 		showDialog({
 			title: "Borrar vehículo",
-			message: `¿Quitar ${VEHICLE_LABELS[v.type]}${v.plate ? ` (${v.plate})` : ""} de tu cuenta?`,
+			message: `¿Quitar ${vehicleLabel(v.type)}${v.plate ? ` (${v.plate})` : ""} de tu cuenta?`,
 			type: "options",
 			intent: "error",
 			onConfirm: () => {
@@ -139,10 +140,10 @@ export const VehiclesScreen = ({ navigation }: any) => {
 						]}
 					>
 						<View style={styles.row}>
-							<Ionicons name={VEHICLE_ICONS[v.type]} size={26} color={colors.driverBg} />
+							<Ionicons name={vehicleIcon(vehicle(v.type)?.icon)} size={26} color={colors.driverBg} />
 							<View style={{ flex: 1 }}>
 								<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
-									{VEHICLE_LABELS[v.type]}
+									{vehicleLabel(v.type)}
 									{v.brand ? ` · ${v.brand}` : ""}
 									{v.model ? ` ${v.model}` : ""}
 								</Text>
