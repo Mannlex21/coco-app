@@ -209,6 +209,7 @@ export type Database = {
       }
       order_items: {
         Row: {
+          product_name: string | null
           created_at: string | null
           id: string
           order_id: string
@@ -219,6 +220,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          product_name?: string | null
           created_at?: string | null
           id?: string
           order_id: string
@@ -228,6 +230,7 @@ export type Database = {
           selected_modifiers?: NonNullable<Json>
         }
         Update: {
+          product_name?: string | null
           created_at?: string | null
           id?: string
           order_id?: string
@@ -262,6 +265,7 @@ export type Database = {
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
+          expires_at: string | null
           driver_id: string | null
           id: string
           notes: string | null
@@ -270,6 +274,13 @@ export type Database = {
           subtotal: number
           total: number
           updated_at: string | null
+          cancellation_reason: string | null
+          cancelled_by: string | null
+          client_name: string | null
+          client_phone: string | null
+          delivered_at: string | null
+          driver_type: string | null
+          payment_status: string
         }
         ComputedFields: never
         Insert: {
@@ -280,6 +291,7 @@ export type Database = {
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
+          expires_at?: string | null
           driver_id?: string | null
           id?: string
           notes?: string | null
@@ -288,6 +300,13 @@ export type Database = {
           subtotal: number
           total: number
           updated_at?: string | null
+          cancellation_reason?: string | null
+          cancelled_by?: string | null
+          client_name?: string | null
+          client_phone?: string | null
+          delivered_at?: string | null
+          driver_type?: string | null
+          payment_status?: string
         }
         Update: {
           address_id?: string | null
@@ -297,6 +316,7 @@ export type Database = {
           delivery_address_text?: string
           delivery_cost?: number
           delivery_location?: NonNullable<Json>
+          expires_at?: string | null
           driver_id?: string | null
           id?: string
           notes?: string | null
@@ -305,6 +325,13 @@ export type Database = {
           subtotal?: number
           total?: number
           updated_at?: string | null
+          cancellation_reason?: string | null
+          cancelled_by?: string | null
+          client_name?: string | null
+          client_phone?: string | null
+          delivered_at?: string | null
+          driver_type?: string | null
+          payment_status?: string
         }
         Relationships: [
           {

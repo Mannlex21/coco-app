@@ -1,0 +1,210 @@
+import { useState, useCallback } from "react";
+import type { Tables } from "@coco/shared/core/database.types";
+import { mapOrder, type OrderItemRow } from "@coco/shared/core/mappers";
+import { Order } from "@coco/shared/core/entities";
+import { TABLES } from "@coco/shared/constants";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+
+const ORDER_SELECT = "*, order_items(*, products(name))";
+const HISTORY_LIMIT = 200;
+
+type OrderRow = Tables<"orders"> & { order_items: OrderItemRow[] | null };
+
+export interface OwnDriver {
+	id: string;
+	name: string;
+	phone: string;
+}
+
+export const useOrders = () => {
+	const supabase = useSupabaseContext();
+	const { activeBusiness } = useAppStore();
+	const businessId = activeBusiness?.id;
+	const orders = useOrderStore((state) => state.orders);
+	const setOrders = useOrderStore((state) => state.setOrders);
+	const upsertOrder = useOrderStore((state) => state.upsertOrder);
+
+	const [loadings, setLoadings] = useState({
+		fetch: false,
+		refresh: false,
+		action: false,
+	});
+	const [error, setError] = useState<string | null>(null);
+
+	const setFunctionLoading = useCallback(
+		(key: "fetch" | "refresh" | "action", value: boolean) => {
+			setLoadings((prev) => ({ ...prev, [key]: value }));
+		},
+		[],
+	);
+
+	// Nombres de repartidor (propio o independiente que tomó el pedido).
+	// RLS (users_select_related) permite verlos al dueño del negocio.
+	const fetchDriverNames = useCallback(
+		async (rows: OrderRow[]) => {
+			const ids = [
+				...new Set(rows.map((r) => r.driver_id).filter(Boolean)),
+			] as string[];
+			if (ids.length === 0) return new Map<string, string>();
+
+			const { data, error: usersError } = await supabase
+				.from("users")
+				.select("id, name")
+				.in("id", ids);
+			if (usersError) throw usersError;
+
+			return new Map((data ?? []).map((u) => [u.id, u.name ?? ""]));
+		},
+		[supabase],
+	);
+
+	const hydrate = useCallback(
+		async (rows: OrderRow[]): Promise<Order[]> => {
+			const names = await fetchDriverNames(rows);
+			return rows.map((row) =>
+				mapOrder(
+					row,
+					row.order_items ?? [],
+					row.driver_id ? names.get(row.driver_id) : undefined,
+				),
+			);
+		},
+		[fetchDriverNames],
+	);
+
+	const fetchOrders = useCallback(async () => {
+		if (!businessId) return;
+
+		setFunctionLoading("fetch", true);
+		setError(null);
+		try {
+			const { data, error: supabaseError } = await supabase
+				.from(TABLES.ORDERS)
+				.select(ORDER_SELECT)
+				.eq("business_id", businessId)
+				.order("created_at", { ascending: false })
+				.limit(HISTORY_LIMIT);
+
+			if (supabaseError) throw supabaseError;
+
+			setOrders(await hydrate((data ?? []) as unknown as OrderRow[]));
+		} catch (err: any) {
+			console.error("Error fetching orders:", err);
+			setError(err.message || "No se pudieron cargar los pedidos");
+		} finally {
+			setFunctionLoading("fetch", false);
+		}
+	}, [supabase, businessId, setOrders, hydrate, setFunctionLoading]);
+
+	// Recarga un solo pedido (con sus items) y lo deja en el store.
+	const refreshOrder = useCallback(
+		async (orderId: string) => {
+			const { data, error: supabaseError } = await supabase
+				.from(TABLES.ORDERS)
+				.select(ORDER_SELECT)
+				.eq("id", orderId)
+				.maybeSingle();
+
+			if (supabaseError) throw supabaseError;
+			if (!data) return null;
+
+			const [order] = await hydrate([data as unknown as OrderRow]);
+			// Un dueño con varios negocios recibe eventos de todos: solo se guarda el activo.
+			if (order.businessId !== businessId) return null;
+			upsertOrder(order);
+			return order;
+		},
+		[supabase, hydrate, upsertOrder, businessId],
+	);
+
+	const onRefresh = useCallback(async () => {
+		setFunctionLoading("refresh", true);
+		try {
+			await fetchOrders();
+		} finally {
+			setFunctionLoading("refresh", false);
+		}
+	}, [fetchOrders, setFunctionLoading]);
+
+	// Aplica un cambio sobre un pedido solo si sigue en alguno de los estados
+	// esperados; evita pisar un cambio concurrente (cliente que cancela, repartidor que toma).
+	const updateOrder = async (
+		orderId: string,
+		fromStatuses: Order["status"][],
+		changes: Partial<Tables<"orders">>,
+	) => {
+		setFunctionLoading("action", true);
+		try {
+			const { data, error: supabaseError } = await supabase
+				.from(TABLES.ORDERS)
+				.update(changes)
+				.eq("id", orderId)
+				.in("status", fromStatuses)
+				.select("id")
+				.maybeSingle();
+
+			if (supabaseError) throw supabaseError;
+			if (!data) {
+				await refreshOrder(orderId);
+				throw new Error(
+					"El pedido cambió de estado. Revisa su información actualizada.",
+				);
+			}
+			await refreshOrder(orderId);
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
+	const acceptOrder = (orderId: string) =>
+		updateOrder(orderId, ["pending"], { status: "accepted" });
+
+	const cancelOrder = (orderId: string, reason: string) =>
+		updateOrder(orderId, ["pending", "accepted", "assigned"], {
+			status: "cancelled",
+			cancellation_reason: reason.trim(),
+		});
+
+	const assignOwnDriver = (orderId: string, driverId: string) =>
+		updateOrder(orderId, ["accepted"], {
+			status: "assigned",
+			driver_id: driverId,
+		});
+
+	// Libera al repartidor: el pedido vuelve a estar disponible para independientes.
+	const releaseDriver = (orderId: string) =>
+		updateOrder(orderId, ["assigned"], { status: "accepted" });
+
+	const fetchOwnDrivers = useCallback(async (): Promise<OwnDriver[]> => {
+		const ids = activeBusiness?.ownDriverIds ?? [];
+		if (ids.length === 0) return [];
+
+		const { data, error: supabaseError } = await supabase
+			.from("users")
+			.select("id, name, phone")
+			.in("id", ids);
+		if (supabaseError) throw supabaseError;
+
+		return (data ?? []).map((u) => ({
+			id: u.id,
+			name: u.name ?? "Repartidor",
+			phone: u.phone ?? "",
+		}));
+	}, [supabase, activeBusiness?.ownDriverIds]);
+
+	return {
+		orders,
+		loadings,
+		error,
+		fetchOrders,
+		refreshOrder,
+		onRefresh,
+		acceptOrder,
+		cancelOrder,
+		assignOwnDriver,
+		releaseDriver,
+		fetchOwnDrivers,
+	};
+};

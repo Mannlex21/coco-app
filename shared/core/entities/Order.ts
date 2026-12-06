@@ -1,4 +1,5 @@
-export type OrderMode = "business_delivery" | "errand";
+import type { GeoLocation } from "@coco/shared/core/entities/Business";
+
 export type OrderStatus =
 	| "pending"
 	| "accepted"
@@ -8,56 +9,53 @@ export type OrderStatus =
 	| "cancelled";
 export type PaymentStatus = "pending" | "paid";
 export type DriverType = "business" | "independent";
-export type ErrandType = "simple" | "with_wait" | "document";
-export type ErrandPaymentMethod = "driver_advances" | "driver_picks_up";
+// "system": cancelado automáticamente porque el negocio no respondió a tiempo.
+export type CancelledBy = "client" | "business" | "driver" | "system";
+
+export interface OrderItemModifier {
+	name: string;
+	price: number;
+}
 
 export interface OrderItem {
+	id: string;
 	productId: string;
 	productName: string;
-	productPrice: number;
 	quantity: number;
-	subtotal: number;
+	unitPrice: number; // precio al momento del pedido (sin modificadores)
+	modifiers: OrderItemModifier[];
+	subtotal: number; // (unitPrice + modificadores) * quantity
 }
 
 export interface Order {
 	id: string;
-	mode: OrderMode;
+	businessId: string;
 	status: OrderStatus;
+
 	clientId: string;
-	businessId?: string;
+	clientName: string;
+	clientPhone: string;
+
 	driverId?: string;
+	driverName?: string;
 	driverType?: DriverType;
 
-	// Modo 1 — pedido a negocio
-	items?: OrderItem[];
-	subtotal?: number;
+	items: OrderItem[];
+	notes?: string;
 
-	// Modo 2 — mandadito (Fase 2)
-	errandDescription?: string;
-	errandType?: ErrandType;
-	errandPaymentMethod?: ErrandPaymentMethod;
-	errandEstimatedAmount?: number;
-
-	// Entrega
 	deliveryAddress: string;
-	deliveryLocation: {
-		lat: number;
-		lng: number;
-	};
+	deliveryLocation?: GeoLocation;
 
-	// Costos
+	subtotal: number;
 	deliveryCost: number;
-	driverEarning: number;
-	platformFeeFromBusiness: number;
-	platformFeeFromDriver: number;
-	total: number;
+	platformFee: number;
+	total: number; // subtotal + deliveryCost; se cobra en efectivo al entregar
 
-	// Pago
 	paymentStatus: PaymentStatus;
-	driverReceiptUrl?: string;
 
-	// Cancelación
-	cancelledBy?: "client" | "business" | "driver";
+	expiresAt?: Date; // límite para aceptar un pedido pending
+
+	cancelledBy?: CancelledBy;
 	cancellationReason?: string;
 
 	createdAt: Date;

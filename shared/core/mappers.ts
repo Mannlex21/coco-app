@@ -5,10 +5,19 @@ import type {
 	BusinessPlan,
 	BusinessStatus,
 	GeoLocation,
+	Order,
+	OrderItem,
+	OrderItemModifier,
 	Product,
 	Section,
 	User,
 } from "@coco/shared/core/entities";
+import type {
+	CancelledBy,
+	DriverType,
+	OrderStatus,
+	PaymentStatus,
+} from "@coco/shared/core/entities/Order";
 import type { UserStatus } from "@coco/shared/core/entities/User";
 import type { RolesApp } from "@coco/shared/constants";
 
@@ -94,4 +103,67 @@ export const mapProduct = (
 	updatedAt: toDate(row.updated_at),
 	sectionIds,
 	modifierGroupIds,
+});
+
+export type OrderItemRow = Tables<"order_items"> & {
+	products?: { name: string } | null;
+};
+
+const mapOrderModifiers = (raw: unknown): OrderItemModifier[] => {
+	if (!Array.isArray(raw)) return [];
+	return raw
+		.filter(
+			(m): m is Record<string, unknown> =>
+				typeof m === "object" && m !== null,
+		)
+		.map((m) => ({
+			name: typeof m.name === "string" ? m.name : "Extra",
+			price: Number(m.price) || 0,
+		}));
+};
+
+export const mapOrderItem = (row: OrderItemRow): OrderItem => {
+	const modifiers = mapOrderModifiers(row.selected_modifiers);
+	const modifiersTotal = modifiers.reduce((sum, m) => sum + m.price, 0);
+	return {
+		id: row.id,
+		productId: row.product_id,
+		productName: row.product_name ?? row.products?.name ?? "Producto",
+		quantity: row.quantity,
+		unitPrice: row.price_at_order,
+		modifiers,
+		subtotal: (row.price_at_order + modifiersTotal) * row.quantity,
+	};
+};
+
+export const mapOrder = (
+	row: Tables<"orders">,
+	items: OrderItemRow[] = [],
+	driverName?: string,
+): Order => ({
+	id: row.id,
+	businessId: row.business_id,
+	status: row.status as OrderStatus,
+	clientId: row.client_id,
+	clientName: row.client_name ?? "Cliente",
+	clientPhone: row.client_phone ?? "",
+	driverId: row.driver_id ?? undefined,
+	driverName,
+	driverType: (row.driver_type as DriverType | null) ?? undefined,
+	items: items.map(mapOrderItem),
+	notes: row.notes ?? undefined,
+	deliveryAddress: row.delivery_address_text,
+	deliveryLocation:
+		(row.delivery_location as unknown as GeoLocation | null) ?? undefined,
+	subtotal: row.subtotal,
+	deliveryCost: row.delivery_cost,
+	platformFee: row.platform_fee,
+	total: row.total,
+	paymentStatus: row.payment_status as PaymentStatus,
+	expiresAt: toOptionalDate(row.expires_at),
+	cancelledBy: (row.cancelled_by as CancelledBy | null) ?? undefined,
+	cancellationReason: row.cancellation_reason ?? undefined,
+	createdAt: toDate(row.created_at),
+	updatedAt: toDate(row.updated_at),
+	deliveredAt: toOptionalDate(row.delivered_at),
 });
