@@ -738,7 +738,7 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - Push: al repartidor (pedido asignado, quitado o cancelado, invitación) y al dueño (en camino, entregado, pedido liberado, invitación aceptada, rechazada o repartidor que se sale). Los interruptores de Notificaciones de ambas apps incluyen estos tipos.
 - Realtime publica `order_offers` y `business_drivers`.
 
-**Migración `2400` (privacidad de ofertas):** `orders` ahora solo es legible por su repartidor. Las ofertas se consultan con `driver_offers()`, que devuelve negocio, tarifa de envío, montos y productos **sin** teléfono, dirección ni notas del cliente (eso se ve al aceptar). Quien se pone En línea recibe cualquier oferta abierta (automática o enviada con el botón del dueño). Efecto: un repartidor ya no recibe eventos Realtime de `orders` de las ofertas; se enteran por `order_offers` y la recarga de 45 s.
+**Migración `2400` (privacidad de ofertas):** `orders` ahora solo es legible por su repartidor. Las ofertas se consultan con `driver_offers()`, que devuelve negocio, tarifa de envío, montos y productos **sin** teléfono, dirección ni notas del cliente (eso se ve al aceptar). Quien se pone En línea recibe cualquier oferta abierta (automática o enviada con el botón del dueño). Efecto: un repartidor ya no recibe eventos Realtime de `orders` de las ofertas; se enteran por `order_offers`. **Migración `2500`:** cuando un pedido deja de estar abierto (lo toma otro, se cancela) o vuelve a abrirse (lo sueltan), un trigger actualiza `order_offers.closed_at` y ese UPDATE llega a cada repartidor, que retira o recupera la oferta al instante; la recarga de 45 s queda como respaldo.
 
 ### Pendiente en `app-driver`
 

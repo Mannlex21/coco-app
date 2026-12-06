@@ -437,17 +437,20 @@ export type Database = {
       }
       order_offers: {
         Row: {
+          closed_at: string | null
           driver_id: string
           offered_at: string
           order_id: string
         }
         ComputedFields: never
         Insert: {
+          closed_at?: string | null
           driver_id: string
           offered_at?: string
           order_id: string
         }
         Update: {
+          closed_at?: string | null
           driver_id?: string
           offered_at?: string
           order_id?: string

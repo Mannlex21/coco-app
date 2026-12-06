@@ -96,13 +96,18 @@ export const useDriverSync = () => {
 			.on(
 				"postgres_changes",
 				{
-					event: "INSERT",
+					event: "*",
 					schema: "public",
 					table: "order_offers",
 					filter: `driver_id=eq.${userId}`,
 				},
 				(payload) => {
-					if (store.getState().isOnline) Vibration.vibrate(OFFER_VIBRATION);
+					if (payload.eventType === "DELETE") return;
+					// INSERT = oferta nueva; UPDATE = el pedido se cerró (lo tomó otro, se
+					// canceló) o se reabrió: al recargarlo sale de la lista o vuelve a entrar.
+					if (payload.eventType === "INSERT" && store.getState().isOnline) {
+						Vibration.vibrate(OFFER_VIBRATION);
+					}
 					refreshOrder((payload.new as { order_id: string }).order_id);
 				},
 			)
