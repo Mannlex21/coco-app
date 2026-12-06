@@ -1,3 +1,4 @@
+import { amountToCollect, isErrand, orderTitle } from "@/utils/orderUi";
 import {
 	isActive,
 	isFinished,
@@ -8,6 +9,7 @@ import {
 
 const make = (over: Partial<DriverOrder>): DriverOrder => ({
 	id: "o1",
+	kind: "business",
 	businessId: "b1",
 	status: "accepted",
 	clientId: "",
@@ -84,5 +86,40 @@ describe("store", () => {
 		const after = useDriverStore.getState();
 		expect(after.orders).toHaveLength(0);
 		expect(after.isOnline).toBe(false);
+	});
+});
+
+describe("mandados", () => {
+	const errand = (over: Partial<DriverOrder> = {}) =>
+		make({
+			kind: "errand",
+			businessId: "",
+			businessName: "Mandado",
+			errandType: "with_wait",
+			errandPayment: "driver_advances",
+			subtotal: 200,
+			deliveryCost: 50,
+			total: 250,
+			...over,
+		});
+
+	it("distingue mandados y los titula por tipo", () => {
+		expect(isErrand(errand())).toBe(true);
+		expect(isErrand(make({}))).toBe(false);
+		expect(orderTitle(errand())).toBe("Mandado con espera");
+		expect(orderTitle(make({}))).toBe("Taquería");
+	});
+
+	it("calcula cuánto cobrar al entregar", () => {
+		// El repartidor adelanta: cobra dinero + tarifa.
+		expect(amountToCollect(errand())).toBe(250);
+		// Pasó por el dinero antes: ya lo tiene, solo cobra la tarifa.
+		expect(amountToCollect(errand({ errandPayment: "driver_picks_up" }))).toBe(50);
+		// Sin dinero de por medio: todo es tarifa.
+		expect(
+			amountToCollect(errand({ errandPayment: "driver_picks_up", subtotal: 0, total: 50 })),
+		).toBe(50);
+		// Pedido de negocio: el total.
+		expect(amountToCollect(make({ total: 120 }))).toBe(120);
 	});
 });

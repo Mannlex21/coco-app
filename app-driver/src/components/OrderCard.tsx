@@ -10,9 +10,12 @@ import {
 } from "@coco/shared/config/theme";
 import { isOffer, type DriverOrder } from "@/hooks/useDriverStore";
 import {
+	amountToCollect,
 	countItems,
 	formatMoney,
 	formatTimeAgo,
+	isErrand,
+	orderTitle,
 	shortOrderId,
 } from "@/utils/orderUi";
 import { OrderStatusBadge } from "./OrderStatusBadge";
@@ -27,6 +30,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 	const { colors } = useTheme();
 	const offer = isOffer(order);
 	const items = countItems(order);
+	const errand = isErrand(order);
 
 	return (
 		<TouchableOpacity
@@ -50,7 +54,8 @@ export const OrderCard = ({ order, onPress }: Props) => {
 						]}
 						numberOfLines={1}
 					>
-						{order.businessName}
+						{errand ? "🛵 " : ""}
+						{orderTitle(order)}
 					</Text>
 					<Text
 						style={[
@@ -67,7 +72,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 
 			<View style={styles.row}>
 				<Ionicons
-					name="storefront-outline"
+					name={errand ? "document-text-outline" : "storefront-outline"}
 					size={15}
 					color={colors.textSecondaryLight}
 				/>
@@ -75,7 +80,9 @@ export const OrderCard = ({ order, onPress }: Props) => {
 					style={[styles.line, { color: colors.textSecondaryLight }]}
 					numberOfLines={1}
 				>
-					{order.businessAddress || "Sin dirección"}
+					{errand
+						? order.errandDescription
+						: order.businessAddress || "Sin dirección"}
 				</Text>
 			</View>
 			{/* Los datos del cliente se muestran solo cuando el pedido ya es del repartidor. */}
@@ -106,16 +113,22 @@ export const OrderCard = ({ order, onPress }: Props) => {
 				<Text
 					style={[styles.meta, { color: colors.textSecondaryLight }]}
 				>
-					{items} {items === 1 ? "artículo" : "artículos"}
+					{errand
+						? order.myCounteroffer !== undefined
+							? `Tu propuesta: ${formatMoney(order.myCounteroffer)}`
+							: order.subtotal > 0
+								? `Dinero: ${formatMoney(order.subtotal)}`
+								: "Sin dinero de por medio"
+						: `${items} ${items === 1 ? "artículo" : "artículos"}`}
 				</Text>
 				<Text
 					style={[styles.price, { color: colors.textPrimaryLight }]}
 				>
 					{offer
-						? `Envío ${formatMoney(order.deliveryCost)}`
+						? `${errand ? "Tarifa" : "Envío"} ${formatMoney(order.deliveryCost)}`
 						: order.status === "cancelled"
 							? "Cancelado"
-							: `Cobrar ${formatMoney(order.total)}`}
+							: `Cobrar ${formatMoney(amountToCollect(order))}`}
 				</Text>
 			</View>
 		</TouchableOpacity>

@@ -19,6 +19,9 @@ import type {
 	CancelledBy,
 	DriverType,
 	OrderStatus,
+	OrderKind,
+	ErrandType,
+	ErrandPayment,
 	PaymentStatus,
 } from "@coco/shared/core/entities/Order";
 import type {
@@ -164,7 +167,8 @@ export const mapOrder = (
 	offeredCount = 0,
 ): Order => ({
 	id: row.id,
-	businessId: row.business_id,
+	kind: row.kind as OrderKind,
+	businessId: row.business_id ?? "",
 	status: row.status as OrderStatus,
 	clientId: row.client_id,
 	clientName: row.client_name ?? "Cliente",
@@ -178,6 +182,13 @@ export const mapOrder = (
 	deliveryAddress: row.delivery_address_text,
 	deliveryLocation:
 		(row.delivery_location as unknown as GeoLocation | null) ?? undefined,
+	errandType: (row.errand_type as ErrandType | null) ?? undefined,
+	errandDescription: row.errand_description ?? undefined,
+	pickupAddress: row.pickup_address ?? undefined,
+	pickupLocation:
+		(row.pickup_location as unknown as GeoLocation | null) ?? undefined,
+	errandPayment: (row.errand_payment as ErrandPayment | null) ?? undefined,
+	advanceCollectedAt: toOptionalDate(row.advance_collected_at),
 	subtotal: row.subtotal,
 	deliveryCost: row.delivery_cost,
 	platformFee: row.platform_fee,

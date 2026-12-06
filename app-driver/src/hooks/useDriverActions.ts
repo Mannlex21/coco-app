@@ -94,6 +94,33 @@ export const useDriverActions = () => {
 		return true;
 	};
 
+	// Propone otra tarifa para un mandado; el cliente la acepta o la rechaza.
+	const counterOffer = async (orderId: string, amount: number) => {
+		const { error } = await supabase.rpc("driver_counteroffer", {
+			p_order_id: orderId,
+			p_amount: amount,
+		});
+		await refreshOrder(orderId).catch(() => null);
+		if (error) throw error;
+	};
+
+	const withdrawCounterOffer = async (orderId: string) => {
+		const { error } = await supabase.rpc("driver_withdraw_counteroffer", {
+			p_order_id: orderId,
+		});
+		await refreshOrder(orderId).catch(() => null);
+		if (error) throw error;
+	};
+
+	// Mandado "paso por el dinero": confirma que ya recogió el adelanto con el cliente.
+	const collectAdvance = async (orderId: string) => {
+		const { error } = await supabase.rpc("driver_collect_advance", {
+			p_order_id: orderId,
+		});
+		await refreshOrder(orderId).catch(() => null);
+		if (error) throw error;
+	};
+
 	const releaseOrder = async (orderId: string, reason: string) => {
 		const { error } = await supabase.rpc("driver_release_order", {
 			p_order_id: orderId,
@@ -212,6 +239,9 @@ export const useDriverActions = () => {
 		acceptOffer,
 		startDelivery,
 		confirmDelivery,
+		counterOffer,
+		withdrawCounterOffer,
+		collectAdvance,
 		releaseOrder,
 		reportProblem,
 		loadMoreHistory,

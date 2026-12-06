@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@coco/shared/core/database.types";
-import type { GeoLocation } from "@coco/shared/core/entities";
+import type {
+	ErrandPayment,
+	ErrandType,
+	GeoLocation,
+} from "@coco/shared/core/entities";
 import { mapOrder, mapOrderItem, type OrderItemRow } from "@coco/shared/core/mappers";
 import { TABLES } from "@coco/shared/constants";
 import { isValidGeo } from "@/utils/geo";
@@ -36,7 +40,7 @@ const toGeo = (value: unknown): GeoLocation | undefined => {
 
 const toDriverOrder = (row: OrderRow): DriverOrder => ({
 	...mapOrder(row, row.order_items ?? []),
-	businessName: row.business?.name ?? "Negocio",
+	businessName: row.business?.name ?? (row.kind === "errand" ? "Mandado" : "Negocio"),
 	businessAddress: row.business?.address ?? "",
 	businessPhone: row.business?.phone ?? "",
 	businessLogoUrl: row.business?.logoUrl ?? undefined,
@@ -59,12 +63,18 @@ interface OfferRow {
 	delivery_distance_km: number | null;
 	offer_expires_at: string;
 	items: unknown;
+	kind: "business" | "errand";
+	errand_type: ErrandType | null;
+	errand_description: string | null;
+	errand_payment: ErrandPayment | null;
+	my_counteroffer: number | null;
 }
 
 // Una oferta no trae cliente, dirección de entrega ni notas: eso se ve al aceptarla.
 const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	id: row.id,
-	businessId: row.business_id,
+	kind: row.kind,
+	businessId: row.business_id ?? "",
 	status: "accepted",
 	clientId: "",
 	clientName: "",
@@ -86,6 +96,10 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	businessLocation: toGeo(row.business_location),
 	deliveryDistanceKm: row.delivery_distance_km ?? undefined,
 	offerExpiresAt: new Date(row.offer_expires_at),
+	errandType: row.errand_type ?? undefined,
+	errandDescription: row.errand_description ?? undefined,
+	errandPayment: row.errand_payment ?? undefined,
+	myCounteroffer: row.my_counteroffer ?? undefined,
 });
 
 const fetchOffers = async (
@@ -272,4 +286,31 @@ export const fetchWeeklySummary = async (
 		deadline: r.deadline,
 		status: r.status as WeeklySummary["status"],
 	}));
+};
+
+export interface ErrandSettings {
+	minFee: Record<ErrandType, number>;
+	maxAdvance: number;
+}
+
+// Mínimos de tarifa y tope de dinero que fija el administrador (platform_settings).
+export const fetchErrandSettings = async (
+	supabase: SupabaseClient,
+): Promise<ErrandSettings> => {
+	const { data, error } = await supabase
+		.from("platform_settings")
+		.select("key, value")
+		.like("key", "errand_%");
+	if (error) throw error;
+	const values = new Map<string, number>(
+		(data ?? []).map((r: { key: string; value: number }) => [r.key, Number(r.value)]),
+	);
+	return {
+		minFee: {
+			simple: values.get("errand_min_fee_simple") ?? 25,
+			with_wait: values.get("errand_min_fee_with_wait") ?? 50,
+			document: values.get("errand_min_fee_document") ?? 30,
+		},
+		maxAdvance: values.get("errand_max_advance") ?? 500,
+	};
 };

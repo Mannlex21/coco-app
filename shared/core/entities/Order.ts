@@ -10,6 +10,12 @@ export type OrderStatus =
 export type PaymentStatus = "pending" | "paid";
 export type DriverType = "business" | "independent";
 // "system": cancelado automáticamente porque el negocio no respondió a tiempo.
+// "errand" = mandado: pedido sin negocio que toma un repartidor independiente.
+export type OrderKind = "business" | "errand";
+export type ErrandType = "simple" | "with_wait" | "document";
+// driver_advances: el repartidor pone el dinero y el cliente se lo paga al recibir.
+// driver_picks_up: el repartidor pasa primero por el dinero con el cliente.
+export type ErrandPayment = "driver_advances" | "driver_picks_up";
 export type CancelledBy = "client" | "business" | "driver" | "system";
 
 export interface OrderItemModifier {
@@ -30,7 +36,9 @@ export interface OrderItem {
 
 export interface Order {
 	id: string;
-	businessId: string;
+	kind: OrderKind;
+	businessId: string; // "" en un mandado
+
 	status: OrderStatus;
 
 	clientId: string;
@@ -47,6 +55,15 @@ export interface Order {
 
 	deliveryAddress: string;
 	deliveryLocation?: GeoLocation;
+
+	// Solo mandados. En un mandado `subtotal` es el dinero que se adelanta o recoge y
+	// `deliveryCost` la tarifa acordada.
+	errandType?: ErrandType;
+	errandDescription?: string;
+	pickupAddress?: string; // donde se hace el mandado
+	pickupLocation?: GeoLocation;
+	errandPayment?: ErrandPayment;
+	advanceCollectedAt?: Date; // el repartidor ya recogió el dinero con el cliente
 
 	subtotal: number;
 	deliveryCost: number;

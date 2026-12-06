@@ -16,6 +16,8 @@ export interface DriverOrder extends Order {
 	// y cuándo vence la oferta para este repartidor.
 	deliveryDistanceKm?: number;
 	offerExpiresAt?: Date;
+	// Solo en ofertas de mandado: la contraoferta de tarifa que este repartidor tiene pendiente.
+	myCounteroffer?: number;
 }
 
 // Vínculo con un negocio: invitación pendiente o repartidor propio activo.

@@ -88,6 +88,11 @@ const DRIVER_OPTIONS: NotificationOption[] = [
 		hint: "Cuando un negocio te pausa, te reactiva o cambia tu horario o tu límite de pedidos.",
 	},
 	{
+		key: "counteroffer_rejected",
+		label: "Contraofertas rechazadas",
+		hint: "Cuando un cliente no acepta la tarifa que propusiste en un mandado.",
+	},
+	{
 		key: "settlement_reviewed",
 		label: "Revisión de tu pago",
 		hint: "Cuando aprobamos o rechazamos tu comprobante del corte semanal.",

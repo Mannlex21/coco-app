@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	View,
 	Text,
@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import {
 	BorderRadius,
 	FontSize,
@@ -28,6 +29,8 @@ import { isOffer, useDriverStore } from "@/hooks/useDriverStore";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { OfferInfo } from "@/components/OfferInfo";
 import { ChoiceSheet } from "@/components/ChoiceSheet";
+import { CounterOfferSheet } from "@/components/CounterOfferSheet";
+import { fetchErrandSettings, type ErrandSettings } from "@/hooks/driverData";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import {
 	googleMapsUrl,
@@ -38,7 +41,15 @@ import {
 	type MapTarget,
 } from "@/utils/geo";
 import { changeFor, parseAmount } from "@/utils/money";
-import { formatMoney, formatTimeAgo, shortOrderId } from "@/utils/orderUi";
+import {
+	amountToCollect,
+	ERRAND_PAYMENT_LABEL,
+	ERRAND_TYPE_LABEL,
+	formatMoney,
+	formatTimeAgo,
+	isErrand,
+	shortOrderId,
+} from "@/utils/orderUi";
 
 const CANCELLED_BY_LABEL = {
 	client: "el cliente",
@@ -78,7 +89,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		confirmDelivery,
 		releaseOrder,
 		reportProblem,
+		counterOffer,
+		withdrawCounterOffer,
+		collectAdvance,
 	} = useDriverActions();
+	const supabase = useSupabaseContext();
 	const pinRequired = useDriverStore((state) => state.pinRequired);
 	const { location: here, locate } = useMyLocation();
 	const [busy, setBusy] = useState(false);
@@ -86,6 +101,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [reporting, setReporting] = useState(false);
 	const [paid, setPaid] = useState("");
 	const [pin, setPin] = useState("");
+	const [countering, setCountering] = useState(false);
+	const [errandSettings, setErrandSettings] = useState<ErrandSettings | null>(null);
+
+	// Mínimos de tarifa que fija el administrador; solo hacen falta para contraofertar.
+	const isErrandOffer = !!order && isErrand(order) && isOffer(order);
+	useEffect(() => {
+		if (!isErrandOffer) return;
+		fetchErrandSettings(supabase)
+			.then(setErrandSettings)
+			.catch((err) => console.error("Error cargando configuración:", err));
+	}, [isErrandOffer, supabase]);
 
 	const run = async (action: () => Promise<void>) => {
 		setBusy(true);
@@ -157,7 +183,12 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		here && isValidGeo(order.businessLocation)
 			? haversineKm(here, order.businessLocation)
 			: null;
-	const change = changeFor(order.total, parseAmount(paid));
+	const errand = isErrand(order);
+	const toCollect = amountToCollect(order);
+	const needsAdvance =
+		errand && order.errandPayment === "driver_picks_up" && order.subtotal > 0;
+	const advanceDone = !!order.advanceCollectedAt;
+	const change = changeFor(toCollect, parseAmount(paid));
 	const open = (url: string) =>
 		Linking.openURL(url).catch(() =>
 			showDialog({
@@ -205,6 +236,63 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
+				{errand && (
+					<Card colors={colors}>
+						<Text
+							style={[
+								styles.cardTitle,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							{(order.errandType
+								? ERRAND_TYPE_LABEL[order.errandType]
+								: "Mandado"
+							).toUpperCase()}
+						</Text>
+						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
+							{order.errandDescription}
+						</Text>
+						{order.subtotal > 0 && order.errandPayment ? (
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								{ERRAND_PAYMENT_LABEL[order.errandPayment]}
+							</Text>
+						) : null}
+						{mine && order.pickupAddress ? (
+							<>
+								<LinkRow
+									icon="flag-outline"
+									text={order.pickupAddress}
+									color={colors.textPrimaryLight}
+									onPress={() =>
+										open(
+											googleMapsUrl({
+												location: order.pickupLocation,
+												text: order.pickupAddress,
+											}),
+										)
+									}
+									action="Cómo llegar"
+									actionColor={colors.driverBg}
+								/>
+								<LinkRow
+									icon="car-outline"
+									text="Abrir en Waze"
+									color={colors.textSecondaryLight}
+									onPress={() =>
+										open(
+											wazeUrl({
+												location: order.pickupLocation,
+												text: order.pickupAddress,
+											}),
+										)
+									}
+								/>
+							</>
+						) : null}
+					</Card>
+				)}
+
+				{!errand && (
 				<Card colors={colors}>
 					<Text
 						style={[
@@ -266,6 +354,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						</TouchableOpacity>
 					)}
 				</Card>
+				)}
 
 				{mine ? (
 					<Card colors={colors}>
@@ -320,6 +409,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
+				{!errand && (
 				<Card colors={colors}>
 					<Text
 						style={[
@@ -401,9 +491,56 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						</View>
 					) : null}
 				</Card>
+				)}
 
 				<Card colors={colors}>
-					{offer ? (
+					{errand ? (
+						<>
+							<Line
+								label={offer ? "Tarifa propuesta" : "Tarifa"}
+								value={formatMoney(order.deliveryCost)}
+								bold={offer}
+								colors={colors}
+							/>
+							{order.subtotal > 0 && (
+								<Line
+									label={
+										order.errandPayment === "driver_picks_up"
+											? "Dinero que recoges con el cliente"
+											: "Dinero que adelantas"
+									}
+									value={formatMoney(order.subtotal)}
+									colors={colors}
+								/>
+							)}
+							{offer ? (
+								<OfferInfo order={order} />
+							) : (
+								<>
+									<Line
+										label="Cobrar en efectivo"
+										value={formatMoney(toCollect)}
+										bold
+										colors={colors}
+									/>
+									<Text
+										style={{
+											color: colors.textSecondaryLight,
+											fontSize: FontSize.xs,
+										}}
+									>
+										{order.paymentStatus === "paid"
+											? "Cobrado"
+											: needsAdvance
+												? "Ya tendrás el dinero del mandado; al entregar cobras solo la tarifa."
+												: order.subtotal > 0
+													? "Al entregar el cliente te paga la tarifa y te devuelve el dinero que adelantaste."
+													: "Se cobra al cliente al entregar."}
+									</Text>
+								</>
+							)}
+						</>
+					) : offer ? (
 						<>
 							<Line
 								label="Tarifa de envío"
@@ -447,45 +584,136 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 				{offer && (
 					<PrimaryButton
-						title="Aceptar pedido"
+						title={errand ? "Aceptar mandado" : "Aceptar pedido"}
 						loading={busy}
 						onPress={() =>
 							confirm(
-								"Aceptar pedido",
-								`Recogerás en ${order.businessName} y cobrarás el envío de ${formatMoney(order.deliveryCost)}. Solo puedes llevar un pedido a la vez.`,
+								errand ? "Aceptar mandado" : "Aceptar pedido",
+								errand
+									? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
+											order.subtotal > 0
+												? order.errandPayment === "driver_picks_up"
+													? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
+													: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
+												: ""
+										}.`
+									: `Recogerás en ${order.businessName} y cobrarás el envío de ${formatMoney(order.deliveryCost)}. Solo puedes llevar un pedido a la vez.`,
 								() => acceptOffer(order.id),
 							)
 						}
 					/>
 				)}
 
+				{offer && errand && (
+					<View style={{ gap: Spacing.xs }}>
+						{order.myCounteroffer !== undefined ? (
+							<>
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										textAlign: "center",
+										fontSize: FontSize.sm,
+									}}
+								>
+									Tu propuesta de {formatMoney(order.myCounteroffer)} espera la
+									respuesta del cliente.
+								</Text>
+								<TouchableOpacity
+									style={styles.secondary}
+									disabled={busy}
+									onPress={() =>
+										run(() => withdrawCounterOffer(order.id))
+									}
+								>
+									<Text
+										style={{
+											color: colors.error,
+											fontWeight: FontWeight.semibold,
+										}}
+									>
+										Retirar propuesta
+									</Text>
+								</TouchableOpacity>
+							</>
+						) : (
+							<TouchableOpacity
+								style={styles.secondary}
+								disabled={busy || !errandSettings}
+								onPress={() => setCountering(true)}
+							>
+								<Text
+									style={{
+										color: colors.driverBg,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									Contraofertar tarifa
+								</Text>
+							</TouchableOpacity>
+						)}
+					</View>
+				)}
+
 				{order.status === "assigned" && (
 					<>
+						{needsAdvance && !advanceDone && (
+							<PrimaryButton
+								title={`Ya recogí el dinero (${formatMoney(order.subtotal)})`}
+								loading={busy}
+								onPress={() =>
+									confirm(
+										"Recoger el dinero",
+										`Pasa con el cliente y recibe ${formatMoney(order.subtotal)} en efectivo para el mandado. Confirma cuando lo tengas.`,
+										() => collectAdvance(order.id),
+									)
+								}
+							/>
+						)}
+						{needsAdvance && advanceDone && (
+							<Text
+								style={{
+									color: colors.success,
+									textAlign: "center",
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								Dinero recogido ✓
+							</Text>
+						)}
 						<PrimaryButton
-							title="Ya recogí el pedido · Salir a entregar"
+							title={
+								errand
+									? "Ya hice el mandado · Salir a entregar"
+									: "Ya recogí el pedido · Salir a entregar"
+							}
 							loading={busy}
+							disabled={needsAdvance && !advanceDone}
 							onPress={() =>
 								confirm(
 									"Salir a entregar",
-									"El negocio y el cliente verán que el pedido va en camino.",
+									errand
+										? "El cliente verá que ya vas de regreso con su mandado."
+										: "El negocio y el cliente verán que el pedido va en camino.",
 									() => startDelivery(order.id),
 								)
 							}
 						/>
-						<TouchableOpacity
-							style={styles.secondary}
-							disabled={busy}
-							onPress={() => setReleasing(true)}
-						>
-							<Text
-								style={{
-									color: colors.error,
-									fontWeight: FontWeight.semibold,
-								}}
+						{!advanceDone && (
+							<TouchableOpacity
+								style={styles.secondary}
+								disabled={busy}
+								onPress={() => setReleasing(true)}
 							>
-								Soltar pedido
-							</Text>
-						</TouchableOpacity>
+								<Text
+									style={{
+										color: colors.error,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									Soltar pedido
+								</Text>
+							</TouchableOpacity>
+						)}
 					</>
 				)}
 
@@ -566,7 +794,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() =>
 								confirm(
 									"Confirmar entrega",
-									`¿Entregaste el pedido y cobraste ${formatMoney(order.total)} en efectivo?`,
+									`¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
 									async () => {
 										const ok = await confirmDelivery(
 											order.id,
@@ -603,6 +831,27 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				)}
 			</ScrollView>
 
+			<CounterOfferSheet
+				visible={countering}
+				proposedFee={order.deliveryCost}
+				minFee={
+					errandSettings && order.errandType
+						? errandSettings.minFee[order.errandType]
+						: 0
+				}
+				onCancel={() => setCountering(false)}
+				onSubmit={(amount) => {
+					setCountering(false);
+					run(async () => {
+						await counterOffer(order.id, amount);
+						showDialog({
+							title: "Propuesta enviada",
+							message: "El cliente decidirá si acepta tu tarifa.",
+							intent: "success",
+						});
+					});
+				}}
+			/>
 			<ChoiceSheet
 				visible={releasing}
 				title="¿Por qué sueltas el pedido?"

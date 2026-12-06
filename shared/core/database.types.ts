@@ -464,6 +464,52 @@ export type Database = {
           },
         ]
       }
+      order_counteroffers: {
+        Row: {
+          amount: number
+          created_at: string
+          driver_id: string
+          expires_at: string
+          id: string
+          order_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          driver_id: string
+          expires_at?: string
+          id?: string
+          order_id: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          driver_id?: string
+          expires_at?: string
+          id?: string
+          order_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_counteroffers_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_counteroffers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_incidents: {
         Row: {
           created_at: string
@@ -652,7 +698,7 @@ export type Database = {
       }
       order_reviews: {
         Row: {
-          business_id: string
+          business_id: string | null
           business_rating: number | null
           client_id: string
           comment: string | null
@@ -663,7 +709,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          business_id: string
+          business_id?: string | null
           business_rating?: number | null
           client_id: string
           comment?: string | null
@@ -673,7 +719,7 @@ export type Database = {
           order_id: string
         }
         Update: {
-          business_id?: string
+          business_id?: string | null
           business_rating?: number | null
           client_id?: string
           comment?: string | null
@@ -716,7 +762,8 @@ export type Database = {
       orders: {
         Row: {
           address_id: string | null
-          business_id: string
+          advance_collected_at: string | null
+          business_id: string | null
           cancellation_reason: string | null
           cancelled_by: string | null
           client_id: string
@@ -729,10 +776,16 @@ export type Database = {
           delivery_location: NonNullable<Json>
           driver_id: string | null
           driver_type: string | null
+          errand_description: string | null
+          errand_payment: string | null
+          errand_type: string | null
           expires_at: string | null
           id: string
+          kind: string
           notes: string | null
           payment_status: string
+          pickup_address: string | null
+          pickup_location: Json | null
           platform_fee: number
           status: string
           subtotal: number
@@ -742,7 +795,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address_id?: string | null
-          business_id: string
+          advance_collected_at?: string | null
+          business_id?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
           client_id: string
@@ -755,10 +809,16 @@ export type Database = {
           delivery_location: NonNullable<Json>
           driver_id?: string | null
           driver_type?: string | null
+          errand_description?: string | null
+          errand_payment?: string | null
+          errand_type?: string | null
           expires_at?: string | null
           id?: string
+          kind?: string
           notes?: string | null
           payment_status?: string
+          pickup_address?: string | null
+          pickup_location?: Json | null
           platform_fee: number
           status?: string
           subtotal: number
@@ -767,7 +827,8 @@ export type Database = {
         }
         Update: {
           address_id?: string | null
-          business_id?: string
+          advance_collected_at?: string | null
+          business_id?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
           client_id?: string
@@ -780,10 +841,16 @@ export type Database = {
           delivery_location?: NonNullable<Json>
           driver_id?: string | null
           driver_type?: string | null
+          errand_description?: string | null
+          errand_payment?: string | null
+          errand_type?: string | null
           expires_at?: string | null
           id?: string
+          kind?: string
           notes?: string | null
           payment_status?: string
+          pickup_address?: string | null
+          pickup_location?: Json | null
           platform_fee?: number
           status?: string
           subtotal?: number
@@ -806,6 +873,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_settings: {
+        Row: {
+          description: string
+          key: string
+          updated_at: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          description: string
+          key: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          description?: string
+          key?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: []
       }
       product_cross_sell_groups: {
         Row: {
@@ -1211,6 +1300,10 @@ export type Database = {
         Args: { p_business_id: string; p_status: string }
         Returns: undefined
       }
+      admin_set_setting: {
+        Args: { p_key: string; p_value: number }
+        Returns: undefined
+      }
       admin_set_user_status: {
         Args: { p_status: string; p_user_id: string }
         Returns: undefined
@@ -1223,9 +1316,31 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      cancel_errand: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
+      client_respond_counteroffer: {
+        Args: { p_accept: boolean; p_counteroffer_id: string }
+        Returns: undefined
+      }
       confirm_delivery: {
         Args: { p_order_id: string; p_pin?: string }
         Returns: boolean
+      }
+      create_errand: {
+        Args: {
+          p_advance: number
+          p_delivery_address: string
+          p_delivery_location: Json
+          p_description: string
+          p_fee: number
+          p_payment: string
+          p_pickup_address: string
+          p_pickup_location: Json
+          p_type: string
+        }
+        Returns: string
       }
       delete_my_account: {
         Args: Record<PropertyKey, never>
@@ -1234,6 +1349,18 @@ export type Database = {
       delivery_pin_required: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      driver_assert_can_take_order: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      driver_collect_advance: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
+      driver_counteroffer: {
+        Args: { p_amount: number; p_order_id: string }
+        Returns: undefined
       }
       driver_fee_per_delivery: {
         Args: Record<PropertyKey, never>
@@ -1252,8 +1379,13 @@ export type Database = {
           created_at: string
           delivery_cost: number
           delivery_distance_km: number
+          errand_description: string
+          errand_payment: string
+          errand_type: string
           id: string
           items: Json
+          kind: string
+          my_counteroffer: number
           offer_expires_at: string
           subtotal: number
           total: number
@@ -1288,11 +1420,18 @@ export type Database = {
           week_start: string
         }[]
       }
+      driver_withdraw_counteroffer: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       duplicate_modifier_group: {
         Args: { p_group_id: string }
         Returns: string
       }
       duplicate_product: { Args: { p_product_id: string }; Returns: string }
+      errand_counter_ttl: { Args: Record<PropertyKey, never>; Returns: string }
+      errand_type_label: { Args: { p_type: string }; Returns: string }
+      expire_errands: { Args: Record<PropertyKey, never>; Returns: number }
       expire_pending_orders: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1340,6 +1479,7 @@ export type Database = {
       }
       order_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string }
       pick_auto_driver: { Args: { p_business_id: string }; Returns: string }
+      platform_setting: { Args: { p_key: string }; Returns: number }
       rate_order: {
         Args: {
           p_business_rating: number

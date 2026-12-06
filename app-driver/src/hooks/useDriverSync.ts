@@ -143,6 +143,20 @@ export const useDriverSync = () => {
 			)
 			// A un repartidor propio le quitan un pedido: la fila de orders deja de ser suya y no
 			// genera evento, así que la base toca orders_changed_at en esta fila (migración 2600).
+			// Contraofertas de tarifa: cambian de estado cuando el cliente responde o el mandado se cierra.
+			.on(
+				"postgres_changes",
+				{
+					event: "*",
+					schema: "public",
+					table: "order_counteroffers",
+					filter: `driver_id=eq.${userId}`,
+				},
+				(payload) => {
+					if (payload.eventType === "DELETE") return;
+					refreshOrder((payload.new as { order_id: string }).order_id);
+				},
+			)
 			.on(
 				"postgres_changes",
 				{
