@@ -1,0 +1,126 @@
+import type { Ionicons } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
+import type { Order, OrderStatus } from "@coco/shared/core/entities";
+import type { ColorPalette } from "@coco/shared/config/theme";
+
+export type OrdersTab = "new" | "active" | "missed" | "history";
+
+// Cancelado automáticamente porque el negocio no respondió a tiempo.
+export const isMissedOrder = (order: Order) =>
+	order.status === "cancelled" && order.cancelledBy === "system";
+
+export const ORDER_TABS: {
+	id: OrdersTab;
+	title: string;
+	matches: (order: Order) => boolean;
+}[] = [
+	{ id: "new", title: "Nuevos", matches: (o) => o.status === "pending" },
+	{
+		id: "active",
+		title: "En curso",
+		matches: (o) =>
+			["accepted", "assigned", "in_transit"].includes(o.status),
+	},
+	{ id: "missed", title: "No aceptados", matches: isMissedOrder },
+	{
+		id: "history",
+		title: "Historial",
+		matches: (o) =>
+			(o.status === "delivered" || o.status === "cancelled") &&
+			!isMissedOrder(o),
+	},
+];
+
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+export const ORDER_STATUS_META: Record<
+	OrderStatus,
+	{
+		label: string;
+		icon: IconName;
+		fg: keyof ColorPalette;
+		bg: keyof ColorPalette;
+	}
+> = {
+	pending: {
+		label: "Nuevo",
+		icon: "notifications-outline",
+		fg: "warning",
+		bg: "warningLight",
+	},
+	accepted: {
+		label: "Confirmado",
+		icon: "checkmark-circle-outline",
+		fg: "info",
+		bg: "infoLight",
+	},
+	assigned: {
+		label: "Repartidor asignado",
+		icon: "bicycle-outline",
+		fg: "info",
+		bg: "infoLight",
+	},
+	in_transit: {
+		label: "En camino",
+		icon: "navigate-outline",
+		fg: "businessBg",
+		bg: "businessLight",
+	},
+	delivered: {
+		label: "Entregado",
+		icon: "checkmark-done-outline",
+		fg: "success",
+		bg: "successLight",
+	},
+	cancelled: {
+		label: "Cancelado",
+		icon: "close-circle-outline",
+		fg: "error",
+		bg: "errorLight",
+	},
+};
+
+export const MISSED_STATUS_META: (typeof ORDER_STATUS_META)[OrderStatus] = {
+	label: "No aceptado",
+	icon: "time-outline",
+	fg: "warning",
+	bg: "warningLight",
+};
+
+export const getOrderStatusMeta = (order: Order) =>
+	isMissedOrder(order) ? MISSED_STATUS_META : ORDER_STATUS_META[order.status];
+
+export const CANCEL_REASONS = [
+	"Producto agotado",
+	"Fuera de horario",
+	"Zona de entrega muy lejana",
+	"Sin repartidor disponible",
+];
+
+export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
+
+export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();
+
+export const formatTimeAgo = (date: Date, now: number = Date.now()) => {
+	const minutes = Math.floor((now - date.getTime()) / 60000);
+	if (minutes < 1) return "Ahora";
+	if (minutes < 60) return `Hace ${minutes} min`;
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) return `Hace ${hours} h`;
+	return date.toLocaleDateString("es-MX", {
+		day: "2-digit",
+		month: "short",
+		hour: "2-digit",
+		minute: "2-digit",
+	});
+};
+
+export const formatCountdown = (remainingMs: number) => {
+	const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+	const minutes = Math.floor(totalSeconds / 60);
+	const seconds = totalSeconds % 60;
+	return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+};
+
+export const countItems = (order: Order) =>
+	order.items.reduce((sum, item) => sum + item.quantity, 0);

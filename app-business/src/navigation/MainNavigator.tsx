@@ -1,5 +1,5 @@
 import React, { ComponentProps } from "react";
-import { View, Text, Platform } from "react-native";
+import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {
 	createStackNavigator,
@@ -25,43 +25,21 @@ import { ModifierGroupPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/compo
 import { CrossSellAssociation } from "@/screens/Catalog/Tabs/CrossSells/CrossSellAssociation";
 import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSellItemsConfig";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
+import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
+import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
+import { useOrdersRealtime } from "@coco/shared/hooks/supabase/useOrdersRealtime";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// Pantalla temporal para secciones en desarrollo
-const PlaceholderScreen = ({
-	name,
-	backgroundColor,
-	textColor,
-}: {
-	name: string;
-	backgroundColor: string;
-	textColor: string;
-}) => (
-	<View
-		style={{
-			flex: 1,
-			justifyContent: "center",
-			alignItems: "center",
-			backgroundColor: backgroundColor,
-		}}
-	>
-		<Text
-			style={{
-				color: textColor,
-				fontSize: FontSize.md,
-				fontWeight: FontWeight.medium,
-			}}
-		>
-			{name} (Próximamente)
-		</Text>
-	</View>
-);
-
 const TabNavigator = () => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
+	useOrdersRealtime();
+	const pendingCount = useOrderStore(
+		(state) => state.orders.filter((o) => o.status === "pending").length,
+	);
 
 	return (
 		<Tab.Navigator
@@ -120,15 +98,14 @@ const TabNavigator = () => {
 			})}
 		>
 			<Tab.Screen name="Inicio" component={DashboardScreen} />
-			<Tab.Screen name="Pedidos">
-				{() => (
-					<PlaceholderScreen
-						name="Gestión de Pedidos"
-						backgroundColor={colors.backgroundLight}
-						textColor={colors.textSecondaryLight}
-					/>
-				)}
-			</Tab.Screen>
+			<Tab.Screen
+				name="Pedidos"
+				component={OrdersScreen}
+				options={{
+					tabBarBadge: pendingCount > 0 ? pendingCount : undefined,
+					tabBarBadgeStyle: { backgroundColor: colors.warning },
+				}}
+			/>
 			<Tab.Screen name="Catálogo" component={CatalogScreen} />
 			<Tab.Screen name="Perfil" component={ProfileScreen}></Tab.Screen>
 		</Tab.Navigator>
@@ -249,6 +226,11 @@ export const MainNavigator = () => {
 				name="UserSetup"
 				component={UserSetupScreen}
 				options={getScreenOptions("Editar Perfil", "modal")}
+			/>
+			<RootStack.Screen
+				name="OrderDetail"
+				component={OrderDetailScreen}
+				options={getScreenOptions("Pedido")}
 			/>
 			<RootStack.Screen
 				name="BusinessSchedule"

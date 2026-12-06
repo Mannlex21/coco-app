@@ -1,0 +1,585 @@
+import { useState } from "react";
+import {
+	View,
+	Text,
+	StyleSheet,
+	ScrollView,
+	TouchableOpacity,
+	Linking,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import {
+	useOrders,
+	type OwnDriver,
+} from "@coco/shared/hooks/supabase/useOrders";
+import { useOrderCountdown } from "@/screens/Orders/useOrderCountdown";
+import { useDialog } from "@coco/shared/providers/DialogContext";
+import {
+	BorderRadius,
+	FontSize,
+	FontWeight,
+	Spacing,
+} from "@coco/shared/config/theme";
+import {
+	EmptyState,
+	PrimaryButton,
+	ScreenHeader,
+} from "@coco/shared/components";
+import { OrderCountdown } from "@/screens/Orders/components/OrderCountdown";
+import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
+import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
+import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
+import {
+	formatMoney,
+	formatTimeAgo,
+	isMissedOrder,
+	shortOrderId,
+} from "@/screens/Orders/orderUi";
+
+const CANCELLED_BY_LABEL = {
+	client: "el cliente",
+	business: "tu negocio",
+	driver: "el repartidor",
+	system: "el sistema",
+} as const;
+
+export const OrderDetailScreen = ({ route, navigation }: any) => {
+	const { orderId } = route.params as { orderId: string };
+	const { colors } = useTheme();
+	const insets = useSafeAreaInsets();
+	const { showDialog } = useDialog();
+	const order = useOrderStore((state) =>
+		state.orders.find((o) => o.id === orderId),
+	);
+	const {
+		loadings,
+		acceptOrder,
+		cancelOrder,
+		assignOwnDriver,
+		releaseDriver,
+		fetchOwnDrivers,
+	} = useOrders();
+
+	const [cancelVisible, setCancelVisible] = useState(false);
+	const [assignVisible, setAssignVisible] = useState(false);
+	const remaining = useOrderCountdown(order?.expiresAt);
+
+	const run = async (action: () => Promise<void>) => {
+		try {
+			await action();
+			setCancelVisible(false);
+			setAssignVisible(false);
+		} catch (err: any) {
+			setCancelVisible(false);
+			setAssignVisible(false);
+			showDialog({
+				title: "No se pudo completar la acción",
+				message: err?.message || "Intenta de nuevo.",
+				intent: "error",
+			});
+		}
+	};
+
+	if (!order) {
+		return (
+			<View
+				style={[
+					styles.flex,
+					{ backgroundColor: colors.backgroundLight },
+				]}
+			>
+				<ScreenHeader
+					title="Pedido"
+					onBack={() => navigation.goBack()}
+				/>
+				<EmptyState
+					isFiltering={false}
+					colors={colors}
+					title="Pedido no encontrado"
+					description="Puede que ya no esté disponible. Regresa y actualiza la lista."
+				/>
+			</View>
+		);
+	}
+
+	const isPending = order.status === "pending";
+	const missed = isMissedOrder(order);
+	const expired = isPending && remaining !== null && remaining <= 0;
+	const canCancel = ["pending", "accepted", "assigned"].includes(
+		order.status,
+	);
+
+	return (
+		<View
+			style={[styles.flex, { backgroundColor: colors.backgroundLight }]}
+		>
+			<ScreenHeader
+				title={`Pedido #${shortOrderId(order.id)}`}
+				onBack={() => navigation.goBack()}
+				fontSizeTitle={FontSize.xl}
+			/>
+
+			<ScrollView
+				contentContainerStyle={[
+					styles.content,
+					{
+						paddingBottom: canCancel
+							? 190 + insets.bottom
+							: Spacing.xl,
+					},
+				]}
+			>
+				<View style={styles.statusRow}>
+					<OrderStatusBadge order={order} />
+					{isPending ? (
+						<OrderCountdown expiresAt={order.expiresAt} />
+					) : (
+						<Text
+							style={{
+								color: colors.textSecondaryLight,
+								fontSize: FontSize.sm,
+							}}
+						>
+							{formatTimeAgo(order.createdAt)}
+						</Text>
+					)}
+				</View>
+
+				{order.status === "cancelled" && (
+					<Card
+						colors={colors}
+						tint={missed ? colors.warningLight : colors.errorLight}
+					>
+						<Text
+							style={[
+								styles.cardTitle,
+								{
+									color: missed
+										? colors.warning
+										: colors.error,
+								},
+							]}
+						>
+							{missed
+								? "NO ACEPTADO A TIEMPO"
+								: `Cancelado por ${
+										order.cancelledBy
+											? CANCELLED_BY_LABEL[
+													order.cancelledBy
+												]
+											: "el sistema"
+									}`}
+						</Text>
+						{order.cancellationReason ? (
+							<Text style={{ color: colors.textPrimaryLight }}>
+								{order.cancellationReason}
+							</Text>
+						) : null}
+					</Card>
+				)}
+
+				<Card colors={colors}>
+					<Text
+						style={[
+							styles.cardTitle,
+							{ color: colors.textSecondaryLight },
+						]}
+					>
+						CLIENTE
+					</Text>
+					<Text
+						style={[
+							styles.strong,
+							{ color: colors.textPrimaryLight },
+						]}
+					>
+						{order.clientName}
+					</Text>
+					{order.clientPhone ? (
+						<TouchableOpacity
+							style={styles.linkRow}
+							onPress={() =>
+								Linking.openURL(`tel:${order.clientPhone}`)
+							}
+						>
+							<Ionicons
+								name="call-outline"
+								size={16}
+								color={colors.businessBg}
+							/>
+							<Text
+								style={{
+									color: colors.businessBg,
+									fontSize: FontSize.md,
+								}}
+							>
+								{order.clientPhone}
+							</Text>
+						</TouchableOpacity>
+					) : null}
+					<View style={styles.linkRow}>
+						<Ionicons
+							name="location-outline"
+							size={16}
+							color={colors.textSecondaryLight}
+						/>
+						<Text
+							style={{
+								color: colors.textPrimaryLight,
+								fontSize: FontSize.md,
+								flex: 1,
+							}}
+						>
+							{order.deliveryAddress}
+						</Text>
+					</View>
+				</Card>
+
+				<Card colors={colors}>
+					<Text
+						style={[
+							styles.cardTitle,
+							{ color: colors.textSecondaryLight },
+						]}
+					>
+						PRODUCTOS
+					</Text>
+					{order.items.length === 0 ? (
+						<Text style={{ color: colors.textSecondaryLight }}>
+							Cargando productos…
+						</Text>
+					) : (
+						order.items.map((item) => (
+							<View key={item.id} style={styles.itemRow}>
+								<Text
+									style={[
+										styles.qty,
+										{ color: colors.businessBg },
+									]}
+								>
+									{item.quantity}×
+								</Text>
+								<View style={styles.flex}>
+									<Text
+										style={{
+											color: colors.textPrimaryLight,
+											fontSize: FontSize.md,
+											fontWeight: FontWeight.medium,
+										}}
+									>
+										{item.productName}
+									</Text>
+									{item.modifiers.map((m, i) => (
+										<Text
+											key={`${item.id}-${i}`}
+											style={{
+												color: colors.textSecondaryLight,
+												fontSize: FontSize.sm,
+											}}
+										>
+											+ {m.name}
+											{m.price > 0
+												? ` (${formatMoney(m.price)})`
+												: ""}
+										</Text>
+									))}
+								</View>
+								<Text
+									style={{
+										color: colors.textPrimaryLight,
+										fontSize: FontSize.md,
+									}}
+								>
+									{formatMoney(item.subtotal)}
+								</Text>
+							</View>
+						))
+					)}
+					{order.notes ? (
+						<View
+							style={[
+								styles.notes,
+								{ backgroundColor: colors.warningLight },
+							]}
+						>
+							<Ionicons
+								name="chatbox-ellipses-outline"
+								size={16}
+								color={colors.warning}
+							/>
+							<Text
+								style={{
+									color: colors.textPrimaryLight,
+									flex: 1,
+								}}
+							>
+								{order.notes}
+							</Text>
+						</View>
+					) : null}
+				</Card>
+
+				<Card colors={colors}>
+					<AmountRow
+						label="Subtotal"
+						value={order.subtotal}
+						colors={colors}
+					/>
+					<AmountRow
+						label="Envío"
+						value={order.deliveryCost}
+						colors={colors}
+					/>
+					<View
+						style={[
+							styles.divider,
+							{ backgroundColor: colors.borderLight },
+						]}
+					/>
+					<AmountRow
+						label="Total"
+						value={order.total}
+						colors={colors}
+						bold
+					/>
+					<Text
+						style={{
+							color: colors.textSecondaryLight,
+							fontSize: FontSize.sm,
+						}}
+					>
+						{order.paymentStatus === "paid"
+							? "Pagado"
+							: "Se cobra en efectivo al entregar"}
+					</Text>
+				</Card>
+
+				{order.driverId && (
+					<Card colors={colors}>
+						<Text
+							style={[
+								styles.cardTitle,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							REPARTIDOR
+						</Text>
+						<Text
+							style={[
+								styles.strong,
+								{ color: colors.textPrimaryLight },
+							]}
+						>
+							{order.driverName || "Repartidor"}
+						</Text>
+						<Text
+							style={{
+								color: colors.textSecondaryLight,
+								fontSize: FontSize.sm,
+							}}
+						>
+							{order.driverType === "independent"
+								? "Repartidor independiente"
+								: "Repartidor del negocio"}
+						</Text>
+					</Card>
+				)}
+
+				{order.status === "accepted" && (
+					<Text
+						style={{
+							color: colors.textSecondaryLight,
+							fontSize: FontSize.sm,
+						}}
+					>
+						Este pedido ya está visible para repartidores
+						independientes. También puedes asignarlo a uno de tus
+						repartidores.
+					</Text>
+				)}
+			</ScrollView>
+
+			{canCancel && (
+				<View
+					style={[
+						styles.actionBar,
+						{
+							backgroundColor: colors.surfaceLight,
+							borderTopColor: colors.borderLight,
+							paddingBottom: Spacing.md + insets.bottom,
+						},
+					]}
+				>
+					{isPending && (
+						<PrimaryButton
+							title={
+								expired ? "Pedido vencido" : "Aceptar pedido"
+							}
+							disabled={expired}
+							loading={loadings.action}
+							onPress={() => run(() => acceptOrder(order.id))}
+						/>
+					)}
+					{order.status === "accepted" && (
+						<PrimaryButton
+							title="Asignar repartidor propio"
+							disabled={loadings.action}
+							onPress={() => setAssignVisible(true)}
+						/>
+					)}
+					{order.status === "assigned" && (
+						<PrimaryButton
+							title="Liberar repartidor"
+							loading={loadings.action}
+							onPress={() => run(() => releaseDriver(order.id))}
+						/>
+					)}
+					<TouchableOpacity
+						style={[
+							styles.cancelButton,
+							{ borderColor: colors.error },
+						]}
+						onPress={() => setCancelVisible(true)}
+						disabled={loadings.action}
+						activeOpacity={0.8}
+					>
+						<Text
+							style={{
+								color: colors.error,
+								fontWeight: FontWeight.semibold,
+							}}
+						>
+							{isPending ? "Rechazar pedido" : "Cancelar pedido"}
+						</Text>
+					</TouchableOpacity>
+				</View>
+			)}
+
+			<CancelOrderModal
+				visible={cancelVisible}
+				title={isPending ? "Rechazar pedido" : "Cancelar pedido"}
+				loading={loadings.action}
+				onClose={() => setCancelVisible(false)}
+				onConfirm={(reason) => run(() => cancelOrder(order.id, reason))}
+			/>
+			<AssignDriverModal
+				visible={assignVisible}
+				loadDrivers={fetchOwnDrivers}
+				onClose={() => setAssignVisible(false)}
+				onSelect={(driver: OwnDriver) =>
+					run(() => assignOwnDriver(order.id, driver.id))
+				}
+			/>
+		</View>
+	);
+};
+
+const Card = ({
+	children,
+	colors,
+	tint,
+}: {
+	children: React.ReactNode;
+	colors: ReturnType<typeof useTheme>["colors"];
+	tint?: string;
+}) => (
+	<View
+		style={[
+			styles.card,
+			{
+				backgroundColor: tint ?? colors.surfaceLight,
+				borderColor: colors.borderLight,
+			},
+		]}
+	>
+		{children}
+	</View>
+);
+
+const AmountRow = ({
+	label,
+	value,
+	colors,
+	bold,
+}: {
+	label: string;
+	value: number;
+	colors: ReturnType<typeof useTheme>["colors"];
+	bold?: boolean;
+}) => (
+	<View style={styles.amountRow}>
+		<Text
+			style={{
+				color: colors.textPrimaryLight,
+				fontSize: bold ? FontSize.lg : FontSize.md,
+				fontWeight: bold ? FontWeight.bold : FontWeight.regular,
+			}}
+		>
+			{label}
+		</Text>
+		<Text
+			style={{
+				color: colors.textPrimaryLight,
+				fontSize: bold ? FontSize.lg : FontSize.md,
+				fontWeight: bold ? FontWeight.bold : FontWeight.regular,
+			}}
+		>
+			{formatMoney(value)}
+		</Text>
+	</View>
+);
+
+const styles = StyleSheet.create({
+	flex: { flex: 1 },
+	content: { padding: Spacing.md, gap: Spacing.sm + 4 },
+	statusRow: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+	},
+	card: {
+		padding: Spacing.md,
+		borderRadius: BorderRadius.lg,
+		borderWidth: 1,
+		gap: Spacing.sm,
+	},
+	cardTitle: {
+		fontSize: FontSize.xs,
+		fontWeight: FontWeight.bold,
+		letterSpacing: 0.8,
+	},
+	strong: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	linkRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+	itemRow: {
+		flexDirection: "row",
+		gap: Spacing.sm,
+		alignItems: "flex-start",
+	},
+	qty: { fontSize: FontSize.md, fontWeight: FontWeight.bold, minWidth: 28 },
+	notes: {
+		flexDirection: "row",
+		gap: 8,
+		padding: Spacing.sm + 2,
+		borderRadius: BorderRadius.md,
+	},
+	amountRow: { flexDirection: "row", justifyContent: "space-between" },
+	divider: { height: StyleSheet.hairlineWidth },
+	actionBar: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		bottom: 0,
+		padding: Spacing.md,
+		gap: Spacing.sm,
+		borderTopWidth: StyleSheet.hairlineWidth,
+	},
+	cancelButton: {
+		alignItems: "center",
+		paddingVertical: Spacing.sm + 4,
+		borderRadius: BorderRadius.md,
+		borderWidth: 1,
+	},
+});
