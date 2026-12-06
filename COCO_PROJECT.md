@@ -762,7 +762,7 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - Cobro real de fees, revisión de comprobantes (panel de administración) y suspensión automática por deuda; máximo de pedidos activos configurable, seguimiento GPS en vivo y chat dentro de la app.
 - `app-client`: mostrar el PIN (`my_order_pin`) y calificar (`rate_order`); luego poner `delivery_pin_required()` en `true`.
 - Llenar `businesses.location` y `orders.delivery_location` con el GPS del usuario o geocodificación (ver arriba).
-- Sonido distinto para las ofertas: requiere un canal de notificación Android propio (hoy solo vibra la app abierta).
+- **Sonido de ofertas:** hecho en código (`assets/sounds/offer.wav`, canal Android `offers`, `send-push` lo usa cuando `data.type = order_offer`). Falta **desplegar** `send-push` (`npx supabase functions deploy send-push --no-verify-jwt`) y compilar un build nuevo (el sonido se empaqueta con el plugin de `expo-notifications`). Sin el build nuevo el aviso cae al canal normal.
 - Aviso a un repartidor propio cuando el dueño lo pausa o cambia su horario (hoy solo se ve al abrir la app).
 - Perfil: foto y edición de datos usan el mismo formulario que negocios; falta confirmar la subida de imagen en el celular.
 

@@ -42,6 +42,7 @@ Deno.serve(async (req) => {
 		.in("user_id", payload.user_ids);
 	if (error) return new Response(error.message, { status: 500 });
 
+	const isOffer = payload.data?.type === "order_offer";
 	const tokens = (rows ?? []).map((r) => r.token as string);
 	const dead: string[] = [];
 
@@ -56,9 +57,11 @@ Deno.serve(async (req) => {
 					title: payload.title,
 					body: payload.body,
 					data: payload.data ?? {},
-					sound: "default",
+					// Las ofertas para repartidores suenan distinto: canal "offers" (Android, lo crea
+					// app-driver) y archivo offer.wav empaquetado en la app (iOS).
+					sound: isOffer ? "offer.wav" : "default",
 					priority: "high",
-					channelId: "orders", // canal Android creado por la app
+					channelId: isOffer ? "offers" : "orders", // canales Android creados por la app
 				})),
 			),
 		});

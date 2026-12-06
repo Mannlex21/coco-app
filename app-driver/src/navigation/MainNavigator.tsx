@@ -1,4 +1,5 @@
-import React, { ComponentProps } from "react";
+import React, { ComponentProps, useEffect } from "react";
+import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {
@@ -37,6 +38,16 @@ const TabNavigator = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	useDriverSync();
+	// Canal Android de las ofertas, con su propio sonido (el aviso lo manda send-push con channelId "offers").
+	useEffect(() => {
+		if (Platform.OS !== "android") return;
+		Notifications.setNotificationChannelAsync("offers", {
+			name: "Ofertas de pedidos",
+			importance: Notifications.AndroidImportance.MAX,
+			sound: "offer.wav",
+			vibrationPattern: [0, 400, 200, 400, 200, 400],
+		}).catch((err) => console.error("Error creando canal de ofertas:", err));
+	}, []);
 	// Los avisos de pedido traen orderId; los de invitación no (abren Mis negocios).
 	usePushNotifications((orderId) =>
 		navigation.navigate("OrderDetail", { orderId }),

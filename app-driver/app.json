@@ -36,7 +36,14 @@
 					"locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente."
 				}
 			],
-			"expo-notifications",
+			[
+				"expo-notifications",
+				{
+					"sounds": [
+						"./assets/sounds/offer.wav"
+					]
+				}
+			],
 			"expo-secure-store",
 			"expo-status-bar"
 		],
