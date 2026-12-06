@@ -253,6 +253,7 @@ export type Database = {
           driver_id: string
           independent_mode: boolean
           is_online: boolean
+          orders_changed_at: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -260,12 +261,14 @@ export type Database = {
           driver_id: string
           independent_mode?: boolean
           is_online?: boolean
+          orders_changed_at?: string | null
           updated_at?: string
         }
         Update: {
           driver_id?: string
           independent_mode?: boolean
           is_online?: boolean
+          orders_changed_at?: string | null
           updated_at?: string
         }
         Relationships: [

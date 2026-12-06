@@ -111,6 +111,18 @@ export const useDriverSync = () => {
 					refreshOrder((payload.new as { order_id: string }).order_id);
 				},
 			)
+			// A un repartidor propio le quitan un pedido: la fila de orders deja de ser suya y no
+			// genera evento, así que la base toca orders_changed_at en esta fila (migración 2600).
+			.on(
+				"postgres_changes",
+				{
+					event: "*",
+					schema: "public",
+					table: "driver_availability",
+					filter: `driver_id=eq.${userId}`,
+				},
+				loadOrders,
+			)
 			.on(
 				"postgres_changes",
 				{
