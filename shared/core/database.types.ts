@@ -969,7 +969,25 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      driver_offers: {
+        Args: { p_order_id?: string }
+        Returns: {
+          business_address: string
+          business_id: string
+          business_logo_url: string
+          business_name: string
+          business_phone: string
+          created_at: string
+          delivery_cost: number
+          id: string
+          items: Json
+          subtotal: number
+          total: number
+          updated_at: string
+        }[]
+      }
       driver_on_shift: { Args: { p_driver_id: string }; Returns: boolean }
+      driver_release_order: { Args: { p_order_id: string }; Returns: undefined }
       duplicate_modifier_group: {
         Args: { p_group_id: string }
         Returns: string

@@ -29,7 +29,7 @@ Tres aplicaciones móviles independientes (una por rol), pensadas para publicars
 |---|---|---|---|
 | `app-business` | Coco Negocios | Dueños/staff de negocios | **Más avanzada**: auth Supabase, dashboard, catálogo completo, perfil |
 | `app-client` | Coco | Clientes finales | **En scaffolding**: login/registro + dashboard copiado de negocios; catálogo/pedidos comentados |
-| `app-driver` | Coco Repartidor | Repartidores | **Placeholder**: pantalla de estado Firebase Auth, sin navegación de producto |
+| `app-driver` | Coco Repartidor | Repartidores | Escrita (06-Dic-2026), sin probar: tabs Inicio / Pedidos / Perfil sobre Supabase; ver `COCO_PROJECT.md` → `app-driver` |
 
 ### 1.2 Herramienta de gestión del monorepo
 
@@ -756,7 +756,7 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 - Flujo con código: repartidor `generate_driver_code()` → dueño `invite_driver_by_code(business, code)` (vínculo `pending`, consume el código) → repartidor `respond_driver_invitation(id, accept)`. Las escrituras van solo por esas RPC; leer y borrar lo permite la RLS a ambas partes.
 - Negocio: `TeamCard` en Perfil → `DriversScreen` → `DriverAddScreen`; hook `useBusinessDrivers`; `useOrders.fetchOwnDrivers` usa `fetchBusinessDrivers` (solo activos).
 - Asignación automática: `businesses."autoAssignDrivers"` (propios En línea, menos pedidos en curso) y `"autoAssignIndependents"` (oferta push, primero en aceptar vía `accept_independent_order`); trigger `orders_auto_assign` al aceptar, propios primero. Tablas `driver_availability` (En línea) y `order_offers`. Botones en `OrderDetailScreen`; falta UI en app-driver. Pausa/horario por vínculo (`business_drivers.paused/schedule`, RPC `update_business_driver`, `DriverSettingsScreen`) y modo independiente (`independent_mode`, solo fuera de turno). Zona horaria por negocio (`businesses.timezone`). Horario de atención del negocio (`businesses."openingHours"`, editable en `BusinessScheduleScreen` junto con la zona horaria). Migraciones `0800`–`1300`. Catálogo extra (`1400`/`1500`): agotado por hoy, horario por sección, límite, etiquetas, precio anterior, calorías, nota por artículo, duplicar y reglas en `order_items`.
-- Pendiente en `app-driver`: sección de invitaciones y "Mi código". Migración `20260101000700` aplicada en producción (06-Dic-2026); `database.types.ts` regenerado desde el servidor. Atajo para dueños con varios negocios: `invite_existing_driver` (sin código, también requiere aceptación).
+- `app-driver` ya tiene invitaciones y "Mi código" (migración `2300` por aplicar). Migración `20260101000700` aplicada en producción (06-Dic-2026); `database.types.ts` regenerado desde el servidor. Atajo para dueños con varios negocios: `invite_existing_driver` (sin código, también requiere aceptación).
 
 - Pendientes de `app-business`: ver "Pendiente de la Fase 1" en `COCO_PROJECT.md` (por probar en dispositivo, por construir, y lo que depende de `app-driver` / `app-client`).
 - Horario automático: `businesses."autoSchedule"` + cron `apply_opening_schedule` (cada minuto, solo en transiciones del horario). Migración `1600`.

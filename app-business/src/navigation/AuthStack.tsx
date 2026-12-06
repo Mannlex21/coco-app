@@ -1,7 +1,7 @@
 // src/navigation/AuthStack.tsx
 import React, { useState } from "react";
 import { LoginScreen } from "@/screens/Start/LoginScreen";
-import { ForgotPasswordScreen } from "@/screens/Start/ForgotPasswordScreen";
+import { ForgotPasswordScreen } from "@coco/shared/screens/ForgotPasswordScreen";
 import { RegisterScreen } from "@/screens/Start/RegisterScreen";
 
 interface AuthStackProps {
@@ -16,7 +16,7 @@ export const AuthStack: React.FC<AuthStackProps> = ({
 	const [isRecovering, setIsRecovering] = useState(false);
 
 	if (isRecovering) {
-		return <ForgotPasswordScreen onBack={() => setIsRecovering(false)} />;
+		return <ForgotPasswordScreen role="business" onBack={() => setIsRecovering(false)} />;
 	}
 
 	if (isRegistering) {

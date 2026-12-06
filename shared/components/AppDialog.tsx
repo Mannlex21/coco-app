@@ -8,6 +8,7 @@ import {
 	Spacing,
 } from "../config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { AnimatedModal } from "./AnimatedModal";
 
 interface AppDialogProps {
@@ -34,6 +35,7 @@ export const AppDialog = ({
 	onConfirm,
 }: AppDialogProps) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 
 	const handleClose = () => {
 		onClose(); // Cierre directo y desmontado inmediato
@@ -55,7 +57,7 @@ export const AppDialog = ({
 			case "info":
 				return colors.info;
 			default:
-				return colors.businessBg;
+				return accent;
 		}
 	};
 

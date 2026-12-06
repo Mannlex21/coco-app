@@ -1,11 +1,13 @@
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useNavigation } from "@react-navigation/native";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
 export const PreferencesCard = () => {
 	const { colors, isDark, toggleTheme } = useTheme();
+	const accent = useRoleColor();
 	const navigation = useNavigation<any>();
 
 	// Mapeo semántico directo
@@ -16,7 +18,7 @@ export const PreferencesCard = () => {
 
 	return (
 		<View style={styles.sectionContainer}>
-			<Text style={[styles.sectionTitle, { color: colors.businessBg }]}>
+			<Text style={[styles.sectionTitle, { color: accent }]}>
 				Preferencias
 			</Text>
 
@@ -43,7 +45,7 @@ export const PreferencesCard = () => {
 					onValueChange={toggleTheme}
 					trackColor={{
 						false: colors.borderLight, // Más sutil que un color transparente
-						true: colors.businessBg,
+						true: accent,
 					}}
 					thumbColor={isDark ? "#FFFFFF" : "#F5F5F5"}
 				/>

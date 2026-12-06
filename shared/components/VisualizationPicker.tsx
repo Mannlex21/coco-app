@@ -1,5 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { Ionicons } from "@expo/vector-icons";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { memo } from "react";
@@ -19,6 +20,7 @@ export const VisualizationPicker = memo(
 		showLabel = true,
 	}: VisualizationPickerProps) => {
 		const { colors } = useTheme();
+		const accent = useRoleColor();
 
 		return (
 			<View style={styles.container}>
@@ -43,7 +45,7 @@ export const VisualizationPicker = memo(
 						style={[
 							styles.pickerOption,
 							type === "list" && {
-								backgroundColor: colors.businessBg,
+								backgroundColor: accent,
 							},
 						]}
 						onPress={() => setType("list")}
@@ -77,7 +79,7 @@ export const VisualizationPicker = memo(
 						style={[
 							styles.pickerOption,
 							type === "grid" && {
-								backgroundColor: colors.businessBg,
+								backgroundColor: accent,
 							},
 						]}
 						onPress={() => setType("grid")}

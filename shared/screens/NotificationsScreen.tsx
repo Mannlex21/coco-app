@@ -1,12 +1,19 @@
 import { View, Text, Switch, StyleSheet } from "react-native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ScreenHeader } from "@coco/shared/components";
 import { useUser } from "@coco/shared/hooks";
 import { useDialog } from "@coco/shared/providers";
 
+interface NotificationOption {
+	key: string;
+	label: string;
+	hint: string;
+}
+
 // Claves = tipo de aviso que manda el servidor (data.type).
-const OPTIONS = [
+const BUSINESS_OPTIONS: NotificationOption[] = [
 	{
 		key: "new_order",
 		label: "Pedidos nuevos",
@@ -27,13 +34,59 @@ const OPTIONS = [
 		label: "Pedidos cancelados",
 		hint: "Cuando un cliente cancela su pedido.",
 	},
+	{
+		key: "order_in_transit",
+		label: "Pedidos en camino",
+		hint: "Cuando el repartidor sale a entregar.",
+	},
+	{
+		key: "order_delivered",
+		label: "Pedidos entregados",
+		hint: "Cuando el repartidor confirma la entrega.",
+	},
+	{
+		key: "driver_accepted",
+		label: "Repartidores nuevos",
+		hint: "Cuando un repartidor acepta tu invitación.",
+	},
+	{
+		key: "driver_left",
+		label: "Repartidores que se van",
+		hint: "Cuando un repartidor rechaza tu invitación o se sale de tu equipo.",
+	},
+];
+
+const DRIVER_OPTIONS: NotificationOption[] = [
+	{
+		key: "order_offer",
+		label: "Pedidos disponibles",
+		hint: "Cuando un negocio ofrece un pedido a repartidores independientes.",
+	},
+	{
+		key: "order_assigned",
+		label: "Pedidos asignados",
+		hint: "Cuando un negocio te asigna un pedido.",
+	},
+	{
+		key: "order_unassigned",
+		label: "Pedidos quitados o cancelados",
+		hint: "Cuando el negocio te quita o cancela un pedido asignado.",
+	},
+	{
+		key: "driver_invitation",
+		label: "Invitaciones",
+		hint: "Cuando un negocio te invita a ser su repartidor.",
+	},
 ];
 
 export const NotificationsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 	const { showDialog } = useDialog();
 	const { userData, updateNotificationPrefs } = useUser();
 	const prefs = userData?.notificationPrefs ?? {};
+	const options =
+		userData?.role === "driver" ? DRIVER_OPTIONS : BUSINESS_OPTIONS;
 
 	const toggle = async (key: string, value: boolean) => {
 		try {
@@ -55,7 +108,7 @@ export const NotificationsScreen = ({ navigation }: any) => {
 				fontSizeTitle={FontSize.xl}
 			/>
 			<View style={styles.content}>
-				{OPTIONS.map((o) => (
+				{options.map((o) => (
 					<View
 						key={o.key}
 						style={[
@@ -86,7 +139,7 @@ export const NotificationsScreen = ({ navigation }: any) => {
 							onValueChange={(v) => toggle(o.key, v)}
 							trackColor={{
 								false: colors.borderLight,
-								true: colors.businessBg,
+								true: accent,
 							}}
 						/>
 					</View>

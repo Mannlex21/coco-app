@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { View, Text, StyleSheet, Switch, Platform } from "react-native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 
 interface ToggleFieldProps {
@@ -22,6 +23,7 @@ export const ToggleField = memo(
 		disabled = false,
 	}: ToggleFieldProps) => {
 		const { colors } = useTheme();
+		const accent = useRoleColor();
 
 		// Usamos el color de borde para el fondo del switch apagado
 		// para que sea sutil y se adapte a ambos temas
@@ -55,7 +57,7 @@ export const ToggleField = memo(
 						disabled={disabled}
 						trackColor={{
 							false: trackColorFalse,
-							true: colors.businessBg,
+							true: accent,
 						}}
 						thumbColor={
 							Platform.OS === "android" ? "#FFFFFF" : undefined

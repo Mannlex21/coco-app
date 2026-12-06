@@ -3,11 +3,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ScreenHeader } from "@coco/shared/components";
-import { LEGAL_DOCS, LegalDocKind } from "../utils/legalTexts";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { DRIVER_LEGAL_DOCS, LEGAL_DOCS, LegalDocKind } from "./legalTexts";
 
 export const LegalScreen = ({ route, navigation }: any) => {
 	const kind: LegalDocKind = route.params?.kind ?? "terms";
-	const doc = LEGAL_DOCS[kind];
+	const role = useAppStore((state) => state.user?.role);
+	const doc = (role === "driver" ? DRIVER_LEGAL_DOCS : LEGAL_DOCS)[kind];
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 

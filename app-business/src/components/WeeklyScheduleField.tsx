@@ -8,7 +8,7 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { InputField, ToggleField } from "@coco/shared/components";
-import { WEEK_DAYS } from "@/screens/Profile/utils/driverSchedule";
+import { WEEK_DAYS } from "@coco/shared/utils/weeklySchedule";
 import { formatTimeInput, isValidTime } from "@/screens/Profile/utils/time";
 
 const DEFAULT_SCHEDULE: WeeklySchedule = {

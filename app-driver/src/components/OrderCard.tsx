@@ -1,0 +1,143 @@
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import {
+	BorderRadius,
+	FontSize,
+	FontWeight,
+	Shadow,
+	Spacing,
+} from "@coco/shared/config/theme";
+import { isOffer, type DriverOrder } from "@/hooks/useDriverStore";
+import {
+	countItems,
+	formatMoney,
+	formatTimeAgo,
+	shortOrderId,
+} from "@/utils/orderUi";
+import { OrderStatusBadge } from "./OrderStatusBadge";
+
+interface Props {
+	order: DriverOrder;
+	onPress: () => void;
+}
+
+export const OrderCard = ({ order, onPress }: Props) => {
+	const { colors } = useTheme();
+	const offer = isOffer(order);
+	const items = countItems(order);
+
+	return (
+		<TouchableOpacity
+			style={[
+				styles.card,
+				{
+					backgroundColor: colors.surfaceLight,
+					borderColor: offer ? colors.driverBg : colors.borderLight,
+				},
+				Shadow.sm,
+			]}
+			onPress={onPress}
+			activeOpacity={0.7}
+		>
+			<View style={styles.top}>
+				<View style={{ flex: 1 }}>
+					<Text
+						style={[
+							styles.business,
+							{ color: colors.textPrimaryLight },
+						]}
+						numberOfLines={1}
+					>
+						{order.businessName}
+					</Text>
+					<Text
+						style={[
+							styles.meta,
+							{ color: colors.textSecondaryLight },
+						]}
+					>
+						#{shortOrderId(order.id)} ·{" "}
+						{formatTimeAgo(order.createdAt)}
+					</Text>
+				</View>
+				<OrderStatusBadge order={order} />
+			</View>
+
+			<View style={styles.row}>
+				<Ionicons
+					name="storefront-outline"
+					size={15}
+					color={colors.textSecondaryLight}
+				/>
+				<Text
+					style={[styles.line, { color: colors.textSecondaryLight }]}
+					numberOfLines={1}
+				>
+					{order.businessAddress || "Sin dirección"}
+				</Text>
+			</View>
+			{/* Los datos del cliente se muestran solo cuando el pedido ya es del repartidor. */}
+			{!offer && (
+				<View style={styles.row}>
+					<Ionicons
+						name="location-outline"
+						size={15}
+						color={colors.textSecondaryLight}
+					/>
+					<Text
+						style={[
+							styles.line,
+							{ color: colors.textSecondaryLight },
+						]}
+						numberOfLines={1}
+					>
+						{order.deliveryAddress}
+					</Text>
+				</View>
+			)}
+
+			<View
+				style={[styles.footer, { borderTopColor: colors.borderLight }]}
+			>
+				<Text
+					style={[styles.meta, { color: colors.textSecondaryLight }]}
+				>
+					{items} {items === 1 ? "artículo" : "artículos"}
+				</Text>
+				<Text
+					style={[styles.price, { color: colors.textPrimaryLight }]}
+				>
+					{offer
+						? `Envío ${formatMoney(order.deliveryCost)}`
+						: order.status === "cancelled"
+							? "Cancelado"
+							: `Cobrar ${formatMoney(order.total)}`}
+				</Text>
+			</View>
+		</TouchableOpacity>
+	);
+};
+
+const styles = StyleSheet.create({
+	card: {
+		borderRadius: BorderRadius.lg,
+		borderWidth: 1,
+		padding: Spacing.md,
+		gap: Spacing.xs,
+	},
+	top: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	business: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	meta: { fontSize: FontSize.xs },
+	row: { flexDirection: "row", alignItems: "center", gap: 6 },
+	line: { flex: 1, fontSize: FontSize.sm },
+	footer: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+		borderTopWidth: StyleSheet.hairlineWidth,
+		marginTop: Spacing.xs,
+		paddingTop: Spacing.sm,
+	},
+	price: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+});

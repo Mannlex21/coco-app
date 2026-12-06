@@ -9,6 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import {
 	FontSize,
 	FontWeight,
@@ -29,6 +30,7 @@ const plural = (n: number, one: string, many: string) =>
 
 export const DeleteAccountScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { getDeletionSummary, deleteAccount } = useUser();
@@ -124,7 +126,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 				</View>
 
 				{!summary && !loadError && (
-					<ActivityIndicator color={colors.businessBg} />
+					<ActivityIndicator color={accent} />
 				)}
 				{loadError && (
 					<Text style={{ color: colors.error }}>
@@ -138,7 +140,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 						<Text
 							style={[
 								styles.section,
-								{ color: colors.businessBg },
+								{ color: accent },
 							]}
 						>
 							Qué se elimina
@@ -164,7 +166,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 								<Text
 									style={[
 										styles.section,
-										{ color: colors.businessBg },
+										{ color: accent },
 									]}
 								>
 									Qué se conserva
@@ -216,7 +218,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 								<Text
 									style={[
 										styles.section,
-										{ color: colors.businessBg },
+										{ color: accent },
 									]}
 								>
 									Confirma con tu contraseña

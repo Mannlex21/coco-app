@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppStore, useUser } from "@coco/shared/hooks";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import {
 	FontSize,
 	FontWeight,
@@ -27,6 +28,7 @@ import { ScreenHeader, InputField } from "@coco/shared/components";
 export const UserSetupScreen = () => {
 	const { user } = useAppStore();
 	const { colors, isDark } = useTheme();
+	const accent = useRoleColor();
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation();
 	const { showDialog } = useDialog();
@@ -183,7 +185,7 @@ export const UserSetupScreen = () => {
 						onPress={handlePickImage}
 						style={[
 							styles.avatarFrame,
-							{ backgroundColor: colors.businessBg },
+							{ backgroundColor: accent },
 						]}
 						activeOpacity={0.8}
 					>
@@ -250,7 +252,7 @@ export const UserSetupScreen = () => {
 				<TouchableOpacity
 					style={[
 						styles.actionButton,
-						{ backgroundColor: colors.businessBg },
+						{ backgroundColor: accent },
 						(isSaving || isUploadingImage) && { opacity: 0.7 },
 					]}
 					onPress={handleSave}
@@ -270,7 +272,7 @@ export const UserSetupScreen = () => {
 					<Text
 						style={[
 							styles.accountTitle,
-							{ color: colors.businessBg },
+							{ color: accent },
 						]}
 					>
 						Cuenta

@@ -12,7 +12,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Business, BusinessDriver } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { formatSchedule } from "@/screens/Profile/utils/driverSchedule";
+import { formatSchedule } from "@coco/shared/utils/weeklySchedule";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";

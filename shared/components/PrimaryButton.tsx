@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 
 interface PrimaryButtonProps {
 	title: string;
@@ -29,6 +30,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 	marginBottom = 0,
 }) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 
 	const isInteractionDisabled = loading || disabled;
 
@@ -37,7 +39,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 			style={[
 				styles.btn,
 				{
-					backgroundColor: colors.businessBg,
+					backgroundColor: accent,
 					marginBottom: marginBottom,
 				},
 				isInteractionDisabled && styles.disabled,

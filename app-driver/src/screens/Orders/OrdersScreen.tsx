@@ -1,0 +1,245 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+	View,
+	Text,
+	StyleSheet,
+	FlatList,
+	RefreshControl,
+	TouchableOpacity,
+} from "react-native";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useSupabaseContext } from "@coco/shared/providers";
+import {
+	BorderRadius,
+	FontSize,
+	FontWeight,
+	Spacing,
+} from "@coco/shared/config/theme";
+import { EmptyState } from "@coco/shared/components";
+import { fetchDriverOrders } from "@/hooks/driverData";
+import {
+	isActive,
+	isFinished,
+	isOffer,
+	useDriverStore,
+	type DriverOrder,
+} from "@/hooks/useDriverStore";
+import { OrderCard } from "@/components/OrderCard";
+
+type OrdersTab = "offers" | "active" | "history";
+
+const TABS: {
+	id: OrdersTab;
+	title: string;
+	matches: (order: DriverOrder) => boolean;
+}[] = [
+	{ id: "offers", title: "Ofertas", matches: isOffer },
+	{ id: "active", title: "En curso", matches: isActive },
+	{ id: "history", title: "Historial", matches: isFinished },
+];
+
+const EMPTY_COPY: Record<
+	OrdersTab,
+	{ title: string; description: string }
+> = {
+	offers: {
+		title: "Sin ofertas por ahora",
+		description:
+			"Ponte en línea en Inicio: cuando un negocio ofrezca un pedido a repartidores independientes aparecerá aquí.",
+	},
+	active: {
+		title: "Sin entregas en curso",
+		description:
+			"Los pedidos que te asignen o aceptes se mostrarán aquí hasta entregarse.",
+	},
+	history: {
+		title: "Aún no hay historial",
+		description: "Tus entregas terminadas y pedidos cancelados quedan aquí.",
+	},
+};
+
+export const OrdersScreen = () => {
+	const navigation = useNavigation<any>();
+	const route = useRoute<any>();
+	const insets = useSafeAreaInsets();
+	const { colors } = useTheme();
+	const supabase = useSupabaseContext();
+	const user = useAppStore((state) => state.user);
+	const orders = useDriverStore((state) => state.orders);
+	const loaded = useDriverStore((state) => state.loaded);
+	const [activeTab, setActiveTab] = useState<OrdersTab>("active");
+	const [refreshing, setRefreshing] = useState(false);
+
+	// El inicio abre una pestaña concreta con route.params.tab.
+	const requestedTab: OrdersTab | undefined = route.params?.tab;
+	const requestedAt: number | undefined = route.params?.at;
+	useEffect(() => {
+		if (requestedTab) setActiveTab(requestedTab);
+	}, [requestedTab, requestedAt]);
+
+	const byTab = useMemo(() => {
+		const grouped: Record<OrdersTab, DriverOrder[]> = {
+			offers: [],
+			active: [],
+			history: [],
+		};
+		for (const order of orders) {
+			const tab = TABS.find((t) => t.matches(order));
+			if (tab) grouped[tab.id].push(order);
+		}
+		return grouped;
+	}, [orders]);
+
+	const onRefresh = async () => {
+		if (!user) return;
+		setRefreshing(true);
+		try {
+			useDriverStore.getState().setOrders(await fetchDriverOrders(supabase));
+		} catch (err) {
+			console.error("Error actualizando pedidos:", err);
+		} finally {
+			setRefreshing(false);
+		}
+	};
+
+	return (
+		<View
+			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
+		>
+			<View
+				style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}
+			>
+				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
+					Pedidos
+				</Text>
+			</View>
+
+			<View
+				style={[styles.tabs, { borderBottomColor: colors.borderLight }]}
+			>
+				{TABS.map((tab) => {
+					const selected = activeTab === tab.id;
+					const count = byTab[tab.id].length;
+					const showCount = tab.id !== "history" && count > 0;
+					return (
+						<TouchableOpacity
+							key={tab.id}
+							style={[
+								styles.tabButton,
+								selected && { borderBottomColor: colors.driverBg },
+							]}
+							onPress={() => setActiveTab(tab.id)}
+							activeOpacity={0.8}
+						>
+							<Text
+								numberOfLines={1}
+								style={{
+									fontSize: FontSize.sm,
+									color: selected
+										? colors.driverBg
+										: colors.textPrimaryLight,
+									fontWeight: selected
+										? FontWeight.bold
+										: FontWeight.medium,
+								}}
+							>
+								{tab.title}
+							</Text>
+							{showCount && (
+								<View
+									style={[
+										styles.countBubble,
+										{
+											backgroundColor:
+												tab.id === "offers"
+													? colors.warning
+													: colors.driverBg,
+										},
+									]}
+								>
+									<Text style={styles.countText}>{count}</Text>
+								</View>
+							)}
+						</TouchableOpacity>
+					);
+				})}
+			</View>
+
+			<FlatList
+				data={byTab[activeTab]}
+				keyExtractor={(item) => item.id}
+				contentContainerStyle={styles.listContent}
+				ItemSeparatorComponent={() => (
+					<View style={{ height: Spacing.sm }} />
+				)}
+				renderItem={({ item }) => (
+					<OrderCard
+						order={item}
+						onPress={() =>
+							navigation.navigate("OrderDetail", { orderId: item.id })
+						}
+					/>
+				)}
+				refreshControl={
+					<RefreshControl
+						refreshing={refreshing}
+						onRefresh={onRefresh}
+						colors={[colors.driverBg]}
+					/>
+				}
+				ListEmptyComponent={
+					loaded ? (
+						<EmptyState
+							isFiltering={false}
+							colors={colors}
+							title={EMPTY_COPY[activeTab].title}
+							description={EMPTY_COPY[activeTab].description}
+						/>
+					) : undefined
+				}
+			/>
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	container: { flex: 1 },
+	header: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
+	title: { fontSize: FontSize.title, fontWeight: FontWeight.black },
+	tabs: {
+		flexDirection: "row",
+		paddingHorizontal: Spacing.sm,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+	},
+	tabButton: {
+		flex: 1,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 6,
+		paddingVertical: Spacing.sm + 2,
+		borderBottomWidth: 3,
+		borderBottomColor: "transparent",
+	},
+	countBubble: {
+		minWidth: 20,
+		height: 20,
+		borderRadius: BorderRadius.full,
+		alignItems: "center",
+		justifyContent: "center",
+		paddingHorizontal: 5,
+	},
+	countText: {
+		color: "#fff",
+		fontSize: FontSize.xs,
+		fontWeight: FontWeight.bold,
+	},
+	listContent: {
+		padding: Spacing.md,
+		paddingBottom: 100,
+		flexGrow: 1,
+	},
+});

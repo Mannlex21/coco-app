@@ -7,6 +7,7 @@ import {
 	Shadow,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 
 type IoniconsProps = React.ComponentProps<typeof Ionicons>;
 type IoniconsName = IoniconsProps["name"];
@@ -25,6 +26,7 @@ export const FloatingButton = ({
 	disabled = false,
 }: FloatingButtonProps) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 
 	return (
 		<View style={styles.fabFixedWrapper} pointerEvents="box-none">
@@ -32,7 +34,7 @@ export const FloatingButton = ({
 				style={[
 					styles.fabUber,
 					{
-						backgroundColor: colors.businessBg,
+						backgroundColor: accent,
 						opacity: disabled ? 0.7 : 1,
 					},
 				]}

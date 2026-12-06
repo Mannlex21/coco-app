@@ -5,16 +5,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import {
 	BusinessSelectorCard,
-	PreferencesCard,
 	TeamCard,
-	AboutCard,
 	LogoutCard,
-	ProfileHeader,
 } from "@/screens/Profile/components";
+import { ProfileHeader } from "@coco/shared/components/profile/ProfileHeader";
+import { PreferencesCard } from "@coco/shared/components/profile/PreferencesCard";
+import { AboutCard } from "@coco/shared/components/profile/AboutCard";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
 
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
+	const activeBusiness = useAppStore((state) => state.activeBusiness);
 
 	const headerBgColor = colors.surfaceLight;
 	const backgroundBg = colors.backgroundLight;
@@ -22,7 +25,13 @@ export const ProfileScreen = () => {
 
 	return (
 		<View style={[styles.container, { backgroundColor: headerBgColor }]}>
-			<ProfileHeader />
+			<ProfileHeader
+				badge={
+					activeBusiness
+						? BUSINESS_STATUS_BADGE[activeBusiness.status]
+						: null
+				}
+			/>
 
 			<View style={[styles.body, { backgroundColor: backgroundBg }]}>
 				<ScrollView

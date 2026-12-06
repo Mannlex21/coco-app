@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ComponentProps } from "react";
 import {
 	View,
 	Text,
@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppStore, useUser } from "@coco/shared/hooks";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import {
 	FontSize,
 	FontWeight,
@@ -18,14 +19,18 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useNavigation } from "@react-navigation/native";
-import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
 
-export const ProfileHeader = () => {
-	const { user, activeBusiness } = useAppStore();
-	const statusBadge = activeBusiness
-		? BUSINESS_STATUS_BADGE[activeBusiness.status]
-		: null;
+export interface ProfileBadge {
+	label: string;
+	icon: ComponentProps<typeof Ionicons>["name"];
+	color: string;
+}
+
+export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
+	const { user } = useAppStore();
+	const statusBadge = badge ?? null;
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation<any>();
 
@@ -76,7 +81,7 @@ export const ProfileHeader = () => {
 				<View
 					style={[
 						styles.avatarPlaceholder,
-						{ backgroundColor: colors.businessBg },
+						{ backgroundColor: accent },
 					]}
 				>
 					{avatarUrl ? (
@@ -92,7 +97,7 @@ export const ProfileHeader = () => {
 				{/* Información del Usuario */}
 				<View style={styles.headerInfo}>
 					<Text style={[styles.userName, { color: textColor }]}>
-						{userData?.name || user?.name || "Socio Coco"}
+						{userData?.name || user?.name || "Coco"}
 					</Text>
 					<Text style={[styles.userPhone, { color: subTextColor }]}>
 						{userData?.phone || user?.phone || "Sin teléfono"}

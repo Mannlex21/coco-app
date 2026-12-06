@@ -23,14 +23,16 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
 interface Props {
+	role: "business" | "driver";
 	onBack: () => void;
 }
 
 // Recuperar contraseña con un código de 6 dígitos enviado al correo.
 // (Requiere que la plantilla "Reset Password" de Supabase incluya {{ .Token }}.)
-export const ForgotPasswordScreen: React.FC<Props> = ({ onBack }) => {
+export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 	const supabase = useSupabaseContext();
 	const { colors } = useTheme();
+	const accent = role === "driver" ? colors.driverBg : colors.businessBg;
 	const { showDialog } = useDialog();
 	const [step, setStep] = useState<"email" | "code">("email");
 	const [email, setEmail] = useState("");
@@ -91,11 +93,13 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onBack }) => {
 	return (
 		<KeyboardAvoidingView
 			behavior={Platform.OS === "ios" ? "padding" : "height"}
-			style={styles.container}
+			style={[styles.container, { backgroundColor: accent }]}
 		>
 			<StatusBar style="light" animated />
-			<CocoLogo variant="business" />
-			<Text style={styles.title}>Coco</Text>
+			<CocoLogo variant={role} />
+			<Text style={styles.title}>
+				{role === "driver" ? "Coco Driver" : "Coco"}
+			</Text>
 			<View style={styles.inputContainer}>
 				<Text style={styles.hint}>
 					{step === "email"
@@ -140,12 +144,12 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onBack }) => {
 					disabled={loading}
 				>
 					{loading ? (
-						<ActivityIndicator color={colors.businessBg} />
+						<ActivityIndicator color={accent} />
 					) : (
 						<Text
 							style={[
 								styles.buttonText,
-								{ color: colors.businessBg },
+								{ color: accent },
 							]}
 						>
 							{step === "email"
@@ -170,7 +174,6 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onBack }) => {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: Colors.light.businessBg,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,

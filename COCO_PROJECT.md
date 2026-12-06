@@ -1,7 +1,7 @@
 # Coco — Documentación del Proyecto
 
 > Última actualización: Diciembre 2026  
-> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). Falta el lado de `app-driver` (código, invitaciones, En línea, ofertas) y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
+> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). `app-driver` ya tiene (06-Dic, **sin probar en dispositivo ni con la migración `2300` aplicada**) Inicio, Pedidos y Perfil con En línea, ofertas, entrega, Mi código e invitaciones. Falta el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
 >
 > **Nota:** el diseño original usaba Firebase. El backend vigente es Supabase y está descrito en las secciones marcadas como *Actualizado* y en "Presupuesto y Backend"; la sección 13 y el corte del 26-Mar-2026 conservan decisiones históricas de la etapa Firebase.
 
@@ -204,12 +204,12 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
       aparece en la pestaña "No aceptados"
 7.  Negocio asigna un repartidor propio → status: "assigned"
     (o un independiente toma el pedido aceptado). Puede liberarlo (vuelve a "accepted")
-8.  Repartidor acepta → activa GPS → status: "in_transit"            [pendiente en app-driver]
+8.  Repartidor sale a entregar → status: "in_transit"                  [app-driver escrita; GPS pendiente]
 9.  Cliente ve pantalla de seguimiento:                              [pendiente]
     MVP  → texto con estados + última ubicación hace X segundos
     v2.0 → mapa en tiempo real con Mapbox
 10. Repartidor llega → entrega → confirma entrega en app
-    → status: "delivered" (delivered_at lo fija la base)           [pendiente]
+    → status: "delivered" y pago "paid" (los fija la base)          [app-driver escrita]
 11. Cliente paga en efectivo al repartidor (producto + envío)
 12. App registra: fee acumulado al negocio + fee acumulado al repartidor [pendiente]
 13. Cada lunes → notificación automática de liquidación semanal      [pendiente]
@@ -542,7 +542,7 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 
 ### 🟡 Parcial
 - `app-client`: login/registro y shell copiado de business; sin marketplace, carrito ni creación de pedidos (**los pedidos de prueba se crean con el seed**).
-- `app-driver`: login, registro, sesión y pantalla de inicio; sin pedidos disponibles ni entrega.
+- `app-driver`: ver "Por hacer: `app-driver`" (escrita el 06-Dic, falta aplicar la migración `2300`, probar y registrar la app en Firebase/EAS).
 - Dashboard de `app-business`: la tarjeta de calificación sigue siendo de presentación (ver "Dashboard: por hacer").
 
 ### ⏳ Pendiente de la Fase 1
@@ -573,7 +573,7 @@ Pendientes de `app-business` (el resto de la app está funcionando):
   - **Eliminar cuenta:** con historial se anonimiza (migración `2000`): se conservan los pedidos, el acceso queda bloqueado y los negocios con pedidos quedan desactivados. Pendiente definir cuánto tiempo conservar esos pedidos y qué datos del cliente (dirección de entrega) se purgan con el tiempo.
 
 **Depende de otras apps**
-- `app-driver`: "Mi código", Invitaciones, interruptor En línea, modo independiente, ver y aceptar ofertas, push al repartidor. Sin esto la asignación automática (propios e independientes) no puede elegir a nadie.
+- `app-driver`: escrita (Mi código, Invitaciones, En línea, modo independiente, ofertas, entrega y push), pendiente de probar de punta a punta para que la asignación automática pueda elegir a alguien.
 - `app-client`: ocultar secciones fuera de horario (`is_on_shift`), capturar la nota por artículo, respetar el límite por pedido, mostrar precio anterior tachado, etiquetas y calorías, reseñas (calificación real del dashboard), mostrar ventas cruzadas al pedir.
 - Calificación real y fee de la plataforma en el dashboard: ver "Dashboard: por hacer".
 
@@ -717,13 +717,37 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - **Falta en `app-driver`:** interruptor En línea, ver ofertas y botón aceptar (la base ya está lista; probado con SQL).
 - Migraciones `20260101000800`, `0900`, `1000`, `1100`, `1200` y `1300`.
 
-### Por hacer: `app-driver`
+### `app-driver` (Corte 06-Dic-2026)
 
-- **Sección "Invitaciones":** lista de invitaciones pendientes (negocio que invita) con **Aceptar** / **Rechazar**, y los negocios a los que ya pertenece, con opción de salirse. Usa `respond_driver_invitation` y borra su propio vínculo.
-- **Mi código:** pantalla para generar y mostrar el código (`generate_driver_code`) con opción de compartirlo.
-- Aviso push al repartidor cuando recibe una invitación (reutilizando `send_push`).
-- Aviso al dueño cuando el repartidor acepta o rechaza.
-- Más adelante: límite de intentos al canjear códigos (hoy el espacio de 8 hex y la vigencia de 24 h lo hacen poco práctico de adivinar, pero no hay límite).
+> Estado: **escrita y con typecheck limpio, sin probar en dispositivo.** Migraciones `2300` y `2400` aplicadas en producción y tipos regenerados. Antes de probarla hay que crear la app Android en Firebase (`google-services.json`), ejecutar `eas init` (falta `extra.eas.projectId`) y compilar un build de desarrollo (nuevas librerías nativas: `expo-notifications`, `expo-image-picker`, `expo-dev-client`, `expo-device`).
+
+**Pestañas:** *Inicio* (En línea, modo independiente, invitaciones pendientes, entrega en curso, ofertas, estadísticas hoy/semana/mes), *Pedidos* (Ofertas / En curso / Historial; detalle con negocio, cliente, productos, cobro en efectivo, "Cómo llegar" y teléfonos) y *Perfil* (Mi código, Mis negocios e invitaciones, preferencias, notificaciones, legal, soporte, cambiar contraseña, eliminar cuenta, cerrar sesión). El login incluye "¿Olvidaste tu contraseña?" (código de 6 dígitos, igual que `app-business`).
+
+**Reglas en la app:** no se cierra sesión con una entrega en curso (y al salir se pone fuera de línea); no se sale de un negocio con un pedido suyo en curso; los datos del cliente solo se ven al aceptar o cuando el pedido ya es del repartidor.
+
+| Pieza | Dónde |
+|---|---|
+| Store, consultas, sincronización (Realtime + recarga cada 45 s) y acciones | `app-driver/src/hooks/` (`useDriverStore`, `driverData`, `useDriverSync`, `useDriverActions`) |
+| Pantallas compartidas con `app-business` (recuperar contraseña, cambiar contraseña, eliminar cuenta, legal, notificaciones, editar perfil) | `shared/screens/`; el color de acento sale del rol (`useRoleColor`) |
+| Base de datos | `supabase/migrations/20260101002300_driver_app.sql` |
+
+**Migración `2300` (qué cambia en la base):**
+- `orders_guard_update` tenía hueco: cualquier repartidor podía escribir cualquier estado. Ahora el repartidor del pedido solo hace `assigned → in_transit` y `in_transit → delivered` (queda `paid`, efectivo); soltar un pedido va por `driver_release_order`.
+- RLS: un repartidor solo ve sus pedidos y los que se le ofrecieron (`order_offers`), no todos los aceptados; solo actualiza los suyos. `accept_independent_order` exige que la oferta sea para él.
+- Al ponerse En línea recibe las ofertas ya abiertas (negocios con `autoAssignIndependents`).
+- Push: al repartidor (pedido asignado, quitado o cancelado, invitación) y al dueño (en camino, entregado, pedido liberado, invitación aceptada, rechazada o repartidor que se sale). Los interruptores de Notificaciones de ambas apps incluyen estos tipos.
+- Realtime publica `order_offers` y `business_drivers`.
+
+**Migración `2400` (privacidad de ofertas):** `orders` ahora solo es legible por su repartidor. Las ofertas se consultan con `driver_offers()`, que devuelve negocio, tarifa de envío, montos y productos **sin** teléfono, dirección ni notas del cliente (eso se ve al aceptar). Quien se pone En línea recibe cualquier oferta abierta (automática o enviada con el botón del dueño). Efecto: un repartidor ya no recibe eventos Realtime de `orders` de las ofertas; se enteran por `order_offers` y la recarga de 45 s.
+
+### Pendiente en `app-driver`
+
+- **Probar todo en dispositivo** (ver el estado de arriba): En línea, ofertas con dos repartidores a la vez, asignación de un propio, entrega completa, invitación (generar código → canjear → aceptar), recuperar contraseña (requiere la plantilla con `{{ .Token }}`), push al repartidor.
+- Registrar la app en Firebase y EAS (el nombre, íconos y splash ya son los de la marca: coco con casco sobre azul `#0A4A7A`).
+- Fees semanales, comprobante y suspensión por deuda (`driver_accounts`), máximo de pedidos activos configurable, seguimiento GPS, chat, mandaditos y OTP (ver fases siguientes).
+- Estadísticas con los últimos 200 pedidos del store; pasar a consulta agregada con volumen alto.
+- Aviso a un repartidor propio cuando el dueño lo pausa o cambia su horario (hoy solo se ve al abrir la app).
+- Perfil: foto y edición de datos usan el mismo formulario que negocios; falta confirmar la subida de imagen en el celular.
 
 ### Catálogo: extras (migración `1400` y `1500`)
 
