@@ -30,6 +30,12 @@
 		"plugins": [
 			"expo-asset",
 			"expo-image-picker",
+			[
+				"expo-location",
+				{
+					"locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente."
+				}
+			],
 			"expo-notifications",
 			"expo-secure-store",
 			"expo-status-bar"

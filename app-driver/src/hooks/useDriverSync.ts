@@ -8,6 +8,9 @@ import {
 	fetchDriverLinks,
 	fetchDriverOrder,
 	fetchDriverOrders,
+	fetchDriverRating,
+	fetchDriverStats,
+	fetchPinRequired,
 } from "./driverData";
 import { useDriverStore } from "./useDriverStore";
 
@@ -15,6 +18,10 @@ const OFFER_VIBRATION = [0, 300, 150, 300];
 // Una oferta que tomó otro repartidor no avisa por realtime (el pedido deja de ser visible
 // para este usuario), así que también se recarga cada cierto tiempo.
 const REFRESH_INTERVAL_MS = 45_000;
+// Latido de presencia: la base da por desconectado al repartidor que deja de mandarlo.
+const HEARTBEAT_INTERVAL_MS = 60_000;
+// Las ofertas vencen sin avisar: se revisan cada segundo para que el contador y la lista cuadren.
+const EXPIRY_TICK_MS = 1_000;
 
 /**
  * Mantiene el store del repartidor sincronizado: pedidos (propios y ofertas), vínculos con
@@ -32,7 +39,9 @@ export const useDriverSync = () => {
 
 		const loadOrders = async () => {
 			try {
-				store.getState().setOrders(await fetchDriverOrders(supabase));
+				const { orders, historyDone } = await fetchDriverOrders(supabase);
+				store.getState().setOrders(orders);
+				store.getState().setHistoryDone(historyDone);
 			} catch (err) {
 				console.error("Error cargando pedidos:", err);
 			}
@@ -46,6 +55,22 @@ export const useDriverSync = () => {
 				console.error("Error cargando vínculos:", err);
 			}
 		};
+		// Estadísticas, calificación y PIN son informativos: si fallan no rompen nada.
+		const loadStats = async () => {
+			try {
+				store.getState().setStats(await fetchDriverStats(supabase));
+				store.getState().setRating(await fetchDriverRating(supabase));
+				store.getState().setPinRequired(await fetchPinRequired(supabase));
+			} catch (err) {
+				console.error("Error cargando estadísticas:", err);
+			}
+		};
+		const heartbeat = () => {
+			if (!store.getState().isOnline) return;
+			supabase.rpc("driver_heartbeat").then(({ error }) => {
+				if (error) console.error("Error en latido:", error.message);
+			});
+		};
 		const loadAll = async () => {
 			if (syncing.current) return;
 			syncing.current = true;
@@ -57,7 +82,9 @@ export const useDriverSync = () => {
 					}),
 					loadOrders(),
 					loadLinks(),
+					loadStats(),
 				]);
+				heartbeat();
 				if (availability) {
 					store
 						.getState()
@@ -121,7 +148,15 @@ export const useDriverSync = () => {
 					table: "driver_availability",
 					filter: `driver_id=eq.${userId}`,
 				},
-				loadOrders,
+				() => {
+					loadOrders();
+					// Si la base lo desconectó (inactividad, cuenta suspendida) se refleja al momento.
+					fetchDriverAvailability(supabase, userId)
+						.then((a) =>
+							store.getState().setAvailability(a.isOnline, a.independentMode),
+						)
+						.catch(() => {});
+				},
 			)
 			.on(
 				"postgres_changes",
@@ -138,10 +173,17 @@ export const useDriverSync = () => {
 		const appStateSub = AppState.addEventListener("change", (state) => {
 			if (state === "active") loadAll();
 		});
-		const interval = setInterval(loadOrders, REFRESH_INTERVAL_MS);
+		const interval = setInterval(() => {
+			loadOrders();
+			loadStats();
+		}, REFRESH_INTERVAL_MS);
+		const beat = setInterval(heartbeat, HEARTBEAT_INTERVAL_MS);
+		const tick = setInterval(() => store.getState().expireOffers(), EXPIRY_TICK_MS);
 
 		return () => {
 			clearInterval(interval);
+			clearInterval(beat);
+			clearInterval(tick);
 			appStateSub.remove();
 			supabase.removeChannel(channel);
 			store.getState().reset();

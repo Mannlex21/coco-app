@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import type { Order, WeeklySchedule } from "@coco/shared/core/entities";
+import type {
+	GeoLocation,
+	Order,
+	WeeklySchedule,
+} from "@coco/shared/core/entities";
 
 // Pedido tal como lo ve el repartidor: el pedido y el negocio que lo prepara.
 export interface DriverOrder extends Order {
@@ -7,6 +11,11 @@ export interface DriverOrder extends Order {
 	businessAddress: string;
 	businessPhone: string;
 	businessLogoUrl?: string;
+	businessLocation?: GeoLocation;
+	// Solo en ofertas: km del negocio al cliente (la base lo calcula sin revelar la dirección)
+	// y cuándo vence la oferta para este repartidor.
+	deliveryDistanceKm?: number;
+	offerExpiresAt?: Date;
 }
 
 // Vínculo con un negocio: invitación pendiente o repartidor propio activo.
@@ -18,7 +27,23 @@ export interface DriverLink {
 	status: "pending" | "active";
 	paused: boolean;
 	schedule: WeeklySchedule | null;
+	// Solo vínculos activos y sin pausa: ¿está ahora dentro de su horario? null = no aplica.
+	onShift: boolean | null;
 	createdAt: Date;
+}
+
+export type StatsPeriod = "today" | "week" | "month";
+export interface PeriodStats {
+	deliveries: number;
+	// Tarifas de envío de las entregas como independiente (las de un negocio propio
+	// se pactan fuera de la app).
+	independentEarnings: number;
+}
+export type DriverStats = Record<StatsPeriod, PeriodStats>;
+
+export interface DriverRating {
+	average: number | null;
+	total: number;
 }
 
 interface DriverState {
@@ -26,13 +51,23 @@ interface DriverState {
 	links: DriverLink[];
 	isOnline: boolean;
 	independentMode: boolean;
+	stats: DriverStats | null;
+	rating: DriverRating | null;
+	pinRequired: boolean;
+	historyDone: boolean;
 	loaded: boolean;
 
 	setOrders: (orders: DriverOrder[]) => void;
+	appendOrders: (orders: DriverOrder[]) => void;
 	upsertOrder: (order: DriverOrder) => void;
 	removeOrder: (orderId: string) => void;
+	expireOffers: (now?: number) => void;
 	setLinks: (links: DriverLink[]) => void;
 	setAvailability: (isOnline: boolean, independentMode: boolean) => void;
+	setStats: (stats: DriverStats) => void;
+	setRating: (rating: DriverRating) => void;
+	setPinRequired: (required: boolean) => void;
+	setHistoryDone: (done: boolean) => void;
 	markLoaded: () => void;
 	reset: () => void;
 }
@@ -45,12 +80,22 @@ const initial = {
 	links: [] as DriverLink[],
 	isOnline: false,
 	independentMode: false,
+	stats: null as DriverStats | null,
+	rating: null as DriverRating | null,
+	pinRequired: false,
+	historyDone: false,
 	loaded: false,
 };
 
 export const useDriverStore = create<DriverState>((set) => ({
 	...initial,
 	setOrders: (orders) => set({ orders: [...orders].sort(byNewest) }),
+	appendOrders: (incoming) =>
+		set((state) => {
+			const ids = new Set(state.orders.map((o) => o.id));
+			const fresh = incoming.filter((o) => !ids.has(o.id));
+			return { orders: [...state.orders, ...fresh].sort(byNewest) };
+		}),
 	upsertOrder: (order) =>
 		set((state) => {
 			const rest = state.orders.filter((o) => o.id !== order.id);
@@ -60,15 +105,28 @@ export const useDriverStore = create<DriverState>((set) => ({
 		set((state) => ({
 			orders: state.orders.filter((o) => o.id !== orderId),
 		})),
+	// Una oferta vencida deja de mostrarse aunque la base no avise (no hay evento al vencer).
+	expireOffers: (now = Date.now()) =>
+		set((state) => {
+			const alive = state.orders.filter(
+				(o) =>
+					!(isOffer(o) && o.offerExpiresAt && o.offerExpiresAt.getTime() <= now),
+			);
+			return alive.length === state.orders.length ? state : { orders: alive };
+		}),
 	setLinks: (links) => set({ links }),
 	setAvailability: (isOnline, independentMode) =>
 		set({ isOnline, independentMode }),
+	setStats: (stats) => set({ stats }),
+	setRating: (rating) => set({ rating }),
+	setPinRequired: (pinRequired) => set({ pinRequired }),
+	setHistoryDone: (historyDone) => set({ historyDone }),
 	markLoaded: () => set({ loaded: true }),
 	reset: () => set(initial),
 }));
 
 // ---------- Derivados ----------
-// Oferta = pedido aceptado sin repartidor que la base le ofreció a este usuario (RLS).
+// Oferta = pedido aceptado sin repartidor que la base le ofreció a este usuario.
 export const isOffer = (o: DriverOrder) =>
 	o.status === "accepted" && !o.driverId;
 export const isActive = (o: DriverOrder) =>

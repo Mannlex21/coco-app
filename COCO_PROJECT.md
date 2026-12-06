@@ -719,7 +719,7 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 
 ### `app-driver` (Corte 06-Dic-2026)
 
-> Estado: **escrita y con typecheck limpio, sin probar en dispositivo.** Migraciones `2300` y `2400` aplicadas en producción y tipos regenerados. Antes de probarla hay que crear la app Android en Firebase (`google-services.json`), ejecutar `eas init` (falta `extra.eas.projectId`) y compilar un build de desarrollo (nuevas librerías nativas: `expo-notifications`, `expo-image-picker`, `expo-dev-client`, `expo-device`).
+> Estado: **escrita y con typecheck limpio, sin probar en dispositivo.** Migraciones `2300` a `2700` aplicadas en producción y tipos regenerados. Antes de probarla hay que crear la app Android en Firebase (`google-services.json`), ejecutar `eas init` (falta `extra.eas.projectId`) y compilar un build de desarrollo (nuevas librerías nativas: `expo-notifications`, `expo-image-picker`, `expo-dev-client`, `expo-device`).
 
 **Pestañas:** *Inicio* (En línea, modo independiente, invitaciones pendientes, entrega en curso, ofertas, estadísticas hoy/semana/mes), *Pedidos* (Ofertas / En curso / Historial; detalle con negocio, cliente, productos, cobro en efectivo, "Cómo llegar" y teléfonos) y *Perfil* (Mi código, Mis negocios e invitaciones, preferencias, notificaciones, legal, soporte, cambiar contraseña, eliminar cuenta, cerrar sesión). El login incluye "¿Olvidaste tu contraseña?" (código de 6 dígitos, igual que `app-business`).
 
@@ -740,12 +740,29 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 
 **Migración `2400` (privacidad de ofertas):** `orders` ahora solo es legible por su repartidor. Las ofertas se consultan con `driver_offers()`, que devuelve negocio, tarifa de envío, montos y productos **sin** teléfono, dirección ni notas del cliente (eso se ve al aceptar). Quien se pone En línea recibe cualquier oferta abierta (automática o enviada con el botón del dueño). Efecto: un repartidor ya no recibe eventos Realtime de `orders` de las ofertas; se enteran por `order_offers`. **Migración `2500`:** cuando un pedido deja de estar abierto (lo toma otro, se cancela) o vuelve a abrirse (lo sueltan), un trigger actualiza `order_offers.closed_at` y ese UPDATE llega a cada repartidor, que retira o recupera la oferta al instante; la recarga de 45 s queda como respaldo. **Migración `2600`:** lo mismo para repartidores propios a los que el dueño les quita un pedido (la fila deja de ser suya y no genera evento): un trigger toca `driver_availability.orders_changed_at`, que ellos sí escuchan, y la lista se recarga.
 
+**Migración `2700` (aplicada) y segunda tanda de la app:**
+- **Cuenta suspendida:** `users.status = 'suspended'` bloquea la app con una pantalla (`SuspendedScreen`, soporte por WhatsApp) y la base impide ponerse En línea (`driver_availability_guard`) o tomar ofertas; un cron lo desconecta.
+- **Presencia:** la app manda un latido cada minuto (`driver_heartbeat`). Para recibir ofertas o asignación automática hay que haberlo mandado en los últimos 10 min (`driver_presence_ttl`); `expire_stale_drivers` (cron cada 5 min) pone Fuera de línea a quien lleva 30 min sin señal y sin pedido en curso.
+- **Ofertas:** vencen a los 90 s (`offer_ttl`, `order_offers.expires_at`); la app muestra cuenta regresiva y las retira sola; una oferta vencida solo se renueva si el negocio la vuelve a ofrecer. Cada oferta trae la distancia negocio → cliente (`geo_distance_km`, sin revelar la dirección) y la ubicación del negocio; la app estima minutos a 25 km/h.
+- **Soltar con motivo** (`driver_release_order(id, motivo)`, el dueño recibe el motivo en el push) y **reporte de problemas** (`driver_report_problem`, tabla `order_incidents`: cliente no contesta, dirección incorrecta, pedido no listo, otro).
+- **Turno:** Inicio muestra "En turno con tu negocio" / "Fuera de turno" (`my_shift_status`).
+- **Estadísticas en la base:** `driver_stats()` (hoy / semana desde el lunes / mes, hora de México) reemplaza el cálculo sobre los últimos 200 pedidos; el historial se pagina de 30 en 30.
+- **Corte semanal** (`driver_weekly_summary`, `submit_settlement`, tabla `driver_settlements`): entregas como independiente × $2 (`driver_fee_per_delivery`), plazo de 7 días tras cerrar la semana, comprobante por foto con revisión (`pending_review/approved/rejected`). **Informativo:** aún no hay pantalla de revisión para el administrador ni cobro/suspensión automática.
+- **PIN de entrega:** cada pedido nace con un PIN de 4 dígitos (`order_pins`, solo lo lee el cliente; `my_order_pin`). La entrega ahora **solo** pasa por `confirm_delivery(id, pin)` (5 intentos). `delivery_pin_required()` devuelve `false` hasta que `app-client` muestre el PIN; entonces se cambia a `true` y la app del repartidor lo pide sola.
+- **Calificaciones:** `rate_order` (cliente, una vez por pedido entregado), `order_reviews` y `driver_rating()`; Inicio muestra el promedio. **Pendiente en `app-client`:** pantalla para calificar.
+- **En la app:** calculadora de cambio, WhatsApp al negocio y al cliente, mapa por **coordenadas** cuando existen y por **texto** como respaldo (Google Maps y Waze), distancia a mi ubicación (`expo-location`, GPS pedido solo al tocar), meta diaria (guardada en el teléfono), aviso de "Sin conexión" y 14 pruebas (`npm test` en `app-driver`).
+
+**Mapa: dos fuentes de ubicación.** Los destinos usan `{lat,lng}` si es válido (no vacío ni (0,0)) y, si no, la dirección en texto. `orders.delivery_location` y `businesses.location` ya existen; hoy `app-client` y `app-business` guardan (0,0), así que en la práctica sigue funcionando por texto. Para llenarlas: **GPS del usuario** con `expo-location` ("Usar mi ubicación" al crear el negocio o la dirección de entrega; requiere compilar un build nuevo) o **geocodificar** la dirección escrita.
+
 ### Pendiente en `app-driver`
 
 - **Probar todo en dispositivo** (ver el estado de arriba): En línea, ofertas con dos repartidores a la vez, asignación de un propio, entrega completa, invitación (generar código → canjear → aceptar), recuperar contraseña (requiere la plantilla con `{{ .Token }}`), push al repartidor.
-- Registrar la app en Firebase y EAS (el nombre, íconos y splash ya son los de la marca: coco con casco sobre azul `#0A4A7A`).
-- Fees semanales, comprobante y suspensión por deuda (`driver_accounts`), máximo de pedidos activos configurable, seguimiento GPS, chat, mandaditos y OTP (ver fases siguientes).
-- Estadísticas con los últimos 200 pedidos del store; pasar a consulta agregada con volumen alto.
+- Registrar la app en Firebase y EAS (el nombre, íconos y splash ya son los de la marca: coco con casco sobre azul `#0A4A7A`). Compilar un build nuevo: se agregaron `expo-location` y `@react-native-community/netinfo`.
+- **Google Sign-In** (pendiente por decisión).
+- Cobro real de fees, revisión de comprobantes (panel de administración) y suspensión automática por deuda; máximo de pedidos activos configurable, seguimiento GPS en vivo y chat dentro de la app.
+- `app-client`: mostrar el PIN (`my_order_pin`) y calificar (`rate_order`); luego poner `delivery_pin_required()` en `true`.
+- Llenar `businesses.location` y `orders.delivery_location` con el GPS del usuario o geocodificación (ver arriba).
+- Sonido distinto para las ofertas: requiere un canal de notificación Android propio (hoy solo vibra la app abierta).
 - Aviso a un repartidor propio cuando el dueño lo pausa o cambia su horario (hoy solo se ve al abrir la app).
 - Perfil: foto y edición de datos usan el mismo formulario que negocios; falta confirmar la subida de imagen en el celular.
 

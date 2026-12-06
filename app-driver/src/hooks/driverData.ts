@@ -1,14 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@coco/shared/core/database.types";
+import type { GeoLocation } from "@coco/shared/core/entities";
 import { mapOrder, mapOrderItem, type OrderItemRow } from "@coco/shared/core/mappers";
 import { TABLES } from "@coco/shared/constants";
-import type { DriverLink, DriverOrder } from "./useDriverStore";
+import { isValidGeo } from "@/utils/geo";
+import type {
+	DriverLink,
+	DriverOrder,
+	DriverRating,
+	DriverStats,
+} from "./useDriverStore";
 
 // RLS: el repartidor solo lee los pedidos que son suyos; los negocios son de lectura pública.
 // Las ofertas (pedidos aún sin repartidor) llegan por driver_offers(), sin datos del cliente.
 const ORDER_SELECT =
-	"*, order_items(*, products(name)), business:businesses(name, address, phone, logoUrl)";
-const HISTORY_LIMIT = 200;
+	"*, order_items(*, products(name)), business:businesses(name, address, phone, logoUrl, location)";
+// Se cargan completos los pedidos en curso y solo una página del historial.
+export const HISTORY_PAGE_SIZE = 30;
 
 type OrderRow = Tables<"orders"> & {
 	order_items: OrderItemRow[] | null;
@@ -17,7 +25,13 @@ type OrderRow = Tables<"orders"> & {
 		address: string;
 		phone: string;
 		logoUrl: string | null;
+		location: unknown;
 	} | null;
+};
+
+const toGeo = (value: unknown): GeoLocation | undefined => {
+	const geo = value as Partial<GeoLocation> | null;
+	return isValidGeo(geo) ? { lat: geo.lat, lng: geo.lng } : undefined;
 };
 
 const toDriverOrder = (row: OrderRow): DriverOrder => ({
@@ -26,6 +40,7 @@ const toDriverOrder = (row: OrderRow): DriverOrder => ({
 	businessAddress: row.business?.address ?? "",
 	businessPhone: row.business?.phone ?? "",
 	businessLogoUrl: row.business?.logoUrl ?? undefined,
+	businessLocation: toGeo(row.business?.location),
 });
 
 interface OfferRow {
@@ -40,6 +55,9 @@ interface OfferRow {
 	business_address: string;
 	business_phone: string;
 	business_logo_url: string | null;
+	business_location: unknown;
+	delivery_distance_km: number | null;
+	offer_expires_at: string;
 	items: unknown;
 }
 
@@ -65,6 +83,9 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	businessAddress: row.business_address,
 	businessPhone: row.business_phone,
 	businessLogoUrl: row.business_logo_url ?? undefined,
+	businessLocation: toGeo(row.business_location),
+	deliveryDistanceKm: row.delivery_distance_km ?? undefined,
+	offerExpiresAt: new Date(row.offer_expires_at),
 });
 
 const fetchOffers = async (
@@ -78,22 +99,51 @@ const fetchOffers = async (
 	return ((data ?? []) as unknown as OfferRow[]).map(offerToDriverOrder);
 };
 
+const fetchOrdersWhere = async (
+	supabase: SupabaseClient,
+	statuses: string[],
+	range?: { from: number; to: number },
+): Promise<DriverOrder[]> => {
+	let query = supabase
+		.from(TABLES.ORDERS)
+		.select(ORDER_SELECT)
+		.in("status", statuses)
+		.order("created_at", { ascending: false });
+	if (range) query = query.range(range.from, range.to);
+	const { data, error } = await query;
+	if (error) throw error;
+	return ((data ?? []) as unknown as OrderRow[]).map(toDriverOrder);
+};
+
+const FINISHED = ["delivered", "cancelled"];
+
 export const fetchDriverOrders = async (
 	supabase: SupabaseClient,
-): Promise<DriverOrder[]> => {
-	const [own, offers] = await Promise.all([
-		supabase
-			.from(TABLES.ORDERS)
-			.select(ORDER_SELECT)
-			.order("created_at", { ascending: false })
-			.limit(HISTORY_LIMIT),
+): Promise<{ orders: DriverOrder[]; historyDone: boolean }> => {
+	const [active, history, offers] = await Promise.all([
+		fetchOrdersWhere(supabase, ["assigned", "in_transit"]),
+		fetchOrdersWhere(supabase, FINISHED, {
+			from: 0,
+			to: HISTORY_PAGE_SIZE - 1,
+		}),
 		fetchOffers(supabase),
 	]);
-	if (own.error) throw own.error;
-	return [
-		...((own.data ?? []) as unknown as OrderRow[]).map(toDriverOrder),
-		...offers,
-	];
+	return {
+		orders: [...active, ...history, ...offers],
+		historyDone: history.length < HISTORY_PAGE_SIZE,
+	};
+};
+
+/** Siguiente página del historial (entregados y cancelados). */
+export const fetchHistoryPage = async (
+	supabase: SupabaseClient,
+	alreadyLoaded: number,
+): Promise<{ orders: DriverOrder[]; done: boolean }> => {
+	const orders = await fetchOrdersWhere(supabase, FINISHED, {
+		from: alreadyLoaded,
+		to: alreadyLoaded + HISTORY_PAGE_SIZE - 1,
+	});
+	return { orders, done: orders.length < HISTORY_PAGE_SIZE };
 };
 
 // null = el pedido ya no es visible para este repartidor (lo tomó otro, lo soltó, etc.).
@@ -115,15 +165,25 @@ export const fetchDriverLinks = async (
 	supabase: SupabaseClient,
 	driverId: string,
 ): Promise<DriverLink[]> => {
-	const { data, error } = await supabase
-		.from(TABLES.BUSINESS_DRIVERS)
-		.select(
-			"id, business_id, status, paused, schedule, created_at, business:businesses(name, address)",
-		)
-		.eq("driver_id", driverId)
-		.order("created_at", { ascending: false });
-	if (error) throw error;
-	return (data ?? []).map((row: any) => ({
+	const [linksRes, shiftRes] = await Promise.all([
+		supabase
+			.from(TABLES.BUSINESS_DRIVERS)
+			.select(
+				"id, business_id, status, paused, schedule, created_at, business:businesses(name, address)",
+			)
+			.eq("driver_id", driverId)
+			.order("created_at", { ascending: false }),
+		supabase.rpc("my_shift_status"),
+	]);
+	if (linksRes.error) throw linksRes.error;
+	// El turno es informativo: si falla no se pierden los vínculos.
+	const shifts = new Map<string, boolean>(
+		(shiftRes.data ?? []).map(
+			(s: { business_id: string; on_shift: boolean }) =>
+				[s.business_id, s.on_shift] as [string, boolean],
+		),
+	);
+	return (linksRes.data ?? []).map((row: any) => ({
 		id: row.id,
 		businessId: row.business_id,
 		businessName: row.business?.name ?? "Negocio",
@@ -131,6 +191,7 @@ export const fetchDriverLinks = async (
 		status: row.status,
 		paused: row.paused,
 		schedule: row.schedule ?? null,
+		onShift: shifts.get(row.business_id) ?? null,
 		createdAt: new Date(row.created_at),
 	}));
 };
@@ -149,4 +210,64 @@ export const fetchDriverAvailability = async (
 		isOnline: data?.is_online ?? false,
 		independentMode: data?.independent_mode ?? false,
 	};
+};
+
+export const fetchDriverStats = async (
+	supabase: SupabaseClient,
+): Promise<DriverStats> => {
+	const { data, error } = await supabase.rpc("driver_stats");
+	if (error) throw error;
+	const raw = (data ?? {}) as Record<
+		string,
+		{ deliveries?: number; independent_earnings?: number }
+	>;
+	const pick = (key: string) => ({
+		deliveries: Number(raw[key]?.deliveries ?? 0),
+		independentEarnings: Number(raw[key]?.independent_earnings ?? 0),
+	});
+	return { today: pick("today"), week: pick("week"), month: pick("month") };
+};
+
+export const fetchDriverRating = async (
+	supabase: SupabaseClient,
+): Promise<DriverRating> => {
+	const { data, error } = await supabase.rpc("driver_rating");
+	if (error) throw error;
+	const row = data?.[0];
+	return {
+		average: row?.average != null ? Number(row.average) : null,
+		total: Number(row?.total ?? 0),
+	};
+};
+
+export const fetchPinRequired = async (
+	supabase: SupabaseClient,
+): Promise<boolean> => {
+	const { data, error } = await supabase.rpc("delivery_pin_required");
+	if (error) throw error;
+	return !!data;
+};
+
+export interface WeeklySummary {
+	weekStart: string; // YYYY-MM-DD (lunes)
+	deliveries: number;
+	feeAmount: number;
+	deadline: string;
+	status: "open" | "due" | "pending_review" | "approved" | "rejected";
+}
+
+export const fetchWeeklySummary = async (
+	supabase: SupabaseClient,
+): Promise<WeeklySummary[]> => {
+	const { data, error } = await supabase.rpc("driver_weekly_summary", {
+		p_weeks: 6,
+	});
+	if (error) throw error;
+	return (data ?? []).map((r: any) => ({
+		weekStart: r.week_start,
+		deliveries: Number(r.deliveries),
+		feeAmount: Number(r.fee_amount),
+		deadline: r.deadline,
+		status: r.status as WeeklySummary["status"],
+	}));
 };

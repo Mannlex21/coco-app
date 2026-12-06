@@ -308,6 +308,72 @@ export type Database = {
           },
         ]
       }
+      driver_presence: {
+        Row: {
+          driver_id: string
+          last_seen_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          driver_id: string
+          last_seen_at?: string
+        }
+        Update: {
+          driver_id?: string
+          last_seen_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_presence_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_settlements: {
+        Row: {
+          amount: number
+          created_at: string
+          deliveries: number
+          driver_id: string
+          id: string
+          receipt_url: string
+          status: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          deliveries: number
+          driver_id: string
+          id?: string
+          receipt_url: string
+          status?: string
+          week_start: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          deliveries?: number
+          driver_id?: string
+          id?: string
+          receipt_url?: string
+          status?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_settlements_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modifier_groups: {
         Row: {
           business_id: string | null
@@ -386,6 +452,49 @@ export type Database = {
           },
         ]
       }
+      order_incidents: {
+        Row: {
+          created_at: string
+          driver_id: string
+          id: string
+          kind: string
+          note: string | null
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          driver_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          order_id: string
+        }
+        Update: {
+          created_at?: string
+          driver_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_incidents_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_incidents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string | null
@@ -442,6 +551,7 @@ export type Database = {
         Row: {
           closed_at: string | null
           driver_id: string
+          expires_at: string
           offered_at: string
           order_id: string
         }
@@ -449,12 +559,14 @@ export type Database = {
         Insert: {
           closed_at?: string | null
           driver_id: string
+          expires_at?: string
           offered_at?: string
           order_id: string
         }
         Update: {
           closed_at?: string | null
           driver_id?: string
+          expires_at?: string
           offered_at?: string
           order_id?: string
         }
@@ -470,6 +582,33 @@ export type Database = {
             foreignKeyName: "order_offers_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_pins: {
+        Row: {
+          attempts: number
+          order_id: string
+          pin: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          order_id: string
+          pin: string
+        }
+        Update: {
+          attempts?: number
+          order_id?: string
+          pin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_pins_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -492,6 +631,69 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "order_push_reminders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_reviews: {
+        Row: {
+          business_id: string
+          business_rating: number | null
+          client_id: string
+          comment: string | null
+          created_at: string
+          driver_id: string | null
+          driver_rating: number | null
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          business_rating?: number | null
+          client_id: string
+          comment?: string | null
+          created_at?: string
+          driver_id?: string | null
+          driver_rating?: number | null
+          order_id: string
+        }
+        Update: {
+          business_id?: string
+          business_rating?: number | null
+          client_id?: string
+          comment?: string | null
+          created_at?: string
+          driver_id?: string | null
+          driver_rating?: number | null
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_reviews_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_reviews_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_reviews_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_reviews_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: true
             referencedRelation: "orders"
@@ -971,29 +1173,71 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      confirm_delivery: {
+        Args: { p_order_id: string; p_pin?: string }
+        Returns: boolean
+      }
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      delivery_pin_required: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      driver_fee_per_delivery: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      driver_heartbeat: { Args: Record<PropertyKey, never>; Returns: undefined }
       driver_offers: {
         Args: { p_order_id?: string }
         Returns: {
           business_address: string
           business_id: string
+          business_location: Json
           business_logo_url: string
           business_name: string
           business_phone: string
           created_at: string
           delivery_cost: number
+          delivery_distance_km: number
           id: string
           items: Json
+          offer_expires_at: string
           subtotal: number
           total: number
           updated_at: string
         }[]
       }
       driver_on_shift: { Args: { p_driver_id: string }; Returns: boolean }
-      driver_release_order: { Args: { p_order_id: string }; Returns: undefined }
+      driver_presence_ttl: { Args: Record<PropertyKey, never>; Returns: string }
+      driver_rating: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          average: number
+          total: number
+        }[]
+      }
+      driver_release_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
+      driver_report_problem: {
+        Args: { p_kind: string; p_note?: string; p_order_id: string }
+        Returns: undefined
+      }
+      driver_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      driver_weekly_summary: {
+        Args: { p_weeks?: number }
+        Returns: {
+          deadline: string
+          deliveries: number
+          fee_amount: number
+          status: string
+          week_start: string
+        }[]
+      }
       duplicate_modifier_group: {
         Args: { p_group_id: string }
         Returns: string
@@ -1003,10 +1247,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      expire_stale_drivers: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       generate_driver_code: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      geo_distance_km: { Args: { a: Json; b: Json }; Returns: number }
       invite_driver_by_code: {
         Args: { p_business_id: string; p_code: string }
         Returns: string
@@ -1021,17 +1270,35 @@ export type Database = {
         Args: { p_schedule: Json; p_timezone: string }
         Returns: boolean
       }
+      my_order_pin: { Args: { p_order_id: string }; Returns: string }
+      my_shift_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          business_id: string
+          on_shift: boolean
+        }[]
+      }
       offer_order_to_independents: {
         Args: { p_order_id: string }
         Returns: number
       }
       offer_to_independents: { Args: { p_order_id: string }; Returns: number }
+      offer_ttl: { Args: Record<PropertyKey, never>; Returns: string }
       order_accept_timeout: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
       order_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string }
       pick_auto_driver: { Args: { p_business_id: string }; Returns: string }
+      rate_order: {
+        Args: {
+          p_business_rating: number
+          p_comment?: string
+          p_driver_rating: number
+          p_order_id: string
+        }
+        Returns: undefined
+      }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
@@ -1059,6 +1326,14 @@ export type Database = {
       }
       set_product_sold_out: {
         Args: { p_product_id: string; p_sold_out: boolean }
+        Returns: undefined
+      }
+      settlement_deadline_days: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      submit_settlement: {
+        Args: { p_receipt_url: string; p_week_start: string }
         Returns: undefined
       }
       swap_sections_position: {

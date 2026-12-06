@@ -6,6 +6,8 @@ import {
 	fetchDriverLinks,
 	fetchDriverOrder,
 	fetchDriverOrders,
+	fetchDriverStats,
+	fetchHistoryPage,
 } from "./driverData";
 import { useDriverStore, type DriverOrder } from "./useDriverStore";
 
@@ -73,19 +75,59 @@ export const useDriverActions = () => {
 	const startDelivery = (orderId: string) =>
 		advance(orderId, "assigned", "in_transit");
 
-	// Al entregar la base marca el pedido como pagado (efectivo).
-	const confirmDelivery = (orderId: string) =>
-		advance(orderId, "in_transit", "delivered");
+	// La base valida el PIN (si se exige) y marca el pedido como pagado (efectivo).
+	// Devuelve false si el PIN es incorrecto; lanza si no se pudo confirmar.
+	const confirmDelivery = async (orderId: string, pin?: string) => {
+		const { data, error } = await supabase.rpc("confirm_delivery", {
+			p_order_id: orderId,
+			p_pin: pin,
+		});
+		if (error) {
+			await refreshOrder(orderId).catch(() => null);
+			throw error;
+		}
+		if (data === false) return false;
+		await refreshOrder(orderId);
+		fetchDriverStats(supabase)
+			.then((stats) => useDriverStore.getState().setStats(stats))
+			.catch(() => {});
+		return true;
+	};
 
-	const releaseOrder = async (orderId: string) => {
+	const releaseOrder = async (orderId: string, reason: string) => {
 		const { error } = await supabase.rpc("driver_release_order", {
 			p_order_id: orderId,
+			p_reason: reason,
 		});
 		if (error) {
 			await refreshOrder(orderId).catch(() => null);
 			throw error;
 		}
 		await refreshOrder(orderId);
+	};
+
+	const reportProblem = async (
+		orderId: string,
+		kind: "client_unreachable" | "wrong_address" | "business_delay" | "other",
+		note?: string,
+	) => {
+		const { error } = await supabase.rpc("driver_report_problem", {
+			p_order_id: orderId,
+			p_kind: kind,
+			p_note: note,
+		});
+		if (error) throw error;
+	};
+
+	const loadMoreHistory = async () => {
+		const store = useDriverStore.getState();
+		if (store.historyDone) return;
+		const loaded = store.orders.filter(
+			(o) => o.status === "delivered" || o.status === "cancelled",
+		).length;
+		const { orders, done } = await fetchHistoryPage(supabase, loaded);
+		store.appendOrders(orders);
+		store.setHistoryDone(done);
 	};
 
 	const saveAvailability = async (
@@ -116,7 +158,7 @@ export const useDriverActions = () => {
 		}
 		// Al ponerse en línea la base le abre las ofertas que ya estaban esperando.
 		if (next.is_online) {
-			store.setOrders(await fetchDriverOrders(supabase));
+			store.setOrders((await fetchDriverOrders(supabase)).orders);
 		}
 	};
 
@@ -155,6 +197,8 @@ export const useDriverActions = () => {
 		startDelivery,
 		confirmDelivery,
 		releaseOrder,
+		reportProblem,
+		loadMoreHistory,
 		setOnline,
 		setIndependentMode,
 		respondInvitation,

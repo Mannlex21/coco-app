@@ -20,6 +20,7 @@ import {
 } from "@coco/shared/config/theme";
 import { EmptyState } from "@coco/shared/components";
 import { fetchDriverOrders } from "@/hooks/driverData";
+import { useDriverActions } from "@/hooks/useDriverActions";
 import {
 	isActive,
 	isFinished,
@@ -70,6 +71,8 @@ export const OrdersScreen = () => {
 	const user = useAppStore((state) => state.user);
 	const orders = useDriverStore((state) => state.orders);
 	const loaded = useDriverStore((state) => state.loaded);
+	const historyDone = useDriverStore((state) => state.historyDone);
+	const { loadMoreHistory } = useDriverActions();
 	const [activeTab, setActiveTab] = useState<OrdersTab>("active");
 	const [refreshing, setRefreshing] = useState(false);
 
@@ -97,7 +100,9 @@ export const OrdersScreen = () => {
 		if (!user) return;
 		setRefreshing(true);
 		try {
-			useDriverStore.getState().setOrders(await fetchDriverOrders(supabase));
+			const { orders: fresh, historyDone } = await fetchDriverOrders(supabase);
+			useDriverStore.getState().setOrders(fresh);
+			useDriverStore.getState().setHistoryDone(historyDone);
 		} catch (err) {
 			console.error("Error actualizando pedidos:", err);
 		} finally {
@@ -190,6 +195,14 @@ export const OrdersScreen = () => {
 						colors={[colors.driverBg]}
 					/>
 				}
+				onEndReachedThreshold={0.4}
+				onEndReached={() => {
+					if (activeTab === "history" && !historyDone) {
+						loadMoreHistory().catch((err) =>
+							console.error("Error cargando historial:", err),
+						);
+					}
+				}}
 				ListEmptyComponent={
 					loaded ? (
 						<EmptyState

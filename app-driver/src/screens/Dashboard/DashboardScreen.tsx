@@ -24,11 +24,19 @@ import {
 import {
 	fetchDriverLinks,
 	fetchDriverOrders,
+	fetchDriverStats,
 } from "@/hooks/driverData";
+import { useDailyGoal } from "@/hooks/useDailyGoal";
+import { goalProgress, MAX_DAILY_GOAL } from "@/utils/goals";
 import { useDriverActions } from "@/hooks/useDriverActions";
-import { isActive, isOffer, useDriverStore } from "@/hooks/useDriverStore";
+import {
+	isActive,
+	isOffer,
+	useDriverStore,
+	type StatsPeriod,
+} from "@/hooks/useDriverStore";
 import { OrderCard } from "@/components/OrderCard";
-import { computeStats, formatMoney, type StatsPeriod } from "@/utils/orderUi";
+import { formatMoney } from "@/utils/orderUi";
 
 const PERIODS: { id: StatsPeriod; label: string }[] = [
 	{ id: "today", label: "Hoy" },
@@ -49,6 +57,9 @@ export const DashboardScreen = () => {
 	const links = useDriverStore((state) => state.links);
 	const isOnline = useDriverStore((state) => state.isOnline);
 	const independentMode = useDriverStore((state) => state.independentMode);
+	const stats = useDriverStore((state) => state.stats);
+	const rating = useDriverStore((state) => state.rating);
+	const { goal, setGoal } = useDailyGoal();
 
 	const [period, setPeriod] = useState<StatsPeriod>("today");
 	const [saving, setSaving] = useState(false);
@@ -56,10 +67,13 @@ export const DashboardScreen = () => {
 
 	const activeOrders = useMemo(() => orders.filter(isActive), [orders]);
 	const offers = useMemo(() => orders.filter(isOffer), [orders]);
-	const stats = useMemo(() => computeStats(orders), [orders]);
 	const invitations = links.filter((l) => l.status === "pending").length;
 	const hasBusinesses = links.some((l) => l.status === "active");
-	const current = stats[period];
+	const current = stats?.[period] ?? { deliveries: 0, independentEarnings: 0 };
+	const todayDone = stats?.today.deliveries ?? 0;
+	// "En turno" solo aplica a quien tiene negocios propios activos y sin pausa.
+	const shiftLinks = links.filter((l) => l.onShift !== null);
+	const onShift = shiftLinks.some((l) => l.onShift);
 
 	const fail = (message: string) =>
 		showDialog({ title: "Error", message, intent: "error" });
@@ -80,8 +94,15 @@ export const DashboardScreen = () => {
 		setRefreshing(true);
 		try {
 			const store = useDriverStore.getState();
-			store.setOrders(await fetchDriverOrders(supabase));
-			store.setLinks(await fetchDriverLinks(supabase, user.id));
+			const [result, linksResult, statsResult] = await Promise.all([
+				fetchDriverOrders(supabase),
+				fetchDriverLinks(supabase, user.id),
+				fetchDriverStats(supabase),
+			]);
+			store.setOrders(result.orders);
+			store.setHistoryDone(result.historyDone);
+			store.setLinks(linksResult);
+			store.setStats(statsResult);
 		} catch {
 			fail("No se pudo actualizar. Revisa tu conexión.");
 		} finally {
@@ -109,6 +130,12 @@ export const DashboardScreen = () => {
 				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
 					¡Hola, {user?.name?.split(" ")[0] ?? "repartidor"}!
 				</Text>
+				{rating && rating.total > 0 && rating.average !== null && (
+					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+						★ {rating.average.toFixed(1)} · {rating.total}{" "}
+						{rating.total === 1 ? "calificación" : "calificaciones"}
+					</Text>
+				)}
 
 				{/* En línea */}
 				<View
@@ -143,6 +170,23 @@ export const DashboardScreen = () => {
 									? "Recibes pedidos de tus negocios y ofertas disponibles."
 									: "Conéctate para que te asignen pedidos y recibir ofertas."}
 							</Text>
+							{shiftLinks.length > 0 && (
+								<Text
+									style={[
+										styles.hint,
+										{
+											color: onShift
+												? colors.success
+												: colors.textSecondaryLight,
+											fontWeight: FontWeight.semibold,
+										},
+									]}
+								>
+									{onShift
+										? "En turno con tu negocio"
+										: "Fuera de turno: puedes tomar ofertas"}
+								</Text>
+							)}
 						</View>
 						<Switch
 							value={isOnline}
@@ -378,6 +422,51 @@ export const DashboardScreen = () => {
 							</Text>
 						</View>
 					</View>
+					<View
+						style={[
+							styles.goal,
+							Shadow.sm,
+							{ backgroundColor: colors.surfaceLight },
+						]}
+					>
+						<View style={styles.rowBetween}>
+							<Text style={[styles.label, { color: colors.textPrimaryLight }]}>
+								Meta de hoy: {todayDone} / {goal}
+							</Text>
+							<View style={styles.periods}>
+								<TouchableOpacity
+									onPress={() => setGoal(goal - 1)}
+									disabled={goal <= 1}
+									hitSlop={8}
+								>
+									<Ionicons name="remove-circle-outline" size={24} color={colors.driverBg} />
+								</TouchableOpacity>
+								<TouchableOpacity
+									onPress={() => setGoal(goal + 1)}
+									disabled={goal >= MAX_DAILY_GOAL}
+									hitSlop={8}
+								>
+									<Ionicons name="add-circle-outline" size={24} color={colors.driverBg} />
+								</TouchableOpacity>
+							</View>
+						</View>
+						<View style={[styles.bar, { backgroundColor: colors.borderLight }]}>
+							<View
+								style={{
+									width: `${goalProgress(todayDone, goal) * 100}%`,
+									height: "100%",
+									borderRadius: BorderRadius.full,
+									backgroundColor:
+										todayDone >= goal ? colors.success : colors.driverBg,
+								}}
+							/>
+						</View>
+						{todayDone >= goal && (
+							<Text style={[styles.hint, { color: colors.success }]}>
+								¡Meta cumplida! 🎉
+							</Text>
+						)}
+					</View>
 					<Text
 						style={[styles.note, { color: colors.textSecondaryLight }]}
 					>
@@ -446,4 +535,10 @@ const styles = StyleSheet.create({
 	},
 	statValue: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
 	note: { fontSize: FontSize.xs },
+	goal: {
+		borderRadius: BorderRadius.lg,
+		padding: Spacing.md,
+		gap: Spacing.sm,
+	},
+	bar: { height: 8, borderRadius: BorderRadius.full, overflow: "hidden" },
 });

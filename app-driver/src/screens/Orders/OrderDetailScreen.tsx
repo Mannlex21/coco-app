@@ -4,6 +4,7 @@ import {
 	Text,
 	StyleSheet,
 	ScrollView,
+	TextInput,
 	TouchableOpacity,
 	Linking,
 } from "react-native";
@@ -25,6 +26,18 @@ import {
 import { useDriverActions } from "@/hooks/useDriverActions";
 import { isOffer, useDriverStore } from "@/hooks/useDriverStore";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
+import { OfferInfo } from "@/components/OfferInfo";
+import { ChoiceSheet } from "@/components/ChoiceSheet";
+import { useMyLocation } from "@/hooks/useMyLocation";
+import {
+	googleMapsUrl,
+	haversineKm,
+	isValidGeo,
+	wazeUrl,
+	whatsappUrl,
+	type MapTarget,
+} from "@/utils/geo";
+import { changeFor, parseAmount } from "@/utils/money";
 import { formatMoney, formatTimeAgo, shortOrderId } from "@/utils/orderUi";
 
 const CANCELLED_BY_LABEL = {
@@ -34,8 +47,22 @@ const CANCELLED_BY_LABEL = {
 	system: "el sistema",
 } as const;
 
-const mapsUrl = (query: string) =>
-	`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+const RELEASE_REASONS = [
+	{ id: "emergency", label: "Tuve una emergencia" },
+	{ id: "vehicle", label: "Problema con mi vehículo" },
+	{ id: "too_far", label: "Queda muy lejos" },
+	{ id: "other", label: "Otro motivo" },
+];
+const RELEASE_LABELS = Object.fromEntries(
+	RELEASE_REASONS.map((r) => [r.id, r.label]),
+);
+
+const PROBLEM_KINDS = [
+	{ id: "client_unreachable", label: "El cliente no contesta" },
+	{ id: "wrong_address", label: "La dirección no existe o es incorrecta" },
+	{ id: "business_delay", label: "El pedido no está listo en el negocio" },
+	{ id: "other", label: "Otro problema" },
+] as const;
 
 export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const { orderId } = route.params as { orderId: string };
@@ -45,9 +72,20 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const order = useDriverStore((state) =>
 		state.orders.find((o) => o.id === orderId),
 	);
-	const { acceptOffer, startDelivery, confirmDelivery, releaseOrder } =
-		useDriverActions();
+	const {
+		acceptOffer,
+		startDelivery,
+		confirmDelivery,
+		releaseOrder,
+		reportProblem,
+	} = useDriverActions();
+	const pinRequired = useDriverStore((state) => state.pinRequired);
+	const { location: here, locate } = useMyLocation();
 	const [busy, setBusy] = useState(false);
+	const [releasing, setReleasing] = useState(false);
+	const [reporting, setReporting] = useState(false);
+	const [paid, setPaid] = useState("");
+	const [pin, setPin] = useState("");
 
 	const run = async (action: () => Promise<void>) => {
 		setBusy(true);
@@ -106,8 +144,22 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			: null;
 
 	const call = (phone: string) => Linking.openURL(`tel:${phone}`);
-	const openMap = (query: string) =>
-		Linking.openURL(mapsUrl(query)).catch(() =>
+	const chat = (phone: string) => Linking.openURL(whatsappUrl(phone));
+	const businessTarget: MapTarget = {
+		location: order.businessLocation,
+		text: `${order.businessName} ${order.businessAddress}`,
+	};
+	const clientTarget: MapTarget = {
+		location: order.deliveryLocation,
+		text: order.deliveryAddress,
+	};
+	const fromHere =
+		here && isValidGeo(order.businessLocation)
+			? haversineKm(here, order.businessLocation)
+			: null;
+	const change = changeFor(order.total, parseAmount(paid));
+	const open = (url: string) =>
+		Linking.openURL(url).catch(() =>
 			showDialog({
 				title: "No se pudo abrir el mapa",
 				message: "Verifica que tengas una app de mapas.",
@@ -173,6 +225,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							text={order.businessPhone}
 							color={colors.driverBg}
 							onPress={() => call(order.businessPhone)}
+							action="WhatsApp"
+							actionColor={colors.success}
+							onAction={() => chat(order.businessPhone)}
 						/>
 					) : null}
 					<LinkRow
@@ -180,16 +235,36 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						text={order.businessAddress || "Sin dirección"}
 						color={colors.textPrimaryLight}
 						onPress={
-							order.businessAddress
-								? () =>
-										openMap(
-											`${order.businessName} ${order.businessAddress}`,
-										)
+							order.businessAddress || order.businessLocation
+								? () => open(googleMapsUrl(businessTarget))
 								: undefined
 						}
 						action="Cómo llegar"
 						actionColor={colors.driverBg}
 					/>
+					{(order.businessAddress || order.businessLocation) && (
+						<LinkRow
+							icon="car-outline"
+							text="Abrir en Waze"
+							color={colors.textSecondaryLight}
+							onPress={() => open(wazeUrl(businessTarget))}
+						/>
+					)}
+					{order.businessLocation && (
+						<TouchableOpacity onPress={locate}>
+							<Text
+								style={{
+									color: colors.driverBg,
+									fontSize: FontSize.sm,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								{fromHere !== null
+									? `A ${fromHere.toFixed(1)} km de ti`
+									: "¿A qué distancia estoy?"}
+							</Text>
+						</TouchableOpacity>
+					)}
 				</Card>
 
 				{mine ? (
@@ -216,15 +291,24 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								text={order.clientPhone}
 								color={colors.driverBg}
 								onPress={() => call(order.clientPhone)}
+								action="WhatsApp"
+								actionColor={colors.success}
+								onAction={() => chat(order.clientPhone)}
 							/>
 						) : null}
 						<LinkRow
 							icon="location-outline"
 							text={order.deliveryAddress}
 							color={colors.textPrimaryLight}
-							onPress={() => openMap(order.deliveryAddress)}
+							onPress={() => open(googleMapsUrl(clientTarget))}
 							action="Cómo llegar"
 							actionColor={colors.driverBg}
+						/>
+						<LinkRow
+							icon="car-outline"
+							text="Abrir en Waze"
+							color={colors.textSecondaryLight}
+							onPress={() => open(wazeUrl(clientTarget))}
 						/>
 					</Card>
 				) : (
@@ -320,12 +404,15 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 				<Card colors={colors}>
 					{offer ? (
-						<Line
-							label="Tarifa de envío"
-							value={formatMoney(order.deliveryCost)}
-							bold
-							colors={colors}
-						/>
+						<>
+							<Line
+								label="Tarifa de envío"
+								value={formatMoney(order.deliveryCost)}
+								bold
+								colors={colors}
+							/>
+							<OfferInfo order={order} />
+						</>
 					) : (
 						<>
 							<Line
@@ -388,17 +475,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						<TouchableOpacity
 							style={styles.secondary}
 							disabled={busy}
-							onPress={() =>
-								confirm(
-									"Soltar pedido",
-									"El pedido volverá a quedar sin repartidor y se le avisará al negocio. ¿Seguro?",
-									async () => {
-										await releaseOrder(order.id);
-										navigation.goBack();
-									},
-									"error",
-								)
-							}
+							onPress={() => setReleasing(true)}
 						>
 							<Text
 								style={{
@@ -413,19 +490,164 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				)}
 
 				{order.status === "in_transit" && (
-					<PrimaryButton
-						title="Confirmar entrega"
-						loading={busy}
-						onPress={() =>
-							confirm(
-								"Confirmar entrega",
-								`¿Entregaste el pedido y cobraste ${formatMoney(order.total)} en efectivo?`,
-								() => confirmDelivery(order.id),
-							)
-						}
-					/>
+					<>
+						<Card colors={colors}>
+							<Text
+								style={[
+									styles.cardTitle,
+									{ color: colors.textSecondaryLight },
+								]}
+							>
+								CALCULADORA DE CAMBIO
+							</Text>
+							<TextInput
+								value={paid}
+								onChangeText={setPaid}
+								placeholder="¿Con cuánto paga el cliente?"
+								placeholderTextColor={colors.textSecondaryLight}
+								keyboardType="decimal-pad"
+								style={[
+									styles.input,
+									{
+										color: colors.textPrimaryLight,
+										borderColor: colors.borderLight,
+									},
+								]}
+							/>
+							{paid.trim() !== "" && (
+								<Text
+									style={{
+										color:
+											change === null
+												? colors.error
+												: colors.success,
+										fontSize: FontSize.lg,
+										fontWeight: FontWeight.bold,
+									}}
+								>
+									{change === null
+										? "No alcanza para el total"
+										: `Cambio: ${formatMoney(change)}`}
+								</Text>
+							)}
+						</Card>
+						{pinRequired && (
+							<Card colors={colors}>
+								<Text
+									style={[
+										styles.cardTitle,
+										{ color: colors.textSecondaryLight },
+									]}
+								>
+									PIN DE ENTREGA
+								</Text>
+								<TextInput
+									value={pin}
+									onChangeText={(t) =>
+										setPin(t.replace(/\D/g, "").slice(0, 4))
+									}
+									placeholder="Pídeselo al cliente (4 dígitos)"
+									placeholderTextColor={colors.textSecondaryLight}
+									keyboardType="number-pad"
+									maxLength={4}
+									style={[
+										styles.input,
+										{
+											color: colors.textPrimaryLight,
+											borderColor: colors.borderLight,
+										},
+									]}
+								/>
+							</Card>
+						)}
+						<PrimaryButton
+							title="Confirmar entrega"
+							loading={busy}
+							onPress={() =>
+								confirm(
+									"Confirmar entrega",
+									`¿Entregaste el pedido y cobraste ${formatMoney(order.total)} en efectivo?`,
+									async () => {
+										const ok = await confirmDelivery(
+											order.id,
+											pinRequired ? pin : undefined,
+										);
+										if (!ok) {
+											throw new Error(
+												"El PIN no es correcto. Pídeselo de nuevo al cliente.",
+											);
+										}
+									},
+								)
+							}
+						/>
+					</>
+				)}
+
+				{(order.status === "assigned" ||
+					order.status === "in_transit") && (
+					<TouchableOpacity
+						style={styles.secondary}
+						disabled={busy}
+						onPress={() => setReporting(true)}
+					>
+						<Text
+							style={{
+								color: colors.textSecondaryLight,
+								fontWeight: FontWeight.semibold,
+							}}
+						>
+							Reportar un problema
+						</Text>
+					</TouchableOpacity>
 				)}
 			</ScrollView>
+
+			<ChoiceSheet
+				visible={releasing}
+				title="¿Por qué sueltas el pedido?"
+				choices={RELEASE_REASONS}
+				notePlaceholder="Cuéntale al negocio (obligatorio si es otro motivo)"
+				noteRequiredFor="other"
+				confirmLabel="Soltar pedido"
+				destructive
+				onCancel={() => setReleasing(false)}
+				onConfirm={(choice, note) => {
+					setReleasing(false);
+					run(async () => {
+						const label = RELEASE_LABELS[choice];
+						await releaseOrder(
+							order.id,
+							note ? `${label}: ${note}` : label,
+						);
+						navigation.goBack();
+					});
+				}}
+			/>
+			<ChoiceSheet
+				visible={reporting}
+				title="¿Qué problema tienes?"
+				choices={PROBLEM_KINDS.map((k) => ({ ...k }))}
+				notePlaceholder="Detalles (opcional)"
+				noteRequiredFor="other"
+				confirmLabel="Avisar al negocio"
+				onCancel={() => setReporting(false)}
+				onConfirm={(kind, note) => {
+					setReporting(false);
+					run(async () => {
+						await reportProblem(
+							order.id,
+							kind as (typeof PROBLEM_KINDS)[number]["id"],
+							note || undefined,
+						);
+						showDialog({
+							title: "Aviso enviado",
+							message: "El negocio ya sabe del problema.",
+							intent: "success",
+						});
+					});
+				}}
+			/>
 		</View>
 	);
 };
@@ -451,6 +673,7 @@ const LinkRow = ({
 	onPress,
 	action,
 	actionColor,
+	onAction,
 }: {
 	icon: React.ComponentProps<typeof Ionicons>["name"];
 	text: string;
@@ -458,27 +681,44 @@ const LinkRow = ({
 	onPress?: () => void;
 	action?: string;
 	actionColor?: string;
+	// Si se indica, la acción es un botón aparte (ej. WhatsApp junto a la llamada).
+	onAction?: () => void;
 }) => (
-	<TouchableOpacity
-		style={styles.linkRow}
-		onPress={onPress}
-		disabled={!onPress}
-		activeOpacity={0.6}
-	>
-		<Ionicons name={icon} size={16} color={color} />
-		<Text style={{ color, fontSize: FontSize.md, flex: 1 }}>{text}</Text>
-		{action && onPress ? (
-			<Text
-				style={{
-					color: actionColor,
-					fontSize: FontSize.sm,
-					fontWeight: FontWeight.semibold,
-				}}
-			>
-				{action}
-			</Text>
+	<View style={styles.linkRow}>
+		<TouchableOpacity
+			style={[styles.linkRow, { flex: 1 }]}
+			onPress={onPress}
+			disabled={!onPress}
+			activeOpacity={0.6}
+		>
+			<Ionicons name={icon} size={16} color={color} />
+			<Text style={{ color, fontSize: FontSize.md, flex: 1 }}>{text}</Text>
+			{action && onPress && !onAction ? (
+				<Text
+					style={{
+						color: actionColor,
+						fontSize: FontSize.sm,
+						fontWeight: FontWeight.semibold,
+					}}
+				>
+					{action}
+				</Text>
+			) : null}
+		</TouchableOpacity>
+		{action && onAction ? (
+			<TouchableOpacity onPress={onAction} hitSlop={8}>
+				<Text
+					style={{
+						color: actionColor,
+						fontSize: FontSize.sm,
+						fontWeight: FontWeight.semibold,
+					}}
+				>
+					{action}
+				</Text>
+			</TouchableOpacity>
 		) : null}
-	</TouchableOpacity>
+	</View>
 );
 
 const Line = ({
@@ -542,4 +782,10 @@ const styles = StyleSheet.create({
 		gap: 2,
 	},
 	secondary: { alignItems: "center", padding: Spacing.md },
+	input: {
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+		padding: Spacing.sm,
+		fontSize: FontSize.md,
+	},
 });

@@ -16,6 +16,7 @@ import {
 	shortOrderId,
 } from "@/utils/orderUi";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OfferInfo } from "./OfferInfo";
 
 interface Props {
 	order: DriverOrder;
@@ -96,6 +97,8 @@ export const OrderCard = ({ order, onPress }: Props) => {
 					</Text>
 				</View>
 			)}
+
+			{offer && <OfferInfo order={order} />}
 
 			<View
 				style={[styles.footer, { borderTopColor: colors.borderLight }]}

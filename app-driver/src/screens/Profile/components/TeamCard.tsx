@@ -30,6 +30,12 @@ export const TeamCard = () => {
 			route: "Businesses",
 			badge: invitations,
 		},
+		{
+			icon: "wallet-outline" as const,
+			label: "Corte semanal",
+			route: "Settlements",
+			badge: 0,
+		},
 	];
 
 	return (
