@@ -1,52 +1,57 @@
 {
-	"expo": {
-		"name": "Coco Repartidor",
-		"slug": "app-driver",
-		"version": "1.0.0",
-		"orientation": "portrait",
-		"icon": "./assets/icon.png",
-		"userInterfaceStyle": "light",
-		"splash": {
-			"image": "./assets/splash-icon.png",
-			"resizeMode": "contain",
-			"backgroundColor": "#0A4A7A"
-		},
-		"ios": {
-			"supportsTablet": true
-		},
-		"android": {
-			"adaptiveIcon": {
-				"backgroundColor": "#0A4A7A",
-				"foregroundImage": "./assets/android-icon-foreground.png"
-			},
-			"predictiveBackGestureEnabled": false,
-			"softwareKeyboardLayoutMode": "pan",
-			"package": "com.coco_app.driver",
-			"googleServicesFile": "./google-services.json"
-		},
-		"web": {
-			"favicon": "./assets/favicon.png"
-		},
-		"plugins": [
-			"expo-asset",
-			"expo-image-picker",
-			[
-				"expo-location",
-				{
-					"locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente."
-				}
-			],
-			[
-				"expo-notifications",
-				{
-					"sounds": [
-						"./assets/sounds/offer.wav"
-					]
-				}
-			],
-			"expo-secure-store",
-			"expo-status-bar"
-		],
-		"owner": "mannlex21"
-	}
+  "expo": {
+    "name": "Coco Repartidor",
+    "slug": "app-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A4A7A"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0A4A7A",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "pan",
+      "package": "com.coco_app.driver",
+      "googleServicesFile": "./google-services.json"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-image-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/offer.wav"
+          ]
+        }
+      ],
+      "expo-secure-store",
+      "expo-status-bar"
+    ],
+    "owner": "mannlex21",
+    "extra": {
+      "eas": {
+        "projectId": "04d17423-ddbf-49c9-aec8-e5564268f919"
+      }
+    }
+  }
 }
