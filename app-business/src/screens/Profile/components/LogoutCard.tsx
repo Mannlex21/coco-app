@@ -9,6 +9,7 @@ import {
 	BorderRadius,
 } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 
 export const LogoutCard = () => {
 	const supabase = useSupabaseContext();
@@ -28,6 +29,7 @@ export const LogoutCard = () => {
 			onConfirm: () => {
 				(async () => {
 					try {
+						await unregisterPushToken(supabase);
 						const { error } = await supabase.auth.signOut();
 						if (error) throw error;
 						setActiveBusiness(null);

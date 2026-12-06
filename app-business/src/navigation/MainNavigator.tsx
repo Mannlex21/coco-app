@@ -29,6 +29,8 @@ import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { useOrdersRealtime } from "@coco/shared/hooks/supabase/useOrdersRealtime";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
+import { useNavigation } from "@react-navigation/native";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -37,6 +39,10 @@ const TabNavigator = () => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	useOrdersRealtime();
+	const navigation = useNavigation<any>();
+	usePushNotifications((orderId) =>
+		navigation.navigate("OrderDetail", { orderId }),
+	);
 	const pendingCount = useOrderStore(
 		(state) => state.orders.filter((o) => o.status === "pending").length,
 	);

@@ -23,7 +23,8 @@
 			},
 			"predictiveBackGestureEnabled": false,
 			"softwareKeyboardLayoutMode": "pan",
-			"package": "com.anonymous.appbusiness"
+			"package": "com.coco_app.business",
+			"googleServicesFile": "./google-services.json"
 		},
 		"web": {
 			"favicon": "./assets/favicon.png"
@@ -32,8 +33,15 @@
 			"expo-asset",
 			"expo-font",
 			"expo-image-picker",
+			"expo-notifications",
 			"expo-secure-store",
 			"expo-status-bar"
-		]
+		],
+		"extra": {
+			"eas": {
+				"projectId": "8f6c0060-2dca-4861-8da5-375398c7fcf9"
+			}
+		},
+		"owner": "mannlex21"
 	}
 }

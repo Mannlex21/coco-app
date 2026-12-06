@@ -661,6 +661,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      register_push_token: {
+        Args: { p_token: string; p_platform: string }
+        Returns: undefined
+      }
       swap_sections_position: {
         Args: {
           current_id: string
