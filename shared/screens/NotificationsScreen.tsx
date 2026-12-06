@@ -82,6 +82,21 @@ const BUSINESS_OPTIONS: NotificationOption[] = [
 		hint: "Cuando una cita se cancela porque no se pagó el apartado a tiempo.",
 	},
 	{
+		key: "strike_warning",
+		label: "Citas sin confirmar",
+		hint: "Aviso cuando una cita vence sin que la confirmes (y antes de una suspensión).",
+	},
+	{
+		key: "refund_pending",
+		label: "Apartados por devolver",
+		hint: "Cuando cancelan una cita con apartado pagado y debes devolverlo con comprobante.",
+	},
+	{
+		key: "service_report",
+		label: "Reportes de clientes",
+		hint: "Cuando un cliente reporta una devolución y cuando el administrador lo resuelve.",
+	},
+	{
 		key: "business_status",
 		label: "Estado de tu negocio",
 		hint: "Cuando aprobamos, suspendemos o desactivamos tu negocio.",
@@ -123,6 +138,16 @@ const CLIENT_OPTIONS: NotificationOption[] = [
 		key: "deposit_expired",
 		label: "Cita liberada",
 		hint: "Cuando tu cita se cancela porque no se pagó el apartado a tiempo.",
+	},
+	{
+		key: "refund_done",
+		label: "Apartado devuelto",
+		hint: "Cuando el negocio marca que te devolvió tu apartado.",
+	},
+	{
+		key: "report_resolved",
+		label: "Reportes revisados",
+		hint: "Cuando el administrador resuelve un reporte tuyo.",
 	},
 	{
 		key: "errand_counteroffer",

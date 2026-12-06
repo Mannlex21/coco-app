@@ -40,6 +40,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const [deposit, setDeposit] = useState(String(business?.depositAmount ?? 0));
 	const [bank, setBank] = useState({ bankName: "", accountHolder: "", clabe: "", notes: "" });
 	const [holdMinutes, setHoldMinutes] = useState(String(business?.depositHoldMinutes ?? 60));
+	const [refundDays, setRefundDays] = useState(String(business?.depositRefundDays ?? 1));
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
@@ -67,6 +68,14 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 				intent: "error",
 			});
 		}
+		const refund = Number(refundDays);
+		if (!Number.isInteger(refund) || refund < 0 || refund > 30) {
+			return showDialog({
+				title: "Días para devolver",
+				message: "Escribe entre 0 y 30 días.",
+				intent: "error",
+			});
+		}
 		const hold = Number(holdMinutes);
 		if (!Number.isInteger(hold) || hold < 15 || hold > 2880) {
 			return showDialog({
@@ -88,7 +97,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		}
 		setSaving(true);
 		try {
-			await updateBusiness(business.id, { deposit_amount: amount, deposit_hold_minutes: hold });
+			await updateBusiness(business.id, { deposit_amount: amount, deposit_hold_minutes: hold, deposit_refund_days: refund });
 			await save({ ...bank, clabe });
 			showDialog({ title: "Guardado", message: "Tus clientes verán estos datos al agendar.", intent: "success" });
 		} catch (error: any) {
@@ -185,6 +194,22 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					Si el cliente no paga el apartado en ese tiempo, la cita se cancela sola y el horario
 					queda libre para otros clientes.
+				</Text>
+				<InputField
+					label="Días de anticipación para devolver el apartado"
+					placeholder="1"
+					value={refundDays}
+					keyboardType="number-pad"
+					onChangeText={(v) => setRefundDays(v.replace(/\D/g, ""))}
+					editable={!saving}
+					showLabel
+				/>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+					Si el cliente cancela con al menos esos días de anticipación se le devuelve el apartado (tú lo
+					transfieres y subes el comprobante); con menos, lo conservas.
+					{(settings?.service_refund_max_days ?? 0) > 0
+						? ` La plataforma garantiza al cliente la devolución si cancela con ${settings!.service_refund_max_days} día(s) de anticipación; aunque pongas más, se aplican esos.`
+						: ""}
 				</Text>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold, marginTop: Spacing.sm }}>
 					Datos para la transferencia

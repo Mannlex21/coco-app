@@ -7,6 +7,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { fetchBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 
 const ORDER_SELECT = "*, order_items(*, products(name)), order_offers(count)";
 const HISTORY_LIMIT = 200;
@@ -209,6 +210,39 @@ export const useOrders = () => {
 	const setDepositPaid = (orderId: string, paid: boolean) =>
 		callOrderRpc("business_set_deposit_paid", { p_order_id: orderId, p_paid: paid }, orderId);
 
+	// El negocio devolvió el apartado por transferencia: sube el comprobante y lo marca devuelto.
+	const confirmRefund = async (order: Order, evidenceUri: string) => {
+		const { url, error: uploadError } = await new StorageRepository(supabase).uploadImage(
+			evidenceUri,
+			"merchants",
+			order.businessId,
+			["refunds", order.id],
+		);
+		if (uploadError || !url) throw new Error(uploadError ?? "No se pudo subir el comprobante.");
+		await callOrderRpc("business_confirm_refund", { p_order_id: order.id, p_evidence_url: url }, order.id);
+	};
+
+	// El cliente cancela su cita. Devuelve 'pending' (se le devolverá el apartado), 'forfeited'
+	// (lo pierde por cancelar tarde) o 'none' (no había apartado pagado).
+	const cancelService = async (orderId: string, reason?: string) => {
+		const { data, error: rpcError } = await supabase.rpc("client_cancel_service", {
+			p_order_id: orderId,
+			p_reason: reason,
+		});
+		if (rpcError) throw rpcError;
+		await refreshOrder(orderId);
+		return data as "pending" | "forfeited" | "none";
+	};
+
+	// El cliente reporta que no recibió la devolución de su apartado (la revisa el administrador).
+	const reportService = async (orderId: string, reason: string) => {
+		const { error: rpcError } = await supabase.rpc("client_report_service", {
+			p_order_id: orderId,
+			p_reason: reason,
+		});
+		if (rpcError) throw rpcError;
+	};
+
 	// El cliente no llegó a su cita: queda cancelada como inasistencia y se conserva el apartado.
 	const markNoShow = (orderId: string) =>
 		callOrderRpc("business_mark_no_show", { p_order_id: orderId }, orderId);
@@ -268,6 +302,9 @@ export const useOrders = () => {
 		rescheduleService,
 		setDepositPaid,
 		markNoShow,
+		confirmRefund,
+		cancelService,
+		reportService,
 		completeService,
 		cancelOrder,
 		assignOwnDriver,

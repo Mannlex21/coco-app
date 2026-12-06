@@ -78,6 +78,7 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	serviceCapacity: row.service_capacity ?? 1,
 	depositAmount: Number(row.deposit_amount ?? 0),
 	depositHoldMinutes: row.deposit_hold_minutes ?? 60,
+	depositRefundDays: row.deposit_refund_days ?? 1,
 	deliveryMinVehicle:
 		(row.delivery_min_vehicle as VehicleType | null) ?? undefined,
 	autoAssignDrivers: row.autoAssignDrivers ?? false,
@@ -207,6 +208,9 @@ export const mapOrder = (
 	totalIsEstimate: row.total_is_estimate ?? false,
 	depositPaidAt: toOptionalDate(row.deposit_paid_at),
 	noShow: row.no_show ?? false,
+	depositRefund: (row.deposit_refund as Order["depositRefund"] | null) ?? undefined,
+	depositRefundDueAt: toOptionalDate(row.deposit_refund_due_at),
+	refundEvidenceUrl: row.refund_evidence_url ?? undefined,
 	minVehicle: (row.min_vehicle as VehicleType | null) ?? undefined,
 	vehicleId: row.vehicle_id ?? undefined,
 	errandType: (row.errand_type as ErrandType | null) ?? undefined,

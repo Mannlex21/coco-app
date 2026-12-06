@@ -177,6 +177,7 @@ export type Database = {
           deliveryCost: number | null
           deposit_amount: number
           deposit_hold_minutes: number
+          deposit_refund_days: number
           description: string | null
           fulfillment_modes: string[]
           id: string
@@ -197,6 +198,7 @@ export type Database = {
           service_capacity: number
           service_places: string[]
           service_slot_minutes: number
+          service_strikes_from: string | null
           status: string | null
           timezone: string
           totalOrders: number | null
@@ -217,6 +219,7 @@ export type Database = {
           deliveryCost?: number | null
           deposit_amount?: number
           deposit_hold_minutes?: number
+          deposit_refund_days?: number
           description?: string | null
           fulfillment_modes?: string[]
           id?: string
@@ -237,6 +240,7 @@ export type Database = {
           service_capacity?: number
           service_places?: string[]
           service_slot_minutes?: number
+          service_strikes_from?: string | null
           status?: string | null
           timezone?: string
           totalOrders?: number | null
@@ -256,6 +260,7 @@ export type Database = {
           deliveryCost?: number | null
           deposit_amount?: number
           deposit_hold_minutes?: number
+          deposit_refund_days?: number
           description?: string | null
           fulfillment_modes?: string[]
           id?: string
@@ -276,6 +281,7 @@ export type Database = {
           service_capacity?: number
           service_places?: string[]
           service_slot_minutes?: number
+          service_strikes_from?: string | null
           status?: string | null
           timezone?: string
           totalOrders?: number | null
@@ -866,6 +872,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          accepted_at: string | null
           address_id: string | null
           advance_collected_at: string | null
           business_id: string | null
@@ -882,6 +889,9 @@ export type Database = {
           deposit_amount: number
           deposit_due_at: string | null
           deposit_paid_at: string | null
+          deposit_refund: string | null
+          deposit_refund_due_at: string | null
+          deposit_refunded_at: string | null
           driver_id: string | null
           driver_type: string | null
           duration_minutes: number | null
@@ -899,6 +909,7 @@ export type Database = {
           pickup_address: string | null
           pickup_location: Json | null
           platform_fee: number
+          refund_evidence_url: string | null
           scheduled_for: string | null
           service_place: string | null
           status: string
@@ -910,6 +921,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
           business_id?: string | null
@@ -926,6 +938,9 @@ export type Database = {
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
+          deposit_refund?: string | null
+          deposit_refund_due_at?: string | null
+          deposit_refunded_at?: string | null
           driver_id?: string | null
           driver_type?: string | null
           duration_minutes?: number | null
@@ -943,6 +958,7 @@ export type Database = {
           pickup_address?: string | null
           pickup_location?: Json | null
           platform_fee: number
+          refund_evidence_url?: string | null
           scheduled_for?: string | null
           service_place?: string | null
           status?: string
@@ -953,6 +969,7 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
+          accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
           business_id?: string | null
@@ -969,6 +986,9 @@ export type Database = {
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
+          deposit_refund?: string | null
+          deposit_refund_due_at?: string | null
+          deposit_refunded_at?: string | null
           driver_id?: string | null
           driver_type?: string | null
           duration_minutes?: number | null
@@ -986,6 +1006,7 @@ export type Database = {
           pickup_address?: string | null
           pickup_location?: Json | null
           platform_fee?: number
+          refund_evidence_url?: string | null
           scheduled_for?: string | null
           service_place?: string | null
           status?: string
@@ -1330,6 +1351,54 @@ export type Database = {
           },
         ]
       }
+      service_reports: {
+        Row: {
+          admin_note: string | null
+          business_id: string
+          client_id: string
+          created_at: string
+          id: string
+          order_id: string
+          reason: string
+          resolved_at: string | null
+          sanction_amount: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          business_id: string
+          client_id: string
+          created_at?: string
+          id?: string
+          order_id: string
+          reason: string
+          resolved_at?: string | null
+          sanction_amount?: number
+          status?: string
+        }
+        Update: {
+          admin_note?: string | null
+          business_id?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          order_id?: string
+          reason?: string
+          resolved_at?: string | null
+          sanction_amount?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_reports_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_addresses: {
         Row: {
           address: string
@@ -1420,6 +1489,22 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_open_service_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          business_id: string
+          business_name: string
+          client_name: string
+          client_phone: string
+          created_at: string
+          deposit_amount: number
+          deposit_refund: string
+          order_id: string
+          reason: string
+          refund_evidence_url: string
+          report_id: string
+        }[]
+      }
       admin_pending_businesses: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1446,9 +1531,37 @@ export type Database = {
           week_start: string
         }[]
       }
+      admin_register_business_payment: {
+        Args: { p_amount: number; p_business: string }
+        Returns: undefined
+      }
+      admin_reinstate_business: {
+        Args: { p_business: string }
+        Returns: undefined
+      }
+      admin_resolve_service_report: {
+        Args: {
+          p_note: string
+          p_report: string
+          p_sanction?: number
+          p_suspend?: boolean
+          p_upheld: boolean
+        }
+        Returns: undefined
+      }
       admin_review_settlement: {
         Args: { p_approve: boolean; p_id: string; p_note?: string }
         Returns: undefined
+      }
+      admin_service_revenue: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          appointments: number
+          business_id: string
+          business_name: string
+          commission: number
+          deposits: number
+        }[]
       }
       admin_set_business_status: {
         Args: { p_business_id: string; p_status: string }
@@ -1486,6 +1599,10 @@ export type Database = {
         Args: { p_final_amount?: number; p_order_id: string }
         Returns: undefined
       }
+      business_confirm_refund: {
+        Args: { p_evidence_url: string; p_order_id: string }
+        Returns: undefined
+      }
       business_mark_no_show: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -1501,6 +1618,14 @@ export type Database = {
       cancel_errand: {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
+      }
+      client_cancel_service: {
+        Args: { p_order_id: string; p_reason?: string }
+        Returns: string
+      }
+      client_report_service: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: string
       }
       client_respond_counteroffer: {
         Args: { p_accept: boolean; p_counteroffer_id: string }
@@ -1721,6 +1846,11 @@ export type Database = {
         Returns: undefined
       }
       send_test_push: { Args: Record<PropertyKey, never>; Returns: number }
+      service_commission: { Args: { p_deposit: number }; Returns: number }
+      service_deposit_refundable: {
+        Args: { p_at: string; p_business: string }
+        Returns: boolean
+      }
       service_free_slots: {
         Args: { p_business: string; p_day: string; p_duration?: number }
         Returns: string[]

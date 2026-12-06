@@ -34,6 +34,7 @@ import { OrderCountdown } from "@/screens/Orders/components/OrderCountdown";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
 import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
+import { RefundCard } from "@/screens/Orders/components/RefundCard";
 import { FinalPriceModal } from "@/screens/Orders/components/FinalPriceModal";
 import {
 	formatAppointment,
@@ -65,6 +66,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		rescheduleService,
 		setDepositPaid,
 		markNoShow,
+		confirmRefund,
 		completeService,
 		cancelOrder,
 		assignOwnDriver,
@@ -352,6 +354,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</TouchableOpacity>
 						)}
 					</Card>
+				)}
+
+				{isService && (
+					<RefundCard
+						order={order}
+						loading={loadings.action}
+						onConfirm={(uri) => run(() => confirmRefund(order, uri))}
+					/>
 				)}
 
 				<Card colors={colors}>

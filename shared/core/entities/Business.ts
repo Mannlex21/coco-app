@@ -81,6 +81,7 @@ export interface Business {
 	serviceCapacity: number; // citas que puede atender a la vez (1 a 50)
 	deliveryMinVehicle?: VehicleType; // vehículo mínimo para sus entregas (ej. muebles)
 	depositHoldMinutes: number; // tiempo para pagar el apartado antes de liberar el horario
+	depositRefundDays: number; // días de anticipación con los que el cliente que cancela recupera su apartado
 	depositAmount: number; // apartado de una cita: se conserva si el cliente no asiste (0 = sin apartado)
 
 	// Configuración de Logística

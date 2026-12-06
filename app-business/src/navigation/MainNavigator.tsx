@@ -58,6 +58,7 @@ const TabNavigator = () => {
 		openFromPush(navigation, data, {
 			driver_accepted: "Drivers",
 			driver_left: "Drivers",
+			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
 		}),
 	);

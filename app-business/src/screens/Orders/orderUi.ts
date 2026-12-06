@@ -97,6 +97,8 @@ export const getOrderStatusMeta = (order: Order) => {
 	if (isMissedOrder(order)) return MISSED_STATUS_META;
 	const meta = ORDER_STATUS_META[order.status];
 	if (order.noShow) return { ...meta, label: "No asistió" };
+	if (order.depositRefund === "pending")
+		return { ...MISSED_STATUS_META, label: "Devolver apartado" };
 	if (
 		order.status === "cancelled" &&
 		order.cancelledBy === "system" &&
