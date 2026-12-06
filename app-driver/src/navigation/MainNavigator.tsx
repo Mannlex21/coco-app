@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
+	PUSH_SUPPORTED,
 	openFromPush,
 	usePushNotifications,
 } from "@coco/shared/hooks/usePushNotifications";
@@ -46,7 +47,7 @@ const TabNavigator = () => {
 	useDriverSync();
 	// Canal Android de las ofertas, con su propio sonido (el aviso lo manda send-push con channelId "offers").
 	useEffect(() => {
-		if (Platform.OS !== "android") return;
+		if (Platform.OS !== "android" || !PUSH_SUPPORTED) return;
 		Notifications.setNotificationChannelAsync("offers", {
 			name: "Ofertas de pedidos",
 			importance: Notifications.AndroidImportance.MAX,

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
 import * as Device from "expo-device";
-import Constants from "expo-constants";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Notifications from "expo-notifications";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -20,10 +20,20 @@ Notifications.setNotificationHandler({
 	}),
 });
 
+/**
+ * Las push remotas no existen en Expo Go para Android (desde SDK 53): ni canales ni token.
+ * Con un build de desarrollo o de producción sí.
+ */
+export const PUSH_SUPPORTED = !(
+	Platform.OS === "android" &&
+	Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+);
+
 // Token de este dispositivo, para borrarlo al cerrar sesion.
 let currentToken: string | null = null;
 
 const getExpoPushToken = async (): Promise<string | null> => {
+	if (!PUSH_SUPPORTED) return null;
 	// El simulador de iOS no recibe push. El emulador Android con Google Play si.
 	if (Platform.OS === "ios" && !Device.isDevice) return null;
 
