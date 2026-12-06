@@ -1,7 +1,7 @@
 # Coco — Documentación del Proyecto
 
 > Última actualización: Diciembre 2026  
-> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil y **pedidos** (recepción, aceptación con tiempo límite, asignación). Falta notificaciones push, repartidores propios y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
+> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación) y **notificaciones push** (estas dos últimas sin probar en dispositivo). Falta el lado de `app-driver` (código e invitaciones) y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
 >
 > **Nota:** el diseño original usaba Firebase. El backend vigente es Supabase y está descrito en las secciones marcadas como *Actualizado* y en "Presupuesto y Backend"; la sección 13 y el corte del 26-Mar-2026 conservan decisiones históricas de la etapa Firebase.
 
@@ -68,7 +68,7 @@ Expandirse a otros pueblos similares de México con la misma infraestructura. El
 - Liquida fee semanal a la plataforma por SPEI
 
 ### 3.3 Repartidor del Negocio
-- Registrado directamente por el negocio en la app
+- Tiene su propia cuenta de repartidor y el negocio lo vincula con un código que él genera; debe aceptar la invitación (ver "Repartidores propios")
 - Solo recibe pedidos de ese negocio
 - Su sueldo es un acuerdo privado con el negocio, **completamente fuera de la app**
 - No paga ningún fee a la plataforma
@@ -216,7 +216,7 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 ```
 
 Transiciones que el negocio puede hacer (las valida un trigger en la base, no la app):
-`pending → accepted`, `pending|accepted|assigned → cancelled` (motivo obligatorio), `accepted → assigned` (solo con un repartidor de `ownDriverIds`) y `assigned → accepted` (liberar). `in_transit` y `delivered` los avanza el repartidor.
+`pending → accepted`, `pending|accepted|assigned → cancelled` (motivo obligatorio), `accepted → assigned` (solo con un repartidor activo del negocio en `business_drivers`) y `assigned → accepted` (liberar). `in_transit` y `delivered` los avanza el repartidor.
 
 ---
 
@@ -272,13 +272,14 @@ Al iniciar sesión en cualquier app:
 | Tabla | Para qué | Estado |
 |---|---|---|
 | `users` | Perfil y rol (`client` / `business` / `driver`); se crea por trigger al registrarse | ✅ |
-| `businesses` | Negocios (dueño, categoría, dirección, `isOpen`, `deliveryCost`, `ownDriverIds`, plan, deuda semanal) | ✅ |
+| `businesses` | Negocios (dueño, categoría, dirección, `isOpen`, `deliveryCost`, `ownDriverIds` (en desuso), plan, deuda semanal) | ✅ |
 | `business_hours` | Horario semanal | ✅ tabla; la pantalla aún no guarda |
 | `sections`, `products`, `product_sections` | Catálogo | ✅ |
 | `modifier_groups`, `modifier_options`, `product_modifiers` | Modificadores | ✅ |
 | `product_cross_sell_groups`, `product_cross_sell_items` | Ventas cruzadas | ✅ |
 | `user_addresses` | Direcciones del cliente | ✅ tabla; sin UI |
 | `orders`, `order_items` | Pedidos | ✅ ver 9.2 |
+| `business_drivers`, `driver_link_codes` | Vínculo negocio–repartidor (pendiente/activo) y códigos de un solo uso | ✅ ver "Repartidores propios" |
 | `driver_accounts` (fees semanales), `messages` (chat), tracking GPS | Liquidación, chat y seguimiento | ⏳ no existen aún |
 
 Seguridad: RLS activo en todas las tablas (ver `20260101000200_rls_hardening.sql`). El catálogo es de lectura pública y solo el dueño lo escribe.
@@ -307,7 +308,7 @@ created_at, updated_at, delivered_at?
 Reglas aplicadas en la base (`orders_guard_update`):
 - Nadie puede cambiar cliente, montos, dirección ni `expires_at` de un pedido existente.
 - El negocio solo hace las transiciones permitidas (sección 7); cancelar exige motivo y fija `cancelled_by = business`.
-- Asignar exige un repartidor que esté en `ownDriverIds` del negocio.
+- Asignar exige un repartidor con vínculo `active` en `business_drivers` para ese negocio.
 - No se puede aceptar un pedido vencido; `cancelled_by = system` solo lo escribe el sistema.
 - **Vencimiento:** `pg_cron` ejecuta cada minuto `expire_pending_orders()`, que cancela los `pending` con `expires_at` pasado ("El negocio no respondió a tiempo"). El plazo está en `order_accept_timeout()` (10 minutos).
 - `orders` y `order_items` están publicadas en Realtime (filtradas por RLS).
@@ -546,7 +547,7 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 
 ### ⏳ Pendiente de la Fase 1
 - Notificaciones push: ver la sección "Notificaciones push" más abajo. Pendiente probar el flujo completo en el emulador con el build de desarrollo, y iOS (cuenta Apple Developer).
-- Alta y gestión de **repartidores propios** (hoy el selector lee `ownDriverIds`, sin pantalla para registrarlos).
+- **Repartidores propios:** lado negocio y base de datos escritos (ver "Repartidores propios"); falta la sección de invitaciones y el código en `app-driver`.
 - Ubicación del negocio (`location` lat/lng): el alta solo pide dirección en texto.
 - Guardado real del horario del negocio (la pantalla simula el guardado).
 
@@ -646,4 +647,42 @@ Se usa un proyecto Firebase únicamente para obtener las credenciales de FCM que
 - iOS: cuenta Apple Developer (99 USD/año), credenciales APNs vía EAS y prueba en iPhone real (el simulador no recibe push). Costo no incluido en "Presupuesto y Backend".
 - Registrar tokens en `app-client` y `app-driver` y definir sus avisos.
 - Vigilar cuota de EAS Build en plan gratuito.
+
+---
+
+## Repartidores propios (Corte 06-Dic-2026)
+
+> Estado: base de datos aplicada en Supabase y lado negocio escrito; **sin probar en la app**. La parte de `app-driver` (generar el código y aceptar invitaciones) está pendiente, por lo que hoy no se puede completar el flujo desde la interfaz.
+
+Un repartidor es una cuenta con rol `driver` que existe por sí sola, sin negocio. El negocio lo vincula con consentimiento de las dos partes:
+
+```
+1. Repartidor  → genera su código (RPC generate_driver_code): 8 hex, 24 h, un solo uso
+2. Repartidor  → se lo da al dueño (WhatsApp, en persona)
+3. Dueño       → Perfil → Equipo → Mis repartidores → Agregar: escribe el código
+                 (RPC invite_driver_by_code) → vínculo "pending"; el código se consume
+4. Repartidor  → acepta la invitación (RPC respond_driver_invitation) → "active"
+                 (si la rechaza, el vínculo se borra)
+5. Dueño       → ya puede asignarle pedidos (el trigger exige vínculo "active")
+```
+
+**Dueño con varios negocios:** los repartidores se vinculan por negocio (un repartidor solo recibe pedidos de los negocios donde aceptó). Para no repetir el código, en "Agregar repartidor" aparece **"De mis otros negocios"**: invita sin código a un repartidor ya activo en otro negocio del mismo dueño (`invite_existing_driver`); también debe aceptar. No permite buscar usuarios.
+
+Cualquiera de los dos puede borrar el vínculo (el dueño lo quita o cancela la invitación; el repartidor se sale). El código es lo que evita que un dueño vincule a cualquiera sin su conocimiento y que se pueda buscar quién tiene cuenta.
+
+| Pieza | Dónde |
+|---|---|
+| Tablas, RLS, funciones, guardia de asignación; migra los `ownDriverIds` existentes a vínculos activos | `supabase/migrations/20260101000700_business_drivers.sql` |
+| Hook y consulta de vínculos | `shared/hooks/supabase/useBusinessDrivers.ts` (`useOrders.fetchOwnDrivers` ahora lee de aquí) |
+| Interfaz de negocio | `TeamCard` (Perfil) → `DriversScreen` (lista, estado, quitar) → `DriverAddScreen` (canjear código) |
+
+**Decisiones:** un repartidor puede estar vinculado a varios negocios; la misma cuenta puede ser repartidor propio de un negocio y a la vez independiente (el tipo lo fija cada pedido al asignarse); `businesses."ownDriverIds"` queda sin uso y no se elimina todavía.
+
+### Por hacer: `app-driver`
+
+- **Sección "Invitaciones":** lista de invitaciones pendientes (negocio que invita) con **Aceptar** / **Rechazar**, y los negocios a los que ya pertenece, con opción de salirse. Usa `respond_driver_invitation` y borra su propio vínculo.
+- **Mi código:** pantalla para generar y mostrar el código (`generate_driver_code`) con opción de compartirlo.
+- Aviso push al repartidor cuando recibe una invitación (reutilizando `send_push`).
+- Aviso al dueño cuando el repartidor acepta o rechaza.
+- Más adelante: límite de intentos al canjear códigos (hoy el espacio de 8 hex y la vigencia de 24 h lo hacen poco práctico de adivinar, pero no hay límite).
 

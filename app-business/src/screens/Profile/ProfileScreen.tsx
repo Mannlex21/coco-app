@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	BusinessSelectorCard,
 	PreferencesCard,
+	TeamCard,
 	AboutCard,
 	LogoutCard,
 	ProfileHeader,
@@ -34,6 +35,7 @@ export const ProfileScreen = () => {
 					showsVerticalScrollIndicator={false}
 				>
 					<BusinessSelectorCard />
+					<TeamCard />
 					<PreferencesCard />
 					<AboutCard />
 					<LogoutCard />

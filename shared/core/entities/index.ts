@@ -6,3 +6,4 @@ export * from "@coco/shared/core/entities/Driver";
 export * from "@coco/shared/core/entities/Section";
 export * from "@coco/shared/core/entities/Modifier";
 export * from "@coco/shared/core/entities/ProductCrossSellGroup";
+export * from "@coco/shared/core/entities/BusinessDriver";

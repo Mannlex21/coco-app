@@ -24,6 +24,8 @@ import { SectionPicker } from "@/screens/Catalog/Tabs/Sections/components/Sectio
 import { ModifierGroupPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierGroupPicker";
 import { CrossSellAssociation } from "@/screens/Catalog/Tabs/CrossSells/CrossSellAssociation";
 import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSellItemsConfig";
+import { DriversScreen } from "@/screens/Profile/screens/DriversScreen";
+import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
@@ -237,6 +239,16 @@ export const MainNavigator = () => {
 				name="OrderDetail"
 				component={OrderDetailScreen}
 				options={getScreenOptions("Pedido")}
+			/>
+			<RootStack.Screen
+				name="Drivers"
+				component={DriversScreen}
+				options={getScreenOptions("Mis repartidores")}
+			/>
+			<RootStack.Screen
+				name="DriverAdd"
+				component={DriverAddScreen}
+				options={getScreenOptions("Agregar repartidor", "modal")}
 			/>
 			<RootStack.Screen
 				name="BusinessSchedule"

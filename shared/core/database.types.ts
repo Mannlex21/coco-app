@@ -12,8 +12,76 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.18"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
+      business_drivers: {
+        Row: {
+          accepted_at: string | null
+          business_id: string
+          created_at: string
+          driver_id: string
+          id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          business_id: string
+          created_at?: string
+          driver_id: string
+          id?: string
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          business_id?: string
+          created_at?: string
+          driver_id?: string
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_drivers_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_drivers_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_hours: {
         Row: {
           business_id: string
@@ -129,6 +197,33 @@ export type Database = {
         }
         Relationships: []
       }
+      driver_link_codes: {
+        Row: {
+          code: string
+          driver_id: string
+          expires_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          driver_id: string
+          expires_at: string
+        }
+        Update: {
+          code?: string
+          driver_id?: string
+          expires_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_link_codes_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modifier_groups: {
         Row: {
           business_id: string | null
@@ -209,33 +304,33 @@ export type Database = {
       }
       order_items: {
         Row: {
-          product_name: string | null
           created_at: string | null
           id: string
           order_id: string
           price_at_order: number
           product_id: string
+          product_name: string | null
           quantity: number
           selected_modifiers: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
-          product_name?: string | null
           created_at?: string | null
           id?: string
           order_id: string
           price_at_order: number
           product_id: string
+          product_name?: string | null
           quantity?: number
           selected_modifiers?: NonNullable<Json>
         }
         Update: {
-          product_name?: string | null
           created_at?: string | null
           id?: string
           order_id?: string
           price_at_order?: number
           product_id?: string
+          product_name?: string | null
           quantity?: number
           selected_modifiers?: NonNullable<Json>
         }
@@ -256,82 +351,106 @@ export type Database = {
           },
         ]
       }
+      order_push_reminders: {
+        Row: {
+          order_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          order_id: string
+          sent_at?: string
+        }
+        Update: {
+          order_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_push_reminders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           address_id: string | null
           business_id: string
+          cancellation_reason: string | null
+          cancelled_by: string | null
           client_id: string
+          client_name: string | null
+          client_phone: string | null
           created_at: string | null
+          delivered_at: string | null
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
-          expires_at: string | null
           driver_id: string | null
+          driver_type: string | null
+          expires_at: string | null
           id: string
           notes: string | null
+          payment_status: string
           platform_fee: number
           status: string
           subtotal: number
           total: number
           updated_at: string | null
-          cancellation_reason: string | null
-          cancelled_by: string | null
-          client_name: string | null
-          client_phone: string | null
-          delivered_at: string | null
-          driver_type: string | null
-          payment_status: string
         }
         ComputedFields: never
         Insert: {
           address_id?: string | null
           business_id: string
+          cancellation_reason?: string | null
+          cancelled_by?: string | null
           client_id: string
+          client_name?: string | null
+          client_phone?: string | null
           created_at?: string | null
+          delivered_at?: string | null
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
-          expires_at?: string | null
           driver_id?: string | null
+          driver_type?: string | null
+          expires_at?: string | null
           id?: string
           notes?: string | null
+          payment_status?: string
           platform_fee: number
           status?: string
           subtotal: number
           total: number
           updated_at?: string | null
-          cancellation_reason?: string | null
-          cancelled_by?: string | null
-          client_name?: string | null
-          client_phone?: string | null
-          delivered_at?: string | null
-          driver_type?: string | null
-          payment_status?: string
         }
         Update: {
           address_id?: string | null
           business_id?: string
+          cancellation_reason?: string | null
+          cancelled_by?: string | null
           client_id?: string
+          client_name?: string | null
+          client_phone?: string | null
           created_at?: string | null
+          delivered_at?: string | null
           delivery_address_text?: string
           delivery_cost?: number
           delivery_location?: NonNullable<Json>
-          expires_at?: string | null
           driver_id?: string | null
+          driver_type?: string | null
+          expires_at?: string | null
           id?: string
           notes?: string | null
+          payment_status?: string
           platform_fee?: number
           status?: string
           subtotal?: number
           total?: number
           updated_at?: string | null
-          cancellation_reason?: string | null
-          cancelled_by?: string | null
-          client_name?: string | null
-          client_phone?: string | null
-          delivered_at?: string | null
-          driver_type?: string | null
-          payment_status?: string
         }
         Relationships: [
           {
@@ -537,6 +656,36 @@ export type Database = {
         }
         Relationships: []
       }
+      push_tokens: {
+        Row: {
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sections: {
         Row: {
           business_id: string | null
@@ -661,8 +810,48 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      expire_pending_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      generate_driver_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      invite_driver_by_code: {
+        Args: { p_business_id: string; p_code: string }
+        Returns: string
+      }
+      invite_existing_driver: {
+        Args: { p_business_id: string; p_driver_id: string }
+        Returns: string
+      }
+      is_business_owner: { Args: { bid: string }; Returns: boolean }
+      is_driver: { Args: Record<PropertyKey, never>; Returns: boolean }
+      order_accept_timeout: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      order_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string }
       register_push_token: {
-        Args: { p_token: string; p_platform: string }
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
+      remind_expiring_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      respond_driver_invitation: {
+        Args: { p_accept: boolean; p_id: string }
+        Returns: undefined
+      }
+      send_push: {
+        Args: {
+          p_body: string
+          p_data?: Json
+          p_title: string
+          p_user_ids: string[]
+        }
         Returns: undefined
       }
       swap_sections_position: {
@@ -803,6 +992,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       section_visualization_type: ["list", "grid"],

@@ -750,3 +750,10 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 - Expo Go no soporta push remotas en Android: usar build de desarrollo de EAS (`expo-dev-client`). La compilación local en Windows falla en `react-native-worklets` por el límite de 260 caracteres de rutas del CMake del SDK.
 - Estado: desplegado en Supabase (producción) y EAS; **falta probar en dispositivo** y todo lo de iOS.
 
+## Repartidores propios (06-Dic-2026)
+
+- Tabla `business_drivers (business_id, driver_id, status pending|active)` reemplaza el uso de `businesses."ownDriverIds"` (la columna queda sin uso). El trigger `orders_guard_update` exige vínculo `active` para asignar.
+- Flujo con código: repartidor `generate_driver_code()` → dueño `invite_driver_by_code(business, code)` (vínculo `pending`, consume el código) → repartidor `respond_driver_invitation(id, accept)`. Las escrituras van solo por esas RPC; leer y borrar lo permite la RLS a ambas partes.
+- Negocio: `TeamCard` en Perfil → `DriversScreen` → `DriverAddScreen`; hook `useBusinessDrivers`; `useOrders.fetchOwnDrivers` usa `fetchBusinessDrivers` (solo activos).
+- Pendiente en `app-driver`: sección de invitaciones y "Mi código". Migración `20260101000700` aplicada en producción (06-Dic-2026); `database.types.ts` regenerado desde el servidor. Atajo para dueños con varios negocios: `invite_existing_driver` (sin código, también requiere aceptación).
+
