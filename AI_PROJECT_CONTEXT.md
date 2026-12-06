@@ -355,7 +355,7 @@ Tabla Supabase `users` (snake: `fcm_token`, `avatar_url`, `last_active_business_
 
 #### Business
 
-Campos clave: `id`, `ownerId`, `name`, `description?`, `category` (`food|pharmacy|grocery|bakery|other`), `address`, `location: {lat,lng}`, `phone`, `logoUrl?`, `coverUrl?`, `isOpen`, `deliveryCost`, `ownDriverIds[]`, `plan` (`free|basic|premium`), `platformFee`, `weeklyDebt`, `lastPaymentDate?`, `paymentDeadline?`, `status` (`active|suspended|pending_approval`), `rating?`, `totalOrders?`, timestamps.
+Campos clave: `id`, `ownerId`, `name`, `description?`, `category` (`food|pharmacy|grocery|bakery|other`), `address`, `location: {lat,lng}`, `phone`, `logoUrl?`, `coverUrl?`, `isOpen`, `deliveryCost`, `autoSchedule`, `openingHours[]`, `timezone`, `plan` (`free|basic|premium`), `platformFee`, `weeklyDebt`, `lastPaymentDate?`, `paymentDeadline?`, `status` (`active|suspended|pending_approval`), `rating?`, `totalOrders?`, timestamps.
 
 Alta desde app: `status: "pending_approval"`, `plan: "free"`, `isOpen: false`.
 
@@ -752,9 +752,12 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 
 ## Repartidores propios (06-Dic-2026)
 
-- Tabla `business_drivers (business_id, driver_id, status pending|active)` reemplaza el uso de `businesses."ownDriverIds"` (la columna queda sin uso). El trigger `orders_guard_update` exige vínculo `active` para asignar.
+- Tabla `business_drivers (business_id, driver_id, status pending|active)` reemplazó a `businesses."ownDriverIds"` (columna eliminada en la migración `1600`).
 - Flujo con código: repartidor `generate_driver_code()` → dueño `invite_driver_by_code(business, code)` (vínculo `pending`, consume el código) → repartidor `respond_driver_invitation(id, accept)`. Las escrituras van solo por esas RPC; leer y borrar lo permite la RLS a ambas partes.
 - Negocio: `TeamCard` en Perfil → `DriversScreen` → `DriverAddScreen`; hook `useBusinessDrivers`; `useOrders.fetchOwnDrivers` usa `fetchBusinessDrivers` (solo activos).
 - Asignación automática: `businesses."autoAssignDrivers"` (propios En línea, menos pedidos en curso) y `"autoAssignIndependents"` (oferta push, primero en aceptar vía `accept_independent_order`); trigger `orders_auto_assign` al aceptar, propios primero. Tablas `driver_availability` (En línea) y `order_offers`. Botones en `OrderDetailScreen`; falta UI en app-driver. Pausa/horario por vínculo (`business_drivers.paused/schedule`, RPC `update_business_driver`, `DriverSettingsScreen`) y modo independiente (`independent_mode`, solo fuera de turno). Zona horaria por negocio (`businesses.timezone`). Horario de atención del negocio (`businesses."openingHours"`, editable en `BusinessScheduleScreen` junto con la zona horaria). Migraciones `0800`–`1300`. Catálogo extra (`1400`/`1500`): agotado por hoy, horario por sección, límite, etiquetas, precio anterior, calorías, nota por artículo, duplicar y reglas en `order_items`.
 - Pendiente en `app-driver`: sección de invitaciones y "Mi código". Migración `20260101000700` aplicada en producción (06-Dic-2026); `database.types.ts` regenerado desde el servidor. Atajo para dueños con varios negocios: `invite_existing_driver` (sin código, también requiere aceptación).
 
+- Pendientes de `app-business`: ver "Pendiente de la Fase 1" en `COCO_PROJECT.md` (por probar en dispositivo, por construir, y lo que depende de `app-driver` / `app-client`).
+- Horario automático: `businesses."autoSchedule"` + cron `apply_opening_schedule` (cada minuto, solo en transiciones del horario). Migración `1600`.
+- Canje de códigos: `invite_driver_by_code` limita a 5 fallos / 15 min (`code_redeem_attempts`) y devuelve `null` si el código no vale (migración `1700`).

@@ -24,6 +24,7 @@ import {
 	ScreenHeader,
 	InputField,
 	CustomDropdown,
+	ToggleField,
 } from "@coco/shared/components";
 
 export const BusinessScheduleScreen = ({ route, navigation }: any) => {
@@ -38,6 +39,9 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 
 	const [hours, setHours] = useState<OpeningDay[]>(business.openingHours);
 	const [timezone, setTimezone] = useState<string>(business.timezone);
+	const [autoSchedule, setAutoSchedule] = useState<boolean>(
+		business.autoSchedule,
+	);
 
 	const toggleDayClosed = (dayIndex: number) => {
 		setHours((prev) =>
@@ -73,6 +77,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 			await updateBusiness(business.id, {
 				openingHours: hours,
 				timezone,
+				autoSchedule,
 			});
 			navigation.goBack();
 		} catch {
@@ -108,6 +113,14 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
+				<ToggleField
+					label="Abrir y cerrar automáticamente"
+					value={autoSchedule}
+					onValueChange={setAutoSchedule}
+					activeDescription="Tu negocio se abre y cierra solo según este horario. Si lo abres o cierras a mano, se respeta hasta el siguiente cambio del horario."
+					inactiveDescription="Tú abres y cierras el negocio con el interruptor del inicio."
+				/>
+
 				<Text
 					style={[styles.tzLabel, { color: colors.textPrimaryLight }]}
 				>

@@ -37,6 +37,7 @@ export interface Business {
 
 	// Estado Operativo (Regla 6.1)
 	isOpen: boolean; // Switch manual para abrir/cerrar en el Dashboard
+	autoSchedule: boolean; // Se abre y cierra solo según openingHours
 	openingHours: OpeningDay[]; // Horario de atención, informativo (abrir/cerrar sigue siendo manual)
 	timezone: string; // Zona IANA con la que se leen los horarios de sus repartidores
 	autoAssignIndependents: boolean; // Al aceptar un pedido sin repartidor propio, se ofrece a independientes disponibles
@@ -44,7 +45,6 @@ export interface Business {
 
 	// Configuración de Logística
 	deliveryCost: number; // Costo de envío base (Ej: 20 MXN)
-	ownDriverIds: string[]; // IDs de repartidores propios si el negocio los tiene
 
 	// Modelo de Negocio y Monetización (Regla 5.1)
 	plan: BusinessPlan; // 'basic', 'premium', etc.

@@ -272,7 +272,7 @@ Al iniciar sesión en cualquier app:
 | Tabla | Para qué | Estado |
 |---|---|---|
 | `users` | Perfil y rol (`client` / `business` / `driver`); se crea por trigger al registrarse | ✅ |
-| `businesses` | Negocios (dueño, categoría, dirección, `isOpen`, `deliveryCost`, `ownDriverIds` (en desuso), plan, deuda semanal) | ✅ |
+| `businesses` | Negocios (dueño, categoría, dirección, `isOpen`, `deliveryCost`, `openingHours`, `autoSchedule`, `timezone`, plan, deuda semanal) | ✅ |
 | `business_hours` | Horario semanal | ✅ tabla; la pantalla aún no guarda |
 | `sections`, `products`, `product_sections` | Catálogo | ✅ |
 | `modifier_groups`, `modifier_options`, `product_modifiers` | Modificadores | ✅ |
@@ -546,10 +546,27 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 - Dashboard de `app-business`: la tarjeta de calificación sigue siendo de presentación (ver "Dashboard: por hacer").
 
 ### ⏳ Pendiente de la Fase 1
-- Notificaciones push: ver la sección "Notificaciones push" más abajo. Pendiente probar el flujo completo en el emulador con el build de desarrollo, y iOS (cuenta Apple Developer).
-- **Repartidores propios:** lado negocio y base de datos escritos (ver "Repartidores propios"); falta la sección de invitaciones y el código en `app-driver`.
-- Ubicación del negocio (`location` lat/lng): el alta solo pide dirección en texto.
-- Horario del negocio: ya se guarda (`businesses."openingHours"`, 7 días, con zona horaria), pero es informativo; falta usarlo para abrir/cerrar solo y mostrarlo al cliente.
+Pendientes de `app-business` (el resto de la app está funcionando):
+
+**Por probar en dispositivo**
+- Pantallas nuevas sin abrir todavía: Mis repartidores (pausa, horario, interruptores), Horarios de atención (zona horaria y horas), formularios de producto y sección con los campos nuevos, menú del producto (Agotado por hoy, Duplicar), duplicar grupo de modificadores, botones de asignar en el detalle del pedido.
+- Push: confirmar que llegan el recordatorio (5 min antes de vencer) y el aviso de vencimiento; probar con la app cerrada y en un dispositivo real.
+- Horario automático: ver en el emulador que el negocio se abra y cierre solo (y que el cambio llegue a la app por realtime).
+- Que "Agotado por hoy" vuelva solo pasada la medianoche del negocio.
+- Probar que un repartidor propio acepte una oferta como independiente (hoy solo hay pruebas SQL; falta `app-driver`).
+
+**Por construir**
+- **Horario del negocio:** ya abre y cierra solo (ver "Horario automático"); falta mostrarlo al cliente en `app-client`.
+- **Ubicación del negocio** (`location` lat/lng): **en espera por decisión del dueño**. El alta solo pide dirección en texto; sin coordenadas no hay cercanía ni mapa. Cuando se retome: botón "Usar mi ubicación" (GPS, `expo-location`, requiere nuevo build de EAS) solo en la edición del negocio, o geocodificación de la dirección.
+- **Push en iOS:** necesita la cuenta de Apple Developer (APNs vía EAS) y una prueba en iPhone real.
+- **Canal de notificaciones de Android:** `setNotificationChannelAsync` falló de forma intermitente al arrancar (NullPointerException); hacer que su fallo no bloquee el registro del token (`shared/hooks/usePushNotifications.ts`).
+- **Errores de tipos previos:** `CatalogScreen.tsx` tiene errores de `tsc` en `scrollTo` (ya existían).
+- **Catálogo:** nada bloqueante. Ideas descartadas por ahora: "agotado por hoy" para modificadores/opciones (solo existe para productos), orden de secciones por horario.
+
+**Depende de otras apps**
+- `app-driver`: "Mi código", Invitaciones, interruptor En línea, modo independiente, ver y aceptar ofertas, push al repartidor. Sin esto la asignación automática (propios e independientes) no puede elegir a nadie.
+- `app-client`: ocultar secciones fuera de horario (`is_on_shift`), capturar la nota por artículo, respetar el límite por pedido, mostrar precio anterior tachado, etiquetas y calorías, reseñas (calificación real del dashboard), mostrar ventas cruzadas al pedir.
+- Calificación real y fee de la plataforma en el dashboard: ver "Dashboard: por hacer".
 
 ### ⏳ Dashboard: por hacer
 - **Calificación real:** la tarjeta lee `businesses.rating` y `totalOrders`, que ningún proceso calcula (casi siempre 0). Falta modelar reseñas (tabla, captura en `app-client`) y calcular el promedio. Hasta entonces la tarjeta queda como presentación.
@@ -676,7 +693,7 @@ Cualquiera de los dos puede borrar el vínculo (el dueño lo quita o cancela la 
 | Hook y consulta de vínculos | `shared/hooks/supabase/useBusinessDrivers.ts` (`useOrders.fetchOwnDrivers` ahora lee de aquí) |
 | Interfaz de negocio | `TeamCard` (Perfil) → `DriversScreen` (lista, estado, quitar) → `DriverAddScreen` (canjear código) |
 
-**Decisiones:** un repartidor puede estar vinculado a varios negocios; la misma cuenta puede ser repartidor propio de un negocio y a la vez independiente (el tipo lo fija cada pedido al asignarse); `businesses."ownDriverIds"` queda sin uso y no se elimina todavía.
+**Decisiones:** un repartidor puede estar vinculado a varios negocios; la misma cuenta puede ser repartidor propio de un negocio y a la vez independiente (el tipo lo fija cada pedido al asignarse); `businesses."ownDriverIds"` se eliminó en la migración `1600`.
 
 ### Asignación automática
 
@@ -708,3 +725,14 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - **Duplicar:** producto (con sus secciones y modificadores) y grupo de modificadores (con sus opciones), vía RPC.
 - **Reglas en la base:** un trigger en `order_items` rechaza productos pausados, agotados por hoy o por encima de `max_per_order`.
 - Ya existían: buscar productos y subir/bajar posición (menú contextual).
+
+### Horario automático y limpieza (migración `1600`)
+
+- **Abrir y cerrar solo:** `businesses."autoSchedule"` (interruptor en Horarios de atención). Un cron cada minuto (`apply_opening_schedule`) cambia `isOpen` **solo cuando el horario cambia** (abre o cierra), con la zona horaria del negocio; así abrir o cerrar a mano se respeta hasta el siguiente cambio. Al activar el modo o editar horario/zona, un trigger alinea el estado al instante. Cruza la medianoche si la salida es menor que la entrada.
+- **Eliminada** la columna `businesses."ownDriverIds"`: los repartidores propios viven en `business_drivers` (los seeds de pruebas ya la usan).
+
+### Límite de intentos al canjear códigos (migración `1700`)
+
+- Máximo **5 intentos fallidos en 15 minutos** por usuario al canjear un código de repartidor (`invite_driver_by_code`); pasado el límite se bloquea (incluso con un código válido) hasta que los intentos salgan de la ventana. Un canje exitoso borra los intentos.
+- Un código inexistente o vencido **devuelve `null`** en vez de lanzar error: una excepción revertiría el registro del intento. El cliente lo traduce a "Código inválido o vencido". Tabla `code_redeem_attempts` (sin políticas; solo escribe la función; se purga a 1 día).
+- El atajo `invite_existing_driver` no usa código y no se limita.

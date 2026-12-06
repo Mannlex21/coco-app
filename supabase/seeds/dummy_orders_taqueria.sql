@@ -7,7 +7,7 @@
 --
 -- Crea: 5 clientes y 2 repartidores ficticios (auth.users con correo @example.test,
 -- sin contraseña usable) y 19 pedidos en todos los estados (incluye 2 "no aceptados": vencidos sin respuesta). El repartidor "propio"
--- se agrega a businesses."ownDriverIds" para probar la asignación.
+-- se vincula en business_drivers (activo) para probar la asignación.
 -- ==========================================================
 
 DO $$
@@ -99,9 +99,9 @@ BEGIN
     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone;
 
     -- El repartidor propio queda registrado en el negocio (para asignarlo desde la app)
-    UPDATE public.businesses
-    SET "ownDriverIds" = (SELECT array_agg(DISTINCT x) FROM unnest("ownDriverIds" || v_own_driver::text) AS x)
-    WHERE id = v_business_id;
+    INSERT INTO public.business_drivers (business_id, driver_id, status, accepted_at)
+    VALUES (v_business_id, v_own_driver, 'active', now())
+    ON CONFLICT DO NOTHING;
 
     -- 2. LIMPIAR PEDIDOS PREVIOS DE LOS CLIENTES FICTICIOS (order_items cae en cascada)
     DELETE FROM public.orders WHERE client_id = ANY (v_clients);

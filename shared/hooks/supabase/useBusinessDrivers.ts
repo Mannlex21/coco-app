@@ -71,11 +71,13 @@ export const useBusinessDrivers = () => {
 	const inviteByCode = useCallback(
 		async (code: string) => {
 			if (!businessId) throw new Error("No hay un negocio activo");
-			const { error: rpcError } = await supabase.rpc(
+			const { data, error: rpcError } = await supabase.rpc(
 				"invite_driver_by_code",
 				{ p_business_id: businessId, p_code: code },
 			);
 			if (rpcError) throw rpcError;
+			// La base devuelve null (y cuenta el intento) cuando el código no existe o venció.
+			if (!data) throw new Error("Código inválido o vencido");
 			await fetchDrivers();
 		},
 		[supabase, businessId, fetchDrivers],
