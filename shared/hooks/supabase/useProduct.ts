@@ -1,4 +1,4 @@
-import { mapSection } from "@coco/shared/core/mappers";
+import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Product, Section } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
@@ -7,6 +7,11 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useProductStore } from "@coco/shared/hooks/useProductStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { StorageRepository } from "../../infrastructure/supabase/StorageRepository";
+
+// Agotado por hoy y todavía vigente.
+export const isSoldOut = (product: Product) =>
+	product.soldOutUntil !== null &&
+	product.soldOutUntil.getTime() > Date.now();
 
 export const useProduct = () => {
 	const supabase = useSupabaseContext();
@@ -54,7 +59,9 @@ export const useProduct = () => {
 
 			if (supabaseError) throw supabaseError;
 
-			const mappedSections: Section[] = (data || []).map((item) => mapSection(item));
+			const mappedSections: Section[] = (data || []).map((item) =>
+				mapSection(item),
+			);
 			setSections(mappedSections);
 		} catch (err) {
 			console.error(
@@ -97,26 +104,16 @@ export const useProduct = () => {
 				if (supabaseError) throw supabaseError;
 
 				const mappedProducts: Product[] = (data || []).map(
-					(item: any) => ({
-						id: item.id,
-						businessId: item.business_id,
-						sectionIds:
+					(item: any) =>
+						mapProduct(
+							item,
 							item.product_sections?.map(
 								(ps: any) => ps.section_id,
-							) || [],
-						modifierGroupIds:
+							),
 							item.product_modifiers?.map(
 								(pm: any) => pm.modifier_group_id,
-							) || [],
-						name: item.name,
-						description: item.description,
-						price: item.price,
-						imageUrl: item.image_url,
-						isAvailable: item.is_available,
-						position: item.position,
-						createdAt: new Date(item.created_at),
-						updatedAt: new Date(item.updated_at),
-					}),
+							),
+						),
 				);
 				setProducts(mappedProducts);
 			} catch (err: any) {
@@ -150,26 +147,13 @@ export const useProduct = () => {
 				if (supabaseError) throw supabaseError;
 
 				if (data) {
-					return {
-						id: data.id,
-						businessId: data.business_id,
-						sectionIds:
-							data.product_sections?.map(
-								(ps: any) => ps.section_id,
-							) || [],
-						modifierGroupIds:
-							data.product_modifiers?.map(
-								(pm: any) => pm.modifier_group_id,
-							) || [],
-						name: data.name,
-						description: data.description,
-						price: data.price,
-						imageUrl: data.image_url,
-						isAvailable: data.is_available,
-						position: data.position,
-						createdAt: new Date(data.created_at),
-						updatedAt: new Date(data.updated_at),
-					};
+					return mapProduct(
+						data,
+						data.product_sections?.map((ps: any) => ps.section_id),
+						data.product_modifiers?.map(
+							(pm: any) => pm.modifier_group_id,
+						),
+					);
 				}
 				return null;
 			} catch (err: any) {
@@ -190,6 +174,10 @@ export const useProduct = () => {
 			price: number;
 			imageUrl?: string; // Aquí puede venir un "file://..." de ImagePicker o una URL de red
 			isAvailable: boolean;
+			maxPerOrder: number | null;
+			tags: string[];
+			compareAtPrice: number | null;
+			calories: number | null;
 		},
 	) => {
 		if (!user?.lastActiveBusinessId || !dataToSave)
@@ -228,6 +216,10 @@ export const useProduct = () => {
 				price: dataToSave.price,
 				image_url: finalImageUrl, // 🎯 Guardamos la URL final
 				is_available: dataToSave.isAvailable,
+				max_per_order: dataToSave.maxPerOrder,
+				tags: dataToSave.tags,
+				compare_at_price: dataToSave.compareAtPrice,
+				calories: dataToSave.calories,
 				updated_at: new Date().toISOString(),
 			};
 
@@ -262,7 +254,8 @@ export const useProduct = () => {
 				currentProductId = data.id;
 			}
 
-			if (!currentProductId) throw new Error("No se pudo obtener el id del producto");
+			if (!currentProductId)
+				throw new Error("No se pudo obtener el id del producto");
 			const savedProductId: string = currentProductId;
 
 			await supabase
@@ -446,6 +439,25 @@ export const useProduct = () => {
 		}
 	};
 
+	// "Agotado por hoy": la base fija la hora de regreso (medianoche del negocio).
+	const toggleSoldOut = async (product: Product) => {
+		const soldOut = !isSoldOut(product);
+		const { error: rpcError } = await supabase.rpc("set_product_sold_out", {
+			p_product_id: product.id,
+			p_sold_out: soldOut,
+		});
+		if (rpcError) throw rpcError;
+		await fetchProducts(searchTerm);
+	};
+
+	const duplicateProduct = async (productId: string) => {
+		const { error: rpcError } = await supabase.rpc("duplicate_product", {
+			p_product_id: productId,
+		});
+		if (rpcError) throw rpcError;
+		await fetchProducts(searchTerm);
+	};
+
 	const onRefresh = useCallback(async () => {
 		setFunctionLoading("refresh", true);
 		try {
@@ -478,6 +490,8 @@ export const useProduct = () => {
 		saveProduct,
 		deleteProduct,
 		toggleProductAvailability,
+		toggleSoldOut,
+		duplicateProduct,
 		refetch: fetchProducts,
 		searchTerm,
 		setSearchTerm,

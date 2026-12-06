@@ -183,7 +183,8 @@ export const useModifiersGroup = () => {
 				currentGroupId = data.id;
 			}
 
-			if (!currentGroupId) throw new Error("No se pudo obtener el id del grupo");
+			if (!currentGroupId)
+				throw new Error("No se pudo obtener el id del grupo");
 			const savedGroupId: string = currentGroupId;
 
 			await supabase
@@ -287,6 +288,15 @@ export const useModifiersGroup = () => {
 		}
 	}, [activeBusiness?.id, fetchModifierGroups]);
 
+	const duplicateModifierGroup = async (groupId: string) => {
+		const { error: rpcError } = await supabase.rpc(
+			"duplicate_modifier_group",
+			{ p_group_id: groupId },
+		);
+		if (rpcError) throw rpcError;
+		await fetchModifierGroups(searchTerm);
+	};
+
 	return {
 		modifierGroups,
 		loadings,
@@ -296,6 +306,7 @@ export const useModifiersGroup = () => {
 		saveModifierGroup,
 		deleteModifierGroup,
 		toggleModifierStatus,
+		duplicateModifierGroup,
 		refetch: fetchModifierGroups,
 		searchTerm,
 		setSearchTerm,

@@ -1,7 +1,8 @@
 import type { Enums } from "@coco/shared/core/database.types";
 import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback } from "react";
-import { Product, Section } from "@coco/shared/core/entities";
+import type { Json } from "@coco/shared/core/database.types";
+import { Product, Section, WeeklySchedule } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
@@ -54,6 +55,7 @@ export const useSection = () => {
                         position,
                         is_available,
                         visualization_type,
+                        schedule,
                         created_at,
                         updated_at,
                         product_sections (
@@ -65,6 +67,11 @@ export const useSection = () => {
                                 price,
                                 image_url,
                                 is_available,
+                                sold_out_until,
+                                max_per_order,
+                                tags,
+                                compare_at_price,
+                                calories,
                                 position,
                                 created_at,
                                 updated_at
@@ -92,19 +99,7 @@ export const useSection = () => {
 
 					const mappedProducts: Product[] = rawProducts
 						.filter((p: any) => p !== null && p !== undefined)
-						.map((p: any) => ({
-							id: p.id,
-							businessId: p.business_id,
-							sectionIds: [item.id],
-							name: p.name,
-							description: p.description,
-							price: p.price,
-							imageUrl: p.image_url,
-							isAvailable: p.is_available,
-							position: p.position,
-							createdAt: new Date(p.created_at),
-							updatedAt: new Date(p.updated_at),
-						}));
+						.map((p: any) => mapProduct(p, [item.id]));
 
 					return mapSection(item, mappedProducts);
 				});
@@ -136,6 +131,7 @@ export const useSection = () => {
                     position,
                     is_available,
                     visualization_type,
+                    schedule,
                     created_at,
                     updated_at,
                     product_sections (
@@ -147,6 +143,11 @@ export const useSection = () => {
                             price,
                             image_url,
                             is_available,
+                            sold_out_until,
+                            max_per_order,
+                            tags,
+                            compare_at_price,
+                            calories,
                             position,
                             created_at,
                             updated_at
@@ -187,6 +188,7 @@ export const useSection = () => {
 			description: string;
 			isAvailable: boolean;
 			visualizationType: Enums<"section_visualization_type">;
+			schedule: WeeklySchedule | null;
 			productIds?: string[];
 		},
 	) => {
@@ -199,6 +201,7 @@ export const useSection = () => {
 				description,
 				isAvailable,
 				visualizationType,
+				schedule,
 				productIds = [],
 			} = dataToSave;
 
@@ -212,6 +215,7 @@ export const useSection = () => {
 						description: description.trim(),
 						is_available: isAvailable,
 						visualization_type: visualizationType,
+						schedule: schedule as unknown as Json,
 						updated_at: new Date().toISOString(),
 					})
 					.eq("id", sectionId);
@@ -233,7 +237,9 @@ export const useSection = () => {
 					.limit(1)
 					.maybeSingle();
 
-				const nextPosition = lastSection ? (lastSection.position ?? 0) + 1 : 1;
+				const nextPosition = lastSection
+					? (lastSection.position ?? 0) + 1
+					: 1;
 
 				const { data: newSectionData, error: supabaseError } =
 					await supabase
@@ -245,6 +251,7 @@ export const useSection = () => {
 							position: nextPosition,
 							is_available: isAvailable,
 							visualization_type: visualizationType,
+							schedule: schedule as unknown as Json,
 						})
 						.select()
 						.single();

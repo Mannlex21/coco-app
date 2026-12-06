@@ -1,7 +1,7 @@
 # Coco — Documentación del Proyecto
 
 > Última actualización: Diciembre 2026  
-> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación) y **notificaciones push** (estas dos últimas sin probar en dispositivo). Falta el lado de `app-driver` (código e invitaciones) y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
+> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). Falta el lado de `app-driver` (código, invitaciones, En línea, ofertas) y el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
 >
 > **Nota:** el diseño original usaba Firebase. El backend vigente es Supabase y está descrito en las secciones marcadas como *Actualizado* y en "Presupuesto y Backend"; la sección 13 y el corte del 26-Mar-2026 conservan decisiones históricas de la etapa Firebase.
 
@@ -455,7 +455,7 @@ Elementos de la pantalla principal de la app cliente:
 - ✅ Auth con Supabase (correo/contraseña); OTP por SMS diferido
 - ✅ Registro de negocios y catálogo de productos
 - 🟡 Flujo de pedido Modo 1: ✅ lado negocio (recibir, aceptar/rechazar, asignar repartidor propio, tiempo límite); ⏳ crear pedido (cliente) y entrega (repartidor)
-- 🟡 Notificaciones push: servidor y app de negocios escritos y desplegados; falta probar en dispositivo (con recordatorio a los 5 min antes de vencer un pedido)
+- 🟡 Notificaciones push: servidor y app de negocios desplegados; probado en emulador el aviso de pedido nuevo y de cancelación; falta confirmar recordatorio y vencimiento, y iOS
 - 🟡 Panel básico de negocios (dashboard con datos reales de pedidos; falta calificación real y fee de plataforma)
 - ⏳ Seguimiento de pedido por texto (sin mapa)
 
@@ -607,7 +607,7 @@ El diseño original usa OTP por SMS (sección 8.2). Cada SMS tiene costo y un fo
 
 ## Notificaciones push (Corte 06-Dic-2026)
 
-> Estado: escritas y desplegadas, **aún sin probar en un dispositivo**. Solo `app-business` registra tokens y recibe avisos; `app-client` y `app-driver` quedan para cuando tengan flujo de pedidos.
+> Estado: escritas y desplegadas, **probadas en el emulador (pedido nuevo, cancelación y abrir el pedido desde el aviso); falta confirmar recordatorio y vencimiento, e iOS**. Solo `app-business` registra tokens y recibe avisos; `app-client` y `app-driver` quedan para cuando tengan flujo de pedidos.
 
 ### Arquitectura
 
@@ -699,3 +699,12 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - Aviso al dueño cuando el repartidor acepta o rechaza.
 - Más adelante: límite de intentos al canjear códigos (hoy el espacio de 8 hex y la vigencia de 24 h lo hacen poco práctico de adivinar, pero no hay límite).
 
+### Catálogo: extras (migración `1400` y `1500`)
+
+- **Agotado por hoy:** `products.sold_out_until`; la base lo fija a la medianoche del negocio (`set_product_sold_out`) y el producto vuelve solo. Se activa desde el menú del producto. `is_available` sigue siendo la pausa manual.
+- **Horario por sección:** `sections.schedule` (mismo formato `WeeklySchedule` que el de repartidores; se lee con la zona del negocio). `null` = siempre visible. **Pendiente en `app-client`:** ocultar la sección fuera de horario (`is_on_shift(schedule, timezone)`).
+- **Por producto:** `max_per_order`, `tags` (más vendido, nuevo, picante, vegetariano, vegano, sin gluten, nueces, lácteos), `compare_at_price` (precio anterior, tachado) y `calories`.
+- **Nota del cliente:** `order_items.note` (máx. 200); se muestra en el detalle del pedido. **Pendiente en `app-client`:** capturarla.
+- **Duplicar:** producto (con sus secciones y modificadores) y grupo de modificadores (con sus opciones), vía RPC.
+- **Reglas en la base:** un trigger en `order_items` rechaza productos pausados, agotados por hoy o por encima de `max_per_order`.
+- Ya existían: buscar productos y subir/bajar posición (menú contextual).

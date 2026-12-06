@@ -24,6 +24,7 @@ export interface OrderItem {
 	quantity: number;
 	unitPrice: number; // precio al momento del pedido (sin modificadores)
 	modifiers: OrderItemModifier[];
+	note?: string; // instrucción del cliente para este artículo
 	subtotal: number; // (unitPrice + modificadores) * quantity
 }
 

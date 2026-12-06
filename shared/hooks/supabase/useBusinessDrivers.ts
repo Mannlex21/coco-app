@@ -3,7 +3,7 @@ import type { Json } from "@coco/shared/core/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
 	BusinessDriver,
-	DriverSchedule,
+	WeeklySchedule,
 } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -144,7 +144,7 @@ export const useBusinessDrivers = () => {
 		async (
 			linkId: string,
 			paused: boolean,
-			schedule: DriverSchedule | null,
+			schedule: WeeklySchedule | null,
 		) => {
 			const { error: rpcError } = await supabase.rpc(
 				"update_business_driver",

@@ -20,6 +20,7 @@ export const useModifiersGroupTab = () => {
 		setSearchTerm,
 		deleteModifierGroup,
 		toggleModifierStatus,
+		duplicateModifierGroup,
 		refetch,
 		loadings,
 	} = useModifiersGroup();
@@ -97,6 +98,25 @@ export const useModifiersGroupTab = () => {
 					title: "Editar Grupo",
 					groupId: group.id,
 				}),
+		});
+
+		options.push({
+			label: "Duplicar Grupo",
+			icon: (
+				<MaterialIcons
+					name="content-copy"
+					size={20}
+					color={colors.textPrimaryLight}
+				/>
+			),
+			onPress: () =>
+				duplicateModifierGroup(group.id).catch(() =>
+					showDialog({
+						title: "Error",
+						message: "No se pudo duplicar el grupo.",
+						intent: "error",
+					}),
+				),
 		});
 
 		// Opción de Eliminar

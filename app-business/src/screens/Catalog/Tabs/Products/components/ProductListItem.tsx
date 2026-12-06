@@ -9,6 +9,8 @@ import {
 } from "@coco/shared/config/theme";
 import { Product } from "@coco/shared/core/entities";
 import { RolesApp } from "@coco/shared/constants";
+import { isSoldOut } from "@coco/shared/hooks/supabase/useProduct";
+import { CompareAtPrice, ProductTagsLine } from "./ProductBadges";
 
 interface ProductListItemProps {
 	item: Product;
@@ -66,7 +68,19 @@ export const ProductListItem = React.memo(
 						>
 							MXN${item.price?.toFixed(2) || "0.00"}
 						</Text>
+						<CompareAtPrice item={item} colors={colors} />
 
+						{isSoldOut(item) && role === "business" && (
+							<Text
+								style={{
+									color: colors.warning,
+									fontSize: FontSize.sm,
+									fontWeight: FontWeight.medium,
+								}}
+							>
+								• Agotado hoy
+							</Text>
+						)}
 						{!item.isAvailable && (
 							<Text
 								style={{
@@ -80,6 +94,8 @@ export const ProductListItem = React.memo(
 							</Text>
 						)}
 					</View>
+
+					<ProductTagsLine item={item} colors={colors} />
 
 					<Text
 						style={[

@@ -354,6 +354,7 @@ export type Database = {
 				Row: {
 					created_at: string | null;
 					id: string;
+					note: string | null;
 					order_id: string;
 					price_at_order: number;
 					product_id: string;
@@ -365,6 +366,7 @@ export type Database = {
 				Insert: {
 					created_at?: string | null;
 					id?: string;
+					note?: string | null;
 					order_id: string;
 					price_at_order: number;
 					product_id: string;
@@ -375,6 +377,7 @@ export type Database = {
 				Update: {
 					created_at?: string | null;
 					id?: string;
+					note?: string | null;
 					order_id?: string;
 					price_at_order?: number;
 					product_id?: string;
@@ -701,39 +704,54 @@ export type Database = {
 			products: {
 				Row: {
 					business_id: string;
+					calories: number | null;
+					compare_at_price: number | null;
 					created_at: string;
 					description: string | null;
 					id: string;
 					image_url: string | null;
 					is_available: boolean;
+					max_per_order: number | null;
 					name: string;
 					position: number;
 					price: number;
+					sold_out_until: string | null;
+					tags: string[];
 					updated_at: string;
 				};
 				ComputedFields: never;
 				Insert: {
 					business_id: string;
+					calories?: number | null;
+					compare_at_price?: number | null;
 					created_at?: string;
 					description?: string | null;
 					id?: string;
 					image_url?: string | null;
 					is_available?: boolean;
+					max_per_order?: number | null;
 					name: string;
 					position?: number;
 					price?: number;
+					sold_out_until?: string | null;
+					tags?: string[];
 					updated_at?: string;
 				};
 				Update: {
 					business_id?: string;
+					calories?: number | null;
+					compare_at_price?: number | null;
 					created_at?: string;
 					description?: string | null;
 					id?: string;
 					image_url?: string | null;
 					is_available?: boolean;
+					max_per_order?: number | null;
 					name?: string;
 					position?: number;
 					price?: number;
+					sold_out_until?: string | null;
+					tags?: string[];
 					updated_at?: string;
 				};
 				Relationships: [];
@@ -777,6 +795,7 @@ export type Database = {
 					is_available: boolean | null;
 					name: string;
 					position: number | null;
+					schedule: Json | null;
 					updated_at: string | null;
 					visualization_type: Database["public"]["Enums"]["section_visualization_type"];
 				};
@@ -789,6 +808,7 @@ export type Database = {
 					is_available?: boolean | null;
 					name: string;
 					position?: number | null;
+					schedule?: Json | null;
 					updated_at?: string | null;
 					visualization_type?: Database["public"]["Enums"]["section_visualization_type"];
 				};
@@ -800,6 +820,7 @@ export type Database = {
 					is_available?: boolean | null;
 					name?: string;
 					position?: number | null;
+					schedule?: Json | null;
 					updated_at?: string | null;
 					visualization_type?: Database["public"]["Enums"]["section_visualization_type"];
 				};
@@ -904,6 +925,14 @@ export type Database = {
 				Args: { p_driver_id: string };
 				Returns: boolean;
 			};
+			duplicate_modifier_group: {
+				Args: { p_group_id: string };
+				Returns: string;
+			};
+			duplicate_product: {
+				Args: { p_product_id: string };
+				Returns: string;
+			};
 			expire_pending_orders: {
 				Args: Record<PropertyKey, never>;
 				Returns: number;
@@ -967,6 +996,10 @@ export type Database = {
 				};
 				Returns: undefined;
 			};
+			set_product_sold_out: {
+				Args: { p_product_id: string; p_sold_out: boolean };
+				Returns: undefined;
+			};
 			swap_sections_position: {
 				Args: {
 					current_id: string;
@@ -985,6 +1018,7 @@ export type Database = {
 				Returns: undefined;
 			};
 			valid_opening_hours: { Args: { p: Json }; Returns: boolean };
+			valid_schedule: { Args: { p: Json }; Returns: boolean };
 		};
 		Enums: {
 			section_visualization_type: "list" | "grid";

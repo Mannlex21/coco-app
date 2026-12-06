@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
-import { useProduct } from "@coco/shared/hooks/supabase";
+import { isSoldOut, useProduct } from "@coco/shared/hooks/supabase";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
 import { Product } from "@coco/shared/core/entities";
 import { MaterialIcons, Ionicons } from "@expo/vector-icons";
@@ -24,6 +24,8 @@ export const useProductsTab = () => {
 		setSearchTerm,
 		deleteProduct,
 		toggleProductAvailability,
+		toggleSoldOut,
+		duplicateProduct,
 		moveProduct,
 		fetchProducts,
 		loadings,
@@ -144,6 +146,44 @@ export const useProductsTab = () => {
 				),
 				onPress: () =>
 					toggleProductAvailability(product.id, product.isAvailable),
+			},
+			{
+				label: isSoldOut(product)
+					? "Volver a vender hoy"
+					: "Agotado por hoy",
+				icon: (
+					<MaterialIcons
+						name="event-busy"
+						size={20}
+						color={colors.textPrimaryLight}
+					/>
+				),
+				onPress: () =>
+					toggleSoldOut(product).catch(() =>
+						showDialog({
+							title: "Error",
+							message: "No se pudo actualizar el producto.",
+							intent: "error",
+						}),
+					),
+			},
+			{
+				label: "Duplicar Producto",
+				icon: (
+					<MaterialIcons
+						name="content-copy"
+						size={20}
+						color={colors.textPrimaryLight}
+					/>
+				),
+				onPress: () =>
+					duplicateProduct(product.id).catch(() =>
+						showDialog({
+							title: "Error",
+							message: "No se pudo duplicar el producto.",
+							intent: "error",
+						}),
+					),
 			},
 			{
 				label: "Editar Producto",

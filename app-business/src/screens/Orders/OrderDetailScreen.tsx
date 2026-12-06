@@ -304,6 +304,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 												: ""}
 										</Text>
 									))}
+									{item.note ? (
+										<Text
+											style={{
+												color: colors.textPrimaryLight,
+												fontSize: FontSize.sm,
+												fontStyle: "italic",
+											}}
+										>
+											“{item.note}”
+										</Text>
+									) : null}
 								</View>
 								<Text
 									style={{

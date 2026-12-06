@@ -2,6 +2,8 @@ import type { Tables } from "@coco/shared/core/database.types";
 import type {
 	Business,
 	OpeningDay,
+	ProductTag,
+	WeeklySchedule,
 	BusinessCategory,
 	BusinessPlan,
 	BusinessStatus,
@@ -86,6 +88,7 @@ export const mapSection = (
 	position: row.position ?? 0,
 	isAvailable: row.is_available ?? true,
 	visualizationType: row.visualization_type,
+	schedule: (row.schedule as unknown as WeeklySchedule | null) ?? null,
 	createdAt: toDate(row.created_at),
 	updatedAt: toDate(row.updated_at),
 	products,
@@ -103,6 +106,11 @@ export const mapProduct = (
 	price: row.price,
 	imageUrl: row.image_url ?? undefined,
 	isAvailable: row.is_available,
+	soldOutUntil: row.sold_out_until ? new Date(row.sold_out_until) : null,
+	maxPerOrder: row.max_per_order,
+	tags: row.tags as ProductTag[],
+	compareAtPrice: row.compare_at_price,
+	calories: row.calories,
 	position: row.position,
 	createdAt: toDate(row.created_at),
 	updatedAt: toDate(row.updated_at),
@@ -137,6 +145,7 @@ export const mapOrderItem = (row: OrderItemRow): OrderItem => {
 		quantity: row.quantity,
 		unitPrice: row.price_at_order,
 		modifiers,
+		note: row.note ?? undefined,
 		subtotal: (row.price_at_order + modifiersTotal) * row.quantity,
 	};
 };

@@ -1,4 +1,4 @@
-import type { DriverSchedule } from "@coco/shared/core/entities";
+import type { WeeklySchedule } from "@coco/shared/core/entities";
 
 // Orden de la semana para mostrar (lunes primero); el valor es el día de la base (0 = domingo).
 export const WEEK_DAYS = [
@@ -14,7 +14,7 @@ export const WEEK_DAYS = [
 const DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 // "Lun, Mar, Mié · 09:00–17:00"
-export const formatSchedule = (schedule: DriverSchedule | null) => {
+export const formatSchedule = (schedule: WeeklySchedule | null) => {
 	if (!schedule) return "Sin horario fijo";
 	const days = WEEK_DAYS.filter((d) => schedule.days.includes(d.value))
 		.map((d) => DAY_NAMES[d.value])

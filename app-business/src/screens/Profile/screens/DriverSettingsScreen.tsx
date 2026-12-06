@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useDialog } from "@coco/shared/providers";
@@ -23,8 +24,10 @@ import {
 	ScreenHeader,
 	ToggleField,
 } from "@coco/shared/components";
-import { WEEK_DAYS } from "@/screens/Profile/utils/driverSchedule";
-import { formatTimeInput, isValidTime } from "@/screens/Profile/utils/time";
+import {
+	WeeklyScheduleField,
+	isScheduleValid,
+} from "@/components/WeeklyScheduleField";
 
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 0];
 
@@ -39,10 +42,7 @@ export const DriverSettingsScreen = () => {
 	const driver = drivers.find((d) => d.id === params.linkId);
 
 	const [paused, setPaused] = useState(false);
-	const [fixed, setFixed] = useState(false);
-	const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
-	const [start, setStart] = useState("09:00");
-	const [end, setEnd] = useState("17:00");
+	const [schedule, setSchedule] = useState<WeeklySchedule | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 
@@ -54,24 +54,11 @@ export const DriverSettingsScreen = () => {
 	useEffect(() => {
 		if (!driver || loaded) return;
 		setPaused(driver.paused);
-		if (driver.schedule) {
-			setFixed(true);
-			setDays(driver.schedule.days);
-			setStart(driver.schedule.start);
-			setEnd(driver.schedule.end);
-		}
+		setSchedule(driver.schedule);
 		setLoaded(true);
 	}, [driver, loaded]);
 
-	const toggleDay = (value: number) =>
-		setDays((prev) =>
-			prev.includes(value)
-				? prev.filter((d) => d !== value)
-				: [...prev, value],
-		);
-
-	const timesValid = isValidTime(start) && isValidTime(end) && start !== end;
-	const canSave = !fixed || (days.length > 0 && timesValid);
+	const canSave = isScheduleValid(schedule);
 
 	const handleSave = async () => {
 		if (!driver) return;
@@ -80,7 +67,9 @@ export const DriverSettingsScreen = () => {
 			await updateDriver(
 				driver.id,
 				paused,
-				fixed ? { days: [...days].sort(), start, end } : null,
+				schedule
+					? { ...schedule, days: [...schedule.days].sort() }
+					: null,
 			);
 			navigation.goBack();
 		} catch {
@@ -128,90 +117,13 @@ export const DriverSettingsScreen = () => {
 					activeDescription="No recibirá pedidos asignados por ti ni en automático. Sigue en tu lista."
 					inactiveDescription="Disponible para recibir pedidos."
 				/>
-				<ToggleField
+				<WeeklyScheduleField
 					label="Horario fijo"
-					value={fixed}
-					onValueChange={setFixed}
+					value={schedule}
+					onChange={setSchedule}
 					activeDescription="Solo recibe pedidos dentro de este horario. Fuera de él puede trabajar como independiente si lo activa."
 					inactiveDescription="Sin horario: siempre está de turno contigo."
 				/>
-
-				{fixed && (
-					<View style={styles.schedule}>
-						<View style={styles.days}>
-							{WEEK_DAYS.map((d) => {
-								const on = days.includes(d.value);
-								return (
-									<TouchableOpacity
-										key={d.value}
-										onPress={() => toggleDay(d.value)}
-										activeOpacity={0.7}
-										style={[
-											styles.day,
-											{
-												backgroundColor: on
-													? colors.businessBg
-													: colors.inputBg,
-												borderColor: on
-													? colors.businessBg
-													: colors.borderLight,
-											},
-										]}
-									>
-										<Text
-											style={[
-												styles.dayText,
-												{
-													color: on
-														? "#FFFFFF"
-														: colors.textSecondaryLight,
-												},
-											]}
-										>
-											{d.label}
-										</Text>
-									</TouchableOpacity>
-								);
-							})}
-						</View>
-						<View style={styles.times}>
-							<View style={styles.time}>
-								<InputField
-									label="Entrada"
-									value={start}
-									onChangeText={(t) =>
-										setStart(formatTimeInput(t))
-									}
-									placeholder="09:00"
-									keyboardType="number-pad"
-									maxLength={5}
-								/>
-							</View>
-							<View style={styles.time}>
-								<InputField
-									label="Salida"
-									value={end}
-									onChangeText={(t) =>
-										setEnd(formatTimeInput(t))
-									}
-									placeholder="17:00"
-									keyboardType="number-pad"
-									maxLength={5}
-								/>
-							</View>
-						</View>
-						<Text
-							style={[
-								styles.hint,
-								{ color: colors.textSecondaryLight },
-							]}
-						>
-							Formato 24 horas. Si la salida es menor que la
-							entrada, el turno cruza la medianoche. Se usa la
-							zona horaria de tu negocio (Horarios de atención).
-						</Text>
-					</View>
-				)}
 
 				<PrimaryButton
 					title="Guardar"

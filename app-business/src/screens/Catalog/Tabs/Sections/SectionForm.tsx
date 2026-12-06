@@ -14,7 +14,11 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
 import { useSection } from "@coco/shared/hooks/supabase";
-import { Product } from "@coco/shared/core/entities/";
+import { Product, WeeklySchedule } from "@coco/shared/core/entities/";
+import {
+	WeeklyScheduleField,
+	isScheduleValid,
+} from "@/components/WeeklyScheduleField";
 import {
 	PrimaryButton,
 	ScreenHeader,
@@ -49,6 +53,7 @@ export const SectionForm = () => {
 		description: "",
 		isAvailable: true,
 		visualizationType: "list" as "list" | "grid",
+		schedule: null as WeeklySchedule | null,
 		selectedProducts: [] as Product[],
 	});
 
@@ -76,6 +81,7 @@ export const SectionForm = () => {
 							description: data.description || "",
 							isAvailable: data.isAvailable,
 							visualizationType: data.visualizationType || "list",
+							schedule: data.schedule,
 							selectedProducts: data.products || [],
 						});
 					}
@@ -110,6 +116,16 @@ export const SectionForm = () => {
 			return;
 		}
 
+		if (!isScheduleValid(formData.schedule)) {
+			showDialog({
+				title: "Horario no válido",
+				message:
+					"Revisa los días y las horas: usa formato 24 horas y que entrada y salida sean distintas.",
+				intent: "error",
+			});
+			return;
+		}
+
 		try {
 			const productIds = formData.selectedProducts.map((p) => p.id);
 			await saveSection(sectionId, {
@@ -117,6 +133,7 @@ export const SectionForm = () => {
 				description: formData.description.trim(),
 				isAvailable: formData.isAvailable,
 				visualizationType: formData.visualizationType,
+				schedule: formData.schedule,
 				productIds,
 			});
 			showDialog({
@@ -215,6 +232,16 @@ export const SectionForm = () => {
 				/>
 
 				<View style={[styles.divider]}>
+					<WeeklyScheduleField
+						label="Horario de la sección"
+						value={formData.schedule}
+						onChange={(schedule) =>
+							handleInputChange("schedule", schedule)
+						}
+						activeDescription="La sección solo se muestra al cliente dentro de este horario (ej. desayunos)."
+						inactiveDescription="Sin horario: se muestra siempre que esté disponible."
+					/>
+
 					<ToggleField
 						label="Disponibilidad"
 						activeDescription="Los clientes pueden ver esta sección"

@@ -8,6 +8,8 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { RolesApp } from "@coco/shared/constants";
+import { isSoldOut } from "@coco/shared/hooks/supabase/useProduct";
+import { CompareAtPrice, ProductTagsLine } from "./ProductBadges";
 
 interface ProductGridItemProps {
 	item: any;
@@ -99,6 +101,24 @@ export const ProductGridItem = ({
 					>
 						MXN${item.price?.toFixed(2) || "0.00"}
 					</Text>
+					<CompareAtPrice
+						item={item}
+						colors={colors}
+						size={FontSize.xs}
+					/>
+
+					{isSoldOut(item) && role === "business" && (
+						<Text
+							style={{
+								color: colors.warning,
+								fontSize: FontSize.xs,
+								fontWeight: FontWeight.medium,
+							}}
+							numberOfLines={1}
+						>
+							• Agotado hoy
+						</Text>
+					)}
 
 					{/* Indicador de agotado */}
 					{!item.isAvailable && (
@@ -115,6 +135,8 @@ export const ProductGridItem = ({
 						</Text>
 					)}
 				</View>
+
+				<ProductTagsLine item={item} colors={colors} />
 
 				<Text
 					style={[

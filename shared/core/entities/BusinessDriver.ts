@@ -1,11 +1,6 @@
 export type BusinessDriverStatus = "pending" | "active";
 
-// Horario del repartidor propio: días (0 = domingo) y franja; si end < start cruza la medianoche.
-export interface DriverSchedule {
-	days: number[];
-	start: string; // "HH:MM"
-	end: string; // "HH:MM"
-}
+import type { WeeklySchedule } from "@coco/shared/core/entities/WeeklySchedule";
 
 // Vínculo entre un negocio y una cuenta de repartidor. "pending" = invitación
 // enviada con el código del repartidor, a la espera de que la acepte.
@@ -16,6 +11,6 @@ export interface BusinessDriver {
 	phone: string;
 	status: BusinessDriverStatus;
 	paused: boolean; // el dueño lo pausó sin borrarlo: no recibe asignaciones
-	schedule: DriverSchedule | null; // null = sin horario fijo
+	schedule: WeeklySchedule | null; // null = sin horario fijo
 	createdAt: Date;
 }

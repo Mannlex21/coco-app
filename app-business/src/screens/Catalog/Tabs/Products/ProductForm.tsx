@@ -31,6 +31,7 @@ import {
 	PrimaryButton,
 } from "@coco/shared/components";
 import { FormChipSelector } from "@coco/shared/components";
+import { PRODUCT_TAGS } from "@coco/shared/core/entities";
 import * as ImagePicker from "expo-image-picker";
 
 interface RouteParams {
@@ -41,6 +42,12 @@ interface RouteParams {
 	selectedSections?: string[];
 	selectedModifierGroups?: string[];
 }
+
+// "" -> null; si no es positivo (o 0 sin permitirlo) tambien null.
+const toPositiveInt = (value: string, allowZero = false) => {
+	const n = Number.parseInt(value, 10);
+	return Number.isNaN(n) || n < (allowZero ? 0 : 1) ? null : n;
+};
 
 export const ProductForm = () => {
 	const navigation = useNavigation<any>();
@@ -72,6 +79,10 @@ export const ProductForm = () => {
 		price: "",
 		imageUrl: "",
 		isAvailable: true,
+		compareAtPrice: "",
+		maxPerOrder: "",
+		calories: "",
+		tags: [] as string[],
 		selectedSection: [] as string[],
 		selectedModifierGroups: [] as string[],
 	});
@@ -115,6 +126,12 @@ export const ProductForm = () => {
 						price: currentProduct.price?.toString() || "",
 						imageUrl: currentProduct.imageUrl || "",
 						isAvailable: currentProduct.isAvailable,
+						compareAtPrice:
+							currentProduct.compareAtPrice?.toString() || "",
+						maxPerOrder:
+							currentProduct.maxPerOrder?.toString() || "",
+						calories: currentProduct.calories?.toString() || "",
+						tags: currentProduct.tags || [],
 						selectedSection: currentProduct.sectionIds || [],
 						selectedModifierGroups:
 							currentProduct.modifierGroupIds || [],
@@ -169,6 +186,19 @@ export const ProductForm = () => {
 			});
 		}
 
+		const price = Number.parseFloat(formData.price) || 0;
+		const compareAtPrice = formData.compareAtPrice.trim()
+			? Number.parseFloat(formData.compareAtPrice)
+			: null;
+		if (compareAtPrice !== null && !(compareAtPrice > price)) {
+			return showDialog({
+				title: "Atención",
+				message:
+					"El precio anterior debe ser mayor que el precio actual.",
+				intent: "info",
+			});
+		}
+
 		try {
 			await saveProduct(currentProductId, {
 				name: formData.name.trim(),
@@ -176,6 +206,10 @@ export const ProductForm = () => {
 				price: Number.parseFloat(formData.price) || 0,
 				imageUrl: formData.imageUrl,
 				isAvailable: formData.isAvailable,
+				compareAtPrice,
+				maxPerOrder: toPositiveInt(formData.maxPerOrder),
+				calories: toPositiveInt(formData.calories, true),
+				tags: formData.tags,
 				sectionIds: formData.selectedSection,
 				modifierGroupIds: formData.selectedModifierGroups,
 			});
@@ -377,6 +411,17 @@ export const ProductForm = () => {
 				/>
 
 				<InputField
+					label="Precio anterior (opcional)"
+					placeholder="Para mostrar el precio actual como oferta"
+					value={formData.compareAtPrice}
+					onChangeText={(val) =>
+						setFormData({ ...formData, compareAtPrice: val })
+					}
+					keyboardType="numeric"
+					editable={!loadings.save}
+				/>
+
+				<InputField
 					label="Descripción"
 					placeholder="Ingredientes, porciones, etc..."
 					value={formData.description}
@@ -440,6 +485,81 @@ export const ProductForm = () => {
 					}}
 				/>
 
+				<Text style={styles.label}>Etiquetas</Text>
+				<View style={styles.tags}>
+					{PRODUCT_TAGS.map((tag) => {
+						const on = formData.tags.includes(tag.value);
+						return (
+							<TouchableOpacity
+								key={tag.value}
+								disabled={loadings.save}
+								activeOpacity={0.7}
+								onPress={() =>
+									setFormData({
+										...formData,
+										tags: on
+											? formData.tags.filter(
+													(t) => t !== tag.value,
+												)
+											: [...formData.tags, tag.value],
+									})
+								}
+								style={[
+									styles.tag,
+									{
+										backgroundColor: on
+											? colors.businessBg
+											: colors.inputBg,
+										borderColor: on
+											? colors.businessBg
+											: borderColor,
+									},
+								]}
+							>
+								<Text
+									style={{
+										color: on
+											? "#FFFFFF"
+											: colors.textSecondaryLight,
+										fontSize: FontSize.sm,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									{tag.label}
+								</Text>
+							</TouchableOpacity>
+						);
+					})}
+				</View>
+
+				<InputField
+					label="Máximo por pedido (opcional)"
+					placeholder="Sin límite"
+					value={formData.maxPerOrder}
+					onChangeText={(val) =>
+						setFormData({
+							...formData,
+							maxPerOrder: val.replace(/\D/g, ""),
+						})
+					}
+					keyboardType="number-pad"
+					editable={!loadings.save}
+				/>
+
+				<InputField
+					label="Calorías (opcional)"
+					placeholder="Ej. 650"
+					value={formData.calories}
+					onChangeText={(val) =>
+						setFormData({
+							...formData,
+							calories: val.replace(/\D/g, ""),
+						})
+					}
+					keyboardType="number-pad"
+					editable={!loadings.save}
+				/>
+
 				<View style={[styles.divider]}>
 					<ToggleField
 						label="Disponibilidad"
@@ -494,6 +614,18 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.bold,
 		marginBottom: Spacing.sm,
 		marginTop: Spacing.md,
+	},
+	tags: {
+		flexDirection: "row",
+		flexWrap: "wrap",
+		gap: Spacing.sm,
+		marginBottom: Spacing.md,
+	},
+	tag: {
+		paddingHorizontal: Spacing.md,
+		paddingVertical: 6,
+		borderRadius: BorderRadius.full,
+		borderWidth: 1,
 	},
 	divider: {
 		marginVertical: Spacing.xs,
