@@ -19,7 +19,7 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import {
-	InputField,
+	NumberStepper,
 	PrimaryButton,
 	ScreenHeader,
 	ToggleField,
@@ -43,6 +43,7 @@ export const DriverSettingsScreen = () => {
 
 	const [paused, setPaused] = useState(false);
 	const [schedule, setSchedule] = useState<WeeklySchedule | null>(null);
+	const [maxOrders, setMaxOrders] = useState(1);
 	const [saving, setSaving] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 
@@ -55,6 +56,7 @@ export const DriverSettingsScreen = () => {
 		if (!driver || loaded) return;
 		setPaused(driver.paused);
 		setSchedule(driver.schedule);
+		setMaxOrders(driver.maxActiveOrders);
 		setLoaded(true);
 	}, [driver, loaded]);
 
@@ -70,6 +72,7 @@ export const DriverSettingsScreen = () => {
 				schedule
 					? { ...schedule, days: [...schedule.days].sort() }
 					: null,
+				maxOrders,
 			);
 			navigation.goBack();
 		} catch {
@@ -123,6 +126,15 @@ export const DriverSettingsScreen = () => {
 					onChange={setSchedule}
 					activeDescription="Solo recibe pedidos dentro de este horario. Fuera de él puede trabajar como independiente si lo activa."
 					inactiveDescription="Sin horario: siempre está de turno contigo."
+				/>
+
+				<NumberStepper
+					label="Pedidos a la vez"
+					description="Máximo de pedidos en curso que recibe en automático mientras está de turno contigo. Tú puedes asignarle más a mano."
+					value={maxOrders}
+					min={1}
+					max={10}
+					onChange={setMaxOrders}
 				/>
 
 				<PrimaryButton

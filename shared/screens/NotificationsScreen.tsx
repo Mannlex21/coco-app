@@ -54,6 +54,11 @@ const BUSINESS_OPTIONS: NotificationOption[] = [
 		label: "Repartidores que se van",
 		hint: "Cuando un repartidor rechaza tu invitación o se sale de tu equipo.",
 	},
+	{
+		key: "business_status",
+		label: "Estado de tu negocio",
+		hint: "Cuando aprobamos, suspendemos o desactivamos tu negocio.",
+	},
 ];
 
 const DRIVER_OPTIONS: NotificationOption[] = [
@@ -76,6 +81,16 @@ const DRIVER_OPTIONS: NotificationOption[] = [
 		key: "driver_invitation",
 		label: "Invitaciones",
 		hint: "Cuando un negocio te invita a ser su repartidor.",
+	},
+	{
+		key: "link_updated",
+		label: "Cambios de tu negocio",
+		hint: "Cuando un negocio te pausa, te reactiva o cambia tu horario o tu límite de pedidos.",
+	},
+	{
+		key: "settlement_reviewed",
+		label: "Revisión de tu pago",
+		hint: "Cuando aprobamos o rechazamos tu comprobante del corte semanal.",
 	},
 ];
 

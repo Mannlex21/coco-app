@@ -16,3 +16,4 @@ export * from "@coco/shared/components/SearchInput";
 export * from "@coco/shared/components/Skeleton";
 export * from "@coco/shared/components/ToggleField";
 export * from "@coco/shared/components/VisualizationPicker";
+export * from "./NumberStepper";

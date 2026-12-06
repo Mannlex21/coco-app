@@ -92,6 +92,9 @@ export const useDriverSync = () => {
 							availability.isOnline,
 							availability.independentMode,
 						);
+					store
+						.getState()
+						.setIndependentMaxOrders(availability.independentMaxOrders);
 				}
 			} finally {
 				syncing.current = false;
@@ -152,9 +155,10 @@ export const useDriverSync = () => {
 					loadOrders();
 					// Si la base lo desconectó (inactividad, cuenta suspendida) se refleja al momento.
 					fetchDriverAvailability(supabase, userId)
-						.then((a) =>
-							store.getState().setAvailability(a.isOnline, a.independentMode),
-						)
+						.then((a) => {
+							store.getState().setAvailability(a.isOnline, a.independentMode);
+							store.getState().setIndependentMaxOrders(a.independentMaxOrders);
+						})
 						.catch(() => {});
 				},
 			)

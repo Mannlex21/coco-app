@@ -46,6 +46,7 @@ export type Database = {
           created_at: string
           driver_id: string
           id: string
+          max_active_orders: number
           paused: boolean
           schedule: Json | null
           status: string
@@ -57,6 +58,7 @@ export type Database = {
           created_at?: string
           driver_id: string
           id?: string
+          max_active_orders?: number
           paused?: boolean
           schedule?: Json | null
           status?: string
@@ -67,6 +69,7 @@ export type Database = {
           created_at?: string
           driver_id?: string
           id?: string
+          max_active_orders?: number
           paused?: boolean
           schedule?: Json | null
           status?: string
@@ -251,6 +254,7 @@ export type Database = {
       driver_availability: {
         Row: {
           driver_id: string
+          independent_max_orders: number
           independent_mode: boolean
           is_online: boolean
           orders_changed_at: string | null
@@ -259,6 +263,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           driver_id: string
+          independent_max_orders?: number
           independent_mode?: boolean
           is_online?: boolean
           orders_changed_at?: string | null
@@ -266,6 +271,7 @@ export type Database = {
         }
         Update: {
           driver_id?: string
+          independent_max_orders?: number
           independent_mode?: boolean
           is_online?: boolean
           orders_changed_at?: string | null
@@ -340,6 +346,8 @@ export type Database = {
           driver_id: string
           id: string
           receipt_url: string
+          review_note: string | null
+          reviewed_at: string | null
           status: string
           week_start: string
         }
@@ -351,6 +359,8 @@ export type Database = {
           driver_id: string
           id?: string
           receipt_url: string
+          review_note?: string | null
+          reviewed_at?: string | null
           status?: string
           week_start: string
         }
@@ -361,6 +371,8 @@ export type Database = {
           driver_id?: string
           id?: string
           receipt_url?: string
+          review_note?: string | null
+          reviewed_at?: string | null
           status?: string
           week_start?: string
         }
@@ -1165,6 +1177,44 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_pending_businesses: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          owner_name: string
+          phone: string
+        }[]
+      }
+      admin_pending_settlements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          deliveries: number
+          driver_id: string
+          driver_name: string
+          driver_phone: string
+          id: string
+          receipt_url: string
+          submitted_at: string
+          week_start: string
+        }[]
+      }
+      admin_review_settlement: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      admin_set_business_status: {
+        Args: { p_business_id: string; p_status: string }
+        Returns: undefined
+      }
+      admin_set_user_status: {
+        Args: { p_status: string; p_user_id: string }
+        Returns: undefined
+      }
       apply_opening_schedule: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1346,7 +1396,12 @@ export type Database = {
         Returns: undefined
       }
       update_business_driver: {
-        Args: { p_link_id: string; p_paused: boolean; p_schedule: Json }
+        Args: {
+          p_link_id: string
+          p_max_active_orders?: number
+          p_paused: boolean
+          p_schedule: Json
+        }
         Returns: undefined
       }
       valid_opening_hours: { Args: { p: Json }; Returns: boolean }

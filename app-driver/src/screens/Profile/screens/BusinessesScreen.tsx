@@ -235,6 +235,18 @@ export const BusinessesScreen = ({ navigation }: any) => {
 										? "Pausado por el negocio: no recibes pedidos"
 										: formatSchedule(link.schedule)}
 								</Text>
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										fontSize: FontSize.sm,
+									}}
+								>
+									Hasta {link.maxActiveOrders}{" "}
+									{link.maxActiveOrders === 1
+										? "pedido a la vez"
+										: "pedidos a la vez"}{" "}
+									en tu turno
+								</Text>
 								<TouchableOpacity
 									style={styles.leave}
 									disabled={busyId === link.id}

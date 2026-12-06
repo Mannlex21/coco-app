@@ -28,6 +28,7 @@ import {
 } from "@/hooks/driverData";
 import { useDailyGoal } from "@/hooks/useDailyGoal";
 import { goalProgress, MAX_DAILY_GOAL } from "@/utils/goals";
+import { NumberStepper } from "@coco/shared/components";
 import { useDriverActions } from "@/hooks/useDriverActions";
 import {
 	isActive,
@@ -51,12 +52,14 @@ export const DashboardScreen = () => {
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
 	const user = useAppStore((state) => state.user);
-	const { setOnline, setIndependentMode } = useDriverActions();
+	const { setOnline, setIndependentMode, setIndependentMaxOrders } =
+		useDriverActions();
 
 	const orders = useDriverStore((state) => state.orders);
 	const links = useDriverStore((state) => state.links);
 	const isOnline = useDriverStore((state) => state.isOnline);
 	const independentMode = useDriverStore((state) => state.independentMode);
+	const independentMax = useDriverStore((state) => state.independentMaxOrders);
 	const stats = useDriverStore((state) => state.stats);
 	const rating = useDriverStore((state) => state.rating);
 	const { goal, setGoal } = useDailyGoal();
@@ -240,6 +243,16 @@ export const DashboardScreen = () => {
 						</View>
 					)}
 				</View>
+
+				<NumberStepper
+					label="Pedidos a la vez"
+					description="Cuántos pedidos aceptas a la vez como independiente. En turno con un negocio manda el límite del negocio."
+					value={independentMax}
+					min={1}
+					max={5}
+					disabled={saving}
+					onChange={(v) => toggle(() => setIndependentMaxOrders(v))}
+				/>
 
 				{invitations > 0 && (
 					<TouchableOpacity

@@ -754,16 +754,20 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 
 **Mapa: dos fuentes de ubicación.** Los destinos usan `{lat,lng}` si es válido (no vacío ni (0,0)) y, si no, la dirección en texto. `orders.delivery_location` y `businesses.location` ya existen; hoy `app-client` y `app-business` guardan (0,0), así que en la práctica sigue funcionando por texto. Para llenarlas: **GPS del usuario** con `expo-location` ("Usar mi ubicación" al crear el negocio o la dirección de entrega; requiere compilar un build nuevo) o **geocodificar** la dirección escrita.
 
+**Migración `2800` (aplicada): límite de pedidos, aviso al repartidor y administración.**
+- **Límite de pedidos en curso:** `business_drivers.max_active_orders` (1–10) lo fija el dueño por repartidor en *Repartidor → Pedidos a la vez* (`app-business`); manda **mientras el repartidor está en turno** con ese negocio y la asignación automática (`pick_auto_driver`) descarta a quien ya lo alcanzó. `driver_availability.independent_max_orders` (1–5) lo fija el propio repartidor en Inicio y manda **como independiente** (`available_independents` y `accept_independent_order`); en turno con un negocio se ignora. Por defecto ambos valen 1 (igual que antes). La asignación **manual** del dueño no se limita. `update_business_driver` recibe el límite (`p_max_active_orders`).
+- **Aviso al repartidor propio** (push `link_updated`, opción "Cambios de tu negocio" en Notificaciones): cuando el dueño lo pausa o reactiva, cambia o quita su horario o cambia su límite. La lista de negocios del repartidor ya se actualizaba por Realtime.
+- **Administración, solo base de datos (sin interfaz):** funciones que solo ejecutan `postgres`/`service_role` desde el SQL Editor; ningún usuario de las apps puede llamarlas. `admin_pending_settlements()` y `admin_review_settlement(id, aprobar, motivo)` (rechazar exige motivo; avisa al repartidor, `settlement_reviewed`), `admin_set_user_status(user_id, 'active'|'suspended')`, `admin_pending_businesses()` y `admin_set_business_status(id, 'active'|'suspended'|'inactive')` (avisa al dueño, `business_status`). Sin registro de auditoría todavía. El comprobante se ve abriendo su `receipt_url`.
+
 ### Pendiente en `app-driver`
 
 - **Probar todo en dispositivo** (ver el estado de arriba): En línea, ofertas con dos repartidores a la vez, asignación de un propio, entrega completa, invitación (generar código → canjear → aceptar), recuperar contraseña (requiere la plantilla con `{{ .Token }}`), push al repartidor.
 - Registrar la app en Firebase y EAS (el nombre, íconos y splash ya son los de la marca: coco con casco sobre azul `#0A4A7A`). Compilar un build nuevo: se agregaron `expo-location` y `@react-native-community/netinfo`.
 - **Google Sign-In** (pendiente por decisión).
-- Cobro real de fees, revisión de comprobantes (panel de administración) y suspensión automática por deuda; máximo de pedidos activos configurable, seguimiento GPS en vivo y chat dentro de la app.
+- Interfaz del panel de administración (hoy solo funciones SQL), cobro real de fees y suspensión automática por deuda; seguimiento GPS en vivo y chat dentro de la app.
 - `app-client`: mostrar el PIN (`my_order_pin`) y calificar (`rate_order`); luego poner `delivery_pin_required()` en `true`.
 - Llenar `businesses.location` y `orders.delivery_location` con el GPS del usuario o geocodificación (ver arriba).
 - **Sonido de ofertas:** hecho en código (`assets/sounds/offer.wav`, canal Android `offers`, `send-push` lo usa cuando `data.type = order_offer`). Falta **desplegar** `send-push` (`npx supabase functions deploy send-push --no-verify-jwt`) y compilar un build nuevo (el sonido se empaqueta con el plugin de `expo-notifications`). Sin el build nuevo el aviso cae al canal normal.
-- Aviso a un repartidor propio cuando el dueño lo pausa o cambia su horario (hoy solo se ve al abrir la app).
 - Perfil: foto y edición de datos usan el mismo formulario que negocios; falta confirmar la subida de imagen en el celular.
 
 ### Catálogo: extras (migración `1400` y `1500`)
