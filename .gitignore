@@ -63,3 +63,4 @@ coverage/
 
 # Credenciales y flujos de prueba locales (nunca subir)
 *.local.md
+supabase/seeds/test_data_full.sql
