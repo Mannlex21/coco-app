@@ -922,6 +922,7 @@ export type Database = {
           driver_id: string | null
           driver_rating: number | null
           order_id: string
+          title: string | null
         }
         ComputedFields: never
         Insert: {
@@ -933,6 +934,7 @@ export type Database = {
           driver_id?: string | null
           driver_rating?: number | null
           order_id: string
+          title?: string | null
         }
         Update: {
           business_id?: string | null
@@ -943,6 +945,7 @@ export type Database = {
           driver_id?: string | null
           driver_rating?: number | null
           order_id?: string
+          title?: string | null
         }
         Relationships: [
           {
@@ -1999,12 +2002,29 @@ export type Database = {
       order_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string }
       pick_auto_driver: { Args: { p_business_id: string }; Returns: string }
       platform_setting: { Args: { p_key: string }; Returns: number }
+      claim_google_role: { Args: { p_role: string }; Returns: undefined }
+      business_reviews: {
+        Args: { p_business_id: string; p_limit?: number }
+        Returns: {
+          comment: string | null
+          created_at: string
+          id: string
+          rating: number
+          reviewer: string
+          title: string | null
+        }[]
+      }
+      business_review_summary: {
+        Args: { p_business_id: string }
+        Returns: { average: number; stars: Json; total: number }[]
+      }
       rate_order: {
         Args: {
           p_business_rating: number
           p_comment?: string
           p_driver_rating: number
           p_order_id: string
+          p_title?: string
         }
         Returns: undefined
       }

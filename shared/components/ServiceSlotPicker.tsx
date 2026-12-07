@@ -75,7 +75,7 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 	return (
 		<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight }]}>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title ?? "Elige fecha y hora"}</Text>
-			<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>
+			<ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>
 				<MonthCalendar
 					selected={day}
 					onSelect={setDay}

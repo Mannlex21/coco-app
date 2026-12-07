@@ -5,9 +5,14 @@ import {
 	TouchableOpacity,
 	KeyboardAvoidingView,
 	Platform,
+	ScrollView,
 } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
-import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
+import {
+	CocoWordmark,
+	PrimaryButton,
+	PasswordInput,
+} from "@coco/shared/components";
 import {
 	BorderRadius,
 	FontSize,
@@ -99,78 +104,103 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
-			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
+			behavior={Platform.OS === "ios" ? "padding" : undefined}
+			style={[styles.flex, { backgroundColor: colors.backgroundLight }]}
 		>
-			<StatusBar style={isDark ? "light" : "dark"} animated />
-			<CocoWordmark width={200} color={accent} />
-			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-				Recuperar contraseña
-			</Text>
-			<View style={styles.inputContainer}>
-				<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-					{step === "email"
-						? "Te enviaremos un código a tu correo para crear una contraseña nueva."
-						: `Escribe el código que enviamos a ${email.trim()} y tu contraseña nueva.`}
+			<ScrollView
+				contentContainerStyle={styles.container}
+				keyboardShouldPersistTaps="handled"
+				showsVerticalScrollIndicator={false}
+			>
+				<StatusBar style={isDark ? "light" : "dark"} animated />
+				<CocoWordmark width={200} color={accent} />
+				<Text
+					style={[styles.title, { color: colors.textPrimaryLight }]}
+				>
+					Recuperar contraseña
 				</Text>
-				{step === "email" ? (
-					<TextInput
-						style={[styles.input, fieldColors]}
-						placeholder="Correo electrónico"
-						placeholderTextColor={colors.textSecondaryLight}
-						value={email}
-						onChangeText={setEmail}
-						autoCapitalize="none"
-						keyboardType="email-address"
-					/>
-				) : (
-					<>
+				<View style={styles.inputContainer}>
+					<Text
+						style={[
+							styles.hint,
+							{ color: colors.textSecondaryLight },
+						]}
+					>
+						{step === "email"
+							? "Te enviaremos un código a tu correo para crear una contraseña nueva."
+							: `Escribe el código que enviamos a ${email.trim()} y tu contraseña nueva.`}
+					</Text>
+					{step === "email" ? (
 						<TextInput
 							style={[styles.input, fieldColors]}
-							placeholder="Código de 6 dígitos"
+							placeholder="Correo electrónico"
 							placeholderTextColor={colors.textSecondaryLight}
-							value={code}
-							onChangeText={setCode}
-							keyboardType="number-pad"
-							maxLength={8}
-						/>
-						<TextInput
-							style={[styles.input, fieldColors]}
-							placeholder="Contraseña nueva"
-							placeholderTextColor={colors.textSecondaryLight}
-							secureTextEntry
-							value={password}
-							onChangeText={setPassword}
+							value={email}
+							onChangeText={setEmail}
 							autoCapitalize="none"
+							keyboardType="email-address"
 						/>
-					</>
-				)}
-				<PrimaryButton
-					title={step === "email" ? "Enviar código" : "Cambiar contraseña"}
-					onPress={step === "email" ? sendCode : resetPassword}
-					loading={loading}
-					style={{ backgroundColor: accent }}
-				/>
-				{step === "code" && (
-					<TouchableOpacity style={styles.link} onPress={sendCode}>
-						<Text style={[styles.linkText, { color: accent }]}>
-							Reenviar código
+					) : (
+						<>
+							<TextInput
+								style={[styles.input, fieldColors]}
+								placeholder="Código de 6 dígitos"
+								placeholderTextColor={colors.textSecondaryLight}
+								value={code}
+								onChangeText={setCode}
+								keyboardType="number-pad"
+								maxLength={8}
+							/>
+							<PasswordInput
+								style={[styles.input, fieldColors]}
+								placeholder="Contraseña nueva"
+								placeholderTextColor={colors.textSecondaryLight}
+								value={password}
+								onChangeText={setPassword}
+								autoCapitalize="none"
+							/>
+						</>
+					)}
+					<PrimaryButton
+						title={
+							step === "email"
+								? "Enviar código"
+								: "Cambiar contraseña"
+						}
+						onPress={step === "email" ? sendCode : resetPassword}
+						loading={loading}
+						style={{ backgroundColor: accent }}
+					/>
+					{step === "code" && (
+						<TouchableOpacity
+							style={styles.link}
+							onPress={sendCode}
+						>
+							<Text style={[styles.linkText, { color: accent }]}>
+								Reenviar código
+							</Text>
+						</TouchableOpacity>
+					)}
+					<TouchableOpacity style={styles.link} onPress={onBack}>
+						<Text
+							style={[
+								styles.linkText,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							Volver a iniciar sesión
 						</Text>
 					</TouchableOpacity>
-				)}
-				<TouchableOpacity style={styles.link} onPress={onBack}>
-					<Text style={[styles.linkText, { color: colors.textSecondaryLight }]}>
-						Volver a iniciar sesión
-					</Text>
-				</TouchableOpacity>
-			</View>
+				</View>
+			</ScrollView>
 		</KeyboardAvoidingView>
 	);
 };
 
 const styles = StyleSheet.create({
+	flex: { flex: 1 },
 	container: {
-		flex: 1,
+		flexGrow: 1,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
@@ -181,8 +211,12 @@ const styles = StyleSheet.create({
 		marginTop: Spacing.md,
 		marginBottom: Spacing.lg,
 	},
-	inputContainer: { width: "100%" },
-	hint: { marginBottom: Spacing.md, textAlign: "center", fontSize: FontSize.md },
+	inputContainer: { width: "100%", maxWidth: 420 },
+	hint: {
+		marginBottom: Spacing.md,
+		textAlign: "center",
+		fontSize: FontSize.md,
+	},
 	input: {
 		borderRadius: BorderRadius.md,
 		height: 48,

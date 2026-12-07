@@ -1,17 +1,77 @@
-import React from "react";
+import React, { useState } from "react";
 import {
+	ActivityIndicator,
 	TouchableOpacity,
 	StyleSheet,
 	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import Svg, { G, Path } from "react-native-svg";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import { useTheme } from "../hooks/useTheme";
+import { useDialog } from "../providers/DialogContext";
+import { useSupabaseContext } from "../providers/SupabaseContext";
+
+WebBrowser.maybeCompleteAuthSession();
+
+/** Junta los parámetros de la URL de regreso: vienen en el query (código PKCE) o en el fragmento (tokens). */
+const parseAuthParams = (url: string) => {
+	const params: Record<string, string> = {};
+	const [beforeHash, hash = ""] = url.split("#");
+	const query = beforeHash.split("?")[1] ?? "";
+	for (const part of [query, hash].join("&").split("&")) {
+		const [k, v] = part.split("=");
+		if (k) params[decodeURIComponent(k)] = decodeURIComponent(v ?? "");
+	}
+	return params;
+};
 
 export const GoogleButton = () => {
 	const { colors } = useTheme();
-	const handleGoogleLogin = () => {
-		console.log("Próximamente: Implementación de Google Sign-In con SHA-1");
+	const supabase = useSupabaseContext();
+	const { showDialog } = useDialog();
+	const [loading, setLoading] = useState(false);
+
+	// Abre el acceso de Google en el navegador y vuelve a la app con la sesión (la sigue useSessionBootstrap).
+	const handleGoogleLogin = async () => {
+		if (loading) return;
+		setLoading(true);
+		try {
+			const redirectTo = Linking.createURL("auth-callback");
+			const { data, error } = await supabase.auth.signInWithOAuth({
+				provider: "google",
+				options: { redirectTo, skipBrowserRedirect: true },
+			});
+			if (error || !data?.url) throw error ?? new Error("No se pudo iniciar con Google.");
+
+			const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+			if (result.type !== "success") return; // el usuario cerró el navegador
+
+			const params = parseAuthParams(result.url);
+			if (params.error_description || params.error) throw new Error(params.error_description ?? params.error);
+			if (params.code) {
+				const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
+				if (exchangeError) throw exchangeError;
+			} else if (params.access_token && params.refresh_token) {
+				const { error: sessionError } = await supabase.auth.setSession({
+					access_token: params.access_token,
+					refresh_token: params.refresh_token,
+				});
+				if (sessionError) throw sessionError;
+			} else {
+				throw new Error("Google no devolvió una sesión válida.");
+			}
+		} catch (e: any) {
+			console.error(e);
+			showDialog({
+				title: "No se pudo iniciar con Google",
+				message: e?.message ?? "Inténtalo de nuevo.",
+				intent: "error",
+			});
+		} finally {
+			setLoading(false);
+		}
 	};
 
 	return (
@@ -22,9 +82,10 @@ export const GoogleButton = () => {
 			]}
 			onPress={handleGoogleLogin}
 			activeOpacity={0.9}
+			disabled={loading}
 		>
 			<View style={styles.googleIconWrapper}>
-				<GoogleIcon />
+				{loading ? <ActivityIndicator size="small" color={colors.textSecondaryLight} /> : <GoogleIcon />}
 			</View>
 			<Text style={[styles.googleButtonText, { color: colors.textPrimaryLight }]}>
 				Continuar con Google

@@ -17,6 +17,7 @@ import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
 import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { ReviewsSection } from "@coco/shared/components/ReviewsSection";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { formatMoney } from "@/utils/orderUi";
 
@@ -148,15 +149,9 @@ const Info = ({ business }: { business: Business }) => {
 				<Text style={{ color: colors.textSecondaryLight }}>Pago en efectivo al recibir.</Text>
 			</Card>
 
-			{!!business.rating && !!business.totalOrders && (
-				<Card title="Calificación">
-					<View style={styles.rating}>
-						<Ionicons name="star" size={18} color={colors.warning} />
-						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{business.rating.toFixed(1)}</Text>
-						<Text style={{ color: colors.textSecondaryLight }}>· {business.totalOrders} pedidos</Text>
-					</View>
-				</Card>
-			)}
+			<Card title="Calificaciones">
+				<ReviewsSection businessId={business.id} />
+			</Card>
 		</ScrollView>
 	);
 };
@@ -201,5 +196,4 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 	},
 	hoursRow: { flexDirection: "row", justifyContent: "space-between" },
-	rating: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
 });

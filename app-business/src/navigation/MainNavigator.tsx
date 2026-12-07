@@ -27,6 +27,7 @@ import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
+import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
@@ -261,6 +262,11 @@ export const MainNavigator = () => {
 				name="ChangePassword"
 				component={ChangePasswordScreen}
 				options={getScreenOptions("Cambiar contraseña")}
+			/>
+			<RootStack.Screen
+				name="Reviews"
+				component={ReviewsScreen}
+				options={getScreenOptions("Calificaciones")}
 			/>
 			<RootStack.Screen
 				name="BusinessSchedule"

@@ -3,9 +3,16 @@ import {
 	StyleSheet,
 	View,
 	TouchableOpacity,
+	ScrollView,
+	KeyboardAvoidingView,
+	Platform,
 } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
-import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
+import {
+	CocoWordmark,
+	PrimaryButton,
+	PasswordInput,
+} from "@coco/shared/components";
 import {
 	BorderRadius,
 	FontSize,
@@ -91,51 +98,67 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 	};
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
-			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
-			<CocoWordmark width={200} color={colors.driverBg} />
-			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-				Crear cuenta
-			</Text>
+		<KeyboardAvoidingView
+			behavior={Platform.OS === "ios" ? "padding" : undefined}
+			style={[styles.flex, { backgroundColor: colors.backgroundLight }]}
+		>
+			<ScrollView
+				contentContainerStyle={styles.container}
+				keyboardShouldPersistTaps="handled"
+				showsVerticalScrollIndicator={false}
+			>
+				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+				<CocoWordmark width={200} color={colors.driverBg} />
+				<Text
+					style={[styles.title, { color: colors.textPrimaryLight }]}
+				>
+					Crear cuenta
+				</Text>
 
-			<View style={styles.inputContainer}>
-				<TextInput
-					style={[styles.input, fieldColors]}
-					placeholder="Correo electrónico"
-					placeholderTextColor={colors.textSecondaryLight}
-					value={email}
-					onChangeText={setEmail}
-					autoCapitalize="none"
-					keyboardType="email-address"
-				/>
-				<TextInput
-					style={[styles.input, fieldColors]}
-					placeholder="Contraseña (6+ caracteres)"
-					placeholderTextColor={colors.textSecondaryLight}
-					secureTextEntry
-					value={password}
-					onChangeText={setPassword}
-				/>
+				<View style={styles.inputContainer}>
+					<TextInput
+						style={[styles.input, fieldColors]}
+						placeholder="Correo electrónico"
+						placeholderTextColor={colors.textSecondaryLight}
+						value={email}
+						onChangeText={setEmail}
+						autoCapitalize="none"
+						keyboardType="email-address"
+					/>
+					<PasswordInput
+						style={[styles.input, fieldColors]}
+						placeholder="Contraseña (6+ caracteres)"
+						placeholderTextColor={colors.textSecondaryLight}
+						value={password}
+						onChangeText={setPassword}
+					/>
 
-				<PrimaryButton
-					title="Crear cuenta"
-					onPress={handleRegister}
-					loading={loading}
-				/>
+					<PrimaryButton
+						title="Crear cuenta"
+						onPress={handleRegister}
+						loading={loading}
+					/>
 
-				<TouchableOpacity style={styles.backBtn} onPress={onBack}>
-					<Text style={[styles.backText, { color: colors.driverBg }]}>
-						Regresar a iniciar sesión
-					</Text>
-				</TouchableOpacity>
-			</View>
-		</View>
+					<TouchableOpacity style={styles.backBtn} onPress={onBack}>
+						<Text
+							style={[
+								styles.backText,
+								{ color: colors.driverBg },
+							]}
+						>
+							Regresar a iniciar sesión
+						</Text>
+					</TouchableOpacity>
+				</View>
+			</ScrollView>
+		</KeyboardAvoidingView>
 	);
 };
 
 const styles = StyleSheet.create({
+	flex: { flex: 1 },
 	container: {
-		flex: 1,
+		flexGrow: 1,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
@@ -146,7 +169,7 @@ const styles = StyleSheet.create({
 		marginTop: Spacing.md,
 		marginBottom: Spacing.lg,
 	},
-	inputContainer: { width: "100%" },
+	inputContainer: { width: "100%", maxWidth: 420 },
 	input: {
 		borderRadius: BorderRadius.md,
 		height: 48,

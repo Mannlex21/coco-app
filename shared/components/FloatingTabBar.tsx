@@ -61,13 +61,8 @@ export const FloatingTabBar = ({
 
 	return (
 		<View
-			style={[
-				styles.wrap,
-				{
-					paddingBottom: Math.max(insets.bottom, 8),
-					backgroundColor: colors.backgroundLight,
-				},
-			]}
+			style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 8) }]}
+			pointerEvents="box-none"
 		>
 			<View style={[styles.capsule, surface]}>
 				{state.routes
@@ -179,7 +174,12 @@ export const FloatingTabBar = ({
 };
 
 const styles = StyleSheet.create({
+	// Superpuesta y sin fondo: el contenido con scroll pasa por debajo; solo la cápsula y el botón son opacos.
 	wrap: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		bottom: 0,
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 10,

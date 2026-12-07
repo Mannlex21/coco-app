@@ -1,9 +1,5 @@
 import { useState } from "react";
-import {
-	View,
-	StyleSheet,
-	TouchableOpacity,
-} from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,7 +8,10 @@ import { useDialog } from "@coco/shared/providers";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton } from "@coco/shared/components";
 import type { VehicleForm } from "@/hooks/useVehicles";
-import { EMPTY_VEHICLE, VehicleFormFields } from "@/components/VehicleFormFields";
+import {
+	EMPTY_VEHICLE,
+	VehicleFormFields,
+} from "@/components/VehicleFormFields";
 
 interface Props {
 	save: (id: string | null, form: VehicleForm) => Promise<void>;
@@ -49,18 +48,39 @@ export const VehicleOnboardingScreen = ({ save, onSkip }: Props) => {
 			<KeyboardAwareScrollView
 				contentContainerStyle={[
 					styles.content,
-					{ paddingTop: insets.top + Spacing.lg, paddingBottom: insets.bottom + Spacing.xl },
+					{
+						paddingTop: insets.top + Spacing.lg,
+						paddingBottom: insets.bottom + Spacing.xl,
+					},
 				]}
 			>
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>¿Con qué vehículo trabajas?</Text>
+				<Text
+					style={[styles.title, { color: colors.textPrimaryLight }]}
+				>
+					¿Con qué vehículo trabajas?
+				</Text>
 				<Text style={{ color: colors.textSecondaryLight }}>
-					Según tu vehículo te ofrecemos pedidos, mandados y fletes. Puedes registrar más después y
-					cambiar el que usas en Perfil → Mis vehículos.
+					Según tu vehículo te ofrecemos pedidos, mandados y fletes.
+					Puedes registrar más después y cambiar el que usas en Perfil
+					→ Mis vehículos.
 				</Text>
 				<VehicleFormFields form={form} setForm={setForm} busy={busy} />
-				<PrimaryButton title="Guardar y continuar" loading={busy} onPress={handleSave} />
-				<TouchableOpacity onPress={onSkip} disabled={busy} style={styles.skip}>
-					<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>
+				<PrimaryButton
+					title="Guardar y continuar"
+					loading={busy}
+					onPress={handleSave}
+				/>
+				<TouchableOpacity
+					onPress={onSkip}
+					disabled={busy}
+					style={styles.skip}
+				>
+					<Text
+						style={{
+							color: colors.textSecondaryLight,
+							fontWeight: FontWeight.semibold,
+						}}
+					>
 						Lo haré después
 					</Text>
 				</TouchableOpacity>

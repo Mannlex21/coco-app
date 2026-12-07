@@ -72,7 +72,7 @@ interface RatingProps {
 	withDriver: boolean;
 	loading?: boolean;
 	onClose: () => void;
-	onSubmit: (businessRating: number, driverRating: number | null, comment: string) => void;
+	onSubmit: (businessRating: number, driverRating: number | null, title: string, comment: string) => void;
 }
 
 export const RatingModal = (props: RatingProps) => (
@@ -85,6 +85,7 @@ const RatingCard = ({ withDriver, loading, onClose, onSubmit }: RatingProps) => 
 	const { colors } = useTheme();
 	const [business, setBusiness] = useState(0);
 	const [driver, setDriver] = useState(0);
+	const [title, setTitle] = useState("");
 	const [comment, setComment] = useState("");
 	const ready = business > 0 && (!withDriver || driver > 0);
 	return (
@@ -97,12 +98,13 @@ const RatingCard = ({ withDriver, loading, onClose, onSubmit }: RatingProps) => 
 					<Stars value={driver} onChange={setDriver} />
 				</>
 			)}
+			<InputField label="Título (opcional)" value={title} onChangeText={setTitle} placeholder="Ej. Muy buen servicio" maxLength={80} />
 			<InputField label="Comentario (opcional)" value={comment} onChangeText={setComment} multiline maxLength={300} />
 			<PrimaryButton
 				title="Enviar calificación"
 				disabled={!ready}
 				loading={loading}
-				onPress={() => onSubmit(business, withDriver ? driver : null, comment)}
+				onPress={() => onSubmit(business, withDriver ? driver : null, title, comment)}
 			/>
 			<SecondaryButton title="Ahora no" onPress={onClose} />
 		</Card>

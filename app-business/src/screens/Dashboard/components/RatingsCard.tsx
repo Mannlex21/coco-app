@@ -2,7 +2,9 @@ import React from "react";
 import {
 	View,
 	StyleSheet,
+	TouchableOpacity,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -17,11 +19,14 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 export const RatingsCard = () => {
 	const { colors } = useTheme();
 	const { activeBusiness } = useBusiness();
+	const navigation = useNavigation<any>();
 	const rating = activeBusiness?.rating ?? 0;
 	const totalOrders = activeBusiness?.totalOrders ?? 0;
 
 	return (
-		<View
+		<TouchableOpacity
+			activeOpacity={0.8}
+			onPress={() => navigation.navigate("Reviews")}
 			style={[
 				styles.moduleContainer,
 				{
@@ -72,7 +77,11 @@ export const RatingsCard = () => {
 					</Text>
 				</View>
 			</View>
-		</View>
+			<View style={styles.seeAll}>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Ver comentarios</Text>
+				<Ionicons name="chevron-forward" size={16} color={colors.textSecondaryLight} />
+			</View>
+		</TouchableOpacity>
 	);
 };
 
@@ -108,6 +117,7 @@ const styles = StyleSheet.create({
 	ratingCount: {
 		fontSize: FontSize.xs,
 	},
+	seeAll: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 2 },
 	reviewBox: {
 		borderRadius: BorderRadius.sm,
 		padding: Spacing.md,

@@ -410,9 +410,9 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				withDriver={!!order.driverId}
 				loading={busy}
 				onClose={() => setModal(null)}
-				onSubmit={(b, d, comment) =>
+				onSubmit={(b, d, title, comment) =>
 					run(async () => {
-						await rateOrder(order.id, d, b, comment);
+						await rateOrder(order.id, d, b, title, comment);
 						setRated(true);
 						showDialog({ title: "¡Gracias!", message: "Tu calificación nos ayuda a mejorar.", intent: "success" });
 					}, "No se pudo calificar")

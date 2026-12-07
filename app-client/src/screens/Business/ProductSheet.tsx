@@ -73,7 +73,7 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 			{!!product.description && (
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{product.description}</Text>
 			)}
-			<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md, paddingVertical: Spacing.sm }}>
+			<ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md, paddingVertical: Spacing.sm }}>
 				{product.groups.map((g) => (
 					<View key={g.id} style={{ gap: Spacing.xs }}>
 						<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>

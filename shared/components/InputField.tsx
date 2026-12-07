@@ -1,8 +1,10 @@
 import {
 	View,
 	StyleSheet,
+	Pressable,
 	TextInputProps,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
@@ -11,7 +13,7 @@ import {
 	FontSize,
 	FontWeight,
 } from "@coco/shared/config/theme";
-import { memo } from "react";
+import { memo, useState } from "react";
 
 interface InputFieldProps extends TextInputProps {
 	label: string;
@@ -31,6 +33,8 @@ export const InputField = memo(
 		...props
 	}: InputFieldProps) => {
 		const { isDark } = useTheme();
+		const [revealed, setRevealed] = useState(false);
+		const isSecret = !!props.secureTextEntry;
 
 		const activeColors = isDark ? Colors.dark : Colors.light;
 
@@ -73,6 +77,7 @@ export const InputField = memo(
 								paddingTop: multiline ? 12 : 14,
 								paddingBottom: multiline ? 12 : 14,
 								minHeight: multiline ? 100 : 48,
+								paddingRight: isSecret ? 48 : 16,
 							},
 							style,
 						]}
@@ -83,7 +88,19 @@ export const InputField = memo(
 						multiline={multiline}
 						editable={editable}
 						{...props}
+						secureTextEntry={isSecret && !revealed}
 					/>
+					{isSecret && (
+						<Pressable
+							onPress={() => setRevealed((v) => !v)}
+							style={styles.eye}
+							hitSlop={8}
+							accessibilityRole="button"
+							accessibilityLabel={revealed ? "Ocultar contraseña" : "Mostrar contraseña"}
+						>
+							<Ionicons name={revealed ? "eye-off-outline" : "eye-outline"} size={20} color={subTextColor} />
+						</Pressable>
+					)}
 				</View>
 			</View>
 		);
@@ -109,6 +126,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		fontSize: FontSize.md,
 			},
+	eye: { position: "absolute", top: 0, right: 0, width: 48, height: 48, alignItems: "center", justifyContent: "center" },
 	fakePlaceholder: {
 		position: "absolute",
 		left: 16,

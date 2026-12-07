@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
 	tabs: { flexDirection: "row", gap: Spacing.lg, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 	tab: { paddingVertical: Spacing.sm, borderBottomWidth: 2 },
-	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1 },
+	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1, paddingBottom: 110 },
 	card: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
 	top: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
 	biz: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },

@@ -2,6 +2,7 @@
   "expo": {
     "name": "Coco Repartidor",
     "slug": "app-driver",
+    "scheme": "coco-driver",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

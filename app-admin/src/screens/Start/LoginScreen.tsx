@@ -5,9 +5,14 @@ import {
 	TouchableOpacity,
 	KeyboardAvoidingView,
 	Platform,
+	ScrollView,
 } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
-import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
+import {
+	CocoWordmark,
+	PrimaryButton,
+	PasswordInput,
+} from "@coco/shared/components";
 import {
 	BorderRadius,
 	FontSize,
@@ -91,54 +96,73 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
-			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
+			behavior={Platform.OS === "ios" ? "padding" : undefined}
+			style={[styles.flex, { backgroundColor: colors.backgroundLight }]}
 		>
-			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+			<ScrollView
+				contentContainerStyle={styles.container}
+				keyboardShouldPersistTaps="handled"
+				showsVerticalScrollIndicator={false}
+			>
+				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
-			<CocoWordmark width={200} color={colors.adminBg} />
-			<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>
-				Administración
-			</Text>
+				<CocoWordmark width={200} color={colors.adminBg} />
+				<Text
+					style={[
+						styles.subtitle,
+						{ color: colors.textSecondaryLight },
+					]}
+				>
+					Administración
+				</Text>
 
-			<View style={styles.inputContainer}>
-				<TextInput
-					style={[styles.input, fieldColors]}
-					placeholder="Correo electrónico"
-					placeholderTextColor={colors.textSecondaryLight}
-					value={email}
-					onChangeText={setEmail}
-					autoCapitalize="none"
-					keyboardType="email-address"
-				/>
-				<TextInput
-					style={[styles.input, fieldColors]}
-					placeholder="Contraseña"
-					placeholderTextColor={colors.textSecondaryLight}
-					secureTextEntry
-					value={password}
-					onChangeText={setPassword}
-				/>
+				<View style={styles.inputContainer}>
+					<TextInput
+						style={[styles.input, fieldColors]}
+						placeholder="Correo electrónico"
+						placeholderTextColor={colors.textSecondaryLight}
+						value={email}
+						onChangeText={setEmail}
+						autoCapitalize="none"
+						keyboardType="email-address"
+					/>
+					<PasswordInput
+						style={[styles.input, fieldColors]}
+						placeholder="Contraseña"
+						placeholderTextColor={colors.textSecondaryLight}
+						value={password}
+						onChangeText={setPassword}
+					/>
 
-				<TouchableOpacity style={styles.forgotBtn} onPress={onForgotPassword}>
-					<Text style={[styles.link, { color: colors.textSecondaryLight }]}>
-						¿Olvidaste tu contraseña?
-					</Text>
-				</TouchableOpacity>
+					<TouchableOpacity
+						style={styles.forgotBtn}
+						onPress={onForgotPassword}
+					>
+						<Text
+							style={[
+								styles.link,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							¿Olvidaste tu contraseña?
+						</Text>
+					</TouchableOpacity>
 
-				<PrimaryButton
-					title="Iniciar sesión"
-					onPress={handleLogin}
-					loading={loading}
-				/>
-			</View>
+					<PrimaryButton
+						title="Iniciar sesión"
+						onPress={handleLogin}
+						loading={loading}
+					/>
+				</View>
+			</ScrollView>
 		</KeyboardAvoidingView>
 	);
 };
 
 const styles = StyleSheet.create({
+	flex: { flex: 1 },
 	container: {
-		flex: 1,
+		flexGrow: 1,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
@@ -151,7 +175,7 @@ const styles = StyleSheet.create({
 		marginTop: Spacing.xs,
 		marginBottom: Spacing.xl,
 	},
-	inputContainer: { width: "100%" },
+	inputContainer: { width: "100%", maxWidth: 420 },
 	input: {
 		borderRadius: BorderRadius.md,
 		height: 48,

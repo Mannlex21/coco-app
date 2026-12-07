@@ -67,6 +67,18 @@ export function useSessionBootstrap(
 					return;
 				}
 
+				// Cuenta de Google recién creada: la base le puso el rol por defecto; esta app lo reclama (una sola vez).
+				if (
+					dbUser &&
+					dbUser.role !== role &&
+					role !== "none" &&
+					supabaseUser.app_metadata?.provider === "google" &&
+					Date.now() - new Date(supabaseUser.created_at).getTime() < 10 * 60 * 1000
+				) {
+					const { error: claimError } = await supabase.rpc("claim_google_role", { p_role: role });
+					if (!claimError) dbUser.role = role;
+				}
+
 				if (dbUser && dbUser.role !== role) {
 					await rejectWrongRole();
 				} else if (dbUser) {

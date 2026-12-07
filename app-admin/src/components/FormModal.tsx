@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
 	},
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	message: { fontSize: FontSize.md },
-	fields: { flexGrow: 0 },
+	fields: { flexGrow: 0, flexShrink: 1 },
 	fieldsContent: { gap: Spacing.md, paddingVertical: Spacing.sm },
 	field: { gap: 6 },
 	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },

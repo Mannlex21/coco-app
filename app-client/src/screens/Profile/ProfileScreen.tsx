@@ -2,10 +2,8 @@ import {
 	View,
 	StyleSheet,
 	ScrollView,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -16,7 +14,6 @@ import { LogoutCard } from "@/screens/Profile/components/LogoutCard";
 
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
@@ -27,8 +24,7 @@ export const ProfileScreen = () => {
 					contentContainerStyle={[
 						styles.scrollContent,
 						{
-							paddingBottom:
-								Platform.OS === "ios" ? insets.bottom + 20 : 30,
+							paddingBottom: 110,
 						},
 					]}
 					showsVerticalScrollIndicator={false}

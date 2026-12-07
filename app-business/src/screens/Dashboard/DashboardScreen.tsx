@@ -48,5 +48,6 @@ export const DashboardScreen = () => {
 const styles = StyleSheet.create({
 	content: {
 		padding: Spacing.lg,
+		paddingBottom: 110,
 	},
 });

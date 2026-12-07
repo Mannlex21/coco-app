@@ -913,3 +913,17 @@ Todo cobro ocurre **fuera de la app** (efectivo o SPEI que el admin registra a m
 - Altura dinámica: cada hoja crece con su contenido y solo hace scroll interno al llegar a su tope (`maxHeight` calculado con `useWindowDimensions`, no en porcentaje: el porcentaje no se resolvía en un contenedor sin alto fijo).
 - app-admin: Negocios usa una sola fila de pestañas con un icono de orden a la derecha (`SortMenu` + `FilterTabs trailing`); Pendientes junta Negocios, Reportes e Historial en una fila.
 
+### Calificaciones de negocios (migración `4600`)
+- Una reseña por pedido entregado (`order_reviews`): estrellas 1-5 del negocio (y del repartidor si lo hubo), `title` (80) y `comment` (300). El cliente la deja con `rate_order(..., p_comment, p_title)` desde el detalle del pedido.
+- `businesses.rating` lo recalcula el trigger `order_reviews_refresh_rating` (antes nada lo actualizaba).
+- `business_reviews(negocio)` y `business_review_summary(negocio)` las leen los clientes (BusinessInfo) y el dueño (pantalla «Calificaciones», desde la tarjeta del Resumen). El autor sale como nombre + inicial del apellido.
+
+### Acceso con Google (migración `4700`)
+- Flujo OAuth de Supabase en el navegador (`GoogleButton`, `expo-web-browser`); cada app tiene su `scheme` (`coco-client|business|driver`). No usa SHA-1.
+- Requiere en Supabase: proveedor Google activo (Client ID/Secret web) y, en Auth → URL Configuration, las redirecciones `coco-client://**`, `coco-business://**`, `coco-driver://**` (y `exp://**` para Expo Go).
+- La cuenta nueva nace con el rol por defecto; `useSessionBootstrap` llama `claim_google_role(rol)` una vez (solo cuentas de Google de menos de 10 minutos, sin negocio ni pedidos; nunca `admin`).
+
+### Interfaz
+- `FloatingTabBar` es absoluta y transparente: el contenido pasa por debajo y solo la cápsula/botón son opacos. Las pantallas de pestañas reservan ~110 de `paddingBottom`.
+- `PasswordInput` (y `InputField` con `secureTextEntry`) traen botón para ver la contraseña.
+- Las hojas con botones (p. ej. «Nueva dirección») dejan los botones fijos abajo y solo la parte de campos hace scroll.

@@ -5,9 +5,15 @@ import {
 	TouchableOpacity,
 	KeyboardAvoidingView,
 	Platform,
+	ScrollView,
 } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
-import { CocoWordmark, GoogleButton, PrimaryButton } from "@coco/shared/components";
+import {
+	CocoWordmark,
+	GoogleButton,
+	PrimaryButton,
+	PasswordInput,
+} from "@coco/shared/components";
 import {
 	BorderRadius,
 	FontSize,
@@ -95,70 +101,109 @@ export const LoginScreen: React.FC<LoginProps> = ({
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
-			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
+			behavior={Platform.OS === "ios" ? "padding" : undefined}
+			style={[styles.flex, { backgroundColor: colors.backgroundLight }]}
 		>
-			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+			<ScrollView
+				contentContainerStyle={styles.container}
+				keyboardShouldPersistTaps="handled"
+				showsVerticalScrollIndicator={false}
+			>
+				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
-			<CocoWordmark width={200} color={colors.businessBg} />
-			<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>
-				Negocios
-			</Text>
+				<CocoWordmark width={200} color={colors.businessBg} />
+				<Text
+					style={[
+						styles.subtitle,
+						{ color: colors.textSecondaryLight },
+					]}
+				>
+					Negocios
+				</Text>
 
-			<View style={styles.inputContainer}>
-				<TextInput
-					style={[styles.input, fieldColors]}
-					placeholder="Correo electrónico"
-					placeholderTextColor={colors.textSecondaryLight}
-					value={email}
-					onChangeText={setEmail}
-					autoCapitalize="none"
-					keyboardType="email-address"
-				/>
-				<TextInput
-					style={[styles.input, fieldColors]}
-					placeholder="Contraseña"
-					placeholderTextColor={colors.textSecondaryLight}
-					secureTextEntry
-					value={password}
-					onChangeText={setPassword}
-				/>
+				<View style={styles.inputContainer}>
+					<TextInput
+						style={[styles.input, fieldColors]}
+						placeholder="Correo electrónico"
+						placeholderTextColor={colors.textSecondaryLight}
+						value={email}
+						onChangeText={setEmail}
+						autoCapitalize="none"
+						keyboardType="email-address"
+					/>
+					<PasswordInput
+						style={[styles.input, fieldColors]}
+						placeholder="Contraseña"
+						placeholderTextColor={colors.textSecondaryLight}
+						value={password}
+						onChangeText={setPassword}
+					/>
 
-				<TouchableOpacity style={styles.forgotBtn} onPress={onForgotPassword}>
-					<Text style={[styles.link, { color: colors.textSecondaryLight }]}>
-						¿Olvidaste tu contraseña?
-					</Text>
-				</TouchableOpacity>
+					<TouchableOpacity
+						style={styles.forgotBtn}
+						onPress={onForgotPassword}
+					>
+						<Text
+							style={[
+								styles.link,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							¿Olvidaste tu contraseña?
+						</Text>
+					</TouchableOpacity>
 
-				<PrimaryButton
-					title="Iniciar sesión"
-					onPress={handleLogin}
-					loading={loading}
-				/>
+					<PrimaryButton
+						title="Iniciar sesión"
+						onPress={handleLogin}
+						loading={loading}
+					/>
 
-				<View style={styles.dividerContainer}>
-					<View style={[styles.line, { backgroundColor: colors.borderLight }]} />
-					<Text style={[styles.dividerText, { color: colors.textSecondaryLight }]}>
-						o
-					</Text>
-					<View style={[styles.line, { backgroundColor: colors.borderLight }]} />
+					<View style={styles.dividerContainer}>
+						<View
+							style={[
+								styles.line,
+								{ backgroundColor: colors.borderLight },
+							]}
+						/>
+						<Text
+							style={[
+								styles.dividerText,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							o
+						</Text>
+						<View
+							style={[
+								styles.line,
+								{ backgroundColor: colors.borderLight },
+							]}
+						/>
+					</View>
+
+					<GoogleButton />
+
+					<TouchableOpacity
+						style={styles.registerBtn}
+						onPress={onRegister}
+					>
+						<Text
+							style={[styles.link, { color: colors.businessBg }]}
+						>
+							¿No tienes cuenta? Regístrate
+						</Text>
+					</TouchableOpacity>
 				</View>
-
-				<GoogleButton />
-
-				<TouchableOpacity style={styles.registerBtn} onPress={onRegister}>
-					<Text style={[styles.link, { color: colors.businessBg }]}>
-						¿No tienes cuenta? Regístrate
-					</Text>
-				</TouchableOpacity>
-			</View>
+			</ScrollView>
 		</KeyboardAvoidingView>
 	);
 };
 
 const styles = StyleSheet.create({
+	flex: { flex: 1 },
 	container: {
-		flex: 1,
+		flexGrow: 1,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
@@ -171,7 +216,7 @@ const styles = StyleSheet.create({
 		marginTop: Spacing.xs,
 		marginBottom: Spacing.xl,
 	},
-	inputContainer: { width: "100%" },
+	inputContainer: { width: "100%", maxWidth: 420 },
 	input: {
 		borderRadius: BorderRadius.md,
 		height: 48,

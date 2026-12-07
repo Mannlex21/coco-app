@@ -2,12 +2,10 @@ import {
 	View,
 	StyleSheet,
 	ScrollView,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, Spacing, FontWeight } from "@coco/shared/config/theme";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import {
 	BusinessSelectorCard,
@@ -22,7 +20,6 @@ import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
 
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 
 	const headerBgColor = colors.surfaceLight;
@@ -44,8 +41,7 @@ export const ProfileScreen = () => {
 					contentContainerStyle={[
 						styles.scrollContent,
 						{
-							paddingBottom:
-								Platform.OS === "ios" ? insets.bottom + 20 : 30,
+							paddingBottom: 110,
 						},
 					]}
 					showsVerticalScrollIndicator={false}

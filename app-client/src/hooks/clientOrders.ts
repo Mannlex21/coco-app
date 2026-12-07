@@ -284,11 +284,18 @@ export const useClientActions = () => {
 		if (error) throw error;
 	};
 
-	const rateOrder = async (orderId: string, driverRating: number | null, businessRating: number, comment?: string) => {
+	const rateOrder = async (
+		orderId: string,
+		driverRating: number | null,
+		businessRating: number,
+		title?: string,
+		comment?: string,
+	) => {
 		const { error } = await supabase.rpc("rate_order", {
 			p_order_id: orderId,
 			p_driver_rating: driverRating as number,
 			p_business_rating: businessRating,
+			p_title: title?.trim() || undefined,
 			p_comment: comment?.trim() || undefined,
 		});
 		if (error) throw error;

@@ -22,3 +22,5 @@ export * from "./NumberStepper";
 export * from "./MonthCalendar";
 export * from "./ServiceSlotPicker";
 export { FloatingTabBar } from "./FloatingTabBar";
+export * from "@coco/shared/components/PasswordInput";
+export * from "@coco/shared/components/ReviewsSection";
