@@ -182,8 +182,8 @@ const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.md },
 	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-	chip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1 },
-	card: { borderWidth: 1.5, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.sm },
+	chip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: BorderRadius.md, borderWidth: 1 },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.sm },
 	row: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 });

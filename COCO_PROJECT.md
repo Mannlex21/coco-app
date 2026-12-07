@@ -409,7 +409,7 @@ La mascota con carita fue reemplazada por una marca más simple y neutral: un **
 
 ### 11.3 Íconos de las apps
 
-Mismo anillo con brote; solo cambia el color de fondo según el rol:
+Mismo anillo blanco con brote ámbar; solo cambia el color de fondo según el rol. Los PNG (`icon`, `android-icon-*`, `splash-icon`, `favicon` en `assets/` de cada app) se generan con el color de rol de `colors.light.json`:
 
 | App | Color de rol (claro / oscuro) | Fondo del ícono |
 |---|---|---|

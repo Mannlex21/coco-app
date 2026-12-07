@@ -1,6 +1,6 @@
 {
 	"expo": {
-		"name": "app-business",
+		"name": "Coco Negocios",
 		"slug": "app-business",
 		"version": "1.0.0",
 		"orientation": "portrait",
@@ -9,14 +9,14 @@
 		"splash": {
 			"image": "./assets/splash-icon.png",
 			"resizeMode": "contain",
-			"backgroundColor": "#ffffff"
+			"backgroundColor": "#FFFFFF"
 		},
 		"ios": {
 			"supportsTablet": true
 		},
 		"android": {
 			"adaptiveIcon": {
-				"backgroundColor": "#E6F4FE",
+				"backgroundColor": "#FF6B4A",
 				"foregroundImage": "./assets/android-icon-foreground.png",
 				"backgroundImage": "./assets/android-icon-background.png",
 				"monochromeImage": "./assets/android-icon-monochrome.png"

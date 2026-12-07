@@ -63,7 +63,7 @@ export const ChoiceSheet = ({
 	return (
 		<Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
 			<KeyboardAvoidingView
-				style={styles.backdrop}
+				style={[styles.backdrop, { backgroundColor: colors.scrim }]}
 				behavior={Platform.OS === "ios" ? "padding" : undefined}
 			>
 				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
@@ -84,7 +84,7 @@ export const ChoiceSheet = ({
 											: colors.borderLight,
 										backgroundColor: selected
 											? colors.warningLight
-											: "transparent",
+											: colors.backgroundLight,
 									},
 								]}
 							>
@@ -141,7 +141,7 @@ export const ChoiceSheet = ({
 };
 
 const styles = StyleSheet.create({
-	backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
+	backdrop: { flex: 1, justifyContent: "flex-end" },
 	sheet: {
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
 	},
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, marginBottom: Spacing.xs },
 	option: {
-		borderWidth: 1.5,
+		borderWidth: 1,
 		borderRadius: BorderRadius.md,
 		padding: Spacing.md,
 	},

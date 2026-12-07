@@ -24,7 +24,11 @@ export const ConnectivityBanner = () => {
 		<Text
 			style={[
 				styles.banner,
-				{ backgroundColor: colors.error, paddingTop: insets.top + 4 },
+				{
+					backgroundColor: colors.error,
+					color: colors.textOnPrimary,
+					paddingTop: insets.top + 4,
+				},
 			]}
 		>
 			Sin conexión: no recibirás pedidos hasta que vuelva el internet.
@@ -34,7 +38,6 @@ export const ConnectivityBanner = () => {
 
 const styles = StyleSheet.create({
 	banner: {
-		color: "#fff",
 		textAlign: "center",
 		fontSize: FontSize.sm,
 		fontWeight: FontWeight.semibold,

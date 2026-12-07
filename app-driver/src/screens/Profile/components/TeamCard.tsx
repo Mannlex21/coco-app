@@ -46,7 +46,7 @@ export const TeamCard = () => {
 
 	return (
 		<View style={styles.sectionContainer}>
-			<Text style={[styles.sectionTitle, { color: colors.driverBg }]}>
+			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
 				Negocios
 			</Text>
 
@@ -80,7 +80,9 @@ export const TeamCard = () => {
 									{ backgroundColor: colors.warning },
 								]}
 							>
-								<Text style={styles.badgeText}>{row.badge}</Text>
+								<Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>
+									{row.badge}
+								</Text>
 							</View>
 						)}
 						<Ionicons
@@ -126,7 +128,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 5,
 	},
 	badgeText: {
-		color: "#fff",
 		fontSize: FontSize.xs,
 		fontWeight: FontWeight.bold,
 	},

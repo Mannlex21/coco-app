@@ -39,7 +39,7 @@ export const SuspendedScreen = () => {
 				style={[styles.button, { backgroundColor: colors.driverBg }]}
 				onPress={() => Linking.openURL(whatsappUrl(SUPPORT_WHATSAPP))}
 			>
-				<Text style={styles.buttonText}>Contactar a soporte</Text>
+				<Text style={[styles.buttonText, { color: colors.textOnPrimary }]}>Contactar a soporte</Text>
 			</TouchableOpacity>
 			<TouchableOpacity onPress={logout} style={styles.link}>
 				<Text style={{ color: colors.error, fontWeight: FontWeight.semibold }}>
@@ -55,6 +55,6 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
 	text: { textAlign: "center", fontSize: FontSize.md },
 	button: { borderRadius: BorderRadius.lg, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl },
-	buttonText: { color: "#fff", fontWeight: FontWeight.bold, fontSize: FontSize.md },
+	buttonText: { fontWeight: FontWeight.bold, fontSize: FontSize.md },
 	link: { padding: Spacing.md },
 });

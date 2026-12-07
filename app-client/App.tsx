@@ -11,17 +11,20 @@ import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
-import { useSessionBootstrap } from "@coco/shared/hooks";
-import { CocoLoadingScreen } from "@coco/shared/components";
+import { useMinimumDuration, useSessionBootstrap } from "@coco/shared/hooks";
+import { CocoLoader, CocoSplash } from "@coco/shared/components";
+
+// Un ciclo del loader: C con nuez → o con brote → de vuelta, más un respiro.
+const LOADER_MIN_MS = 3600;
 
 function AppContent() {
 	const { user, themeMode, isLoadingAuth } = useAppStore();
 	const { isDark } = useTheme();
 	const [isRegistering, setIsRegistering] = useState(false);
+	const [splashDone, setSplashDone] = useState(false);
 
 	const currentColors = Colors[themeMode];
-	const headerBgColor =
-		currentColors.surfaceLight || (isDark ? "#1C1C1E" : "#FFFFFF");
+	const headerBgColor = currentColors.surfaceLight;
 
 	const CocoAppTheme = {
 		...DefaultTheme,
@@ -36,8 +39,23 @@ function AppContent() {
 
 	useSessionBootstrap(supabase, { role: "client", loadBusiness: false });
 
-	if (isLoadingAuth) {
-		return <CocoLoadingScreen />;
+	// El loader dura al menos un ciclo completo de su animación (≈3.2 s).
+	const showLoader = useMinimumDuration(isLoadingAuth, LOADER_MIN_MS);
+
+	// Splash de arranque: una sola vez por apertura de la app.
+	if (!splashDone) {
+		return (
+			<CocoSplash
+				color={currentColors.clientBg}
+				label="Tu pueblo a domicilio"
+				onFinish={() => setSplashDone(true)}
+			/>
+		);
+	}
+
+	// Cargas posteriores (p. ej. al iniciar sesión): loader propio, no el splash.
+	if (showLoader) {
+		return <CocoLoader color={currentColors.clientBg} />;
 	}
 
 	return (
@@ -77,5 +95,10 @@ export default function App() {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
+	},
+	loadingContainer: {
+		flex: 1,
+		justifyContent: "center",
+		alignItems: "center",
 	},
 });

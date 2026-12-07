@@ -4,7 +4,7 @@ import {
 	createStackNavigator,
 	StackNavigationOptions,
 } from "@react-navigation/stack";
-import { FloatingTabBar } from "@/navigation/FloatingTabBar";
+import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { BusinessSetupScreen } from "@/screens/Profile/screens/BusinessSetupScreen";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
@@ -53,6 +53,7 @@ const TAB_ICONS: Record<string, [any, any]> = {
 };
 
 const TabNavigator = () => {
+	const { colors } = useTheme();
 	useOrdersRealtime();
 	const navigation = useNavigation<any>();
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
@@ -77,6 +78,7 @@ const TabNavigator = () => {
 			tabBar={(props) => (
 				<FloatingTabBar
 					{...props}
+					accent={colors.businessBg}
 					roundRoute="Pedidos"
 					roundIcon={hasService ? "calendar-outline" : "receipt-outline"}
 					roundIconActive={hasService ? "calendar" : "receipt"}

@@ -134,7 +134,11 @@ export const OrdersScreen = () => {
 							key={tab.id}
 							style={[
 								styles.tabButton,
-								selected && { borderBottomColor: colors.driverBg },
+								{
+									borderBottomColor: selected
+										? colors.textPrimaryLight
+										: colors.backgroundLight,
+								},
 							]}
 							onPress={() => setActiveTab(tab.id)}
 							activeOpacity={0.8}
@@ -144,8 +148,8 @@ export const OrdersScreen = () => {
 								style={{
 									fontSize: FontSize.sm,
 									color: selected
-										? colors.driverBg
-										: colors.textPrimaryLight,
+										? colors.textPrimaryLight
+										: colors.textSecondaryLight,
 									fontWeight: selected
 										? FontWeight.bold
 										: FontWeight.medium,
@@ -165,7 +169,9 @@ export const OrdersScreen = () => {
 										},
 									]}
 								>
-									<Text style={styles.countText}>{count}</Text>
+									<Text style={[styles.countText, { color: colors.textOnPrimary }]}>
+										{count}
+									</Text>
 								</View>
 							)}
 						</TouchableOpacity>
@@ -234,8 +240,7 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		gap: 6,
 		paddingVertical: Spacing.sm + 2,
-		borderBottomWidth: 3,
-		borderBottomColor: "transparent",
+		borderBottomWidth: 2,
 	},
 	countBubble: {
 		minWidth: 20,
@@ -246,7 +251,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 5,
 	},
 	countText: {
-		color: "#fff",
 		fontSize: FontSize.xs,
 		fontWeight: FontWeight.bold,
 	},

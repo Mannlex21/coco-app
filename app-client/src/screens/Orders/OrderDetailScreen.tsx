@@ -461,5 +461,5 @@ const styles = StyleSheet.create({
 	sep: { height: StyleSheet.hairlineWidth },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	actions: { flexDirection: "row", gap: Spacing.sm },
-	action: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.full },
+	action: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 });

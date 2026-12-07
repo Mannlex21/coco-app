@@ -1,13 +1,10 @@
-import React, { ComponentProps } from "react";
-import { Platform } from "react-native";
+import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {
 	createStackNavigator,
 	StackNavigationOptions,
 } from "@react-navigation/stack";
-import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
 import { useNavigation } from "@react-navigation/native";
@@ -36,6 +33,11 @@ import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
+const TAB_ICONS: Record<string, [any, any]> = {
+	Inicio: ["home-outline", "home"],
+	Perfil: ["person-outline", "person"],
+};
+
 const TabNavigator = () => {
 	const navigation = useNavigation<any>();
 	useClientSync();
@@ -45,67 +47,25 @@ const TabNavigator = () => {
 	// Registra el token y abre el pedido al tocar un aviso (todos los avisos del cliente traen orderId).
 	usePushNotifications((data) => openFromPush(navigation, data, {}));
 	const activeOrders = useOrderStore((s) => s.orders.filter(isActiveOrder).length);
-	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
-	const tabBarHeight = Platform.OS === "ios" ? 70 + insets.bottom : 90;
 
 	return (
 		<Tab.Navigator
-			screenOptions={({ route }) => ({
-				headerShown: false,
-				tabBarActiveTintColor: colors.clientBg,
-				tabBarInactiveTintColor: colors.textSecondaryLight,
-				tabBarStyle: {
-					height: tabBarHeight,
-					paddingBottom: Platform.OS === "ios" ? insets.bottom : 12,
-					paddingTop: 10,
-					backgroundColor: colors.surfaceLight,
-					borderTopWidth: 1,
-					borderTopColor: colors.borderLight,
-					elevation: 10,
-					shadowColor: "#000",
-					shadowOffset: { width: 0, height: -3 },
-					shadowOpacity: 0.05,
-					shadowRadius: 5,
-				},
-				tabBarLabelStyle: {
-					fontSize: FontSize.xs,
-					fontWeight: FontWeight.semibold,
-					marginTop: 2,
-				},
-				tabBarIcon: ({ focused, color }) => {
-					let iconName: ComponentProps<typeof Ionicons>["name"];
-
-					switch (route.name) {
-						case "Inicio":
-							iconName = focused ? "home" : "home-outline";
-							break;
-						case "Pedidos":
-							iconName = focused ? "receipt" : "receipt-outline";
-							break;
-						case "Perfil":
-							iconName = focused ? "person" : "person-outline";
-							break;
-						default:
-							iconName = "help-outline";
-					}
-
-					return (
-						<Ionicons
-							name={iconName as any}
-							size={22}
-							color={color}
-						/>
-					);
-				},
-			})}
+			tabBar={(props) => (
+				<FloatingTabBar
+					{...props}
+					accent={colors.clientBg}
+					roundRoute="Pedidos"
+					roundIcon="receipt-outline"
+					roundIconActive="receipt"
+					roundBadge={activeOrders > 0 ? activeOrders : undefined}
+					icons={TAB_ICONS}
+				/>
+			)}
+			screenOptions={{ headerShown: false }}
 		>
 			<Tab.Screen name="Inicio" component={HomeScreen} />
-			<Tab.Screen
-				name="Pedidos"
-				component={OrdersScreen}
-				options={{ tabBarBadge: activeOrders > 0 ? activeOrders : undefined, tabBarBadgeStyle: { backgroundColor: colors.warning } }}
-			/>
+			<Tab.Screen name="Pedidos" component={OrdersScreen} />
 			<Tab.Screen name="Perfil" component={ProfileScreen} />
 		</Tab.Navigator>
 	);

@@ -47,6 +47,6 @@ export const ErrandPanel = () => {
 
 const styles = StyleSheet.create({
 	tile: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.lg },
-	icon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+	icon: { width: 48, height: 48, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	title: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 });

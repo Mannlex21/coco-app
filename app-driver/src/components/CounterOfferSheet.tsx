@@ -57,7 +57,7 @@ export const CounterOfferSheet = ({
 	return (
 		<Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
 			<KeyboardAvoidingView
-				style={styles.backdrop}
+				style={[styles.backdrop, { backgroundColor: colors.scrim }]}
 				behavior={Platform.OS === "ios" ? "padding" : undefined}
 			>
 				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
@@ -107,7 +107,7 @@ export const CounterOfferSheet = ({
 };
 
 const styles = StyleSheet.create({
-	backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
+	backdrop: { flex: 1, justifyContent: "flex-end" },
 	sheet: {
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,

@@ -80,9 +80,9 @@ export const OrdersScreen = () => {
 					<TouchableOpacity
 						key={t}
 						onPress={() => setTab(t)}
-						style={[styles.tab, { backgroundColor: tab === t ? colors.clientBg : colors.inputBg }]}
+						style={[styles.tab, { borderBottomColor: tab === t ? colors.textPrimaryLight : colors.backgroundLight }]}
 					>
-						<Text style={{ color: tab === t ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+						<Text style={{ color: tab === t ? colors.textPrimaryLight : colors.textSecondaryLight, fontWeight: tab === t ? FontWeight.bold : FontWeight.medium }}>
 							{t === "active" ? "En curso" : "Historial"}
 						</Text>
 					</TouchableOpacity>
@@ -115,8 +115,8 @@ export const OrdersScreen = () => {
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
-	tabs: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
-	tab: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.full },
+	tabs: { flexDirection: "row", gap: Spacing.lg, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+	tab: { paddingVertical: Spacing.sm, borderBottomWidth: 2 },
 	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1 },
 	card: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
 	top: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },

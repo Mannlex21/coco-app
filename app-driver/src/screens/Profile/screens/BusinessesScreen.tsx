@@ -76,7 +76,7 @@ export const BusinessesScreen = ({ navigation }: any) => {
 	};
 
 	const sectionTitle = (title: string) => (
-		<Text style={[styles.sectionTitle, { color: colors.driverBg }]}>
+		<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
 			{title}
 		</Text>
 	);
@@ -183,11 +183,11 @@ export const BusinessesScreen = ({ navigation }: any) => {
 										}
 									>
 										{busyId === link.id ? (
-											<ActivityIndicator color="#fff" />
+											<ActivityIndicator color={colors.textOnPrimary} />
 										) : (
 											<Text
 												style={{
-													color: "#fff",
+													color: colors.textOnPrimary,
 													fontWeight: FontWeight.bold,
 												}}
 											>
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
 	},
 	card: {
 		borderRadius: BorderRadius.lg,
-		borderWidth: 1.5,
+		borderWidth: 1,
 		padding: Spacing.md,
 		gap: 4,
 	},

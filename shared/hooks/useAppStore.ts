@@ -40,6 +40,9 @@ export interface AppState {
 	isLoadingAuth: boolean;
 	setUser: (user: User | null) => void;
 	setLoadingAuth: (loading: boolean) => void;
+	/** Rol de la app en ejecución (fijo por app); da el color de acento aun sin sesión. */
+	appRole: "business" | "driver" | "client" | null;
+	setAppRole: (role: "business" | "driver" | "client") => void;
 	authError: string | null;
 	setAuthError: (error: string | null) => void;
 	activeOrder: Order | null;
@@ -81,6 +84,8 @@ export const useAppStore = create<AppState>()(
 			isLoadingAuth: true,
 			setUser: (user) => set({ user }),
 			setLoadingAuth: (isLoadingAuth) => set({ isLoadingAuth }),
+			appRole: null,
+			setAppRole: (appRole) => set({ appRole }),
 			authError: null,
 			setAuthError: (authError) => set({ authError }),
 			themeMode: "light",

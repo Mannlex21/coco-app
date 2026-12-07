@@ -23,3 +23,4 @@ export * from "@coco/shared/components/VisualizationPicker";
 export * from "./NumberStepper";
 export * from "./MonthCalendar";
 export * from "./ServiceSlotPicker";
+export { FloatingTabBar } from "./FloatingTabBar";

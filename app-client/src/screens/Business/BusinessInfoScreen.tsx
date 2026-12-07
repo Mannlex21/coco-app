@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
 	head: { flexDirection: "row", gap: Spacing.md, alignItems: "center" },
 	logo: { width: 72, height: 72, borderRadius: BorderRadius.lg },
 	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
-	badge: { alignSelf: "flex-start", paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: BorderRadius.full, marginTop: 2 },
+	badge: { alignSelf: "flex-start", paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: BorderRadius.md, marginTop: 2 },
 	card: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
 	actions: { flexDirection: "row", gap: Spacing.sm },
 	action: {
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
 		gap: Spacing.xs,
 		paddingHorizontal: Spacing.md,
 		paddingVertical: Spacing.sm,
-		borderRadius: BorderRadius.full,
+		borderRadius: BorderRadius.md,
 	},
 	hoursRow: { flexDirection: "row", justifyContent: "space-between" },
 	rating: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },

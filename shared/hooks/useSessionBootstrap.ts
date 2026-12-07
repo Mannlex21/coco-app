@@ -26,8 +26,12 @@ export function useSessionBootstrap(
 	supabase: SupabaseClient | null | undefined,
 	{ role, loadBusiness = true }: { role: RolesApp; loadBusiness?: boolean },
 ) {
-	const { setUser, setLoadingAuth, setAuthError } = useAppStore();
+	const { setUser, setLoadingAuth, setAuthError, setAppRole } = useAppStore();
 	const { loadActiveBusiness } = useBusiness();
+
+	useEffect(() => {
+		if (role === "business" || role === "driver" || role === "client") setAppRole(role);
+	}, [role, setAppRole]);
 
 	useEffect(() => {
 		if (!supabase) return;

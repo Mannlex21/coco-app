@@ -38,6 +38,7 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 				message: "Por favor llena todos los campos.",
 				intent: "error",
 			});
+			setLoading(false);
 			return;
 		}
 
@@ -47,6 +48,7 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 				message: "La contraseña debe tener al menos 6 caracteres.",
 				intent: "error",
 			});
+			setLoading(false);
 			return;
 		}
 

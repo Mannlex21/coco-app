@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
 	container: { flex: 1 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
 	wrap: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.full },
+	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 	picker: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
 	money: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, height: 54, borderRadius: BorderRadius.md },
 	option: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },

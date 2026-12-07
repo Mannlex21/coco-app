@@ -5,7 +5,6 @@ import {
 	BorderRadius,
 	FontSize,
 	FontWeight,
-	Shadow,
 	Spacing,
 } from "@coco/shared/config/theme";
 import { isOffer, type DriverOrder } from "@/hooks/useDriverStore";
@@ -40,7 +39,6 @@ export const OrderCard = ({ order, onPress }: Props) => {
 					backgroundColor: colors.surfaceLight,
 					borderColor: offer ? colors.driverBg : colors.borderLight,
 				},
-				Shadow.sm,
 			]}
 			onPress={onPress}
 			activeOpacity={0.7}

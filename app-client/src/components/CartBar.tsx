@@ -2,7 +2,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BorderRadius, FontSize, FontWeight, Shadow, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "@/utils/orderUi";
@@ -25,7 +25,7 @@ export const CartBar = ({ variant = "bar", bottom = 12 }: Props) => {
 
 	const content = (
 		<TouchableOpacity
-			style={[variant === "floating" ? styles.pill : styles.bar, { backgroundColor: colors.clientBg }, variant === "floating" && Shadow.md]}
+			style={[variant === "floating" ? styles.pill : styles.bar, { backgroundColor: colors.clientBg }]}
 			onPress={() => navigation.navigate("Cart")}
 			activeOpacity={0.85}
 			accessibilityLabel={`Ver carrito, ${count} artículos, ${formatMoney(total)}`}
@@ -35,7 +35,7 @@ export const CartBar = ({ variant = "bar", bottom = 12 }: Props) => {
 			{variant === "bar" ? (
 				<Text style={[styles.label, { color: colors.textOnPrimary }]}>{count} · {formatMoney(total)}</Text>
 			) : (
-				<View style={styles.count}>
+				<View style={[styles.count, { backgroundColor: colors.textOnPrimary }]}>
 					<Text style={[styles.countText, { color: colors.clientBg }]}>{count > 99 ? "99+" : count}</Text>
 				</View>
 			)}
@@ -69,14 +69,13 @@ const styles = StyleSheet.create({
 		gap: Spacing.sm,
 		paddingVertical: Spacing.sm,
 		paddingHorizontal: Spacing.lg,
-		borderRadius: BorderRadius.full,
+		borderRadius: BorderRadius.md,
 	},
 	count: {
 		minWidth: 24,
 		height: 24,
 		borderRadius: 12,
-		backgroundColor: "#FFFFFF",
-		paddingHorizontal: 4,
+				paddingHorizontal: 4,
 		alignItems: "center",
 		justifyContent: "center",
 	},

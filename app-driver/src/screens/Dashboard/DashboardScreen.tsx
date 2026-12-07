@@ -18,7 +18,6 @@ import {
 	BorderRadius,
 	FontSize,
 	FontWeight,
-	Shadow,
 	Spacing,
 } from "@coco/shared/config/theme";
 import {
@@ -144,7 +143,6 @@ export const DashboardScreen = () => {
 				<View
 					style={[
 						styles.card,
-						Shadow.sm,
 						{
 							backgroundColor: colors.surfaceLight,
 							borderColor: isOnline
@@ -327,14 +325,14 @@ export const DashboardScreen = () => {
 						}
 						activeOpacity={0.85}
 					>
-						<Ionicons name="megaphone" size={22} color="#fff" />
-						<Text style={[styles.bannerText, { color: "#fff" }]}>
+						<Ionicons name="megaphone" size={22} color={colors.textOnPrimary} />
+						<Text style={[styles.bannerText, { color: colors.textOnPrimary }]}>
 							{offers.length}{" "}
 							{offers.length === 1
 								? "pedido disponible"
 								: "pedidos disponibles"}
 						</Text>
-						<Ionicons name="chevron-forward" size={18} color="#fff" />
+						<Ionicons name="chevron-forward" size={18} color={colors.textOnPrimary} />
 					</TouchableOpacity>
 				)}
 
@@ -360,11 +358,8 @@ export const DashboardScreen = () => {
 											styles.periodChip,
 											{
 												backgroundColor: selected
-													? colors.driverBg
-													: colors.surfaceLight,
-												borderColor: selected
-													? colors.driverBg
-													: colors.borderLight,
+													? colors.textPrimaryLight
+													: colors.inputBg,
 											},
 										]}
 									>
@@ -373,7 +368,7 @@ export const DashboardScreen = () => {
 												fontSize: FontSize.xs,
 												fontWeight: FontWeight.semibold,
 												color: selected
-													? "#fff"
+													? colors.backgroundLight
 													: colors.textSecondaryLight,
 											}}
 										>
@@ -389,8 +384,7 @@ export const DashboardScreen = () => {
 						<View
 							style={[
 								styles.stat,
-								Shadow.sm,
-								{ backgroundColor: colors.surfaceLight },
+										{ backgroundColor: colors.inputBg },
 							]}
 						>
 							<Text
@@ -413,8 +407,7 @@ export const DashboardScreen = () => {
 						<View
 							style={[
 								styles.stat,
-								Shadow.sm,
-								{ backgroundColor: colors.surfaceLight },
+										{ backgroundColor: colors.inputBg },
 							]}
 						>
 							<Text
@@ -438,8 +431,7 @@ export const DashboardScreen = () => {
 					<View
 						style={[
 							styles.goal,
-							Shadow.sm,
-							{ backgroundColor: colors.surfaceLight },
+								{ backgroundColor: colors.inputBg },
 						]}
 					>
 						<View style={styles.rowBetween}>
@@ -502,7 +494,7 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.title, fontWeight: FontWeight.black },
 	card: {
 		borderRadius: BorderRadius.lg,
-		borderWidth: 1.5,
+		borderWidth: 1,
 		padding: Spacing.md,
 	},
 	rowBetween: {
@@ -535,8 +527,7 @@ const styles = StyleSheet.create({
 	sectionTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	periods: { flexDirection: "row", gap: 6 },
 	periodChip: {
-		borderWidth: 1,
-		borderRadius: BorderRadius.full,
+		borderRadius: BorderRadius.md,
 		paddingHorizontal: Spacing.sm + 2,
 		paddingVertical: 4,
 	},

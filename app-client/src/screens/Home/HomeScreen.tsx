@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { BorderRadius, FontSize, FontWeight, Shadow, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -166,9 +166,9 @@ export const HomeScreen = () => {
 									<TouchableOpacity
 										key={id ?? "all"}
 										onPress={() => setCategory(id)}
-										style={[styles.cat, { borderColor: active ? colors.clientBg : colors.borderLight, backgroundColor: active ? colors.clientLight : colors.surfaceLight }]}
+										style={[styles.filter, { backgroundColor: active ? colors.textPrimaryLight : colors.inputBg }]}
 									>
-										<Text style={{ color: active ? colors.clientBg : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
+										<Text style={{ color: active ? colors.backgroundLight : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
 											{id ? categoryLabel(id) : "Todos"}
 										</Text>
 									</TouchableOpacity>
@@ -201,7 +201,7 @@ export const HomeScreen = () => {
 		<TouchableOpacity
 			activeOpacity={0.85}
 			onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
-			style={[styles.card, Shadow.sm, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 		>
 			{item.logoUrl ? (
 				<Image source={{ uri: item.logoUrl }} style={styles.logo} />
@@ -215,15 +215,16 @@ export const HomeScreen = () => {
 					<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
 						{item.name}
 					</Text>
-					{liked.has(item.id) && <Ionicons name="heart" size={16} color="#FF5A6E" />}
+					{liked.has(item.id) && <Ionicons name="heart" size={16} color={colors.error} />}
 				</View>
 				<Text style={[styles.meta, { color: colors.textSecondaryLight }]} numberOfLines={1}>
 					{categoryLabel(item.category)}
 					{item.fulfillmentModes.includes("delivery") ? ` · Envío ${item.deliveryCost === 0 ? "gratis" : `$${item.deliveryCost}`}` : ""}
 					{item.rating ? ` · ${item.rating.toFixed(1)} ★` : ""}
 				</Text>
-				<View style={[styles.badge, { backgroundColor: item.isOpen ? colors.successLight : colors.errorLight }]}>
-					<Text style={[styles.badgeText, { color: item.isOpen ? colors.success : colors.error }]}>
+				<View style={styles.status}>
+					<View style={[styles.dot, { backgroundColor: item.isOpen ? colors.success : colors.error }]} />
+					<Text style={[styles.statusText, { color: item.isOpen ? colors.success : colors.error }]}>
 						{item.isOpen ? "Abierto" : "Cerrado"}
 					</Text>
 				</View>
@@ -255,7 +256,7 @@ export const HomeScreen = () => {
 					<Ionicons name="notifications-outline" size={22} color={colors.textPrimaryLight} />
 					{unread > 0 && (
 						<View style={[styles.bellBadge, { backgroundColor: colors.error }]}>
-							<Text style={styles.bellBadgeText}>{unread > 9 ? "9+" : unread}</Text>
+							<Text style={[styles.bellBadgeText, { color: colors.textOnPrimary }]}>{unread > 9 ? "9+" : unread}</Text>
 						</View>
 					)}
 				</TouchableOpacity>
@@ -294,16 +295,15 @@ const styles = StyleSheet.create({
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
 	address: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", maxWidth: "100%" },
 	addressText: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, flexShrink: 1 },
-	bell: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+	bell: { width: 44, height: 44, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	bellBadge: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
-	bellBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: FontWeight.bold },
+	bellBadgeText: { fontSize: 11, fontWeight: FontWeight.bold },
 	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1, paddingBottom: 110 },
 	modes: { flexDirection: "row", gap: Spacing.sm },
 	mode: { flex: 1, alignItems: "center", gap: 4, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xs, borderRadius: BorderRadius.lg },
 	modeText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold, textAlign: "center" },
 	row: { gap: Spacing.sm },
-	cat: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.full, borderWidth: 1 },
-	filter: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: BorderRadius.full },
+	filter: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: BorderRadius.md },
 	card: { flexDirection: "row", gap: Spacing.md, padding: Spacing.md, borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth },
 	logo: { width: 64, height: 64, borderRadius: BorderRadius.md },
 	logoFallback: { alignItems: "center", justifyContent: "center" },
@@ -311,6 +311,7 @@ const styles = StyleSheet.create({
 	nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
 	name: { flexShrink: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	meta: { fontSize: FontSize.sm },
-	badge: { alignSelf: "flex-start", paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: BorderRadius.full, marginTop: Spacing.xs },
-	badgeText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
+	status: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: Spacing.xs },
+	dot: { width: 6, height: 6, borderRadius: 3 },
+	statusText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
 });

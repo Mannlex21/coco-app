@@ -123,7 +123,7 @@ export const SettlementsScreen = ({ navigation }: any) => {
 									disabled={uploading === w.weekStart}
 									onPress={() => uploadReceipt(w)}
 								>
-									<Text style={{ color: "#fff", fontWeight: FontWeight.bold }}>
+									<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.bold }}>
 										{uploading === w.weekStart ? "Enviando…" : "Subir comprobante"}
 									</Text>
 								</TouchableOpacity>

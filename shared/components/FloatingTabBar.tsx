@@ -3,16 +3,20 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useTheme } from "../hooks/useTheme";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 interface Props extends BottomTabBarProps {
+	/** Color del rol (clientBg / businessBg / driverBg). */
+	accent: string;
 	/** Ruta que se muestra como botón redondo aparte (Pedidos / Agenda). */
 	roundRoute: string;
 	roundIcon: IconName;
 	roundIconActive: IconName;
 	roundBadge?: number;
+	/** Insignias de las pestañas de la cápsula, por nombre de ruta. */
+	badges?: Record<string, number | undefined>;
 	icons: Record<string, [IconName, IconName]>;
 }
 
@@ -24,15 +28,16 @@ export const FloatingTabBar = ({
 	state,
 	descriptors,
 	navigation,
+	accent,
 	roundRoute,
 	roundIcon,
 	roundIconActive,
 	roundBadge,
+	badges,
 	icons,
 }: Props) => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
-	const accent = colors.businessBg;
 
 	const go = (routeName: string, key: string, focused: boolean) => {
 		const event = navigation.emit({
@@ -85,11 +90,24 @@ export const FloatingTabBar = ({
 								accessibilityState={{ selected: focused }}
 								accessibilityLabel={label}
 							>
-								<Ionicons
-									name={focused ? on : off}
-									size={20}
-									color={focused ? colors.textPrimaryLight : colors.textSecondaryLight}
-								/>
+								<View>
+									<Ionicons
+										name={focused ? on : off}
+										size={20}
+										color={focused ? colors.textPrimaryLight : colors.textSecondaryLight}
+									/>
+									{!!badges?.[route.name] && (
+										<View
+											style={[
+												styles.tabDot,
+												{
+													backgroundColor: accent,
+													borderColor: colors.floatingBg,
+												},
+											]}
+										/>
+									)}
+								</View>
 								<Text
 									style={[
 										styles.label,
@@ -198,6 +216,15 @@ const styles = StyleSheet.create({
 		borderWidth: 2,
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	tabDot: {
+		position: "absolute",
+		top: -2,
+		right: -4,
+		width: 10,
+		height: 10,
+		borderRadius: 5,
+		borderWidth: 2,
 	},
 	badgeText: { fontSize: 10, fontWeight: "800" },
 });

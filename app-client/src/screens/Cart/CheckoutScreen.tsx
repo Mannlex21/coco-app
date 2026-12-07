@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
 	biz: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.full },
+	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 	picker: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
 	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
 	sep: { height: StyleSheet.hairlineWidth },

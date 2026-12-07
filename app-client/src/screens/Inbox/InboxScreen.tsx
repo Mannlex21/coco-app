@@ -112,6 +112,6 @@ const styles = StyleSheet.create({
 	toolbarRight: { flexDirection: "row", gap: Spacing.lg },
 	list: { padding: Spacing.lg, gap: Spacing.sm, flexGrow: 1 },
 	row: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.lg },
-	icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+	icon: { width: 40, height: 40, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	dot: { width: 10, height: 10, borderRadius: 5 },
 });

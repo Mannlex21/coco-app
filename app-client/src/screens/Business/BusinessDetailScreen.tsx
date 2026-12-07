@@ -169,7 +169,7 @@ const Detail = ({ business }: { business: Business }) => {
 							icon={liked ? "heart" : "heart-outline"}
 							label={liked ? "Quitar de Me gusta" : "Me gusta"}
 							onPress={toggleLike}
-							tint={liked ? "#FF5A6E" : undefined}
+							tint={liked ? "error" : undefined}
 						/>
 						<RoundButton icon="ellipsis-horizontal" label="Más opciones" onPress={openMenu} />
 					</View>
@@ -341,17 +341,26 @@ const RoundButton = ({
 	icon,
 	label,
 	onPress,
-	tint = "#FFFFFF",
+	tint = "textOnPrimary",
 }: {
 	icon: React.ComponentProps<typeof Ionicons>["name"];
 	label: string;
 	onPress: () => void;
-	tint?: string;
-}) => (
-	<TouchableOpacity onPress={onPress} style={styles.round} hitSlop={6} accessibilityLabel={label}>
-		<Ionicons name={icon} size={20} color={tint} />
-	</TouchableOpacity>
-);
+	/** Clave de la paleta del ícono. */
+	tint?: "textOnPrimary" | "error";
+}) => {
+	const { colors } = useTheme();
+	return (
+		<TouchableOpacity
+			onPress={onPress}
+			style={[styles.round, { backgroundColor: colors.scrim }]}
+			hitSlop={6}
+			accessibilityLabel={label}
+		>
+			<Ionicons name={icon} size={20} color={colors[tint]} />
+		</TouchableOpacity>
+	);
+};
 
 const Chip = ({ text, fg, bg }: { text: string; fg: string; bg: string }) => (
 	<View style={[styles.chip, { backgroundColor: bg }]}>
@@ -368,8 +377,7 @@ const styles = StyleSheet.create({
 	round: {
 		width: 36,
 		height: 36,
-		borderRadius: 18,
-		backgroundColor: "rgba(0,0,0,0.4)",
+		borderRadius: BorderRadius.md,
 		alignItems: "center",
 		justifyContent: "center",
 	},
@@ -381,12 +389,12 @@ const styles = StyleSheet.create({
 		paddingVertical: Spacing.sm,
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
-	searchInput: { flex: 1, height: 40, borderRadius: BorderRadius.full, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
+	searchInput: { flex: 1, height: 40, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
 	media: { width: 84, minHeight: 84, justifyContent: "center", alignItems: "flex-end" },
 	plus: {
 		width: 34,
 		height: 34,
-		borderRadius: 17,
+		borderRadius: BorderRadius.md,
 		borderWidth: 1,
 		alignItems: "center",
 		justifyContent: "center",
@@ -395,7 +403,7 @@ const styles = StyleSheet.create({
 	info: { padding: Spacing.lg, gap: 2 },
 	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
-	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 3, borderRadius: BorderRadius.full },
+	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 3, borderRadius: BorderRadius.md },
 	sectionTitle: {
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,

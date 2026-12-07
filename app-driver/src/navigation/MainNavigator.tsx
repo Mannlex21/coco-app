@@ -1,4 +1,4 @@
-import React, { ComponentProps, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -7,9 +7,7 @@ import {
 	StackNavigationOptions,
 } from "@react-navigation/stack";
 import { useNavigation } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	PUSH_SUPPORTED,
@@ -40,8 +38,12 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
+const TAB_ICONS: Record<string, [any, any]> = {
+	Inicio: ["home-outline", "home"],
+	Perfil: ["person-outline", "person"],
+};
+
 const TabNavigator = () => {
-	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	useDriverSync();
@@ -78,66 +80,27 @@ const TabNavigator = () => {
 		<>
 		<ConnectivityBanner />
 		<Tab.Navigator
-			screenOptions={({ route }) => ({
-				headerShown: false,
-				tabBarActiveTintColor: colors.driverBg,
-				tabBarInactiveTintColor: colors.textSecondaryLight,
-				tabBarStyle: {
-					height: Platform.OS === "ios" ? 70 + insets.bottom : 90,
-					paddingBottom: Platform.OS === "ios" ? insets.bottom : 12,
-					paddingTop: 10,
-					backgroundColor: colors.surfaceLight,
-					borderTopWidth: 1,
-					borderTopColor: colors.borderLight,
-					elevation: 10,
-					shadowColor: "#000",
-					shadowOffset: { width: 0, height: -3 },
-					shadowOpacity: 0.05,
-					shadowRadius: 5,
-				},
-				tabBarLabelStyle: {
-					fontSize: FontSize.xs,
-					fontWeight: FontWeight.semibold,
-					marginTop: 2,
-				},
-				tabBarBadgeStyle: { backgroundColor: colors.warning },
-				tabBarIcon: ({ focused, color }) => {
-					let iconName: ComponentProps<typeof Ionicons>["name"];
-					switch (route.name) {
-						case "Inicio":
-							iconName = focused ? "home" : "home-outline";
-							break;
-						case "Pedidos":
-							iconName = focused ? "receipt" : "receipt-outline";
-							break;
-						case "Perfil":
-							iconName = focused ? "person" : "person-outline";
-							break;
-						default:
-							iconName = "help-outline";
-					}
-					return <Ionicons name={iconName} size={22} color={color} />;
-				},
-			})}
-		>
-			<Tab.Screen name="Inicio" component={DashboardScreen} />
-			<Tab.Screen
-				name="Pedidos"
-				component={OrdersScreen}
-				options={{
-					tabBarBadge:
+			tabBar={(props) => (
+				<FloatingTabBar
+					{...props}
+					accent={colors.driverBg}
+					roundRoute="Pedidos"
+					roundIcon="receipt-outline"
+					roundIconActive="receipt"
+					roundBadge={
 						offersCount + activeCount > 0
 							? offersCount + activeCount
-							: undefined,
-				}}
-			/>
-			<Tab.Screen
-				name="Perfil"
-				component={ProfileScreen}
-				options={{
-					tabBarBadge: invitations > 0 ? invitations : undefined,
-				}}
-			/>
+							: undefined
+					}
+					badges={{ Perfil: invitations }}
+					icons={TAB_ICONS}
+				/>
+			)}
+			screenOptions={{ headerShown: false }}
+		>
+			<Tab.Screen name="Inicio" component={DashboardScreen} />
+			<Tab.Screen name="Pedidos" component={OrdersScreen} />
+			<Tab.Screen name="Perfil" component={ProfileScreen} />
 		</Tab.Navigator>
 		</>
 	);

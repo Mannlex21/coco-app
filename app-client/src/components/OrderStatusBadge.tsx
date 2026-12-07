@@ -1,30 +1,24 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import type { Order } from "@coco/shared/core/entities";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { getStatusMeta } from "@/utils/orderUi";
 
 export const OrderStatusBadge = ({ order }: { order: Order }) => {
 	const { colors } = useTheme();
 	const meta = getStatusMeta(order);
+	const color = colors[meta.fg];
+	// Sol 5: estado como punto de color + texto, sin fondo tonal.
 	return (
-		<View style={[styles.badge, { backgroundColor: colors[meta.bg] }]}>
-			<Ionicons name={meta.icon} size={13} color={colors[meta.fg]} />
-			<Text style={[styles.label, { color: colors[meta.fg] }]}>{meta.label}</Text>
+		<View style={styles.badge}>
+			<View style={[styles.dot, { backgroundColor: color }]} />
+			<Text style={[styles.label, { color }]}>{meta.label}</Text>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
-	badge: {
-		flexDirection: "row",
-		alignItems: "center",
-		alignSelf: "flex-start",
-		gap: 4,
-		paddingHorizontal: Spacing.sm,
-		paddingVertical: 3,
-		borderRadius: BorderRadius.full,
-	},
-	label: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
+	badge: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6 },
+	dot: { width: 7, height: 7, borderRadius: 4 },
+	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 });

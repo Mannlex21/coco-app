@@ -144,6 +144,6 @@ const styles = StyleSheet.create({
 	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "85%" },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", gap: Spacing.sm, marginBottom: Spacing.xs },
-	chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.full },
+	chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.md },
 	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
 });
