@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import {
+	View,
+	TouchableOpacity,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";

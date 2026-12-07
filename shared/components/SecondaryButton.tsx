@@ -1,4 +1,9 @@
-import { TouchableOpacity, Text, StyleSheet, ViewStyle } from "react-native";
+import {
+	TouchableOpacity,
+	StyleSheet,
+	ViewStyle,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 

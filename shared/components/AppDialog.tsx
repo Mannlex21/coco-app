@@ -1,5 +1,10 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import {
+	View,
+	TouchableOpacity,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import {
 	BorderRadius,
 	FontSize,

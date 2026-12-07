@@ -109,6 +109,9 @@ const TabNavigator = () => {
 export const MainNavigator = () => {
 	const { colors } = useTheme();
 	const suspended = useAppStore((state) => state.user?.status === "suspended");
+	// Primer paso del repartidor: con qué vehículo trabaja (se puede omitir).
+	const { vehicles, loaded: vehiclesLoaded, save: saveVehicle } = useVehicles();
+	const [skippedVehicle, setSkippedVehicle] = useState(false);
 	if (suspended) return <SuspendedScreen />;
 
 	const getScreenOptions = (
@@ -123,9 +126,6 @@ export const MainNavigator = () => {
 		});
 	};
 
-	// Primer paso del repartidor: con qué vehículo trabaja (se puede omitir).
-	const { vehicles, loaded: vehiclesLoaded, save: saveVehicle } = useVehicles();
-	const [skippedVehicle, setSkippedVehicle] = useState(false);
 	if (vehiclesLoaded && vehicles.length === 0 && !skippedVehicle) {
 		return <VehicleOnboardingScreen save={saveVehicle} onSkip={() => setSkippedVehicle(true)} />;
 	}

@@ -1,5 +1,11 @@
 import { memo } from "react";
-import { View, Text, StyleSheet, Switch, Platform } from "react-native";
+import {
+	View,
+	StyleSheet,
+	Switch,
+	Platform,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";

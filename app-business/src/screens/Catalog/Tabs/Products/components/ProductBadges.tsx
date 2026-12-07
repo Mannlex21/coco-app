@@ -1,4 +1,7 @@
-import { StyleSheet, Text } from "react-native";
+import {
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { PRODUCT_TAGS, type Product } from "@coco/shared/core/entities";
 

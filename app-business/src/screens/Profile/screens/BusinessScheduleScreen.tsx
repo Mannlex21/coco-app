@@ -2,12 +2,11 @@ import React, { useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import {
 	View,
-	Text,
 	StyleSheet,
 	Platform,
 	TouchableOpacity,
-	TextInput,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";

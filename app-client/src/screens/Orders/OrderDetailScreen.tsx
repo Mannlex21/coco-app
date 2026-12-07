@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+	Linking,
+	ScrollView,
+	StyleSheet,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -319,7 +326,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 						{i.modifiers.length > 0 && (
 							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{i.modifiers.map((m) => m.name).join(", ")}</Text>
 						)}
-						{!!i.note && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, fontStyle: "italic" }}>"{i.note}"</Text>}
+						{!!i.note && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, fontStyle: "italic" }}>«{i.note}»</Text>}
 					</View>
 				))}
 				<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />

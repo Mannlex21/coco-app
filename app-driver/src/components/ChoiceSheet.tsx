@@ -2,13 +2,12 @@ import { useState } from "react";
 import {
 	Modal,
 	View,
-	Text,
-	TextInput,
 	TouchableOpacity,
 	StyleSheet,
 	KeyboardAvoidingView,
 	Platform,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	BorderRadius,

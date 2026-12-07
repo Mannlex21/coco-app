@@ -1,5 +1,9 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import {
+	View,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness, useUser } from "@coco/shared/hooks/supabase";

@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+	ScrollView,
+	StyleSheet,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { type CartItem } from "@coco/shared/hooks/useAppStore";
@@ -127,7 +133,7 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 			)}
 			{missing && (
 				<Text style={{ color: colors.warning, fontSize: FontSize.xs, textAlign: "center" }}>
-					Elige una opción en "{missing.name}"
+					Elige una opción en «{missing.name}»
 				</Text>
 			)}
 			<SecondaryButton title="Cancelar" onPress={onClose} />

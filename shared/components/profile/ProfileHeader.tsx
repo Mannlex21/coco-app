@@ -1,12 +1,12 @@
 import { useMemo, type ComponentProps } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
 	Image,
 	Platform,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppStore, useUser } from "@coco/shared/hooks";

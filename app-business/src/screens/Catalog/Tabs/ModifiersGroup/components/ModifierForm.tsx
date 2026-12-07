@@ -5,11 +5,11 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
 	StyleSheet,
-	Text,
 	TouchableOpacity,
 	View,
 	Platform,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { InputField, ToggleField } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";

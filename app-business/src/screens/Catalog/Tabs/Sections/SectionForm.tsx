@@ -4,11 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	View,
-	Text,
 	StyleSheet,
 	ActivityIndicator,
 	Platform,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";

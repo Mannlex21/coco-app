@@ -1,4 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import {
+	StyleSheet,
+	View,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import type { Order } from "@coco/shared/core/entities";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";

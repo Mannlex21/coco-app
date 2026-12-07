@@ -1,4 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import {
+	StyleSheet,
+	View,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import type { DriverOrder } from "@/hooks/useDriverStore";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";

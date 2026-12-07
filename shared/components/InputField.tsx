@@ -1,10 +1,9 @@
 import {
-	Text,
-	TextInput,
 	View,
 	StyleSheet,
 	TextInputProps,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	Colors,

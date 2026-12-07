@@ -1,11 +1,10 @@
 import { useState } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
-	TextInput,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	BorderRadius,

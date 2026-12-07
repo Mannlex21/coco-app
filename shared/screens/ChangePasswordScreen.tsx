@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import {
+	View,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, Spacing } from "@coco/shared/config/theme";

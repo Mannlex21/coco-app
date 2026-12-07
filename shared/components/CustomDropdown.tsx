@@ -2,11 +2,11 @@ import React, { useState, useMemo } from "react";
 import {
 	FlatList,
 	StyleSheet,
-	Text,
 	TouchableOpacity,
 	useWindowDimensions,
 	View,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { MaterialIcons } from "@expo/vector-icons";
 import {
 	Spacing,

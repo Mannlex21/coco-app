@@ -1,11 +1,11 @@
 import {
 	TouchableOpacity,
-	Text,
 	StyleSheet,
 	ActivityIndicator,
 	ViewStyle,
 	TextStyle,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";

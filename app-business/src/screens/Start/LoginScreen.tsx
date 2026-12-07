@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import {
 	StyleSheet,
-	Text,
 	View,
-	TextInput,
 	TouchableOpacity,
 	KeyboardAvoidingView,
 	Platform,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { CocoWordmark, GoogleButton, PrimaryButton } from "@coco/shared/components";
 import {
 	BorderRadius,

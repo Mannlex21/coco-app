@@ -1,4 +1,10 @@
-import { View, Text, StyleSheet, ScrollView, Platform } from "react-native";
+import {
+	View,
+	StyleSheet,
+	ScrollView,
+	Platform,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { useTheme } from "@coco/shared/hooks/useTheme";

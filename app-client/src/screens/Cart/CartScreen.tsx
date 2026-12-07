@@ -1,4 +1,13 @@
-import { ActivityIndicator, KeyboardAvoidingView, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+	ActivityIndicator,
+	KeyboardAvoidingView,
+	FlatList,
+	Image,
+	StyleSheet,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

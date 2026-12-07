@@ -2,10 +2,10 @@ import React, { useEffect } from "react";
 import {
 	StatusBar,
 	StyleSheet,
-	Text,
 	View,
 	useWindowDimensions,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import Svg, { Path } from "react-native-svg";
 import Animated, {
 	Easing,

@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
+import {
+	View,
+	ScrollView,
+	StyleSheet,
+	TouchableOpacity,
+	ActivityIndicator,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";

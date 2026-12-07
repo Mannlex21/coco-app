@@ -1,10 +1,10 @@
 import {
 	ActivityIndicator,
 	StyleSheet,
-	Text,
 	TouchableOpacity,
 	View,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ProductListItem } from "@/screens/Catalog/Tabs/Products/components/ProductListItem";

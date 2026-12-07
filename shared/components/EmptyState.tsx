@@ -1,6 +1,10 @@
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import {
+	StyleSheet,
+	View,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 
 // 1. Agregamos las nuevas props opcionales al tipado
 interface EmptyStateProps {

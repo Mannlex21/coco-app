@@ -1,4 +1,9 @@
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import {
+	View,
+	StyleSheet,
+	TouchableOpacity,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	ScrollView,
 	TouchableOpacity,
 	ActivityIndicator,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

@@ -11,7 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
-import { useMinimumDuration, useSessionBootstrap } from "@coco/shared/hooks";
+import { useAppFonts, useMinimumDuration, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash } from "@coco/shared/components";
 
 // Un ciclo del loader: C con nuez → o con brote → de vuelta, más un respiro.
@@ -22,6 +22,7 @@ function AppContent() {
 	const { isDark } = useTheme();
 	const [isRegistering, setIsRegistering] = useState(false);
 	const [splashDone, setSplashDone] = useState(false);
+	const fontsReady = useAppFonts();
 
 	const currentColors = Colors[themeMode];
 	const headerBgColor = currentColors.surfaceLight;
@@ -42,12 +43,15 @@ function AppContent() {
 	// El loader dura al menos un ciclo completo de su animación (≈3.2 s).
 	const showLoader = useMinimumDuration(isLoadingAuth, LOADER_MIN_MS);
 
+	// La tipografía (Inter) carga antes de dibujar cualquier texto.
+	if (!fontsReady) return null;
+
 	// Splash de arranque: una sola vez por apertura de la app.
 	if (!splashDone) {
 		return (
 			<CocoSplash
 				color={currentColors.clientBg}
-				label="Tu pueblo a domicilio"
+				label="Cliente"
 				onFinish={() => setSplashDone(true)}
 			/>
 		);

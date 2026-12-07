@@ -1,13 +1,12 @@
 import { useState } from "react";
 import {
 	StyleSheet,
-	Text,
 	View,
-	TextInput,
 	TouchableOpacity,
 	KeyboardAvoidingView,
 	Platform,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
 import {
 	BorderRadius,
@@ -20,7 +19,7 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
 interface Props {
-	role: "business" | "driver";
+	role: "business" | "driver" | "client";
 	onBack: () => void;
 }
 
@@ -33,7 +32,12 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 		backgroundColor: colors.inputBg,
 		color: colors.textPrimaryLight,
 	};
-	const accent = role === "driver" ? colors.driverBg : colors.businessBg;
+	const accent =
+		role === "driver"
+			? colors.driverBg
+			: role === "client"
+				? colors.clientBg
+				: colors.businessBg;
 	const { showDialog } = useDialog();
 	const [step, setStep] = useState<"email" | "code">("email");
 	const [email, setEmail] = useState("");

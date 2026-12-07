@@ -4,11 +4,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
 	View,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
 	Platform,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import {
 	FontSize,
 	BorderRadius,

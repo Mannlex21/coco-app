@@ -1,10 +1,10 @@
 import React from "react";
 import {
 	TouchableOpacity,
-	Text,
 	StyleSheet,
 	View,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import Svg, { G, Path } from "react-native-svg";
 import { useTheme } from "../hooks/useTheme";
 

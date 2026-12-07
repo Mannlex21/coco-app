@@ -1,4 +1,9 @@
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import {
+	StyleSheet,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { TextInput } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { BorderRadius, FontSize, Spacing } from "@coco/shared/config/theme";
 

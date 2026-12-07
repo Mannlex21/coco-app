@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import {
 	View,
-	Text,
 	ScrollView,
 	StyleSheet,
 	ActivityIndicator,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";

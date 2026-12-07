@@ -8,11 +8,11 @@ import { Ionicons } from "@expo/vector-icons";
 import {
 	ActivityIndicator,
 	StyleSheet,
-	Text,
 	TouchableOpacity,
 	View,
 	Platform,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import {
 	FontSize,

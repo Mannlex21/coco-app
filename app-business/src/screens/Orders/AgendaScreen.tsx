@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	FlatList,
 	RefreshControl,
 	ScrollView,
 	TouchableOpacity,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

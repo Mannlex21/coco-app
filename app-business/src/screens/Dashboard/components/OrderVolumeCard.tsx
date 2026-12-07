@@ -1,5 +1,9 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import {
+	View,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import {
 	FontSize,
 	Spacing,

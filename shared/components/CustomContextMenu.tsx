@@ -2,13 +2,13 @@ import React, { useEffect, useRef } from "react";
 import {
 	Modal,
 	View,
-	Text,
 	TouchableOpacity,
 	TouchableWithoutFeedback,
 	StyleSheet,
 	Animated,
 	Dimensions,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import {
 	BorderRadius,
 	FontSize,

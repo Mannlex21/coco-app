@@ -1,5 +1,11 @@
 import React from "react";
-import { View, Text, TouchableOpacity, Switch, StyleSheet } from "react-native";
+import {
+	View,
+	TouchableOpacity,
+	Switch,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import {
 	FontSize,
 	FontWeight,

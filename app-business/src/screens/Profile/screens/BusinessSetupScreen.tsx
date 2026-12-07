@@ -2,12 +2,12 @@ import { useMemo, useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import {
 	View,
-	Text,
 	StyleSheet,
 	Platform,
 	TouchableOpacity,
 	Image,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";

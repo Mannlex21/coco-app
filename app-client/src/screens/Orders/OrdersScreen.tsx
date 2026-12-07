@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+	FlatList,
+	RefreshControl,
+	StyleSheet,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useNavigation } from "@react-navigation/native";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Order } from "@coco/shared/core/entities";

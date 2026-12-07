@@ -2,11 +2,12 @@ import { useState, useRef } from "react";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import {
 	View,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
 	ScrollView,
+	type ScrollViewInstance,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Spacing, FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { SectionsTab } from "@/screens/Catalog/Tabs/Sections/SectionsTab";
@@ -29,7 +30,7 @@ interface TabItem {
 export const CatalogScreen = () => {
 	const { colors } = useTheme();
 	const [activeTab, setActiveTab] = useState<TabType>("secciones");
-	const scrollViewRef = useRef<ScrollView>(null);
+	const scrollViewRef = useRef<ScrollViewInstance>(null);
 	const [scrollViewWidth, setScrollViewWidth] = useState(0);
 	const tabsLayouts = useRef<Record<string, { x: number; width: number }>>(
 		{},

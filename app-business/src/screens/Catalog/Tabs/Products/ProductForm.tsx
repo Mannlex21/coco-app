@@ -7,12 +7,12 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import {
 	ActivityIndicator,
 	StyleSheet,
-	Text,
 	View,
 	Platform,
 	TouchableOpacity,
 	Image,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import {
 	useModifiersGroup,
 	useProduct,

@@ -1,4 +1,11 @@
-import { View, Text, Image, Linking, TouchableOpacity, StyleSheet } from "react-native";
+import {
+	View,
+	Image,
+	Linking,
+	TouchableOpacity,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import * as ImagePicker from "expo-image-picker";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";

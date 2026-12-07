@@ -1,5 +1,11 @@
 import React from "react";
-import { StyleSheet, Text, View, TouchableOpacity, Image } from "react-native";
+import {
+	StyleSheet,
+	View,
+	TouchableOpacity,
+	Image,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import {
 	BorderRadius,

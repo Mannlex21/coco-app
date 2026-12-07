@@ -1,5 +1,10 @@
 import React, { useState, useMemo } from "react";
-import { View, Text, StyleSheet, Platform } from "react-native";
+import {
+	View,
+	StyleSheet,
+	Platform,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useProductStore } from "@coco/shared/hooks";

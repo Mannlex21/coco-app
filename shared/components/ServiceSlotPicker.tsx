@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
+import {
+	View,
+	TouchableOpacity,
+	StyleSheet,
+	ActivityIndicator,
+	ScrollView,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";

@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	FlatList,
-	TextInput,
 	TouchableOpacity,
 	ActivityIndicator,
 	Platform,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useProduct } from "@coco/shared/hooks/supabase";

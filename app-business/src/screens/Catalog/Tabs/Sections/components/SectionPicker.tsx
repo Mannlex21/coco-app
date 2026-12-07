@@ -4,13 +4,13 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import {
 	View,
-	Text,
 	StyleSheet,
 	FlatList,
 	TouchableOpacity,
 	ActivityIndicator,
 	Platform,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSection } from "@coco/shared/hooks/supabase";

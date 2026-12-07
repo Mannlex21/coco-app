@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	ScrollView,
-	TextInput,
 	TouchableOpacity,
 	Linking,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";

@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import {
 	View,
 	useWindowDimensions,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
 	ActivityIndicator,
 	FlatList,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AnimatedModal } from "@coco/shared/components";

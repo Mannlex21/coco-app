@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import {
 	StyleSheet,
-	Text,
 	View,
-	TextInput,
 	TouchableOpacity,
 	KeyboardAvoidingView,
 	Platform,
 } from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
 import { CocoWordmark, GoogleButton, PrimaryButton } from "@coco/shared/components";
 import {
 	BorderRadius,
@@ -22,9 +21,13 @@ import { StatusBar } from "expo-status-bar";
 
 interface LoginProps {
 	onRegister: () => void;
+	onForgotPassword: () => void;
 }
 
-export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
+export const LoginScreen: React.FC<LoginProps> = ({
+	onRegister,
+	onForgotPassword,
+}) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const { colors, isDark } = useTheme();
@@ -98,7 +101,9 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
 			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
 			<CocoWordmark width={200} color={colors.clientBg} />
-			<View style={{ height: Spacing.xl }} />
+			<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>
+				Cliente
+			</Text>
 
 			<View style={styles.inputContainer}>
 				<TextInput
@@ -118,6 +123,12 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister }) => {
 					value={password}
 					onChangeText={setPassword}
 				/>
+
+				<TouchableOpacity style={styles.forgotBtn} onPress={onForgotPassword}>
+					<Text style={[styles.link, { color: colors.textSecondaryLight }]}>
+						¿Olvidaste tu contraseña?
+					</Text>
+				</TouchableOpacity>
 
 				<PrimaryButton
 					title="Iniciar sesión"
@@ -152,6 +163,14 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		padding: Spacing.lg,
 	},
+	subtitle: {
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.bold,
+		letterSpacing: 1.8,
+		textTransform: "uppercase",
+		marginTop: Spacing.xs,
+		marginBottom: Spacing.xl,
+	},
 	inputContainer: { width: "100%" },
 	input: {
 		borderRadius: BorderRadius.md,
@@ -167,6 +186,7 @@ const styles = StyleSheet.create({
 	},
 	line: { flex: 1, height: StyleSheet.hairlineWidth },
 	dividerText: { paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
+	forgotBtn: { alignSelf: "flex-end", paddingVertical: Spacing.sm },
 	link: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	registerBtn: { marginTop: Spacing.xl, alignItems: "center" },
 });

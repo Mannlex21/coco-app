@@ -1,4 +1,10 @@
-import { View, Text, StyleSheet, TouchableOpacity, Linking } from "react-native";
+import {
+	View,
+	StyleSheet,
+	TouchableOpacity,
+	Linking,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	ScrollView,
 	TouchableOpacity,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WeeklySchedule } from "@coco/shared/core/entities";

@@ -1,11 +1,11 @@
 import { canOpenBusiness } from "@/utils/businessStatus";
 import {
 	View,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
 	ActivityIndicator,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks";

@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { View, Text, Platform } from "react-native";
+import {
+	View,
+	Platform,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";

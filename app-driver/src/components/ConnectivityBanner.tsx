@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import NetInfo from "@react-native-community/netinfo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";

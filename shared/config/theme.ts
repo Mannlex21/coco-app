@@ -6,11 +6,6 @@ export interface ColorPalette {
 	clientBg: string;
 	businessBg: string;
 	driverBg: string;
-	cocoBase: string;
-	cocoInner: string;
-	cocoEyes: string;
-	leafMed: string;
-	leafLight: string;
 
 	// 2. Colores de Interfaz (Estructura)
 	businessLight: string;

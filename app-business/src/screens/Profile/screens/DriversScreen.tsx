@@ -1,12 +1,12 @@
 import { useCallback } from "react";
 import {
 	View,
-	Text,
 	StyleSheet,
 	FlatList,
 	TouchableOpacity,
 	ActivityIndicator,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

@@ -3,9 +3,9 @@ import {
 	ActivityIndicator,
 	Platform,
 	StyleSheet,
-	Text,
 	View,
 } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";

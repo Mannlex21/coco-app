@@ -440,7 +440,7 @@ Minimalista, plano, inspirado en Uber Eats:
 - Estados como punto de color + texto; pestañas subrayadas en negro.
 - Un solo acento de color por pantalla (el del rol).
 - Modo claro y oscuro (fondo cálido casi negro `#121110`, no negro puro).
-- Tipografía: sistema por ahora (Inter queda pendiente).
+- Tipografía: **Inter** (400–900). Los textos usan `Text`/`TextInput` de `@coco/shared/components/Typography`, que traducen `fontWeight` a la familia Inter; la carga la hace `useAppFonts` en cada `App.tsx`. No importar `Text`/`TextInput` desde `react-native`.
 
 ### 11.6 Splash y loader
 

@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { View, Text, Switch, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import {
+	View,
+	Switch,
+	StyleSheet,
+	ScrollView,
+	TouchableOpacity,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";

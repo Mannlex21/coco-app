@@ -1,4 +1,9 @@
-import { View, Text, ScrollView, StyleSheet } from "react-native";
+import {
+	View,
+	ScrollView,
+	StyleSheet,
+} from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
