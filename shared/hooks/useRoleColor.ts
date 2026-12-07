@@ -9,5 +9,6 @@ export const useRoleColor = () => {
 	const role = appRole ?? userRole;
 	if (role === "driver") return colors.driverBg;
 	if (role === "client") return colors.clientBg;
+	if (role === "admin") return colors.adminBg;
 	return colors.businessBg;
 };

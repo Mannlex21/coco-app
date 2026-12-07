@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import type { Business } from "@coco/shared/core/entities";
 
 /**
  * Ajustes de la plataforma que fija el administrador (tabla platform_settings) cuyas claves
@@ -29,6 +30,22 @@ export const usePlatformSettings = (prefix: string) => {
 	}, [supabase, prefix]);
 
 	return settings;
+};
+
+/** Envío que se le anuncia al cliente (el definitivo lo calcula la base al pedir, con distancia si aplica). */
+export const listedDeliveryFee = (
+	business: Pick<Business, "deliveryMode" | "deliveryCost">,
+	settings: Record<string, number> | null,
+) => (business.deliveryMode === "own" ? business.deliveryCost : (settings?.delivery_base_fee ?? 0));
+
+/** "Envío $20", "Envío gratis" o "Envío $20 · gratis desde $200". */
+export const shippingSummary = (
+	business: Pick<Business, "deliveryMode" | "deliveryCost" | "freeShippingMin">,
+	settings: Record<string, number> | null,
+) => {
+	if (business.freeShippingMin === 0) return "Envío gratis";
+	const fee = `Envío $${listedDeliveryFee(business, settings)}`;
+	return business.freeShippingMin ? `${fee} · gratis desde $${business.freeShippingMin}` : fee;
 };
 
 /** Misma regla que public.service_commission en la base (monto fijo o porcentaje del apartado). */

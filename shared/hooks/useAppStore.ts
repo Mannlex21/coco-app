@@ -41,8 +41,8 @@ export interface AppState {
 	setUser: (user: User | null) => void;
 	setLoadingAuth: (loading: boolean) => void;
 	/** Rol de la app en ejecución (fijo por app); da el color de acento aun sin sesión. */
-	appRole: "business" | "driver" | "client" | null;
-	setAppRole: (role: "business" | "driver" | "client") => void;
+	appRole: "business" | "driver" | "client" | "admin" | null;
+	setAppRole: (role: "business" | "driver" | "client" | "admin") => void;
 	authError: string | null;
 	setAuthError: (error: string | null) => void;
 	activeOrder: Order | null;

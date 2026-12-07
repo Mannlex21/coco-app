@@ -27,7 +27,6 @@ import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
 import { MyCodeScreen } from "@/screens/Profile/screens/MyCodeScreen";
 import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
-import { SettlementsScreen } from "@/screens/Profile/screens/SettlementsScreen";
 import { useVehicles } from "@/hooks/useVehicles";
 import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
@@ -62,7 +61,6 @@ const TabNavigator = () => {
 		openFromPush(navigation, data, {
 			driver_invitation: "Businesses",
 			link_updated: "Businesses",
-			settlement_reviewed: "Settlements",
 		}),
 	);
 
@@ -157,11 +155,6 @@ export const MainNavigator = () => {
 				name="Vehicles"
 				component={VehiclesScreen}
 				options={getScreenOptions("Mis vehículos")}
-			/>
-			<RootStack.Screen
-				name="Settlements"
-				component={SettlementsScreen}
-				options={getScreenOptions("Corte semanal")}
 			/>
 			<RootStack.Screen
 				name="UserSetup"

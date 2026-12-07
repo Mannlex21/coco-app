@@ -17,6 +17,7 @@ import { PRODUCT_TAGS } from "@coco/shared/core/entities/Product";
 import type { Business } from "@coco/shared/core/entities";
 import { useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
+import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
 import { EmptyState } from "@coco/shared/components/EmptyState";
@@ -59,6 +60,7 @@ const Detail = ({ business }: { business: Business }) => {
 	const navigation = useNavigation<any>();
 	const { liked, toggle: toggleLike } = useFavorite(business.id);
 	const { categoryLabel } = useCatalogs();
+	const deliverySettings = usePlatformSettings("delivery_");
 	const { sections, loading, error, refetch } = useBusinessCatalog(business);
 	const addToCart = useAppStore((s) => s.addToCart);
 	const cart = useAppStore((s) => s.cart);
@@ -190,7 +192,7 @@ const Detail = ({ business }: { business: Business }) => {
 						<Chip key={m} text={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
 					))}
 					{modes.includes("delivery") && (
-						<Chip text={`Envío ${formatMoney(business.deliveryCost)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip text={shippingSummary(business, deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
 					{business.minOrder > 0 && (
 						<Chip text={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />

@@ -70,6 +70,8 @@ interface OfferRow {
 	errand_payment: ErrandPayment | null;
 	my_counteroffer: number | null;
 	min_vehicle: VehicleType | null;
+	driver_fee: number;
+	free_shipping: boolean;
 }
 
 // Una oferta no trae cliente, dirección de entrega ni notas: eso se ve al aceptarla.
@@ -90,6 +92,9 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	deliveryAddress: "",
 	subtotal: row.subtotal,
 	deliveryCost: row.delivery_cost,
+	driverFee: row.driver_fee ?? 0,
+	freeShipping: row.free_shipping ?? false,
+	shippingCredit: 0,
 	platformFee: 0,
 	total: row.total,
 	paymentStatus: "pending",

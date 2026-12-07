@@ -14,6 +14,7 @@ const ROLE_LABELS: Record<RolesApp, string> = {
 	business: "negocios",
 	client: "clientes",
 	driver: "repartidores",
+	admin: "administración",
 	none: "otro tipo de cuenta",
 };
 
@@ -30,7 +31,7 @@ export function useSessionBootstrap(
 	const { loadActiveBusiness } = useBusiness();
 
 	useEffect(() => {
-		if (role === "business" || role === "driver" || role === "client") setAppRole(role);
+		if (role !== "none") setAppRole(role);
 	}, [role, setAppRole]);
 
 	useEffect(() => {

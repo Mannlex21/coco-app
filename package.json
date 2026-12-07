@@ -5,7 +5,8 @@
 		"shared",
 		"app-client",
 		"app-business",
-		"app-driver"
+		"app-driver",
+		"app-admin"
 	],
 	"scripts": {
 		"typecheck": "npm run typecheck --workspaces --if-present",

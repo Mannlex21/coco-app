@@ -89,7 +89,11 @@ export interface Order {
 	advanceCollectedAt?: Date; // el repartidor ya recogió el dinero con el cliente
 
 	subtotal: number;
-	deliveryCost: number;
+	deliveryCost: number; // lo que paga el cliente por el envío (0 si es gratis)
+	driverFee: number; // parte del repartidor independiente: la toma del efectivo que cobra
+	freeShipping: boolean; // el cliente no paga envío (el repartidor aun se queda con su parte)
+	shippingSponsor?: "business" | "coco"; // quién paga el envío gratis
+	shippingCredit: number; // abono de Coco al negocio por ese envío (se descuenta en su corte)
 	platformFee: number;
 	total: number; // subtotal + deliveryCost; se cobra en efectivo al entregar
 

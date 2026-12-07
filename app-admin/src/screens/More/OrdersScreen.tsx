@@ -1,0 +1,97 @@
+import React, { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
+import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { listOrders, type AdminOrder } from "@/api/admin";
+import { useDebounced, usePagedList } from "@/hooks/useAdminData";
+import { SearchList } from "@/components/SearchList";
+import { Badge, FilterTabs, InfoLine, Row, StackScreen } from "@/components/ui";
+import { FormModal } from "@/components/FormModal";
+import { fmtDateTime, money } from "@/utils/format";
+import { FULFILLMENT, ORDER_STATUS } from "@/utils/labels";
+
+const FILTERS: { value: string | null; label: string }[] = [
+	{ value: "active", label: "En curso" },
+	{ value: null, label: "Todos" },
+	{ value: "pending", label: "Pendientes" },
+	{ value: "delivered", label: "Entregados" },
+	{ value: "cancelled", label: "Cancelados" },
+];
+
+export const OrdersScreen = ({ navigation, route }: any) => {
+	const { colors } = useTheme();
+	const [search, setSearch] = useState("");
+	const [status, setStatus] = useState<string | null>(route.params?.status ?? "active");
+	const [selected, setSelected] = useState<AdminOrder | null>(null);
+	const q = useDebounced(search);
+	const list = usePagedList((offset) => listOrders({ status, search: q, offset }), [status, q]);
+
+	const kindLabel = (o: AdminOrder) => (o.kind === "errand" ? "Mandado" : (FULFILLMENT[o.fulfillment] ?? o.fulfillment));
+
+	return (
+		<StackScreen title="Pedidos" onBack={navigation.goBack}>
+			<SearchList
+				list={list}
+				search={search}
+				onSearch={setSearch}
+				placeholder="Buscar por negocio, cliente o folio"
+				keyOf={(o) => o.id}
+				emptyTitle="Sin pedidos"
+				emptyText="No hay pedidos con este filtro."
+				bottomSpace={24}
+				header={<FilterTabs value={status} onChange={setStatus} options={FILTERS} />}
+				renderRow={(o) => (
+					<Row
+						last
+						title={o.business_name ?? "Mandado"}
+						subtitle={`${o.client_name ?? "Cliente"} · ${kindLabel(o)} · ${fmtDateTime(o.created_at)}`}
+						onPress={() => setSelected(o)}
+						meta={<Badge label={ORDER_STATUS[o.status]?.label ?? o.status} tone={ORDER_STATUS[o.status]?.tone} />}
+						right={<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{money(o.total)}</Text>}
+					/>
+				)}
+			/>
+			<OrderSheet order={selected} kindLabel={selected ? kindLabel(selected) : ""} onClose={() => setSelected(null)} />
+		</StackScreen>
+	);
+};
+
+/** Resumen del pedido en una hoja (solo lectura). */
+const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; kindLabel: string; onClose: () => void }) => {
+	const { colors } = useTheme();
+	return (
+		<FormModal
+			visible={!!order}
+			title={order?.business_name ?? "Pedido"}
+			message={order ? `Folio ${order.id.slice(0, 8).toUpperCase()}` : undefined}
+			fields={[]}
+			confirmText="Cerrar"
+			hideCancel
+			onClose={onClose}
+			onSubmit={onClose}
+		>
+			{order && (
+				<View style={styles.sheetLines}>
+					<InfoLine label="Estado" value={ORDER_STATUS[order.status]?.label ?? order.status} strong />
+					<InfoLine label="Tipo" value={kindLabel} />
+					<InfoLine label="Cliente" value={order.client_name ?? "—"} />
+					<InfoLine label="Repartidor" value={order.driver_name ?? "Sin asignar"} />
+					<InfoLine label="Total" value={money(order.total)} strong />
+					<InfoLine label="Comisión" value={money(order.platform_fee)} />
+					<InfoLine label="Pago" value={order.payment_status === "paid" ? "Pagado" : "Pendiente"} />
+					<InfoLine label="Creado" value={fmtDateTime(order.created_at)} />
+					<Text style={[styles.sheetHint, { color: colors.textSecondaryLight }]}>
+						Esta vista es de consulta: los pedidos los gestionan negocio, cliente y repartidor.
+					</Text>
+				</View>
+			)}
+		</FormModal>
+	);
+};
+
+const styles = StyleSheet.create({
+	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	sheetLines: { gap: 8 },
+	sheetHint: { fontSize: FontSize.sm },
+});

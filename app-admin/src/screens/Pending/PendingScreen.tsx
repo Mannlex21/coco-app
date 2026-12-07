@@ -1,0 +1,252 @@
+import React, { useState } from "react";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { Text } from "@coco/shared/components/Typography";
+import { FontSize, Spacing } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import {
+	getDashboard,
+	listBusinesses,
+	listReports,
+	resolveReport,
+	setBusinessStatus,
+	type AdminBusiness,
+	type ServiceReport,
+} from "@/api/admin";
+import { useAdminData, usePagedList } from "@/hooks/useAdminData";
+import { useRunAction } from "@/hooks/useRunAction";
+import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, FilterTabs, InfoLine, Loading, TabScreen, TAB_BAR_SPACE } from "@/components/ui";
+import { FormModal, type FormField, type FormValues } from "@/components/FormModal";
+import { ReceiptThumb } from "@/components/ReceiptViewer";
+import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
+
+type Section = "businesses" | "reports";
+type Scope = "open" | "all";
+
+export const PendingScreen = () => {
+	const [section, setSection] = useState<Section>("businesses");
+	const [scope, setScope] = useState<Scope>("open");
+	const { data: counts, reload } = useAdminData(getDashboard, []);
+
+	return (
+		<TabScreen title="Pendientes" subtitle="Negocios por aprobar y reportes de citas">
+			<FilterTabs<Section>
+				value={section}
+				onChange={setSection}
+				options={[
+					{ value: "businesses", label: "Negocios", count: counts?.businesses_pending },
+					{ value: "reports", label: "Reportes", count: counts?.reports_open },
+				]}
+			/>
+			{section !== "businesses" && (
+				<FilterTabs<Scope>
+					value={scope}
+					onChange={setScope}
+					options={[
+						{ value: "open", label: "Por revisar" },
+						{ value: "all", label: "Historial" },
+					]}
+				/>
+			)}
+			{section === "businesses" && <PendingBusinesses onChanged={reload} />}
+			{section === "reports" && <Reports openOnly={scope === "open"} onChanged={reload} />}
+		</TabScreen>
+	);
+};
+
+// ------------------------------------------------------------------ lista común
+
+function PagedCards<T>({
+	list,
+	render,
+	keyOf,
+	emptyTitle,
+	emptyText,
+}: {
+	list: ReturnType<typeof usePagedList<T>>;
+	render: (item: T) => React.ReactElement;
+	keyOf: (item: T) => string;
+	emptyTitle: string;
+	emptyText: string;
+}) {
+	const { colors } = useTheme();
+	if (list.loading) return <Loading />;
+	if (list.error && list.items.length === 0) return <ErrorState message={list.error} onRetry={list.reload} />;
+	return (
+		<FlatList
+			data={list.items}
+			keyExtractor={keyOf}
+			renderItem={({ item }) => render(item)}
+			contentContainerStyle={[styles.list, { paddingBottom: TAB_BAR_SPACE }]}
+			ItemSeparatorComponent={() => <View style={styles.gap} />}
+			ListEmptyComponent={<Empty icon="checkmark-done-outline" title={emptyTitle} text={emptyText} />}
+			onEndReached={list.loadMore}
+			onEndReachedThreshold={0.4}
+			refreshControl={
+				<RefreshControl
+					refreshing={list.refreshing}
+					onRefresh={list.refresh}
+					tintColor={colors.textSecondaryLight}
+					colors={[colors.textSecondaryLight]}
+				/>
+			}
+		/>
+	);
+}
+
+// ------------------------------------------------------------------ negocios por aprobar
+
+const PendingBusinesses = ({ onChanged }: { onChanged: () => void }) => {
+	const navigation = useNavigation<any>();
+	const { colors } = useTheme();
+	const { busy, confirm } = useRunAction();
+	const list = usePagedList((offset) => listBusinesses({ status: "pending_approval", sort: "recent", offset }), []);
+
+	const decide = (b: AdminBusiness, approve: boolean) =>
+		confirm({
+			title: approve ? "Aprobar negocio" : "Rechazar negocio",
+			message: approve
+				? `${b.name} podrá recibir pedidos y se avisará a su dueño.`
+				: `${b.name} quedará inactivo y se avisará a su dueño. Podrás reactivarlo después.`,
+			confirmText: approve ? "Aprobar" : "Rechazar",
+			intent: approve ? "primary" : "error",
+			action: () => setBusinessStatus(b.id, approve ? "active" : "inactive"),
+			onDone: () => {
+				list.reload();
+				onChanged();
+			},
+		});
+
+	return (
+		<PagedCards
+			list={list}
+			keyOf={(b) => b.id}
+			emptyTitle="Sin negocios por aprobar"
+			emptyText="Los negocios nuevos aparecerán aquí."
+			render={(b) => (
+				<Card>
+					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{b.name}</Text>
+					<InfoLine label="Dueño" value={b.owner_name ?? "—"} />
+					<InfoLine label="Correo" value={b.owner_email ?? "—"} />
+					<InfoLine label="Teléfono" value={b.phone} />
+					<InfoLine label="Dirección" value={b.address} />
+					<InfoLine label="Registrado" value={fmtDate(b.created_at)} />
+					<ActionBar>
+						<ActionButton label="Aprobar" icon="checkmark" tone="success" filled disabled={busy} onPress={() => decide(b, true)} />
+						<ActionButton label="Rechazar" icon="close" tone="error" disabled={busy} onPress={() => decide(b, false)} />
+						<ActionButton label="Ver detalle" icon="open-outline" onPress={() => navigation.navigate("BusinessDetail", { id: b.id })} />
+					</ActionBar>
+				</Card>
+			)}
+		/>
+	);
+};
+
+// ------------------------------------------------------------------ reportes de citas
+
+const Reports = ({ openOnly, onChanged }: { openOnly: boolean; onChanged: () => void }) => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const { busy, run } = useRunAction();
+	const [resolving, setResolving] = useState<ServiceReport | null>(null);
+	const list = usePagedList((offset) => listReports(openOnly ? "open" : null, offset), [openOnly]);
+
+	const fields: FormField[] = [
+		{
+			key: "decision",
+			type: "choice",
+			label: "Resolución",
+			initial: "upheld",
+			options: [
+				{ value: "upheld", label: "Procede (razón al cliente)" },
+				{ value: "dismissed", label: "No procede" },
+			],
+		},
+		{ key: "sanction", type: "number", label: "Sanción al negocio (MXN)", initial: "0", hint: "Se suma a su adeudo. Solo si el reporte procede." },
+		{ key: "suspend", type: "switch", label: "Suspender el negocio", initial: false },
+		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, hint: "Queda en el registro de actividad." },
+	];
+
+	const STATUS = {
+		open: { label: "Abierto", tone: "warning" },
+		upheld: { label: "Procedió", tone: "error" },
+		dismissed: { label: "Desestimado", tone: "neutral" },
+	} as const;
+
+	return (
+		<>
+			<PagedCards
+				list={list}
+				keyOf={(r) => r.report_id}
+				emptyTitle={openOnly ? "Sin reportes abiertos" : "Aún no hay reportes"}
+				emptyText="Los reportes de reembolso de citas aparecerán aquí."
+				render={(r) => (
+					<Card>
+						<View style={styles.head}>
+							<Text style={[styles.title, styles.flex, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+								{r.business_name}
+							</Text>
+							<Badge label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
+						</View>
+						<Text style={[styles.reason, { color: colors.textPrimaryLight }]}>“{r.reason}”</Text>
+						<InfoLine label="Cliente" value={r.client_name ?? "—"} />
+						{!!r.client_phone && <InfoLine label="Teléfono" value={r.client_phone} />}
+						<InfoLine label="Apartado" value={money(r.deposit_amount)} />
+						<InfoLine label="Reembolso" value={r.deposit_refund ?? "—"} />
+						<InfoLine label="Reportado" value={fmtDateTime(r.created_at)} />
+						{!!r.refund_evidence_url && <ReceiptThumb url={r.refund_evidence_url} label="Comprobante del negocio" />}
+						{r.status !== "open" && (
+							<>
+								{!!r.admin_note && <Text style={[styles.note, { color: colors.textSecondaryLight }]}>Nota: {r.admin_note}</Text>}
+								{r.sanction_amount > 0 && <InfoLine label="Sanción" value={money(r.sanction_amount)} />}
+							</>
+						)}
+						<ActionBar>
+							{r.status === "open" && <ActionButton label="Resolver" icon="hammer-outline" tone="warning" filled disabled={busy} onPress={() => setResolving(r)} />}
+							<ActionButton label="Ver negocio" icon="open-outline" onPress={() => navigation.navigate("BusinessDetail", { id: r.business_id })} />
+						</ActionBar>
+					</Card>
+				)}
+			/>
+			<FormModal
+				visible={!!resolving}
+				title="Resolver reporte"
+				message={resolving?.business_name}
+				fields={fields}
+				confirmText="Resolver"
+				loading={busy}
+				onClose={() => setResolving(null)}
+				onSubmit={async (v: FormValues) => {
+					if (!resolving) return;
+					const upheld = v.decision === "upheld";
+					const sanction = parseAmount(String(v.sanction || "0"));
+					if (Number.isNaN(sanction) || sanction < 0) return run(async () => { throw new Error("La sanción debe ser un monto válido."); });
+					const ok = await run(() =>
+						resolveReport({
+							id: resolving.report_id,
+							upheld,
+							note: String(v.note),
+							sanction: upheld ? sanction : 0,
+							suspend: upheld && !!v.suspend,
+						}),
+					);
+					if (ok) {
+						setResolving(null);
+						list.reload();
+						onChanged();
+					}
+				}}
+			/>
+		</>
+	);
+};
+
+const styles = StyleSheet.create({
+	list: { padding: Spacing.md },
+	gap: { height: Spacing.md },
+	flex: { flex: 1 },
+	head: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	title: { fontSize: FontSize.lg, fontWeight: "700" },
+	reason: { fontSize: FontSize.md, fontStyle: "italic" },
+	note: { fontSize: FontSize.md },
+});

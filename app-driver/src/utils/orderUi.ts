@@ -94,6 +94,13 @@ export const amountToCollect = (order: DriverOrder) =>
 		? order.deliveryCost
 		: order.total;
 
+/**
+ * Lo que el repartidor independiente se queda del efectivo: la tarifa de envío, incluso si es gratis
+ * para el cliente. Con repartidor propio (sueldo del negocio) o en un mandado no aplica.
+ */
+export const driverShare = (order: DriverOrder) =>
+	!isErrand(order) && order.driverType !== "business" ? order.driverFee : 0;
+
 export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();

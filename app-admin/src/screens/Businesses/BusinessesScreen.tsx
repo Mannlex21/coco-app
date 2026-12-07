@@ -1,0 +1,72 @@
+import React, { useState } from "react";
+import { useNavigation } from "@react-navigation/native";
+import { Text } from "@coco/shared/components/Typography";
+import { FontSize } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { listBusinesses, type BusinessSort, type BusinessStatus } from "@/api/admin";
+import { useDebounced, usePagedList } from "@/hooks/useAdminData";
+import { SearchList } from "@/components/SearchList";
+import { Avatar, Badge, FilterTabs, Row, TabScreen, TAB_BAR_SPACE } from "@/components/ui";
+import { BUSINESS_STATUS } from "@/utils/labels";
+import { money } from "@/utils/format";
+
+const STATUS_FILTERS: { value: BusinessStatus | null; label: string }[] = [
+	{ value: null, label: "Todos" },
+	{ value: "active", label: "Activos" },
+	{ value: "pending_approval", label: "Por aprobar" },
+	{ value: "suspended", label: "Suspendidos" },
+	{ value: "inactive", label: "Inactivos" },
+];
+
+const SORTS: { value: BusinessSort; label: string }[] = [
+	{ value: "recent", label: "Recientes" },
+	{ value: "debt", label: "Mayor adeudo" },
+	{ value: "orders", label: "Más pedidos" },
+	{ value: "name", label: "Nombre" },
+];
+
+export const BusinessesScreen = () => {
+	const navigation = useNavigation<any>();
+	const { colors } = useTheme();
+	const [search, setSearch] = useState("");
+	const [status, setStatus] = useState<BusinessStatus | null>(null);
+	const [sort, setSort] = useState<BusinessSort>("recent");
+	const q = useDebounced(search);
+	const list = usePagedList((offset) => listBusinesses({ search: q, status, sort, offset }), [q, status, sort]);
+
+	return (
+		<TabScreen title="Negocios" subtitle="Todos los comercios de la plataforma">
+			<SearchList
+				list={list}
+				search={search}
+				onSearch={setSearch}
+				placeholder="Buscar por negocio, dueño, correo o teléfono"
+				keyOf={(b) => b.id}
+				emptyTitle="Sin resultados"
+				emptyText="Prueba con otro filtro o búsqueda."
+				bottomSpace={TAB_BAR_SPACE}
+				header={
+					<>
+						<FilterTabs value={status} onChange={setStatus} options={STATUS_FILTERS} />
+						<FilterTabs value={sort} onChange={setSort} options={SORTS} />
+					</>
+				}
+				renderRow={(b, last) => (
+					<Row
+						last
+						title={b.name}
+						subtitle={b.owner_name ?? b.phone}
+						leading={<Avatar name={b.name} uri={b.logo_url} />}
+						onPress={() => navigation.navigate("BusinessDetail", { id: b.id })}
+						meta={<Badge label={BUSINESS_STATUS[b.status]?.label ?? b.status} tone={BUSINESS_STATUS[b.status]?.tone} />}
+						right={
+							b.weekly_debt > 0 ? (
+								<Text style={{ color: colors.warning, fontSize: FontSize.md, fontWeight: "700" }}>{money(b.weekly_debt)}</Text>
+							) : undefined
+						}
+					/>
+				)}
+			/>
+		</TabScreen>
+	);
+};

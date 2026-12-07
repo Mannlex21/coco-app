@@ -199,11 +199,6 @@ const DRIVER_OPTIONS: NotificationOption[] = [
 		label: "Contraofertas rechazadas",
 		hint: "Cuando un cliente no acepta la tarifa que propusiste en un mandado.",
 	},
-	{
-		key: "settlement_reviewed",
-		label: "Revisión de tu pago",
-		hint: "Cuando aprobamos o rechazamos tu comprobante del corte semanal.",
-	},
 ];
 
 export const NotificationsScreen = ({ navigation }: any) => {

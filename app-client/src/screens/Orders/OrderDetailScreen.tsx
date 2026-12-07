@@ -337,7 +337,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				{order.fulfillment === "delivery" && (
 					<View style={styles.sumRow}>
 						<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
-						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(order.deliveryCost)}</Text>
+						<Text style={{ color: colors.textPrimaryLight }}>{order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost)}</Text>
 					</View>
 				)}
 				<View style={styles.sumRow}>

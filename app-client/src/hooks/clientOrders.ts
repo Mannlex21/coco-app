@@ -210,9 +210,8 @@ export const useClientActions = () => {
 		await assertCartIsCurrent(cart);
 
 		const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
-		const deliveryCost = fulfillment === "delivery" ? business.deliveryCost : 0;
 
-		// platform_fee queda en 0: el cobro de comisiones se activa en el mes 5.
+		// El envío (y si es gratis) lo fija la base al crear el pedido; aquí solo van los productos.
 		const { data: order, error: orderError } = await supabase
 			.from(TABLES.ORDERS)
 			.insert({
@@ -222,9 +221,9 @@ export const useClientActions = () => {
 				delivery_address_text: fulfillment === "delivery" ? address.trim() : business.address,
 				delivery_location: NO_LOCATION,
 				subtotal,
-				delivery_cost: deliveryCost,
+				delivery_cost: 0,
 				platform_fee: 0,
-				total: subtotal + deliveryCost,
+				total: subtotal,
 				status: "pending",
 				payment_status: "pending",
 				fulfillment,

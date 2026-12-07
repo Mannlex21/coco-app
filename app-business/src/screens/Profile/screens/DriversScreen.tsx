@@ -246,6 +246,7 @@ export const DriversScreen = () => {
 					]}
 					ListHeaderComponent={
 						<View style={styles.autoAssign}>
+							{activeBusiness.deliveryMode !== "independent" && (
 							<ToggleField
 								label="Asignar a mis repartidores"
 								value={activeBusiness.autoAssignDrivers}
@@ -255,6 +256,8 @@ export const DriversScreen = () => {
 								activeDescription="Al aceptar un pedido se asigna solo al repartidor propio con menos pedidos en curso."
 								inactiveDescription="Tú eliges el repartidor propio de cada pedido."
 							/>
+							)}
+							{activeBusiness.deliveryMode !== "own" && (
 							<ToggleField
 								label="Ofrecer a repartidores independientes"
 								value={activeBusiness.autoAssignIndependents}
@@ -266,6 +269,7 @@ export const DriversScreen = () => {
 								activeDescription="Si no hay un repartidor propio, se avisa a los independientes disponibles y el primero que acepte se queda el pedido."
 								inactiveDescription="Puedes ofrecer cada pedido a los independientes disponibles desde su detalle."
 							/>
+							)}
 						</View>
 					}
 					ListEmptyComponent={

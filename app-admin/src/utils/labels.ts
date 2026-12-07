@@ -1,0 +1,74 @@
+import type { BusinessStatus, UserRole, UserStatus } from "@/api/admin";
+
+export type Tone = "success" | "warning" | "error" | "info" | "neutral";
+
+export const BUSINESS_STATUS: Record<BusinessStatus, { label: string; tone: Tone }> = {
+	pending_approval: { label: "Por aprobar", tone: "warning" },
+	active: { label: "Activo", tone: "success" },
+	suspended: { label: "Suspendido", tone: "error" },
+	inactive: { label: "Inactivo", tone: "neutral" },
+};
+
+export const USER_ROLE: Record<UserRole, string> = {
+	client: "Cliente",
+	business: "Negocio",
+	driver: "Repartidor",
+	admin: "Administrador",
+};
+
+export const USER_STATUS: Record<UserStatus, { label: string; tone: Tone }> = {
+	active: { label: "Activo", tone: "success" },
+	suspended: { label: "Suspendido", tone: "error" },
+};
+
+export const ORDER_STATUS: Record<string, { label: string; tone: Tone }> = {
+	pending: { label: "Pendiente", tone: "warning" },
+	accepted: { label: "Aceptado", tone: "info" },
+	assigned: { label: "Asignado", tone: "info" },
+	in_transit: { label: "En camino", tone: "info" },
+	delivered: { label: "Entregado", tone: "success" },
+	cancelled: { label: "Cancelado", tone: "error" },
+};
+
+export const FULFILLMENT: Record<string, string> = {
+	delivery: "Envío",
+	pickup: "Recoger",
+	service: "Cita",
+};
+
+export const FULFILLMENT_MODES = [
+	{ value: "delivery", label: "Envío" },
+	{ value: "pickup", label: "Recoger" },
+	{ value: "service", label: "Cita" },
+];
+
+export const SERVICE_PLACES = [
+	{ value: "at_business", label: "En el negocio" },
+	{ value: "at_client", label: "A domicilio" },
+];
+
+/** Agrupa las claves de platform_settings por prefijo para mostrarlas ordenadas. */
+export const SETTING_GROUPS: { prefix: string; title: string }[] = [
+	{ prefix: "errand_", title: "Mandados" },
+	{ prefix: "service_", title: "Citas y servicios" },
+	{ prefix: "delivery_", title: "Tarifa de envío (repartidor independiente)" },
+	{ prefix: "fee_", title: "Cuota que paga el negocio por pedido" },
+	{ prefix: "coco_", title: "Envío gratis patrocinado por Coco" },
+	{ prefix: "driver_", title: "Repartidores" },
+	{ prefix: "offer_", title: "Ofertas" },
+];
+
+export const AUDIT_ACTIONS: Record<string, string> = {
+	business_status: "Cambió el estado de un negocio",
+	business_reinstate: "Reactivó un negocio",
+	business_payment: "Registró el pago de un negocio",
+	user_status: "Cambió el estado de una cuenta",
+	free_shipping_sponsor: "Cambió quién patrocina el envío gratis de un negocio",
+	balance_adjust: "Ajustó el saldo de un negocio",
+	report_upheld: "Resolvió un reporte (procede)",
+	report_dismissed: "Desestimó un reporte",
+	setting: "Cambió un ajuste",
+	catalog_group: "Guardó un grupo de giros",
+	catalog_category: "Guardó un giro",
+	catalog_vehicle: "Guardó un tipo de vehículo",
+};

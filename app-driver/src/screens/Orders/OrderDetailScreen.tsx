@@ -44,6 +44,7 @@ import {
 	amountToCollect,
 	ERRAND_PAYMENT_LABEL,
 	ERRAND_TYPE_LABEL,
+	driverShare,
 	formatMoney,
 	formatTimeAgo,
 	isErrand,
@@ -542,11 +543,22 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					) : offer ? (
 						<>
 							<Line
-								label="Tarifa de envío"
-								value={formatMoney(order.deliveryCost)}
+								label="Tu parte del envío"
+								value={formatMoney(driverShare(order))}
 								bold
 								colors={colors}
 							/>
+							{order.freeShipping && (
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										fontSize: FontSize.xs,
+									}}
+								>
+									Envío gratis para el cliente: aun así te quedas con tu parte del
+									efectivo que cobres.
+								</Text>
+							)}
 							<OfferInfo order={order} />
 						</>
 					) : (
@@ -557,7 +569,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								colors={colors}
 							/>
 							<Line
-								label="Envío"
+								label={order.freeShipping ? "Envío (gratis para el cliente)" : "Envío"}
 								value={formatMoney(order.deliveryCost)}
 								colors={colors}
 							/>
@@ -567,6 +579,20 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								bold
 								colors={colors}
 							/>
+							{driverShare(order) > 0 && (
+								<>
+									<Line
+										label="Tu parte (te la quedas)"
+										value={formatMoney(driverShare(order))}
+										colors={colors}
+									/>
+									<Line
+										label="Entregas al negocio"
+										value={formatMoney(order.total - driverShare(order))}
+										colors={colors}
+									/>
+								</>
+							)}
 							<Text
 								style={{
 									color: colors.textSecondaryLight,
@@ -596,7 +622,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 													: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
 												: ""
 										}.`
-									: `Recogerás en ${order.businessName} y cobrarás el envío de ${formatMoney(order.deliveryCost)}. Solo puedes llevar un pedido a la vez.`,
+									: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}. Solo puedes llevar un pedido a la vez.`,
 								() => acceptOffer(order.id),
 							)
 						}

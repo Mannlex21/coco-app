@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	KeyboardAvoidingView,
 	ActivityIndicator,
@@ -15,6 +15,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useDialog } from "@coco/shared/providers";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
@@ -59,6 +60,27 @@ export const CheckoutScreen = () => {
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 
+	// El envío lo calcula la base (tarifa del admin o la del negocio, y envío gratis por monto mínimo).
+	const supabase = useSupabaseContext();
+	const [quote, setQuote] = useState<{ deliveryCost: number; freeShipping: boolean } | null>(null);
+	const cartSubtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
+	useEffect(() => {
+		if (!business || fulfillment !== "delivery") {
+			setQuote(null);
+			return;
+		}
+		let cancelled = false;
+		supabase
+			.rpc("delivery_quote", { p_business: business.id, p_fulfillment: "delivery", p_subtotal: cartSubtotal })
+			.then(({ data }) => {
+				const row = data?.[0];
+				if (!cancelled) setQuote(row ? { deliveryCost: Number(row.delivery_cost), freeShipping: row.free_shipping } : null);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [supabase, business?.id, fulfillment, cartSubtotal]);
+
 	if (!business || cart.length === 0) {
 		return (
 			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
@@ -73,7 +95,7 @@ export const CheckoutScreen = () => {
 	const addressValue = currentAddress?.address ?? "";
 	const servicePlace = place && business.servicePlaces.includes(place) ? place : business.servicePlaces[0];
 	const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
-	const deliveryCost = fulfillment === "delivery" ? business.deliveryCost : 0;
+	const deliveryCost = fulfillment === "delivery" ? (quote?.deliveryCost ?? business.deliveryCost) : 0;
 	const total = subtotal + deliveryCost;
 	const needsAddress = fulfillment === "delivery" || (fulfillment === "service" && servicePlace === "at_client");
 	const duration = cart.reduce((sum, i) => sum + (i.durationMinutes ?? business.serviceSlotMinutes) * i.quantity, 0);
@@ -201,7 +223,7 @@ export const CheckoutScreen = () => {
 					{fulfillment === "delivery" && (
 						<View style={styles.sumRow}>
 							<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(deliveryCost)}</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>{quote?.freeShipping ? "Gratis" : formatMoney(deliveryCost)}</Text>
 						</View>
 					)}
 					<View style={styles.sumRow}>

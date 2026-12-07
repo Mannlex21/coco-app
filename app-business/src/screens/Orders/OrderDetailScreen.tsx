@@ -525,7 +525,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						colors={colors}
 					/>
 					<AmountRow
-						label="Envío"
+						label={order.freeShipping ? "Envío (gratis para el cliente)" : "Envío"}
 						value={order.deliveryCost}
 						colors={colors}
 					/>

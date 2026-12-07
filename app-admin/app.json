@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Coco Admin",
+    "slug": "app-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#2B2927",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "pan",
+      "package": "com.mannlex21.coco_app.admin",
+      "googleServicesFile": "./google-services.json"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-font",
+      "expo-image-picker",
+      "expo-notifications",
+      "expo-secure-store",
+      "expo-status-bar"
+    ],
+    "owner": "mannlex21",
+    "extra": {
+      "eas": {
+        "projectId": "e7bf8551-a8c2-4e8b-b0c1-1011994f267e"
+      }
+    }
+  }
+}

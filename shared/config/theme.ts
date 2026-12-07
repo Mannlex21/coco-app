@@ -6,6 +6,8 @@ export interface ColorPalette {
 	clientBg: string;
 	businessBg: string;
 	driverBg: string;
+	/** Grafito de la app de administración. */
+	adminBg: string;
 
 	// 2. Colores de Interfaz (Estructura)
 	businessLight: string;

@@ -23,7 +23,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
-      "package": "com.coco_app.client",
+      "package": "com.mannlex21.coco_app.client",
       "googleServicesFile": "./google-services.json"
     },
     "web": {
@@ -36,6 +36,11 @@
       "expo-notifications",
       "expo-secure-store"
     ],
-    "owner": "mannlex21"
+    "owner": "mannlex21",
+    "extra": {
+      "eas": {
+        "projectId": "6bc206d4-3647-48cd-abf8-037fa05687d3"
+      }
+    }
   }
 }

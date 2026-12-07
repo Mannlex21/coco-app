@@ -16,6 +16,7 @@ import { isOffer, type DriverOrder } from "@/hooks/useDriverStore";
 import {
 	amountToCollect,
 	countItems,
+	driverShare,
 	formatMoney,
 	formatTimeAgo,
 	isErrand,
@@ -128,7 +129,9 @@ export const OrderCard = ({ order, onPress }: Props) => {
 					style={[styles.price, { color: colors.textPrimaryLight }]}
 				>
 					{offer
-						? `${errand ? "Tarifa" : "Envío"} ${formatMoney(order.deliveryCost)}`
+						? errand
+							? `Tarifa ${formatMoney(order.deliveryCost)}`
+							: `Tu parte ${formatMoney(driverShare(order))}`
 						: order.status === "cancelled"
 							? "Cancelado"
 							: `Cobrar ${formatMoney(amountToCollect(order))}`}

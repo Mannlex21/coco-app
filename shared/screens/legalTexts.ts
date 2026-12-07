@@ -101,7 +101,7 @@ export const DRIVER_LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "5. Comisiones",
-				body: "Coco puede cobrar una comisión por entrega a los repartidores independientes, que se acumula y se liquida en la fecha de corte indicada en la app. Los repartidores propios no pagan comisión a Coco.",
+				body: "Los repartidores no pagan comisión a Coco: como independiente te quedas con la tarifa de envío del pedido (la tomas del efectivo que cobras al cliente, también cuando el envío es gratis para él). Quien paga a Coco es el negocio.",
 			},
 			{
 				heading: "6. Conducta",

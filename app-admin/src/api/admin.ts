@@ -1,0 +1,372 @@
+import { supabase } from "@/infrastructure/supabase/config";
+
+// Toda la administración pasa por funciones app_admin_* de la base: cada una vuelve a
+// comprobar que quien llama es administrador (migración 4400), así que esta capa solo
+// tipa y traduce errores.
+
+async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+	const { data, error } = await supabase.rpc(fn, args);
+	if (error) throw new Error(error.message);
+	return data as T;
+}
+
+// ---------------------------------------------------------------- tipos
+
+export interface DashboardStats {
+	businesses_active: number;
+	businesses_pending: number;
+	businesses_suspended: number;
+	clients: number;
+	owners: number;
+	drivers: number;
+	drivers_online: number;
+	users_suspended: number;
+	reports_open: number;
+	orders_today: number;
+	orders_active: number;
+	orders_7d: number;
+	delivered_7d: number;
+	gmv_7d: number;
+	fees_7d: number;
+	debt_total: number;
+	businesses_in_debt: number;
+}
+
+export type BusinessStatus = "pending_approval" | "active" | "suspended" | "inactive";
+export type BusinessSort = "recent" | "debt" | "orders" | "name";
+
+export interface AdminBusiness {
+	id: string;
+	name: string;
+	category: string | null;
+	status: BusinessStatus;
+	phone: string;
+	address: string;
+	owner_id: string;
+	owner_name: string | null;
+	owner_email: string | null;
+	is_open: boolean;
+	weekly_debt: number;
+	total_orders: number;
+	rating: number;
+	logo_url: string | null;
+	created_at: string | null;
+}
+
+export interface BusinessDetail {
+	id: string;
+	name: string;
+	description: string | null;
+	category: string | null;
+	status: BusinessStatus;
+	phone: string;
+	address: string;
+	logo_url: string | null;
+	cover_url: string | null;
+	is_open: boolean;
+	fulfillment_modes: string[];
+	plan: string | null;
+	timezone: string;
+	rating: number | null;
+	weekly_debt: number;
+	delivery_mode: "own" | "independent" | "both";
+	free_shipping_min: number | null;
+	free_shipping_sponsor: "business" | "coco";
+	last_payment_date: string | null;
+	payment_deadline: string | null;
+	deposit_amount: number;
+	min_order: number;
+	created_at: string | null;
+	owner: {
+		id: string;
+		name: string | null;
+		email: string | null;
+		phone: string | null;
+		status: string | null;
+	};
+	orders_total: number;
+	orders_delivered: number;
+	orders_cancelled: number;
+	orders_30d: number;
+	sales_30d: number;
+	fees_total: number;
+	drivers_linked: number;
+	products: number;
+}
+
+export type UserRole = "client" | "business" | "driver" | "admin";
+export type UserStatus = "active" | "suspended";
+
+export interface AdminUser {
+	id: string;
+	name: string | null;
+	email: string | null;
+	phone: string | null;
+	role: UserRole;
+	status: UserStatus;
+	avatar_url: string | null;
+	created_at: string | null;
+	is_online: boolean;
+	orders_count: number;
+}
+
+export type ReportStatus = "open" | "upheld" | "dismissed";
+
+export interface ServiceReport {
+	report_id: string;
+	order_id: string;
+	business_id: string;
+	business_name: string;
+	client_name: string | null;
+	client_phone: string | null;
+	deposit_amount: number;
+	deposit_refund: string | null;
+	refund_evidence_url: string | null;
+	reason: string;
+	status: ReportStatus;
+	admin_note: string | null;
+	sanction_amount: number;
+	created_at: string;
+	resolved_at: string | null;
+}
+
+export interface AdminOrder {
+	id: string;
+	status: string;
+	kind: string;
+	fulfillment: string;
+	business_name: string | null;
+	client_name: string | null;
+	driver_name: string | null;
+	total: number;
+	platform_fee: number;
+	payment_status: string;
+	created_at: string | null;
+}
+
+export interface Revenue {
+	services: {
+		business_id: string;
+		business_name: string;
+		appointments: number;
+		deposits: number;
+		commission: number;
+	}[];
+	commission_total: number;
+	shipping_credits_total: number;
+	orders_delivered: number;
+	sales_total: number;
+	fees_total: number;
+}
+
+export interface PlatformSetting {
+	key: string;
+	value: number;
+	description: string;
+	updated_at: string;
+}
+
+export interface AuditEntry {
+	id: string;
+	admin_name: string;
+	action: string;
+	target_type: string;
+	target_id: string | null;
+	detail: Record<string, unknown>;
+	created_at: string;
+}
+
+export interface CategoryGroup {
+	id: string;
+	title: string;
+	position: number;
+	active: boolean;
+}
+
+export interface Category {
+	id: string;
+	label: string;
+	group_id: string;
+	position: number;
+	active: boolean;
+	default_fulfillment_modes: string[];
+	default_service_places: string[];
+}
+
+export interface VehicleType {
+	id: string;
+	label: string;
+	description: string;
+	icon: string;
+	rank: number;
+	requires_plate: boolean;
+	allows_freight: boolean;
+	active: boolean;
+}
+
+export const PAGE_SIZE = 30;
+
+// ---------------------------------------------------------------- lecturas
+
+export const getDashboard = () => call<DashboardStats>("app_admin_dashboard");
+
+export const listBusinesses = (a: {
+	search?: string;
+	status?: BusinessStatus | null;
+	sort?: BusinessSort;
+	offset?: number;
+	limit?: number;
+}) =>
+	call<AdminBusiness[]>("app_admin_businesses", {
+		p_search: a.search?.trim() || null,
+		p_status: a.status ?? null,
+		p_sort: a.sort ?? "recent",
+		p_limit: a.limit ?? PAGE_SIZE,
+		p_offset: a.offset ?? 0,
+	});
+
+export const getBusinessDetail = (id: string) =>
+	call<BusinessDetail>("app_admin_business_detail", { p_id: id });
+
+export const listUsers = (a: {
+	search?: string;
+	role?: UserRole | null;
+	status?: UserStatus | null;
+	offset?: number;
+}) =>
+	call<AdminUser[]>("app_admin_users", {
+		p_search: a.search?.trim() || null,
+		p_role: a.role ?? null,
+		p_status: a.status ?? null,
+		p_limit: PAGE_SIZE,
+		p_offset: a.offset ?? 0,
+	});
+
+export const getUser = async (id: string) => {
+	const rows = await call<AdminUser[]>("app_admin_user_detail", { p_id: id });
+	if (!rows.length) throw new Error("No se encontró la cuenta.");
+	return rows[0];
+};
+
+export const listReports = (status: ReportStatus | null, offset = 0) =>
+	call<ServiceReport[]>("app_admin_reports", {
+		p_status: status,
+		p_limit: PAGE_SIZE,
+		p_offset: offset,
+	});
+
+export const listOrders = (a: { status?: string | null; search?: string; offset?: number }) =>
+	call<AdminOrder[]>("app_admin_orders", {
+		p_status: a.status ?? null,
+		p_search: a.search?.trim() || null,
+		p_limit: PAGE_SIZE,
+		p_offset: a.offset ?? 0,
+	});
+
+export const getRevenue = (from: string, to: string) =>
+	call<Revenue>("app_admin_revenue", { p_from: from, p_to: to });
+
+export const listSettings = () => call<PlatformSetting[]>("app_admin_settings");
+
+export const listAudit = (offset = 0) =>
+	call<AuditEntry[]>("app_admin_audit", { p_limit: PAGE_SIZE, p_offset: offset });
+
+// Los catálogos los puede leer cualquier usuario autenticado (RLS), incluidos los ocultos.
+export async function listCatalogs() {
+	const [groups, categories, vehicles] = await Promise.all([
+		supabase.from("business_category_groups").select("*").order("position"),
+		supabase.from("business_categories").select("*").order("position"),
+		supabase.from("vehicle_types").select("*").order("rank"),
+	]);
+	const failed = groups.error ?? categories.error ?? vehicles.error;
+	if (failed) throw new Error(failed.message);
+	return {
+		groups: (groups.data ?? []) as CategoryGroup[],
+		categories: (categories.data ?? []) as Category[],
+		vehicles: (vehicles.data ?? []) as VehicleType[],
+	};
+}
+
+// ---------------------------------------------------------------- acciones
+
+export const setBusinessStatus = (id: string, status: BusinessStatus) =>
+	call<void>("app_admin_set_business_status", { p_id: id, p_status: status });
+
+export const reinstateBusiness = (id: string) =>
+	call<void>("app_admin_reinstate_business", { p_id: id });
+
+export const registerBusinessPayment = (id: string, amount: number) =>
+	call<void>("app_admin_register_payment", { p_id: id, p_amount: amount });
+
+export const setUserStatus = (id: string, status: UserStatus) =>
+	call<void>("app_admin_set_user_status", { p_id: id, p_status: status });
+
+export const resolveReport = (a: {
+	id: string;
+	upheld: boolean;
+	note: string;
+	sanction: number;
+	suspend: boolean;
+}) =>
+	call<void>("app_admin_resolve_report", {
+		p_id: a.id,
+		p_upheld: a.upheld,
+		p_note: a.note.trim(),
+		p_sanction: a.sanction,
+		p_suspend: a.suspend,
+	});
+
+export const setSetting = (key: string, value: number) =>
+	call<void>("app_admin_set_setting", { p_key: key, p_value: value });
+
+export const saveGroup = (g: CategoryGroup) =>
+	call<void>("app_admin_save_group", {
+		p_id: g.id,
+		p_title: g.title,
+		p_position: g.position,
+		p_active: g.active,
+	});
+
+export const saveCategory = (c: Category) =>
+	call<void>("app_admin_save_category", {
+		p_id: c.id,
+		p_label: c.label,
+		p_group_id: c.group_id,
+		p_position: c.position,
+		p_active: c.active,
+		p_modes: c.default_fulfillment_modes,
+		p_places: c.default_service_places,
+	});
+
+export const saveVehicle = (v: VehicleType) =>
+	call<void>("app_admin_save_vehicle", {
+		p_id: v.id,
+		p_label: v.label,
+		p_description: v.description,
+		p_icon: v.icon,
+		p_rank: v.rank,
+		p_requires_plate: v.requires_plate,
+		p_allows_freight: v.allows_freight,
+		p_active: v.active,
+	});
+
+export type LedgerKind = "platform_fee" | "free_shipping_credit" | "payment" | "charge" | "adjustment";
+
+export interface LedgerEntry {
+	id: string;
+	order_id: string | null;
+	kind: LedgerKind;
+	amount: number;
+	balance_after: number;
+	note: string | null;
+	created_at: string;
+}
+
+export const listLedger = (businessId: string, offset = 0) =>
+	call<LedgerEntry[]>("app_admin_ledger", { p_business: businessId, p_limit: PAGE_SIZE, p_offset: offset });
+
+export const setFreeShippingSponsor = (businessId: string, sponsor: "business" | "coco") =>
+	call<void>("app_admin_set_free_shipping_sponsor", { p_business: businessId, p_sponsor: sponsor });
+
+export const adjustBalance = (businessId: string, amount: number, note: string) =>
+	call<void>("app_admin_adjust_balance", { p_business: businessId, p_amount: amount, p_note: note.trim() });

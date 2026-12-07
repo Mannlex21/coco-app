@@ -14,6 +14,7 @@ import { useNavigation } from "@react-navigation/native";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
+import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { EmptyState } from "@coco/shared/components/EmptyState";
@@ -58,7 +59,7 @@ const matchesFilter = (b: Business, f: FilterId, liked: Set<string>) => {
 		case "favorites":
 			return liked.has(b.id);
 		case "freeDelivery":
-			return b.fulfillmentModes.includes("delivery") && b.deliveryCost === 0;
+			return b.fulfillmentModes.includes("delivery") && b.freeShippingMin !== undefined;
 		case "pickup":
 			return b.fulfillmentModes.includes("pickup");
 		case "rated":
@@ -76,6 +77,7 @@ export const HomeScreen = () => {
 	const unread = useUnreadCount();
 	const likedIds = useFavoritesStore((s) => s.ids);
 	const { categoryGroups, categoryLabel } = useCatalogs();
+	const deliverySettings = usePlatformSettings("delivery_");
 	const { businesses, loading, error, refetch } = useBusinessDirectory();
 
 	const [mode, setMode] = useState<Mode>("food");
@@ -219,7 +221,7 @@ export const HomeScreen = () => {
 				</View>
 				<Text style={[styles.meta, { color: colors.textSecondaryLight }]} numberOfLines={1}>
 					{categoryLabel(item.category)}
-					{item.fulfillmentModes.includes("delivery") ? ` · Envío ${item.deliveryCost === 0 ? "gratis" : `$${item.deliveryCost}`}` : ""}
+					{item.fulfillmentModes.includes("delivery") ? ` · ${shippingSummary(item, deliverySettings)}` : ""}
 					{item.rating ? ` · ${item.rating.toFixed(1)} ★` : ""}
 				</Text>
 				<View style={styles.status}>

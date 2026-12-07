@@ -19,6 +19,14 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
 
+const LEDGER_LABEL: Record<string, string> = {
+	platform_fee: "Cuota por pedido",
+	free_shipping_credit: "Envío gratis patrocinado por Coco",
+	payment: "Pago registrado",
+	charge: "Cargo",
+	adjustment: "Ajuste",
+};
+
 /** Apartado de las citas (costo si el cliente no asiste) y datos bancarios para transferirlo. */
 export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
@@ -29,8 +37,12 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { info, loaded, save } = useBusinessPaymentInfo(business?.id);
 	const settings = usePlatformSettings("service_");
 	const supabase = useSupabaseContext();
-	// Adeudo con la plataforma (comisiones de citas), siempre fresco.
+	const fees = usePlatformSettings("fee_");
+	// Saldo con la plataforma (+ debes · - a tu favor) y sus movimientos, siempre frescos.
 	const [debt, setDebt] = useState<number | null>(null);
+	const [ledger, setLedger] = useState<
+		{ id: string; kind: string; amount: number; note: string | null; created_at: string }[]
+	>([]);
 	useEffect(() => {
 		if (!business) return;
 		supabase
@@ -39,6 +51,13 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 			.eq("id", business.id)
 			.maybeSingle()
 			.then(({ data }) => setDebt(Number(data?.weeklyDebt ?? 0)));
+		supabase
+			.from("business_ledger")
+			.select("id, kind, amount, note, created_at")
+			.eq("business_id", business.id)
+			.order("created_at", { ascending: false })
+			.limit(15)
+			.then(({ data }) => setLedger((data ?? []).map((r) => ({ ...r, amount: Number(r.amount) }))));
 	}, [supabase, business]);
 
 	const [deposit, setDeposit] = useState(String(business?.depositAmount ?? 0));
@@ -117,6 +136,52 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 			<KeyboardAwareScrollView
 				contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm, paddingBottom: 20 }}
 			>
+				<View
+					style={{
+						borderRadius: 8,
+						borderWidth: 1,
+						borderColor: colors.borderLight,
+						backgroundColor: colors.surfaceLight,
+						padding: Spacing.md,
+						gap: 4,
+					}}
+				>
+					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
+						Tu cuenta con Coco
+					</Text>
+					{debt !== null && (
+						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+							{debt >= 0
+								? `Saldo por pagar: $${debt.toFixed(2)}`
+								: `Saldo a tu favor: $${Math.abs(debt).toFixed(2)}`}
+						</Text>
+					)}
+					{fees && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Cuota por uso de la plataforma:{" "}
+							{(fees.fee_order_fixed ?? 0) > 0
+								? `$${fees.fee_order_fixed.toFixed(2)}`
+								: `${fees.fee_order_percent ?? 0}% del subtotal`}{" "}
+							por cada pedido entregado o recogido en tienda. Se paga a Coco en el corte, fuera de la app.
+						</Text>
+					)}
+					{ledger.map((r) => (
+						<View key={r.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm }}>
+							<Text style={{ flex: 1, color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={1}>
+								{new Date(r.created_at).toLocaleDateString("es-MX", { day: "2-digit", month: "short" })} ·{" "}
+								{r.note ?? LEDGER_LABEL[r.kind] ?? "Movimiento"}
+							</Text>
+							<Text
+								style={{
+									color: r.amount > 0 ? colors.textPrimaryLight : colors.success,
+									fontSize: FontSize.sm,
+								}}
+							>
+								{r.amount > 0 ? "+" : "-"}${Math.abs(r.amount).toFixed(2)}
+							</Text>
+						</View>
+					))}
+				</View>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 					El apartado es el costo mínimo que se conserva si el cliente no asiste a su cita. Se
 					paga por transferencia, aparte de la app, y tú confirmas cuando lo recibes. Usa 0 si
@@ -168,11 +233,6 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						{(settings.service_min_deposit ?? 0) > 0 && (
 							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 								Apartado mínimo para recibir citas: ${settings.service_min_deposit.toFixed(0)}.
-							</Text>
-						)}
-						{debt !== null && (
-							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-								Adeudo acumulado: ${debt.toFixed(2)}
 							</Text>
 						)}
 					</View>

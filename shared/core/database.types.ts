@@ -251,6 +251,40 @@ export type Database = {
           },
         ]
       }
+      business_ledger: {
+        Row: {
+          amount: number
+          balance_after: number
+          business_id: string
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          order_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after: number
+          business_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          order_id?: string | null
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          business_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          order_id?: string | null
+        }
+        Relationships: []
+      }
       businesses: {
         Row: {
           address: string
@@ -263,6 +297,9 @@ export type Database = {
           deactivatedFrom: string | null
           delivery_min_vehicle: string | null
           deliveryCost: number | null
+          delivery_mode: string
+          free_shipping_min: number | null
+          free_shipping_sponsor: string
           deposit_amount: number
           deposit_hold_minutes: number
           deposit_refund_days: number
@@ -305,6 +342,9 @@ export type Database = {
           deactivatedFrom?: string | null
           delivery_min_vehicle?: string | null
           deliveryCost?: number | null
+          delivery_mode?: string
+          free_shipping_min?: number | null
+          free_shipping_sponsor?: string
           deposit_amount?: number
           deposit_hold_minutes?: number
           deposit_refund_days?: number
@@ -346,6 +386,9 @@ export type Database = {
           deactivatedFrom?: string | null
           delivery_min_vehicle?: string | null
           deliveryCost?: number | null
+          delivery_mode?: string
+          free_shipping_min?: number | null
+          free_shipping_sponsor?: string
           deposit_amount?: number
           deposit_hold_minutes?: number
           deposit_refund_days?: number
@@ -499,54 +542,6 @@ export type Database = {
             foreignKeyName: "driver_presence_driver_id_fkey"
             columns: ["driver_id"]
             isOneToOne: true
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      driver_settlements: {
-        Row: {
-          amount: number
-          created_at: string
-          deliveries: number
-          driver_id: string
-          id: string
-          receipt_url: string
-          review_note: string | null
-          reviewed_at: string | null
-          status: string
-          week_start: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount: number
-          created_at?: string
-          deliveries: number
-          driver_id: string
-          id?: string
-          receipt_url: string
-          review_note?: string | null
-          reviewed_at?: string | null
-          status?: string
-          week_start: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          deliveries?: number
-          driver_id?: string
-          id?: string
-          receipt_url?: string
-          review_note?: string | null
-          reviewed_at?: string | null
-          status?: string
-          week_start?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "driver_settlements_driver_id_fkey"
-            columns: ["driver_id"]
-            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -995,6 +990,10 @@ export type Database = {
           delivered_at: string | null
           delivery_address_text: string
           delivery_cost: number
+          driver_fee: number
+          free_shipping: boolean
+          shipping_sponsor: string | null
+          shipping_credit: number
           delivery_location: NonNullable<Json>
           deposit_amount: number
           deposit_due_at: string | null
@@ -1044,6 +1043,10 @@ export type Database = {
           delivered_at?: string | null
           delivery_address_text: string
           delivery_cost: number
+          driver_fee?: number
+          free_shipping?: boolean
+          shipping_sponsor?: string | null
+          shipping_credit?: number
           delivery_location: NonNullable<Json>
           deposit_amount?: number
           deposit_due_at?: string | null
@@ -1092,6 +1095,10 @@ export type Database = {
           delivered_at?: string | null
           delivery_address_text?: string
           delivery_cost?: number
+          driver_fee?: number
+          free_shipping?: boolean
+          shipping_sponsor?: string | null
+          shipping_credit?: number
           delivery_location?: NonNullable<Json>
           deposit_amount?: number
           deposit_due_at?: string | null
@@ -1702,20 +1709,6 @@ export type Database = {
           phone: string
         }[]
       }
-      admin_pending_settlements: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          amount: number
-          deliveries: number
-          driver_id: string
-          driver_name: string
-          driver_phone: string
-          id: string
-          receipt_url: string
-          submitted_at: string
-          week_start: string
-        }[]
-      }
       admin_register_business_payment: {
         Args: { p_amount: number; p_business: string }
         Returns: undefined
@@ -1732,10 +1725,6 @@ export type Database = {
           p_suspend?: boolean
           p_upheld: boolean
         }
-        Returns: undefined
-      }
-      admin_review_settlement: {
-        Args: { p_approve: boolean; p_id: string; p_note?: string }
         Returns: undefined
       }
       admin_service_revenue: {
@@ -1856,9 +1845,17 @@ export type Database = {
         Returns: undefined
       }
       driver_delete_vehicle: { Args: { p_id: string }; Returns: undefined }
-      driver_fee_per_delivery: {
-        Args: Record<PropertyKey, never>
-        Returns: number
+      delivery_quote: {
+        Args: {
+          p_business: string
+          p_dest?: Json
+          p_fulfillment: string
+          p_subtotal: number
+        }
+        Returns: {
+          delivery_cost: number
+          free_shipping: boolean
+        }[]
       }
       driver_heartbeat: { Args: Record<PropertyKey, never>; Returns: undefined }
       driver_offers: {
@@ -1880,6 +1877,8 @@ export type Database = {
           items: Json
           kind: string
           min_vehicle: string
+          driver_fee: number
+          free_shipping: boolean
           my_counteroffer: number
           offer_expires_at: string
           subtotal: number
@@ -2055,14 +2054,6 @@ export type Database = {
       }
       set_product_sold_out: {
         Args: { p_product_id: string; p_sold_out: boolean }
-        Returns: undefined
-      }
-      settlement_deadline_days: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
-      submit_settlement: {
-        Args: { p_receipt_url: string; p_week_start: string }
         Returns: undefined
       }
       swap_sections_position: {

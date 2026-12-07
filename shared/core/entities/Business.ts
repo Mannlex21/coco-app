@@ -26,6 +26,9 @@ export interface OpeningDay {
 }
 
 // Datos para que el cliente transfiera el apartado. Solo los ven el dueño y sus clientes.
+/** Quién reparte los pedidos de un negocio. */
+export type DeliveryMode = "own" | "independent" | "both";
+
 export interface BusinessPaymentInfo {
 	businessId: string;
 	bankName: string;
@@ -72,7 +75,10 @@ export interface Business {
 	depositAmount: number; // apartado de una cita: se conserva si el cliente no asiste (0 = sin apartado)
 
 	// Configuración de Logística
-	deliveryCost: number; // Costo de envío base (Ej: 20 MXN)
+	deliveryMode: DeliveryMode; // quién reparte: repartidores propios, independientes o ambos
+	deliveryCost: number; // Envío que fija el negocio (solo aplica con repartidor propio)
+	freeShippingMin?: number; // subtotal desde el que el envío es gratis (sin valor = no ofrece envío gratis)
+	freeShippingSponsor: "business" | "coco"; // quién paga el envío gratis (lo fija el administrador)
 	prepTimeMinutes: number; // Tiempo estimado de preparación (5 a 180 min)
 	minOrder: number; // Subtotal mínimo para aceptar un pedido (0 = sin mínimo)
 

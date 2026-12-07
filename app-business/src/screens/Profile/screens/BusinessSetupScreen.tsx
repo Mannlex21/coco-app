@@ -17,14 +17,15 @@ import {
 	SERVICE_PLACE_LABELS,
 } from "@coco/shared/constants";
 import type {
+	DeliveryMode,
 	FulfillmentMode,
 	ServicePlace,
 	VehicleType,
 } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
-import { useBusiness, useCatalogs } from "@coco/shared/hooks/supabase";
+import { useBusiness, useCatalogs, usePlatformSettings } from "@coco/shared/hooks/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	PrimaryButton,
@@ -61,6 +62,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		prepTimeMinutes: business?.prepTimeMinutes?.toString() || "20",
 		minOrder: business?.minOrder?.toString() || "0",
 	});
+	// Quién reparte y envío gratis. Con repartidor independiente la tarifa la fija Coco.
+	const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(business?.deliveryMode ?? "both");
+	const [freeOn, setFreeOn] = useState(business?.freeShippingMin !== undefined);
+	const [freeMin, setFreeMin] = useState(business?.freeShippingMin?.toString() ?? "200");
+	const deliverySettings = usePlatformSettings("delivery_");
 	// Cómo atiende el negocio: envío, recoger en el negocio y/o servicio con cita.
 	const [modes, setModes] = useState<FulfillmentMode[]>(
 		business?.fulfillmentModes ?? ["delivery", "pickup"],
@@ -210,8 +216,16 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				intent: "error",
 			});
 		}
+		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
+			return showDialog({
+				title: "Envío gratis",
+				message: "Escribe desde qué monto el envío es gratis (0 = siempre gratis).",
+				intent: "error",
+			});
+		}
 		if (
 			hasDelivery &&
+			deliveryMode === "own" &&
 			(Number.isNaN(Number(form.deliveryCost)) ||
 				Number(form.deliveryCost) < 0)
 		) {
@@ -235,7 +249,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					description: form.description.trim(),
 					address: form.address.trim(),
 					phone: phoneDigits,
-					deliveryCost: Number(form.deliveryCost),
+					deliveryCost: Number(form.deliveryCost) || 0,
+					delivery_mode: deliveryMode,
+					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
 					prepTimeMinutes: prepTime,
 					minOrder: Number(form.minOrder),
 					fulfillment_modes: modes,
@@ -252,7 +268,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					description: form.description.trim(),
 					address: form.address.trim(),
 					phone: phoneDigits,
-					deliveryCost: Number(form.deliveryCost),
+					deliveryCost: Number(form.deliveryCost) || 0,
+					delivery_mode: deliveryMode,
+					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
 					prepTimeMinutes: prepTime,
 					minOrder: Number(form.minOrder),
 					fulfillment_modes: modes,
@@ -665,17 +683,59 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				/>
 
 				{hasDelivery && (
-				<InputField
-					label="Costo de Envío Base (MXN)"
-					placeholder="0.00"
-					value={form.deliveryCost}
-					keyboardType="numeric"
-					onChangeText={(text) =>
-						handleInputChange("deliveryCost", text)
-					}
-					editable={!loading}
-					showLabel={true}
-				/>
+					<View style={{ gap: Spacing.sm }}>
+						<Text style={{ color: subTextColor, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
+							¿Quién reparte tus pedidos?
+						</Text>
+						<View style={styles.chipWrapper}>
+							{chip("Mis repartidores", deliveryMode === "own", () => setDeliveryMode("own"))}
+							{chip("Independientes", deliveryMode === "independent", () => setDeliveryMode("independent"))}
+							{chip("Ambos", deliveryMode === "both", () => setDeliveryMode("both"))}
+						</View>
+						{deliveryMode === "own" ? (
+							<InputField
+								label="Costo de envío (MXN)"
+								placeholder="0.00"
+								value={form.deliveryCost}
+								keyboardType="numeric"
+								onChangeText={(text) => handleInputChange("deliveryCost", text)}
+								editable={!loading}
+								showLabel={true}
+							/>
+						) : (
+							<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+								El cliente paga la tarifa de Coco (desde ${(deliverySettings?.delivery_base_fee ?? 0).toFixed(0)}, según
+								la distancia) y el repartidor independiente se queda con ella.
+								{deliveryMode === "both"
+									? " Si lo lleva uno de tus repartidores, ese dinero es tuyo."
+									: ""}
+							</Text>
+						)}
+						<View style={styles.chipWrapper}>
+							{chip("Sin envío gratis", !freeOn, () => setFreeOn(false))}
+							{chip("Envío gratis desde un monto", freeOn, () => setFreeOn(true))}
+						</View>
+						{freeOn && (
+							<>
+								<InputField
+									label="Subtotal mínimo para envío gratis (MXN, 0 = siempre)"
+									placeholder="200"
+									value={freeMin}
+									keyboardType="numeric"
+									onChangeText={setFreeMin}
+									editable={!loading}
+									showLabel={true}
+								/>
+								<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+									{deliveryMode === "own"
+										? "El envío gratis corre por tu cuenta."
+										: business?.freeShippingSponsor === "coco"
+											? "Coco te abona el envío gratis (con un tope semanal) y se descuenta de lo que pagas en el corte."
+											: "El envío gratis corre por tu cuenta: el repartidor cobra su parte del efectivo y tú recibes el pedido menos esa parte."}
+								</Text>
+							</>
+						)}
+					</View>
 				)}
 
 				<InputField

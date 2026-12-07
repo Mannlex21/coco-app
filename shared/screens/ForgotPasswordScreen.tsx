@@ -19,7 +19,7 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
 interface Props {
-	role: "business" | "driver" | "client";
+	role: "business" | "driver" | "client" | "admin";
 	onBack: () => void;
 }
 
@@ -37,7 +37,9 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 			? colors.driverBg
 			: role === "client"
 				? colors.clientBg
-				: colors.businessBg;
+				: role === "admin"
+					? colors.adminBg
+					: colors.businessBg;
 	const { showDialog } = useDialog();
 	const [step, setStep] = useState<"email" | "code">("email");
 	const [email, setEmail] = useState("");

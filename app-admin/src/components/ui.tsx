@@ -1,0 +1,467 @@
+import React, { ReactNode } from "react";
+import {
+	ActivityIndicator,
+	Image,
+	Pressable,
+	RefreshControl,
+	ScrollView,
+	StyleSheet,
+	View,
+	ViewStyle,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Text } from "@coco/shared/components/Typography";
+import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { initials } from "@/utils/format";
+import type { Tone } from "@/utils/labels";
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+export const useToneColor = () => {
+	const { colors } = useTheme();
+	return (tone: Tone) =>
+		({
+			success: colors.success,
+			warning: colors.warning,
+			error: colors.error,
+			info: colors.info,
+			neutral: colors.textSecondaryLight,
+		})[tone];
+};
+
+// ------------------------------------------------------------------ pantallas
+
+/** Pantalla raíz de una pestaña: título grande y contenido debajo. */
+export const TabScreen = ({
+	title,
+	subtitle,
+	right,
+	children,
+}: {
+	title: string;
+	subtitle?: string;
+	right?: ReactNode;
+	children: ReactNode;
+}) => {
+	const { colors } = useTheme();
+	return (
+		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
+			<View style={styles.tabHeader}>
+				<View style={styles.flex}>
+					<Text style={[styles.tabTitle, { color: colors.textPrimaryLight }]}>{title}</Text>
+					{!!subtitle && (
+						<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>{subtitle}</Text>
+					)}
+				</View>
+				{right}
+			</View>
+			{children}
+		</View>
+	);
+};
+
+/** Pantalla secundaria (se abre encima de las pestañas) con flecha de regreso. */
+export const StackScreen = ({
+	title,
+	onBack,
+	right,
+	children,
+}: {
+	title: string;
+	onBack: () => void;
+	right?: ReactNode;
+	children: ReactNode;
+}) => {
+	const { colors } = useTheme();
+	return (
+		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
+			<ScreenHeader title={title} onBack={onBack} rightActions={right} />
+			{children}
+		</View>
+	);
+};
+
+/** Contenido con scroll, pull-to-refresh y espacio para la barra flotante. */
+export const Body = ({
+	children,
+	refreshing,
+	onRefresh,
+	bottomSpace = 24,
+}: {
+	children: ReactNode;
+	refreshing?: boolean;
+	onRefresh?: () => void;
+	bottomSpace?: number;
+}) => {
+	const { colors } = useTheme();
+	return (
+		<ScrollView
+			style={styles.flex}
+			contentContainerStyle={[styles.body, { paddingBottom: bottomSpace }]}
+			showsVerticalScrollIndicator={false}
+			keyboardShouldPersistTaps="handled"
+			refreshControl={
+				onRefresh ? (
+					<RefreshControl
+						refreshing={!!refreshing}
+						onRefresh={onRefresh}
+						tintColor={colors.textSecondaryLight}
+						colors={[colors.textSecondaryLight]}
+					/>
+				) : undefined
+			}
+		>
+			{children}
+		</ScrollView>
+	);
+};
+
+/** Altura que ocupa la barra flotante de pestañas. */
+export const TAB_BAR_SPACE = 96;
+
+export const Loading = () => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.center}>
+			<ActivityIndicator color={colors.textSecondaryLight} />
+		</View>
+	);
+};
+
+export const ErrorState = ({ message, onRetry }: { message: string; onRetry: () => void }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.center}>
+			<Ionicons name="cloud-offline-outline" size={40} color={colors.textSecondaryLight} />
+			<Text style={[styles.emptyTitle, { color: colors.textPrimaryLight }]}>
+				No se pudo cargar
+			</Text>
+			<Text style={[styles.emptyText, { color: colors.textSecondaryLight }]}>{message}</Text>
+			<View style={styles.retry}>
+				<PrimaryButton title="Reintentar" onPress={onRetry} />
+			</View>
+		</View>
+	);
+};
+
+export const Empty = ({ icon = "file-tray-outline", title, text }: { icon?: IconName; title: string; text?: string }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.center}>
+			<Ionicons name={icon} size={44} color={colors.textSecondaryLight} />
+			<Text style={[styles.emptyTitle, { color: colors.textPrimaryLight }]}>{title}</Text>
+			{!!text && <Text style={[styles.emptyText, { color: colors.textSecondaryLight }]}>{text}</Text>}
+		</View>
+	);
+};
+
+// ------------------------------------------------------------------ bloques
+
+export const Card = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={[styles.card, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }, style]}>
+			{children}
+		</View>
+	);
+};
+
+export const SectionTitle = ({ children, right }: { children: string; right?: ReactNode }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.sectionRow}>
+			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>{children}</Text>
+			{right}
+		</View>
+	);
+};
+
+/** Estado como punto + texto (Sol 5), sin fondos de color. */
+export const Badge = ({ label, tone = "neutral" }: { label: string; tone?: Tone }) => {
+	const toneColor = useToneColor();
+	const color = toneColor(tone);
+	return (
+		<View style={styles.badge}>
+			<View style={[styles.dot, { backgroundColor: color }]} />
+			<Text style={[styles.badgeText, { color }]}>{label}</Text>
+		</View>
+	);
+};
+
+export const StatTile = ({
+	label,
+	value,
+	icon,
+	hint,
+	tone,
+	onPress,
+}: {
+	label: string;
+	value: string;
+	icon: IconName;
+	hint?: string;
+	tone?: Tone;
+	onPress?: () => void;
+}) => {
+	const { colors } = useTheme();
+	const toneColor = useToneColor();
+	return (
+		<Pressable
+			onPress={onPress}
+			disabled={!onPress}
+			style={[styles.tile, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}
+		>
+			<Ionicons name={icon} size={18} color={tone ? toneColor(tone) : colors.textSecondaryLight} />
+			<Text style={[styles.tileValue, { color: colors.textPrimaryLight }]} numberOfLines={1} adjustsFontSizeToFit>
+				{value}
+			</Text>
+			<Text style={[styles.tileLabel, { color: colors.textSecondaryLight }]} numberOfLines={1}>
+				{label}
+			</Text>
+			{!!hint && (
+				<Text style={[styles.tileHint, { color: colors.textSecondaryLight }]} numberOfLines={1}>
+					{hint}
+				</Text>
+			)}
+		</Pressable>
+	);
+};
+
+export const Avatar = ({ name, uri, size = 44 }: { name: string | null; uri?: string | null; size?: number }) => {
+	const { colors } = useTheme();
+	return (
+		<View
+			style={[
+				styles.avatar,
+				{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.inputBg },
+			]}
+		>
+			{uri ? (
+				<Image source={{ uri }} style={styles.avatarImg} />
+			) : (
+				<Text style={[styles.avatarText, { color: colors.textSecondaryLight, fontSize: size / 3 }]}>
+					{initials(name)}
+				</Text>
+			)}
+		</View>
+	);
+};
+
+/** Fila de lista: avatar/ícono a la izquierda, texto en medio y contenido a la derecha. */
+export const Row = ({
+	title,
+	subtitle,
+	meta,
+	leading,
+	right,
+	onPress,
+	last,
+}: {
+	title: string;
+	subtitle?: string;
+	meta?: ReactNode;
+	leading?: ReactNode;
+	right?: ReactNode;
+	onPress?: () => void;
+	last?: boolean;
+}) => {
+	const { colors } = useTheme();
+	return (
+		<Pressable
+			onPress={onPress}
+			disabled={!onPress}
+			style={({ pressed }) => [
+				styles.row,
+				{ borderBottomColor: colors.borderLight, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth },
+				pressed && { backgroundColor: colors.inputBg },
+			]}
+		>
+			{leading}
+			<View style={styles.rowText}>
+				<Text style={[styles.rowTitle, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+					{title}
+				</Text>
+				{!!subtitle && (
+					<Text style={[styles.rowSub, { color: colors.textSecondaryLight }]} numberOfLines={1}>
+						{subtitle}
+					</Text>
+				)}
+				{meta}
+			</View>
+			{right}
+			{onPress && !right && <Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />}
+		</Pressable>
+	);
+};
+
+/** Línea "etiqueta … valor" para los detalles. */
+export const InfoLine = ({ label, value, strong }: { label: string; value: string; strong?: boolean }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.infoLine}>
+			<Text style={[styles.infoLabel, { color: colors.textSecondaryLight }]}>{label}</Text>
+			<Text
+				style={[
+					styles.infoValue,
+					{ color: colors.textPrimaryLight, fontWeight: strong ? FontWeight.bold : FontWeight.medium },
+				]}
+			>
+				{value}
+			</Text>
+		</View>
+	);
+};
+
+/** Filtros horizontales (una opción activa, subrayada como las pestañas Sol 5). */
+export function FilterTabs<T extends string | null>({
+	options,
+	value,
+	onChange,
+}: {
+	options: { value: T; label: string; count?: number }[];
+	value: T;
+	onChange: (v: T) => void;
+}) {
+	const { colors } = useTheme();
+	return (
+		<ScrollView
+			horizontal
+			showsHorizontalScrollIndicator={false}
+			contentContainerStyle={styles.tabsRow}
+			style={[styles.tabsWrap, { borderBottomColor: colors.borderLight }]}
+		>
+			{options.map((o) => {
+				const active = o.value === value;
+				return (
+					<Pressable
+						key={String(o.value)}
+						onPress={() => onChange(o.value)}
+						style={[styles.tab, active && { borderBottomColor: colors.textPrimaryLight }]}
+					>
+						<Text
+							style={[
+								styles.tabText,
+								{
+									color: active ? colors.textPrimaryLight : colors.textSecondaryLight,
+									fontWeight: active ? FontWeight.bold : FontWeight.medium,
+								},
+							]}
+						>
+							{o.label}
+							{o.count ? `  ${o.count}` : ""}
+						</Text>
+					</Pressable>
+				);
+			})}
+		</ScrollView>
+	);
+}
+
+/** Botón con borde para acciones de una tarjeta (aprobar, suspender…). */
+export const ActionButton = ({
+	label,
+	icon,
+	tone = "neutral",
+	onPress,
+	disabled,
+	filled,
+}: {
+	label: string;
+	icon?: IconName;
+	tone?: Tone;
+	onPress: () => void;
+	disabled?: boolean;
+	filled?: boolean;
+}) => {
+	const { colors } = useTheme();
+	const toneColor = useToneColor();
+	const color = tone === "neutral" ? colors.textPrimaryLight : toneColor(tone);
+	return (
+		<Pressable
+			onPress={onPress}
+			disabled={disabled}
+			style={({ pressed }) => [
+				styles.action,
+				{
+					borderColor: filled ? color : colors.borderStrong,
+					backgroundColor: filled ? color : colors.surfaceLight,
+					opacity: disabled ? 0.5 : pressed ? 0.75 : 1,
+				},
+			]}
+		>
+			{!!icon && <Ionicons name={icon} size={16} color={filled ? colors.textOnPrimary : color} />}
+			<Text style={[styles.actionText, { color: filled ? colors.textOnPrimary : color }]}>{label}</Text>
+		</Pressable>
+	);
+};
+
+export const ActionBar = ({ children }: { children: ReactNode }) => <View style={styles.actionBar}>{children}</View>;
+
+const styles = StyleSheet.create({
+	flex: { flex: 1 },
+	tabHeader: {
+		flexDirection: "row",
+		alignItems: "center",
+		paddingHorizontal: Spacing.md,
+		paddingTop: Spacing.md,
+		paddingBottom: Spacing.sm,
+	},
+	tabTitle: { fontSize: FontSize.hero, fontWeight: FontWeight.black },
+	subtitle: { fontSize: FontSize.md, marginTop: 2 },
+	body: { padding: Spacing.md, gap: Spacing.md },
+	center: { flex: 1, alignItems: "center", justifyContent: "center", padding: Spacing.xl, gap: Spacing.sm },
+	emptyTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, textAlign: "center" },
+	emptyText: { fontSize: FontSize.md, textAlign: "center" },
+	retry: { alignSelf: "stretch", marginTop: Spacing.sm },
+	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.sm },
+	sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+	sectionTitle: {
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.bold,
+		textTransform: "uppercase",
+		letterSpacing: 1,
+	},
+	badge: { flexDirection: "row", alignItems: "center", gap: 6 },
+	dot: { width: 8, height: 8, borderRadius: 4 },
+	badgeText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+	tile: {
+		flexGrow: 1,
+		flexBasis: "46%",
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+		padding: Spacing.md,
+		gap: 2,
+	},
+	tileValue: { fontSize: FontSize.hero, fontWeight: FontWeight.black, marginTop: Spacing.xs },
+	tileLabel: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
+	tileHint: { fontSize: FontSize.sm },
+	avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
+	avatarImg: { width: "100%", height: "100%" },
+	avatarText: { fontWeight: FontWeight.bold },
+	row: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingVertical: Spacing.md },
+	rowText: { flex: 1, gap: 2 },
+	rowTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold },
+	rowSub: { fontSize: FontSize.md },
+	infoLine: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
+	infoLabel: { fontSize: FontSize.md, flexShrink: 0 },
+	infoValue: { fontSize: FontSize.md, flex: 1, textAlign: "right" },
+	tabsWrap: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
+	tabsRow: { paddingHorizontal: Spacing.md, gap: Spacing.lg },
+	tab: { paddingVertical: Spacing.sm + 2, borderBottomWidth: 2, borderBottomColor: "transparent" },
+	tabText: { fontSize: FontSize.md },
+	action: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 6,
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+		paddingVertical: 10,
+		paddingHorizontal: Spacing.md,
+		minHeight: 44,
+	},
+	actionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+	actionBar: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+});

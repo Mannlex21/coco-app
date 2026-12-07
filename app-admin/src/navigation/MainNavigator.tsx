@@ -1,0 +1,100 @@
+import React, { useEffect, useState } from "react";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createStackNavigator } from "@react-navigation/stack";
+import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
+import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
+import { getDashboard } from "@/api/admin";
+import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
+import { PendingScreen } from "@/screens/Pending/PendingScreen";
+import { BusinessesScreen } from "@/screens/Businesses/BusinessesScreen";
+import { BusinessDetailScreen } from "@/screens/Businesses/BusinessDetailScreen";
+import { UsersScreen } from "@/screens/Users/UsersScreen";
+import { UserDetailScreen } from "@/screens/Users/UserDetailScreen";
+import { MoreScreen } from "@/screens/More/MoreScreen";
+import { OrdersScreen } from "@/screens/More/OrdersScreen";
+import { RevenueScreen } from "@/screens/More/RevenueScreen";
+import { SettingsScreen } from "@/screens/More/SettingsScreen";
+import { CatalogsScreen } from "@/screens/More/CatalogsScreen";
+import { AuditScreen } from "@/screens/More/AuditScreen";
+
+const RootStack = createStackNavigator();
+const Tab = createBottomTabNavigator();
+
+const TAB_ICONS: Record<string, [any, any]> = {
+	Resumen: ["pulse-outline", "pulse"],
+	Negocios: ["storefront-outline", "storefront"],
+	Usuarios: ["people-outline", "people"],
+	Más: ["menu-outline", "menu"],
+};
+
+/** Lo que espera revisión: negocios por aprobar y reportes de citas. */
+const usePendingCount = () => {
+	const [count, setCount] = useState(0);
+	useEffect(() => {
+		let alive = true;
+		const load = () =>
+			getDashboard()
+				.then((d) => alive && setCount(d.businesses_pending + d.reports_open))
+				.catch(() => {});
+		load();
+		const id = setInterval(load, 60_000);
+		return () => {
+			alive = false;
+			clearInterval(id);
+		};
+	}, []);
+	return count;
+};
+
+const TabNavigator = () => {
+	const { colors } = useTheme();
+	const pending = usePendingCount();
+
+	return (
+		<Tab.Navigator
+			tabBar={(props) => (
+				<FloatingTabBar
+					{...props}
+					accent={colors.adminBg}
+					roundRoute="Pendientes"
+					roundIcon="checkmark-done-outline"
+					roundIconActive="checkmark-done"
+					roundBadge={pending > 0 ? pending : undefined}
+					icons={TAB_ICONS}
+				/>
+			)}
+			screenOptions={{ headerShown: false }}
+		>
+			<Tab.Screen name="Resumen" component={DashboardScreen} />
+			<Tab.Screen name="Negocios" component={BusinessesScreen} />
+			<Tab.Screen name="Pendientes" component={PendingScreen} />
+			<Tab.Screen name="Usuarios" component={UsersScreen} />
+			<Tab.Screen name="Más" component={MoreScreen} />
+		</Tab.Navigator>
+	);
+};
+
+export const MainNavigator = () => {
+	const { colors } = useTheme();
+	return (
+		<RootStack.Navigator
+			screenOptions={{
+				headerShown: false,
+				cardStyle: { backgroundColor: colors.surfaceLight },
+			}}
+		>
+			<RootStack.Screen name="Tabs" component={TabNavigator} />
+			<RootStack.Screen name="BusinessDetail" component={BusinessDetailScreen} />
+			<RootStack.Screen name="UserDetail" component={UserDetailScreen} />
+			<RootStack.Screen name="Orders" component={OrdersScreen} />
+			<RootStack.Screen name="Revenue" component={RevenueScreen} />
+			<RootStack.Screen name="Settings" component={SettingsScreen} />
+			<RootStack.Screen name="Catalogs" component={CatalogsScreen} />
+			<RootStack.Screen name="Audit" component={AuditScreen} />
+			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+			<RootStack.Screen name="UserSetup" component={UserSetupScreen} />
+		</RootStack.Navigator>
+	);
+};

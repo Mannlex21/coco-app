@@ -1,0 +1,172 @@
+import { useEffect, useState } from "react";
+import {
+	StyleSheet,
+	View,
+	TouchableOpacity,
+	KeyboardAvoidingView,
+	Platform,
+} from "react-native";
+import { Text, TextInput } from "@coco/shared/components/Typography";
+import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
+import {
+	BorderRadius,
+	FontSize,
+	FontWeight,
+	Spacing,
+} from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { StatusBar } from "expo-status-bar";
+
+interface LoginProps {
+	onForgotPassword: () => void;
+}
+
+export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
+	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
+	const { colors, isDark } = useTheme();
+	const fieldColors = {
+		backgroundColor: colors.inputBg,
+		color: colors.textPrimaryLight,
+	};
+	const { showDialog } = useDialog();
+	const [loading, setLoading] = useState(false);
+	const supabase = useSupabaseContext();
+	const { authError, setAuthError } = useAppStore();
+
+	// Motivo por el que useSessionBootstrap cerró la sesión (cuenta de otra app).
+	useEffect(() => {
+		if (!authError) return;
+		showDialog({ title: "Error", message: authError, intent: "error" });
+		setAuthError(null);
+	}, [authError, showDialog, setAuthError]);
+
+	const handleLogin = async () => {
+		const cleanEmail = email.trim();
+		setLoading(true);
+
+		if (cleanEmail === "" || password === "") {
+			showDialog({
+				title: "Error",
+				message: "Por favor llena todos los campos.",
+				intent: "error",
+			});
+			setLoading(false);
+			return;
+		}
+
+		try {
+			// 1. Autenticamos en Supabase
+			const { error } = await supabase.auth.signInWithPassword({
+				email: cleanEmail,
+				password: password,
+			});
+
+			if (error) throw error;
+
+			// ¡Listo! No hacemos nada más aquí.
+			// El listener de App.tsx captará la sesión y hará el resto.
+		} catch (error: any) {
+			console.error(error);
+			let errorMessage = "Revisa tus datos e inténtalo de nuevo.";
+
+			if (error.message === "Invalid login credentials") {
+				errorMessage = "El correo o la contraseña son incorrectos.";
+			} else if (error.message === "Email not confirmed") {
+				errorMessage =
+					"Por favor confirma tu correo electrónico primero.";
+			}
+
+			showDialog({
+				title: "Error",
+				message: errorMessage,
+				intent: "error",
+			});
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	return (
+		<KeyboardAvoidingView
+			behavior={Platform.OS === "ios" ? "padding" : "height"}
+			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
+		>
+			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+
+			<CocoWordmark width={200} color={colors.adminBg} />
+			<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>
+				Administración
+			</Text>
+
+			<View style={styles.inputContainer}>
+				<TextInput
+					style={[styles.input, fieldColors]}
+					placeholder="Correo electrónico"
+					placeholderTextColor={colors.textSecondaryLight}
+					value={email}
+					onChangeText={setEmail}
+					autoCapitalize="none"
+					keyboardType="email-address"
+				/>
+				<TextInput
+					style={[styles.input, fieldColors]}
+					placeholder="Contraseña"
+					placeholderTextColor={colors.textSecondaryLight}
+					secureTextEntry
+					value={password}
+					onChangeText={setPassword}
+				/>
+
+				<TouchableOpacity style={styles.forgotBtn} onPress={onForgotPassword}>
+					<Text style={[styles.link, { color: colors.textSecondaryLight }]}>
+						¿Olvidaste tu contraseña?
+					</Text>
+				</TouchableOpacity>
+
+				<PrimaryButton
+					title="Iniciar sesión"
+					onPress={handleLogin}
+					loading={loading}
+				/>
+			</View>
+		</KeyboardAvoidingView>
+	);
+};
+
+const styles = StyleSheet.create({
+	container: {
+		flex: 1,
+		alignItems: "center",
+		justifyContent: "center",
+		padding: Spacing.lg,
+	},
+	subtitle: {
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.bold,
+		letterSpacing: 1.8,
+		textTransform: "uppercase",
+		marginTop: Spacing.xs,
+		marginBottom: Spacing.xl,
+	},
+	inputContainer: { width: "100%" },
+	input: {
+		borderRadius: BorderRadius.md,
+		height: 48,
+		paddingHorizontal: Spacing.md,
+		marginBottom: Spacing.sm,
+		fontSize: FontSize.md,
+	},
+	dividerContainer: {
+		flexDirection: "row",
+		alignItems: "center",
+		marginVertical: Spacing.lg,
+	},
+	line: { flex: 1, height: StyleSheet.hairlineWidth },
+	dividerText: { paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
+	forgotBtn: { alignSelf: "flex-end", paddingVertical: Spacing.sm },
+	link: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+	registerBtn: { marginTop: Spacing.xl, alignItems: "center" },
+});
