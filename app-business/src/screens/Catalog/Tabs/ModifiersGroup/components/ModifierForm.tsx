@@ -29,11 +29,11 @@ export const ModifierForm = () => {
 	const params = (route.params as RouteParams) || {};
 	const { modifier } = params;
 
-	const { colors, isDark } = useTheme();
+	const { colors } = useTheme();
 
-	const subTextColor = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.55)";
-	const borderColor = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)";
-	const bgApp = isDark ? "#121212" : "#FFFFFF";
+	const subTextColor = colors.textSecondaryLight;
+	const borderColor = colors.borderLight;
+	const bgApp = colors.backgroundLight;
 
 	const [form, setForm] = useState({
 		name: "",
@@ -124,7 +124,9 @@ export const ModifierForm = () => {
 					keyboardType="numeric"
 				/>
 
-				<View style={styles.divider} />
+				<View
+					style={[styles.divider, { backgroundColor: colors.borderLight }]}
+				/>
 
 				<ToggleField
 					label="Disponibilidad"
@@ -154,7 +156,7 @@ export const ModifierForm = () => {
 					]}
 					onPress={handleSave}
 				>
-					<Text style={styles.saveBtnText}>
+					<Text style={[styles.saveBtnText, { color: colors.textOnPrimary }]}>
 						{modifier ? "Actualizar" : "Agregar"}
 					</Text>
 				</TouchableOpacity>
@@ -169,7 +171,6 @@ const styles = StyleSheet.create({
 	divider: {
 		marginVertical: 15,
 		height: 1,
-		backgroundColor: "rgba(0,0,0,0.05)",
 	},
 	bottomContainer: { padding: 16, borderTopWidth: 1 },
 	saveBtn: {
@@ -179,5 +180,5 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		minHeight: 56,
 	},
-	saveBtnText: { color: "white", fontWeight: FontWeight.bold, fontSize: 16 },
+	saveBtnText: { fontWeight: FontWeight.bold, fontSize: 16 },
 });

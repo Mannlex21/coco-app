@@ -124,8 +124,10 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 							key={tab.id}
 							style={[
 								styles.tabButton,
-								active && {
-									borderBottomColor: colors.businessBg,
+								{
+									borderBottomColor: active
+										? colors.textPrimaryLight
+										: colors.backgroundLight,
 								},
 							]}
 							onPress={() => setActiveTab(tab.id)}
@@ -136,8 +138,8 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 								style={{
 									fontSize: FontSize.sm,
 									color: active
-										? colors.businessBg
-										: colors.textPrimaryLight,
+										? colors.textPrimaryLight
+										: colors.textSecondaryLight,
 									fontWeight: active
 										? FontWeight.bold
 										: FontWeight.medium,
@@ -157,7 +159,12 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 										},
 									]}
 								>
-									<Text style={styles.countText}>
+									<Text
+										style={[
+											styles.countText,
+											{ color: colors.textOnPrimary },
+										]}
+									>
 										{count}
 									</Text>
 								</View>
@@ -236,8 +243,7 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		gap: 6,
 		paddingVertical: Spacing.sm + 2,
-		borderBottomWidth: 3,
-		borderBottomColor: "transparent",
+		borderBottomWidth: 2,
 	},
 	countBubble: {
 		minWidth: 20,
@@ -248,7 +254,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 5,
 	},
 	countText: {
-		color: "#fff",
 		fontSize: FontSize.xs,
 		fontWeight: FontWeight.bold,
 	},

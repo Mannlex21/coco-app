@@ -50,9 +50,15 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 			activeOpacity={0.8}
 		>
 			{loading ? (
-				<ActivityIndicator size="small" color="#FFFFFF" />
+				<ActivityIndicator size="small" color={colors.textOnPrimary} />
 			) : (
-				<Text style={[styles.btnText, textStyle]}>{title}</Text>
+				<Text
+					style={[
+						styles.btnText,
+						{ color: colors.textOnPrimary },
+						textStyle,
+					]}
+				>{title}</Text>
 			)}
 		</TouchableOpacity>
 	);
@@ -60,18 +66,18 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 
 const styles = StyleSheet.create({
 	btn: {
-		padding: 16,
+		paddingHorizontal: 16,
+		paddingVertical: 12,
 		borderRadius: BorderRadius.md,
 		alignItems: "center",
 		justifyContent: "center",
-		minHeight: 54,
+		minHeight: 48,
 	},
 	disabled: {
 		opacity: 0.6,
 	},
 	btnText: {
-		color: "white",
-		fontWeight: FontWeight.bold,
-		fontSize: 16,
+		fontWeight: FontWeight.semibold,
+		fontSize: 15,
 	},
 });

@@ -348,7 +348,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				style={[
 					styles.customChipText,
 					{ color: subTextColor },
-					active && { color: "#FFFFFF", fontWeight: "600" },
+					active && { color: colors.textOnPrimary, fontWeight: "600" },
 				]}
 			>
 				{label}
@@ -454,7 +454,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							{ backgroundColor: colors.businessBg },
 						]}
 					>
-						<Ionicons name="camera" size={12} color="#FFFFFF" />
+						<Ionicons name="camera" size={12} color={colors.textOnPrimary} />
 					</View>
 				</TouchableOpacity>
 
@@ -563,7 +563,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 											styles.customChipText,
 											{ color: subTextColor },
 											isActive && {
-												color: "#FFFFFF",
+												color: colors.textOnPrimary,
 												fontWeight: "600",
 											},
 										]}
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
 	customChip: {
 		paddingVertical: 8,
 		paddingHorizontal: 16,
-		borderRadius: 20,
+		borderRadius: 8,
 		borderWidth: 1,
 		// Al usar flex-start evitamos que el chip intente estirarse para llenar espacio
 		alignSelf: "flex-start",
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
 	},
 	cover: {
 		height: 140,
-		borderRadius: 12,
+		borderRadius: 8,
 		borderWidth: 1,
 		overflow: "hidden",
 	},
@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		width: 24,
 		height: 24,
-		borderRadius: 12,
+		borderRadius: 8,
 		alignItems: "center",
 		justifyContent: "center",
 	},
@@ -845,7 +845,7 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		gap: 8,
 		borderWidth: 1,
-		borderRadius: 12,
+		borderRadius: 8,
 		paddingVertical: 14,
 		marginTop: 28,
 	},

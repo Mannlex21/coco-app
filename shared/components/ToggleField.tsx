@@ -60,7 +60,7 @@ export const ToggleField = memo(
 							true: accent,
 						}}
 						thumbColor={
-							Platform.OS === "android" ? "#FFFFFF" : undefined
+							Platform.OS === "android" ? colors.textOnPrimary : undefined
 						}
 						ios_backgroundColor={trackColorFalse}
 					/>

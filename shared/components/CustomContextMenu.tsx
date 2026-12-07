@@ -94,7 +94,10 @@ export const CustomContextMenu = ({
 			statusBarTranslucent={true}
 		>
 			<TouchableWithoutFeedback onPress={handleClose}>
-				<Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
+				<Animated.View style={[
+						styles.overlay,
+						{ backgroundColor: colors.scrimSoft, opacity: fadeAnim },
+					]}>
 					<TouchableWithoutFeedback>
 						<Animated.View
 							style={[
@@ -218,7 +221,6 @@ const styles = StyleSheet.create({
 	overlay: {
 		flex: 1,
 		justifyContent: "flex-end", // Mantiene la tarjeta pegada abajo
-		backgroundColor: "rgba(0, 0, 0, 0.1)", // Fondo oscuro semitransparente
 	},
 	container: {
 		width: "100%",

@@ -204,7 +204,12 @@ export const DriverAddScreen = () => {
 									disabled={sending}
 									activeOpacity={0.8}
 								>
-									<Text style={styles.inviteButtonText}>
+									<Text
+										style={[
+											styles.inviteButtonText,
+											{ color: colors.textOnPrimary },
+										]}
+									>
 										Invitar
 									</Text>
 								</TouchableOpacity>
@@ -263,7 +268,6 @@ const styles = StyleSheet.create({
 		marginLeft: Spacing.md,
 	},
 	inviteButtonText: {
-		color: "white",
 		fontSize: FontSize.sm,
 		fontWeight: FontWeight.bold,
 	},

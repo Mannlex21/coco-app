@@ -4,25 +4,31 @@ import {
 	Text,
 	StyleSheet,
 	View,
-	Platform,
 } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
+import { useTheme } from "../hooks/useTheme";
 
 export const GoogleButton = () => {
+	const { colors } = useTheme();
 	const handleGoogleLogin = () => {
 		console.log("Próximamente: Implementación de Google Sign-In con SHA-1");
 	};
 
 	return (
 		<TouchableOpacity
-			style={styles.googleButton}
+			style={[
+				styles.googleButton,
+				{ backgroundColor: colors.inputBg, borderColor: colors.borderStrong },
+			]}
 			onPress={handleGoogleLogin}
 			activeOpacity={0.9}
 		>
 			<View style={styles.googleIconWrapper}>
 				<GoogleIcon />
 			</View>
-			<Text style={styles.googleButtonText}>Continuar con Google</Text>
+			<Text style={[styles.googleButtonText, { color: colors.textPrimaryLight }]}>
+				Continuar con Google
+			</Text>
 		</TouchableOpacity>
 	);
 };
@@ -52,28 +58,17 @@ const styles = StyleSheet.create({
 	googleButton: {
 		flexDirection: "row",
 		justifyContent: "center",
-		shadowColor: "#000",
-		shadowOffset: { width: 0, height: 2 },
-		shadowOpacity: 0.2,
-		shadowRadius: 3,
-		backgroundColor: "white",
-		padding: 9,
-		borderRadius: 15,
+		borderWidth: 1,
+		minHeight: 48,
+		borderRadius: 8,
 		alignItems: "center",
 		marginTop: 10,
-		elevation: 5,
-	},
-	googleIcon: {
-		marginRight: 12,
-		color: "#4285F4",
 	},
 	googleButtonText: {
 		flex: 1,
 		textAlign: "center",
-		color: "#444",
-		fontSize: 14,
-		fontWeight: "800",
-		fontFamily: Platform.OS === "ios" ? "Roboto" : "sans-serif-medium",
+		fontSize: 15,
+		fontWeight: "600",
 		paddingRight: 42, // Para centrar el texto respecto al icono
 	},
 	googleIconWrapper: {
@@ -81,6 +76,5 @@ const styles = StyleSheet.create({
 		height: 42,
 		justifyContent: "center",
 		alignItems: "center",
-		backgroundColor: "white", // Fondo blanco para el icono
 	},
 });

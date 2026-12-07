@@ -327,7 +327,6 @@ const styles = StyleSheet.create({
 		paddingVertical: 4,
 		paddingHorizontal: 8,
 		borderRadius: 4,
-		backgroundColor: "#f0f0f0",
 	},
 	bottomContainer: {
 		padding: 16,

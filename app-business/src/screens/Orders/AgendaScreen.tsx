@@ -85,7 +85,7 @@ export const AgendaScreen = () => {
 					]}
 					onPress={() => setView(v)}
 				>
-					<Text style={{ color: view === v ? "#FFFFFF" : colors.businessBg, fontWeight: FontWeight.semibold }}>
+					<Text style={{ color: view === v ? colors.textOnPrimary : colors.businessBg, fontWeight: FontWeight.semibold }}>
 						{v === "agenda" ? "Citas" : "Pedidos"}
 					</Text>
 				</TouchableOpacity>
@@ -139,13 +139,20 @@ export const AgendaScreen = () => {
 						return (
 							<TouchableOpacity
 								key={t.id}
-								style={[styles.tabButton, active && { borderBottomColor: colors.businessBg }]}
+								style={[
+									styles.tabButton,
+									{
+										borderBottomColor: active
+											? colors.textPrimaryLight
+											: colors.backgroundLight,
+									},
+								]}
 								onPress={() => setTab(t.id)}
 							>
 								<Text
 									style={{
 										fontSize: FontSize.sm,
-										color: active ? colors.businessBg : colors.textPrimaryLight,
+										color: active ? colors.textPrimaryLight : colors.textSecondaryLight,
 										fontWeight: active ? FontWeight.bold : FontWeight.medium,
 									}}
 								>
@@ -153,7 +160,9 @@ export const AgendaScreen = () => {
 								</Text>
 								{t.id === "upcoming" && pending > 0 && (
 									<View style={[styles.bubble, { backgroundColor: colors.warning }]}>
-										<Text style={styles.bubbleText}>{pending}</Text>
+										<Text style={[styles.bubbleText, { color: colors.textOnPrimary }]}>
+											{pending}
+										</Text>
 									</View>
 								)}
 							</TouchableOpacity>
@@ -269,7 +278,7 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 	},
 	segment: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
-	segmentButton: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: BorderRadius.full, borderWidth: 1 },
+	segmentButton: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: BorderRadius.md, borderWidth: 1 },
 	tabsWrap: { borderBottomWidth: StyleSheet.hairlineWidth },
 	tabs: { paddingHorizontal: Spacing.sm },
 	tabButton: {
@@ -278,11 +287,10 @@ const styles = StyleSheet.create({
 		gap: 6,
 		paddingHorizontal: Spacing.md,
 		paddingVertical: Spacing.sm + 2,
-		borderBottomWidth: 3,
-		borderBottomColor: "transparent",
+		borderBottomWidth: 2,
 	},
 	bubble: { minWidth: 20, height: 20, borderRadius: BorderRadius.full, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
-	bubbleText: { color: "#fff", fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+	bubbleText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
 	list: { paddingTop: Spacing.md, paddingBottom: 100, flexGrow: 1 },
 	pad: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, gap: Spacing.sm },
 	dayTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, textTransform: "capitalize" },

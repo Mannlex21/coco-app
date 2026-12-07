@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
 		right: 6,
 		width: 30,
 		height: 30,
-		borderRadius: 12,
+		borderRadius: 8,
 		justifyContent: "center",
 		alignItems: "center",
 		borderWidth: 1,

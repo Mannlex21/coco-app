@@ -121,7 +121,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 				{settings && (
 					<View
 						style={{
-							borderRadius: 12,
+							borderRadius: 8,
 							borderWidth: 1,
 							borderColor: colors.borderLight,
 							backgroundColor: colors.surfaceLight,

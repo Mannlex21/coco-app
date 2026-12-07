@@ -88,7 +88,7 @@ export const WeeklyScheduleField = ({
 											styles.dayText,
 											{
 												color: on
-													? "#FFFFFF"
+													? colors.textOnPrimary
 													: colors.textSecondaryLight,
 											},
 										]}

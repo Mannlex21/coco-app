@@ -13,7 +13,7 @@ import { useNavigation } from "@react-navigation/native";
 import { canOpenBusiness } from "@/utils/businessStatus";
 
 export const StatusCard = () => {
-	const { colors, isDark } = useTheme();
+	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const { showDialog } = useDialog();
 	const { activeBusiness, toggleBusinessStatus, loadings } = useBusiness();
@@ -154,11 +154,11 @@ export const StatusCard = () => {
 				value={activeBusiness.isOpen}
 				onValueChange={handleToggle}
 				trackColor={{
-					false: isDark ? "#444444" : colors.borderLight,
+					false: colors.borderStrong,
 					true: colors.businessBg,
 				}}
 				thumbColor={colors.surfaceLight}
-				ios_backgroundColor={isDark ? "#444444" : colors.borderLight}
+				ios_backgroundColor={colors.borderStrong}
 				disabled={loadings.toggle} // Mantengo este disable por seguridad al hacer el switch
 			/>
 		</View>
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		borderWidth: 1,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	bannerTitle: {
 		fontSize: FontSize.md,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
 		justifyContent: "space-between",
 		alignItems: "center",
 		marginBottom: Spacing.md,
-		borderWidth: 1,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	cardLabel: {
 		fontSize: FontSize.xs,

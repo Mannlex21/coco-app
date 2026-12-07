@@ -1,0 +1,203 @@
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+interface Props extends BottomTabBarProps {
+	/** Ruta que se muestra como botón redondo aparte (Pedidos / Agenda). */
+	roundRoute: string;
+	roundIcon: IconName;
+	roundIconActive: IconName;
+	roundBadge?: number;
+	icons: Record<string, [IconName, IconName]>;
+}
+
+/**
+ * Barra inferior flotante (Sol 5): cápsula con borde fino y sombra casi nula,
+ * más un botón redondo para la acción principal. Es lo único redondo de la app.
+ */
+export const FloatingTabBar = ({
+	state,
+	descriptors,
+	navigation,
+	roundRoute,
+	roundIcon,
+	roundIconActive,
+	roundBadge,
+	icons,
+}: Props) => {
+	const insets = useSafeAreaInsets();
+	const { colors } = useTheme();
+	const accent = colors.businessBg;
+
+	const go = (routeName: string, key: string, focused: boolean) => {
+		const event = navigation.emit({
+			type: "tabPress",
+			target: key,
+			canPreventDefault: true,
+		});
+		if (!focused && !event.defaultPrevented) navigation.navigate(routeName);
+	};
+
+	// Flotante y plano: sin sombra, se separa del fondo por borde y color propio.
+	const surface = {
+		backgroundColor: colors.floatingBg,
+		borderColor: colors.borderStrong,
+	};
+
+	return (
+		<View
+			style={[
+				styles.wrap,
+				{
+					paddingBottom: Math.max(insets.bottom, 8),
+					backgroundColor: colors.backgroundLight,
+				},
+			]}
+		>
+			<View style={[styles.capsule, surface]}>
+				{state.routes
+					.filter((r) => r.name !== roundRoute)
+					.map((route) => {
+						const focused = state.routes[state.index].key === route.key;
+						const { options } = descriptors[route.key];
+						const label =
+							typeof options.tabBarLabel === "string"
+								? options.tabBarLabel
+								: (options.title ?? route.name);
+						const [off, on] = icons[route.name] ?? [
+							"help-outline",
+							"help",
+						];
+						return (
+							<Pressable
+								key={route.key}
+								onPress={() => go(route.name, route.key, focused)}
+								style={[
+									styles.tab,
+									focused && { backgroundColor: colors.inputBg },
+								]}
+								accessibilityRole="button"
+								accessibilityState={{ selected: focused }}
+								accessibilityLabel={label}
+							>
+								<Ionicons
+									name={focused ? on : off}
+									size={20}
+									color={focused ? colors.textPrimaryLight : colors.textSecondaryLight}
+								/>
+								<Text
+									style={[
+										styles.label,
+										{
+											color: focused
+												? colors.textPrimaryLight
+												: colors.textSecondaryLight,
+											fontWeight: focused ? "700" : "500",
+										},
+									]}
+									numberOfLines={1}
+								>
+									{label}
+								</Text>
+							</Pressable>
+						);
+					})}
+			</View>
+
+			{(() => {
+				const route = state.routes.find((r) => r.name === roundRoute);
+				if (!route) return null;
+				const focused = state.routes[state.index].key === route.key;
+				return (
+					<Pressable
+						onPress={() => go(route.name, route.key, focused)}
+						style={[
+							styles.round,
+							surface,
+							focused && { backgroundColor: accent, borderColor: accent },
+						]}
+						accessibilityRole="button"
+						accessibilityState={{ selected: focused }}
+						accessibilityLabel={
+							descriptors[route.key].options.tabBarLabel?.toString() ??
+							route.name
+						}
+					>
+						<Ionicons
+							name={focused ? roundIconActive : roundIcon}
+							size={22}
+							color={focused ? colors.textOnPrimary : colors.textPrimaryLight}
+						/>
+						{!!roundBadge && (
+							<View
+								style={[
+									styles.badge,
+									{
+										backgroundColor: accent,
+										borderColor: colors.backgroundLight,
+									},
+								]}
+							>
+								<Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>
+									{roundBadge}
+								</Text>
+							</View>
+						)}
+					</Pressable>
+				);
+			})()}
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	wrap: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 10,
+		paddingHorizontal: 16,
+		paddingTop: 8,
+	},
+	capsule: {
+		flex: 1,
+		flexDirection: "row",
+		height: 60,
+		padding: 6,
+		borderRadius: 9999,
+		borderWidth: 1,
+	},
+	tab: {
+		flex: 1,
+		alignItems: "center",
+		justifyContent: "center",
+		borderRadius: 9999,
+		gap: 2,
+	},
+	label: { fontSize: 10 },
+	round: {
+		width: 60,
+		height: 60,
+		borderRadius: 30,
+		borderWidth: 1,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	badge: {
+		position: "absolute",
+		top: 6,
+		right: 6,
+		minWidth: 18,
+		height: 18,
+		paddingHorizontal: 4,
+		borderRadius: 9,
+		borderWidth: 2,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	badgeText: { fontSize: 10, fontWeight: "800" },
+});

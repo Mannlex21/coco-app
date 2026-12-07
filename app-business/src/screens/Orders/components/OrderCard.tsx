@@ -3,7 +3,6 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
-	BorderRadius,
 	FontSize,
 	FontWeight,
 	Spacing,
@@ -32,14 +31,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 		<TouchableOpacity
 			activeOpacity={0.8}
 			onPress={() => onPress(order)}
-			style={[
-				styles.card,
-				{
-					backgroundColor: colors.surfaceLight,
-					borderColor: isNew ? colors.warning : colors.borderLight,
-					borderWidth: isNew ? 1.5 : 1,
-				},
-			]}
+			style={[styles.card, { borderBottomColor: colors.borderLight }]}
 		>
 			<View style={styles.topRow}>
 				<Text
@@ -105,10 +97,9 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 
 const styles = StyleSheet.create({
 	card: {
-		marginHorizontal: Spacing.md,
-		marginBottom: Spacing.sm + 2,
-		padding: Spacing.md,
-		borderRadius: BorderRadius.lg,
+		paddingHorizontal: Spacing.md,
+		paddingVertical: Spacing.md,
+		borderBottomWidth: StyleSheet.hairlineWidth,
 		gap: Spacing.xs + 2,
 	},
 	topRow: {

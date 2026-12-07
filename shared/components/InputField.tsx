@@ -69,11 +69,11 @@ export const InputField = memo(
 							{
 								color: textColor,
 								backgroundColor: inputBgColor,
-								height: multiline ? 100 : 54,
+								height: multiline ? 100 : 48,
 								textAlignVertical: multiline ? "top" : "center",
-								paddingTop: multiline ? 14 : 16,
-								paddingBottom: multiline ? 14 : 16,
-								minHeight: multiline ? 100 : 54,
+								paddingTop: multiline ? 12 : 14,
+								paddingBottom: multiline ? 12 : 14,
+								minHeight: multiline ? 100 : 48,
 							},
 							style,
 						]}
@@ -96,9 +96,9 @@ const styles = StyleSheet.create({
 		margin: 5,
 	},
 	label: {
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.bold,
-		marginBottom: 8,
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.semibold,
+		marginBottom: 6,
 		marginTop: 10,
 	},
 	inputWrapper: {
@@ -109,12 +109,11 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 		paddingHorizontal: 16,
 		fontSize: FontSize.md,
-		backgroundColor: "red",
-	},
+			},
 	fakePlaceholder: {
 		position: "absolute",
 		left: 16,
-		top: 16,
+		top: 14,
 		fontSize: FontSize.md,
 		zIndex: 1,
 		pointerEvents: "none",

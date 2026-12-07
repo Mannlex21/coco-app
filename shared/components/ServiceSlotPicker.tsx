@@ -98,7 +98,7 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 										onPress={() => setSlot(s)}
 										disabled={loading}
 									>
-										<Text style={{ color: active ? "#FFFFFF" : colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+										<Text style={{ color: active ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
 											{formatTimeIn(s, timezone)}
 										</Text>
 									</TouchableOpacity>

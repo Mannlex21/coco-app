@@ -26,7 +26,7 @@ import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
 export const ProductPicker = () => {
 	const navigation = useNavigation<any>();
 	const route = useRoute<any>();
-	const { colors, isDark } = useTheme();
+	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
 	const { alreadySelectedProducts = [] } = route.params || {};
@@ -120,9 +120,7 @@ export const ProductPicker = () => {
 				<TextInput
 					style={[styles.searchInput, { color: textColor }]}
 					placeholder="Buscar producto por nombre..."
-					placeholderTextColor={
-						isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)"
-					}
+					placeholderTextColor={colors.textSecondaryLight}
 					value={searchTerm}
 					onChangeText={setSearchTerm}
 				/>

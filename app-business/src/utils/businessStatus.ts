@@ -1,22 +1,25 @@
 import type { BusinessStatus } from "@coco/shared/core/entities";
 
+// El color es una clave de la paleta (ProfileBadge["color"]), no un valor suelto.
+type BadgeColor = "success" | "warning" | "error" | "textSecondaryLight";
+
 // Cómo se muestra el estado del negocio (el que decide la plataforma, no abierto/cerrado).
 export const BUSINESS_STATUS_BADGE: Record<
 	BusinessStatus,
 	{
 		label: string;
 		icon: "shield-checkmark" | "time" | "pause-circle" | "alert-circle";
-		color: string;
+		color: BadgeColor;
 	}
 > = {
 	active: {
 		label: "Negocio activo",
 		icon: "shield-checkmark",
-		color: "#4CAF50",
+		color: "success",
 	},
-	pending_approval: { label: "En revisión", icon: "time", color: "#F59E0B" },
-	inactive: { label: "Desactivado", icon: "pause-circle", color: "#6B7280" },
-	suspended: { label: "Suspendido", icon: "alert-circle", color: "#DC2626" },
+	pending_approval: { label: "En revisión", icon: "time", color: "warning" },
+	inactive: { label: "Desactivado", icon: "pause-circle", color: "textSecondaryLight" },
+	suspended: { label: "Suspendido", icon: "alert-circle", color: "error" },
 };
 
 // Un negocio desactivado o suspendido no puede abrir.

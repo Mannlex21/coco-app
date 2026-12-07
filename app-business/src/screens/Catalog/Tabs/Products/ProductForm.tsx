@@ -97,7 +97,11 @@ export const ProductForm = () => {
 			disabled={loadings.save}
 			activeOpacity={0.7}
 		>
-			<Text style={{ color: active ? "#FFFFFF" : subTextColor }}>
+			<Text
+				 style={{
+						color: active ? colors.textOnPrimary : subTextColor,
+					}}
+			>
 				{label}
 			</Text>
 		</TouchableOpacity>
@@ -341,7 +345,9 @@ export const ProductForm = () => {
 					Llena los datos del artículo para mostrarlo en tu catálogo.
 				</Text>
 
-				<Text style={styles.label}>Imagen del producto</Text>
+				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
+					Imagen del producto
+				</Text>
 				<View style={{ width: "100%" }}>
 					<TouchableOpacity
 						style={[
@@ -402,7 +408,10 @@ export const ProductForm = () => {
 							<TouchableOpacity
 								style={[
 									styles.actionBtn,
-									{ backgroundColor: colors.surfaceLight },
+									{
+										backgroundColor: colors.surfaceLight,
+										borderColor: colors.borderStrong,
+									},
 									loadings.save && { opacity: 0.5 },
 								]}
 								onPress={handleSelectImage}
@@ -421,7 +430,10 @@ export const ProductForm = () => {
 							<TouchableOpacity
 								style={[
 									styles.actionBtn,
-									{ backgroundColor: colors.errorLight },
+									{
+										backgroundColor: colors.errorLight,
+										borderColor: colors.borderStrong,
+									},
 									loadings.save && { opacity: 0.5 },
 								]}
 								onPress={handleDeleteImage}
@@ -452,7 +464,7 @@ export const ProductForm = () => {
 
 				{offersServices && (
 					<>
-						<Text style={{ color: subTextColor, fontWeight: "600" }}>
+						<Text style={[styles.fieldLabel, { color: subTextColor }]}>
 							¿Qué ofreces?
 						</Text>
 						<View style={styles.chips}>
@@ -466,7 +478,7 @@ export const ProductForm = () => {
 					</>
 				)}
 
-				<Text style={{ color: subTextColor, fontWeight: "600" }}>
+				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
 					Tipo de precio
 				</Text>
 				<View style={styles.chips}>
@@ -480,7 +492,7 @@ export const ProductForm = () => {
 					)}
 				</View>
 				{formData.priceType === "estimated" && (
-					<Text style={{ color: subTextColor, fontSize: FontSize.xs }}>
+					<Text style={[styles.hint, { color: subTextColor }]}>
 						El cliente verá el precio como aproximado y tú fijas el monto final al
 						terminar el servicio.
 					</Text>
@@ -592,7 +604,9 @@ export const ProductForm = () => {
 					}}
 				/>
 
-				<Text style={styles.label}>Etiquetas</Text>
+				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
+					Etiquetas
+				</Text>
 				<View style={styles.tags}>
 					{PRODUCT_TAGS.map((tag) => {
 						const on = formData.tags.includes(tag.value);
@@ -626,7 +640,7 @@ export const ProductForm = () => {
 								<Text
 									style={{
 										color: on
-											? "#FFFFFF"
+											? colors.textOnPrimary
 											: colors.textSecondaryLight,
 										fontSize: FontSize.sm,
 										fontWeight: FontWeight.semibold,
@@ -702,11 +716,26 @@ export const ProductForm = () => {
 };
 
 const styles = StyleSheet.create({
-	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+	// Mismos márgenes que InputField para que el ritmo vertical sea uniforme.
+	fieldLabel: {
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.semibold,
+		marginHorizontal: 5,
+		marginTop: 10,
+		marginBottom: 8,
+	},
+	hint: { fontSize: FontSize.xs, marginHorizontal: 5, marginBottom: 5 },
+	chips: {
+		flexDirection: "row",
+		flexWrap: "wrap",
+		gap: 8,
+		marginHorizontal: 5,
+		marginBottom: 5,
+	},
 	choice: {
 		paddingVertical: 8,
 		paddingHorizontal: 16,
-		borderRadius: 20,
+		borderRadius: 8,
 		borderWidth: 1,
 	},
 	scrollContent: {
@@ -723,22 +752,17 @@ const styles = StyleSheet.create({
 		marginBottom: Spacing.lg,
 		marginTop: Spacing.xs,
 	},
-	label: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		marginBottom: Spacing.sm,
-		marginTop: Spacing.md,
-	},
 	tags: {
 		flexDirection: "row",
 		flexWrap: "wrap",
 		gap: Spacing.sm,
-		marginBottom: Spacing.md,
+		marginHorizontal: 5,
+		marginBottom: 5,
 	},
 	tag: {
 		paddingHorizontal: Spacing.md,
 		paddingVertical: 6,
-		borderRadius: BorderRadius.full,
+		borderRadius: BorderRadius.md,
 		borderWidth: 1,
 	},
 	divider: {
@@ -818,14 +842,7 @@ const styles = StyleSheet.create({
 		paddingVertical: 4,
 		paddingHorizontal: 10,
 		borderRadius: 6,
-		borderWidth: 1,
-		borderColor: "#EEEEEE",
-		// Una sombrita ligera para elevarlos sobre la imagen
-		shadowColor: "#000",
-		shadowOffset: { width: 0, height: 1 },
-		shadowOpacity: 0.1,
-		shadowRadius: 1,
-		elevation: 2,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	actionBtnText: {
 		fontSize: 12,

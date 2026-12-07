@@ -100,8 +100,8 @@ export const CatalogScreen = () => {
 					{TABS.map((tab) => {
 						const active = activeTab === tab.id;
 						const tintColor = active
-							? colors.businessBg
-							: colors.textPrimaryLight;
+							? colors.textPrimaryLight
+							: colors.textSecondaryLight;
 						const { IconComponent } = tab;
 
 						return (
@@ -109,8 +109,10 @@ export const CatalogScreen = () => {
 								key={tab.id}
 								style={[
 									styles.tabButton,
-									active && {
-										borderBottomColor: colors.businessBg,
+									{
+										borderBottomColor: active
+											? colors.textPrimaryLight
+											: colors.backgroundLight,
 									},
 								]}
 								onPress={() => handleTabPress(tab.id)}
@@ -170,8 +172,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		alignItems: "center",
 		justifyContent: "center",
-		borderBottomWidth: 3,
-		borderBottomColor: "transparent",
+		borderBottomWidth: 2,
 	},
 	tabContent: {
 		flexDirection: "row",

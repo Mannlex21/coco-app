@@ -9,6 +9,7 @@ import {
 	StyleSheet,
 } from "react-native";
 import { Spacing } from "../config/theme";
+import { useTheme } from "../hooks/useTheme";
 
 interface AnimatedModalProps {
 	visible: boolean;
@@ -36,6 +37,7 @@ export const AnimatedModal = ({
 	dismissOnBackdrop = true,
 	children,
 }: AnimatedModalProps) => {
+	const { colors } = useTheme();
 	const [mounted, setMounted] = useState(visible);
 	const progress = useRef(new Animated.Value(0)).current;
 
@@ -97,7 +99,7 @@ export const AnimatedModal = ({
 				style={[
 					StyleSheet.absoluteFill,
 					{
-						backgroundColor: "#000",
+						backgroundColor: colors.shadow,
 						opacity: progress.interpolate({
 							inputRange: [0, 1],
 							outputRange: [0, backdropOpacity],

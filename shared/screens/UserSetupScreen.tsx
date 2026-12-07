@@ -27,7 +27,7 @@ import { ScreenHeader, InputField } from "@coco/shared/components";
 
 export const UserSetupScreen = () => {
 	const { user } = useAppStore();
-	const { colors, isDark } = useTheme();
+	const { colors } = useTheme();
 	const accent = useRoleColor();
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation();
@@ -41,6 +41,7 @@ export const UserSetupScreen = () => {
 		avatarUrl: "",
 	});
 
+	const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("personal");
 	const [isSaving, setIsSaving] = useState(false);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
 	const [imageToUpload, setImageToUpload] = useState<string | null>(null);
@@ -143,28 +144,182 @@ export const UserSetupScreen = () => {
 			.substring(0, 2);
 	};
 
+	const renderPersonal = () => (
+		<>
+			<Text style={[styles.setupSubtitle, { color: subTextColor }]}>
+				{
+					"Mantén tu información de contacto actualizada para que tus clientes y repartidores puedan comunicarse contigo."
+				}
+			</Text>
+
+			{/* AVATAR */}
+			<View style={styles.avatarContainer}>
+				<TouchableOpacity
+					onPress={handlePickImage}
+					style={[styles.avatarFrame, { backgroundColor: accent }]}
+					activeOpacity={0.8}
+				>
+					{form.avatarUrl ? (
+						<Image
+							source={{ uri: form.avatarUrl }}
+							style={styles.avatarImage}
+						/>
+					) : (
+						<Text
+							style={[styles.avatarText, { color: colors.textOnPrimary }]}
+						>
+							{getInitials()}
+						</Text>
+					)}
+
+					<View
+						style={[
+							styles.cameraIconBadge,
+							{
+								backgroundColor: colors.floatingBg,
+								borderColor: separatorColor,
+							},
+						]}
+					>
+						<Ionicons name="camera" size={14} color={textColor} />
+					</View>
+				</TouchableOpacity>
+
+				<Text style={[styles.avatarLabel, { color: subTextColor }]}>
+					{isUploadingImage
+						? "Subiendo imagen..."
+						: "Toca para cambiar foto"}
+				</Text>
+			</View>
+
+			<InputField
+				label="Nombre completo"
+				value={form.name}
+				onChangeText={(text) => handleChange("name", text)}
+				placeholder="Tu nombre"
+			/>
+
+			<InputField
+				label="Teléfono (WhatsApp)"
+				value={form.phone}
+				onChangeText={(text) => handleChange("phone", text)}
+				placeholder="Ej: 5512345678"
+				keyboardType="phone-pad"
+			/>
+
+			<InputField
+				label="Correo electrónico"
+				value={user?.email ?? ""}
+				editable={false}
+			/>
+
+			<TouchableOpacity
+				style={[
+					styles.actionButton,
+					{ backgroundColor: accent },
+					(isSaving || isUploadingImage) && { opacity: 0.7 },
+				]}
+				onPress={handleSave}
+				disabled={isSaving || isUploadingImage}
+				activeOpacity={0.8}
+			>
+				{isSaving || isUploadingImage ? (
+					<ActivityIndicator size="small" color={colors.textOnPrimary} />
+				) : (
+					<Text
+						style={[
+							styles.actionButtonText,
+							{ color: colors.textOnPrimary },
+						]}
+					>
+						{"Guardar Cambios"}
+					</Text>
+				)}
+			</TouchableOpacity>
+		</>
+	);
+
+	const renderSecurity = () => (
+		<>
+			<Text style={[styles.sectionTitle, { color: textColor }]}>
+				Inicio de sesión
+			</Text>
+			<SettingRow
+				title="Contraseña"
+				description="Cambia la contraseña con la que inicias sesión."
+				onPress={() => navigation_.navigate("ChangePassword")}
+				colors={colors}
+			/>
+		</>
+	);
+
+	const renderPrivacy = () => (
+		<>
+			<Text style={[styles.sectionTitle, { color: textColor }]}>
+				Tus datos
+			</Text>
+			<SettingRow
+				title="Eliminar mi cuenta"
+				description="Borra tu cuenta y tu información de forma permanente."
+				onPress={() => navigation_.navigate("DeleteAccount")}
+				colors={colors}
+				danger
+			/>
+		</>
+	);
+
 	return (
 		<View
 			style={[
 				styles.screenContainer,
-				{
-					backgroundColor: colors.backgroundLight,
-				},
+				{ backgroundColor: colors.backgroundLight },
 			]}
 		>
+			<ScreenHeader
+				title="Mi Perfil"
+				onBack={() => navigation.goBack()}
+				fontSizeTitle={FontSize.xl}
+			/>
+
+			{/* Pestañas subrayadas */}
 			<View
 				style={[
-					{
-						borderBottomWidth: StyleSheet.hairlineWidth,
-						borderBottomColor: colors.borderLight,
-					},
+					styles.tabs,
+					{ borderBottomColor: colors.borderLight },
 				]}
 			>
-				<ScreenHeader
-					title="Mi Perfil"
-					onBack={() => navigation.goBack()}
-					fontSizeTitle={FontSize.xl}
-				/>
+				{TABS.map((t) => {
+					const active = tab === t.id;
+					return (
+						<TouchableOpacity
+							key={t.id}
+							style={[
+								styles.tabButton,
+								{
+									borderBottomColor: active
+										? colors.textPrimaryLight
+										: colors.backgroundLight,
+								},
+							]}
+							onPress={() => setTab(t.id)}
+							activeOpacity={0.7}
+							accessibilityRole="tab"
+							accessibilityState={{ selected: active }}
+						>
+							<Text
+								style={{
+									fontSize: FontSize.md,
+									color: active ? textColor : subTextColor,
+									fontWeight: active
+										? FontWeight.bold
+										: FontWeight.medium,
+								}}
+							>
+								{t.label}
+							</Text>
+						</TouchableOpacity>
+					);
+				})}
 			</View>
 
 			<ScrollView
@@ -172,159 +327,66 @@ export const UserSetupScreen = () => {
 					styles.scrollContent,
 					{ paddingBottom: insets.bottom + Spacing.lg },
 				]}
+				keyboardShouldPersistTaps="handled"
 			>
-				<Text style={[styles.setupSubtitle, { color: subTextColor }]}>
-					{
-						"Mantén tu información de contacto actualizada para que tus clientes y repartidores puedan comunicarse contigo."
-					}
-				</Text>
-
-				{/* AVATAR */}
-				<View style={styles.avatarContainer}>
-					<TouchableOpacity
-						onPress={handlePickImage}
-						style={[
-							styles.avatarFrame,
-							{ backgroundColor: accent },
-						]}
-						activeOpacity={0.8}
-					>
-						{form.avatarUrl ? (
-							<Image
-								source={{ uri: form.avatarUrl }}
-								style={styles.avatarImage}
-							/>
-						) : (
-							<Text style={styles.avatarText}>
-								{getInitials()}
-							</Text>
-						)}
-
-						<View
-							style={[
-								styles.cameraIconBadge,
-								{
-									backgroundColor: isDark
-										? "#2A2A2A"
-										: "white",
-									borderColor: separatorColor,
-								},
-							]}
-						>
-							<Ionicons
-								name="camera"
-								size={14}
-								color={textColor}
-							/>
-						</View>
-					</TouchableOpacity>
-
-					<Text style={[styles.avatarLabel, { color: subTextColor }]}>
-						{isUploadingImage
-							? "Subiendo imagen..."
-							: "Toca para cambiar foto"}
-					</Text>
-				</View>
-
-				{/* Inputs usando InputField */}
-				<InputField
-					label="Nombre completo"
-					value={form.name}
-					onChangeText={(text) => handleChange("name", text)}
-					placeholder="Tu nombre"
-				/>
-
-				<InputField
-					label="Teléfono (WhatsApp)"
-					value={form.phone}
-					onChangeText={(text) => handleChange("phone", text)}
-					placeholder="Ej: 5512345678"
-					keyboardType="phone-pad"
-				/>
-
-				<InputField
-					label="Correo electrónico"
-					value={user?.email ?? ""}
-					editable={false}
-				/>
-
-				{/* Botón Guardar */}
-				<TouchableOpacity
-					style={[
-						styles.actionButton,
-						{ backgroundColor: accent },
-						(isSaving || isUploadingImage) && { opacity: 0.7 },
-					]}
-					onPress={handleSave}
-					disabled={isSaving || isUploadingImage}
-					activeOpacity={0.8}
-				>
-					{isSaving || isUploadingImage ? (
-						<ActivityIndicator size="small" color="white" />
-					) : (
-						<Text style={styles.actionButtonText}>
-							{"Guardar Cambios"}
-						</Text>
-					)}
-				</TouchableOpacity>
-
-				<View style={styles.accountSection}>
-					<Text
-						style={[
-							styles.accountTitle,
-							{ color: accent },
-						]}
-					>
-						Cuenta
-					</Text>
-					<TouchableOpacity
-						style={[
-							styles.accountRow,
-							{ borderBottomColor: separatorColor },
-						]}
-						onPress={() => navigation_.navigate("ChangePassword")}
-						activeOpacity={0.6}
-					>
-						<Ionicons
-							name="key-outline"
-							size={22}
-							color={subTextColor}
-						/>
-						<Text
-							style={[styles.accountLabel, { color: textColor }]}
-						>
-							Cambiar contraseña
-						</Text>
-						<Ionicons
-							name="chevron-forward"
-							size={20}
-							color={subTextColor}
-						/>
-					</TouchableOpacity>
-					<TouchableOpacity
-						style={styles.accountRow}
-						onPress={() => navigation_.navigate("DeleteAccount")}
-						activeOpacity={0.6}
-					>
-						<Ionicons
-							name="trash-outline"
-							size={22}
-							color={colors.error}
-						/>
-						<Text
-							style={[
-								styles.accountLabel,
-								{ color: colors.error },
-							]}
-						>
-							Eliminar mi cuenta
-						</Text>
-					</TouchableOpacity>
-				</View>
+				{tab === "personal" && renderPersonal()}
+				{tab === "security" && renderSecurity()}
+				{tab === "privacy" && renderPrivacy()}
 			</ScrollView>
 		</View>
 	);
 };
+
+const TABS = [
+	{ id: "personal", label: "Personal" },
+	{ id: "security", label: "Seguridad" },
+	{ id: "privacy", label: "Privacidad" },
+] as const;
+
+/** Fila de ajustes: título, descripción y chevron, separadas por línea fina. */
+const SettingRow = ({
+	title,
+	description,
+	onPress,
+	colors,
+	danger,
+}: {
+	title: string;
+	description: string;
+	onPress: () => void;
+	colors: ReturnType<typeof useTheme>["colors"];
+	danger?: boolean;
+}) => (
+	<TouchableOpacity
+		style={[styles.settingRow, { borderBottomColor: colors.borderLight }]}
+		onPress={onPress}
+		activeOpacity={0.6}
+	>
+		<View style={styles.settingText}>
+			<Text
+				style={[
+					styles.settingTitle,
+					{ color: danger ? colors.error : colors.textPrimaryLight },
+				]}
+			>
+				{title}
+			</Text>
+			<Text
+				style={[
+					styles.settingDesc,
+					{ color: colors.textSecondaryLight },
+				]}
+			>
+				{description}
+			</Text>
+		</View>
+		<Ionicons
+			name="chevron-forward"
+			size={20}
+			color={colors.textSecondaryLight}
+		/>
+	</TouchableOpacity>
+);
 
 const styles = StyleSheet.create({
 	screenContainer: { flex: 1 },
@@ -358,7 +420,6 @@ const styles = StyleSheet.create({
 	avatarText: {
 		fontSize: FontSize.title * 1.1,
 		fontWeight: FontWeight.black,
-		color: "#FFFFFF",
 	},
 	cameraIconBadge: {
 		position: "absolute",
@@ -383,28 +444,32 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		marginTop: Spacing.xl, // Espacio superior para separarlo del último input
 	},
-	accountSection: { marginTop: Spacing.xl },
-	accountTitle: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		textTransform: "uppercase",
-		marginBottom: Spacing.xs,
+	tabs: {
+		flexDirection: "row",
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		paddingHorizontal: Spacing.sm,
 	},
-	accountRow: {
+	tabButton: {
+		paddingVertical: Spacing.sm + 2,
+		paddingHorizontal: Spacing.md,
+		borderBottomWidth: 2,
+	},
+	sectionTitle: {
+		fontSize: FontSize.xl,
+		fontWeight: FontWeight.bold,
+		marginBottom: Spacing.sm,
+	},
+	settingRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: Spacing.md,
 		paddingVertical: Spacing.md,
 		borderBottomWidth: StyleSheet.hairlineWidth,
-		borderBottomColor: "transparent",
+		gap: Spacing.md,
 	},
-	accountLabel: {
-		flex: 1,
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.medium,
-	},
+	settingText: { flex: 1, gap: 2 },
+	settingTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold },
+	settingDesc: { fontSize: FontSize.md },
 	actionButtonText: {
-		color: "white",
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,
 	},

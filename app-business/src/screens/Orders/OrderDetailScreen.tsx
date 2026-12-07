@@ -794,10 +794,9 @@ const Card = ({
 	<View
 		style={[
 			styles.card,
-			{
-				backgroundColor: tint ?? colors.surfaceLight,
-				borderColor: colors.borderLight,
-			},
+			tint
+				? { backgroundColor: tint, ...styles.cardTinted }
+				: { borderBottomColor: colors.borderLight },
 		]}
 	>
 		{children}
@@ -839,17 +838,22 @@ const AmountRow = ({
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	content: { padding: Spacing.md, gap: Spacing.sm + 4 },
+	content: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.md, gap: Spacing.xs },
 	statusRow: {
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
 	},
+	// Sol 5: secciones planas separadas por línea fina; solo los avisos llevan caja.
 	card: {
-		padding: Spacing.md,
-		borderRadius: BorderRadius.lg,
-		borderWidth: 1,
+		paddingVertical: Spacing.md,
+		borderBottomWidth: StyleSheet.hairlineWidth,
 		gap: Spacing.sm,
+	},
+	cardTinted: {
+		padding: Spacing.md,
+		borderRadius: BorderRadius.md,
+		borderBottomWidth: 0,
 	},
 	cardTitle: {
 		fontSize: FontSize.xs,

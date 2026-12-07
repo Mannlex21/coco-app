@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.lg, // Más aire a los lados para look premium
 		paddingTop: Spacing.sm,
 		paddingBottom: Spacing.xs,
-		borderBottomWidth: 1, // Usar 1 en lugar de hairlineWidth da un corte más limpio en pantallas densas
+		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
 	businessContainer: {
 		marginBottom: Spacing.xs, // Separación controlada
@@ -84,7 +84,6 @@ const styles = StyleSheet.create({
 	welcomeText: {
 		fontSize: FontSize.xs,
 		fontWeight: FontWeight.medium,
-		textTransform: "uppercase", // El texto pequeño en mayúsculas se lee muy bien y luce minimalista
-		letterSpacing: 0.5,
+		
 	},
 });

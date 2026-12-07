@@ -86,7 +86,7 @@ export const MonthCalendar = ({ selected, onSelect, marked, minDate, maxDate }: 
 									<Text
 										style={{
 											color: isSelected
-												? "#FFFFFF"
+												? colors.textOnPrimary
 												: disabled
 													? colors.borderLight
 													: colors.textPrimaryLight,
@@ -99,7 +99,7 @@ export const MonthCalendar = ({ selected, onSelect, marked, minDate, maxDate }: 
 								<View
 									style={[
 										styles.dot,
-										{ backgroundColor: marked?.has(key) ? accent : "transparent" },
+										{ backgroundColor: marked?.has(key) ? accent : undefined },
 									]}
 								/>
 							</TouchableOpacity>

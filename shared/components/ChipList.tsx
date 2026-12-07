@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		paddingVertical: 6,
 		paddingHorizontal: 10,
-		borderRadius: 20, // Puedes usar BorderRadius.full aquí si lo importas
+		borderRadius: 8,
 	},
 	textContainer: {
 		flexDirection: "row",

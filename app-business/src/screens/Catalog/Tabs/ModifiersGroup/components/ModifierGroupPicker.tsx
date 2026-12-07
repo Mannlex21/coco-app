@@ -219,11 +219,6 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 		gap: 6,
 	},
-	createBtnText: {
-		color: "white",
-		fontWeight: FontWeight.bold,
-		fontSize: 15,
-	},
 	listContainer: { marginTop: 10 },
 	card: {
 		flexDirection: "row",

@@ -22,16 +22,13 @@ export const SummaryCards = () => {
 				<View
 					style={[
 						styles.summaryCard,
-						{
-							backgroundColor: colors.inputBg,
-							borderColor: colors.borderLight,
-						},
+						{ backgroundColor: colors.inputBg },
 					]}
 				>
 					<Ionicons
 						name="cash-outline"
 						size={16}
-						color={colors.businessBg}
+						color={colors.textSecondaryLight}
 						style={styles.iconMargin}
 					/>
 					<Text
@@ -55,16 +52,13 @@ export const SummaryCards = () => {
 				<View
 					style={[
 						styles.summaryCard,
-						{
-							backgroundColor: colors.inputBg,
-							borderColor: colors.borderLight,
-						},
+						{ backgroundColor: colors.inputBg },
 					]}
 				>
 					<Ionicons
 						name="receipt-outline"
 						size={16}
-						color={colors.businessBg}
+						color={colors.textSecondaryLight}
 						style={styles.iconMargin}
 					/>
 					<Text
@@ -89,10 +83,7 @@ export const SummaryCards = () => {
 			<View
 				style={[
 					styles.totalsCard,
-					{
-						backgroundColor: colors.inputBg,
-						borderColor: colors.borderLight,
-					},
+					{ backgroundColor: colors.inputBg },
 				]}
 			>
 				<Text
@@ -137,7 +128,6 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
-		borderWidth: 1,
 	},
 	totalsTitle: {
 		fontSize: FontSize.md,
@@ -168,7 +158,6 @@ const styles = StyleSheet.create({
 		flex: 0.48,
 		borderRadius: BorderRadius.md,
 		padding: Spacing.md,
-		borderWidth: 1,
 	},
 	iconMargin: {
 		marginBottom: Spacing.xs,

@@ -205,23 +205,18 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 
 ### 3.4 Identidad visual (tokens reales en código)
 
-Tokens en `shared/config/theme.ts` (`Colors.light` / `Colors.dark`):
+Sistema **Sol 5** (ver `COCO_PROJECT.md` §11). La paleta está en **JSON**: `shared/config/colors.light.json` y `colors.dark.json`; `shared/config/theme.ts` los importa y exporta `Colors.light` / `Colors.dark` (tipo `ColorPalette`). **No usar colores directos en componentes: siempre `useTheme().colors`.**
 
-| Token | Light (aprox.) | Rol |
+| Token | Light | Rol |
 |---|---|---|
-| `clientBg` | `#1AB5AC` | Teal cliente / acento |
-| `businessBg` | `#1A7D78` | Teal negocio (tabs, primarios en app-business) |
-| `driverBg` | `#C8952A` | Dorado driver |
-| `backgroundLight` | `#FFFFFF` | Lienzo |
-| `surfaceLight` | `#FFFFFF` | Cards |
-| `textPrimaryLight` / `textSecondaryLight` | `#000` / `#666` | Tipografía |
-| Semánticos | success / error / warning / info + variantes Light | Estados |
+| `clientBg` / `businessBg` / `driverBg` | `#2BB673` / `#FF6B4A` / `#3B82F6` | Color de rol (más claros en oscuro) |
+| `backgroundLight`, `surfaceLight` | `#FFFFFF` | Lienzo |
+| `inputBg`, `borderLight`, `borderStrong`, `floatingBg` | grises cálidos | Campos, líneas, barra flotante |
+| `textPrimaryLight`, `textSecondaryLight`, `textOnPrimary` | `#161412` / `#7A726A` / `#FFFFFF` | Texto |
+| `leaf`, `leafRib`, `scrim`, `scrimSoft`, `shadow` | marca y superposiciones | |
+| Semánticos | success / error / warning / info + variantes `…Light` | Estados |
 
-También: `Spacing`, `BorderRadius`, `FontSize`, `FontWeight`, `Shadow` (iOS shadow + Android elevation).
-
-`CocoLogo` (`shared/components/CocoLogo.tsx`) acepta `variant: "client" | "business" | "driver"` (hojas, gorro de chef, casco).
-
-Los hex de `COCO_PROJECT.md` §11 (verde selva `#1A7A4A`, naranja negocio, etc.) **no coinciden** con `theme.ts`. Seguir **el código de theme**.
+También `Spacing`, `BorderRadius` (todo 8, salvo `full`), `FontSize`, `FontWeight` y `Shadow` (sin sombra). Componentes de marca: `CocoSplash`, `CocoLoader` (con `overlay`), `CocoWordmark`. `CocoLogo` (mascota) y `CocoLoadingScreen` son legados.
 
 ---
 

@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
 		right: 6,
 		width: 30,
 		height: 30,
-		borderRadius: 12,
+		borderRadius: 8,
 		justifyContent: "center",
 		alignItems: "center",
 		borderWidth: 1,
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
 	listAddCircleButton: {
 		width: 40,
 		height: 40,
-		borderRadius: 20,
+		borderRadius: 8,
 		borderWidth: 1,
 		justifyContent: "center",
 		alignItems: "center",

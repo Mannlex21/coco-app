@@ -68,8 +68,8 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 };
 
 const styles = StyleSheet.create({
-	card: { borderRadius: 16, borderWidth: 1, padding: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.md },
+	card: { borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.md },
 	title: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 0.5 },
 	strong: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
-	evidence: { width: "100%", height: 160, borderRadius: 12 },
+	evidence: { width: "100%", height: 160, borderRadius: 8 },
 });

@@ -7,16 +7,13 @@ import {
 	TouchableOpacity,
 	KeyboardAvoidingView,
 	Platform,
-	ActivityIndicator,
 } from "react-native";
-import { CocoLogo, GoogleButton } from "@coco/shared/components";
+import { CocoWordmark, GoogleButton, PrimaryButton } from "@coco/shared/components";
 import {
 	BorderRadius,
 	FontSize,
 	FontWeight,
-	Shadow,
 	Spacing,
-	Colors,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -34,7 +31,11 @@ export const LoginScreen: React.FC<LoginProps> = ({
 }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
-	const { colors } = useTheme();
+	const { colors, isDark } = useTheme();
+	const fieldColors = {
+		backgroundColor: colors.inputBg,
+		color: colors.textPrimaryLight,
+	};
 	const { showDialog } = useDialog();
 	const [loading, setLoading] = useState(false);
 	const supabase = useSupabaseContext();
@@ -96,71 +97,59 @@ export const LoginScreen: React.FC<LoginProps> = ({
 	return (
 		<KeyboardAvoidingView
 			behavior={Platform.OS === "ios" ? "padding" : "height"}
-			style={styles.container}
+			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
 		>
-			<StatusBar style={"light"} animated={true} />
+			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
-			<CocoLogo variant="business" />
-			<Text style={styles.title}>Coco</Text>
+			<CocoWordmark width={200} color={colors.businessBg} />
+			<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>
+				Negocios
+			</Text>
 
 			<View style={styles.inputContainer}>
 				<TextInput
-					style={styles.input}
+					style={[styles.input, fieldColors]}
 					placeholder="Correo electrónico"
-					placeholderTextColor="rgba(255,255,255,0.7)"
+					placeholderTextColor={colors.textSecondaryLight}
 					value={email}
 					onChangeText={setEmail}
 					autoCapitalize="none"
 					keyboardType="email-address"
 				/>
 				<TextInput
-					style={styles.input}
+					style={[styles.input, fieldColors]}
 					placeholder="Contraseña"
-					placeholderTextColor="rgba(255,255,255,0.7)"
+					placeholderTextColor={colors.textSecondaryLight}
 					secureTextEntry
 					value={password}
 					onChangeText={setPassword}
 				/>
 
-				<TouchableOpacity
-					style={styles.forgotBtn}
-					onPress={onForgotPassword}
-				>
-					<Text style={styles.forgotText}>
+				<TouchableOpacity style={styles.forgotBtn} onPress={onForgotPassword}>
+					<Text style={[styles.link, { color: colors.textSecondaryLight }]}>
 						¿Olvidaste tu contraseña?
 					</Text>
 				</TouchableOpacity>
 
-				<TouchableOpacity style={styles.button} onPress={handleLogin}>
-					{loading ? (
-						<ActivityIndicator color={colors.businessBg} />
-					) : (
-						<Text
-							style={[
-								styles.buttonText,
-								{ color: colors.businessBg },
-							]}
-						>
-							Iniciar Sesión
-						</Text>
-					)}
-				</TouchableOpacity>
+				<PrimaryButton
+					title="Iniciar sesión"
+					onPress={handleLogin}
+					loading={loading}
+				/>
 
-				{/* Separador visual */}
 				<View style={styles.dividerContainer}>
-					<View style={styles.line} />
-					<Text style={styles.dividerText}>O</Text>
-					<View style={styles.line} />
+					<View style={[styles.line, { backgroundColor: colors.borderLight }]} />
+					<Text style={[styles.dividerText, { color: colors.textSecondaryLight }]}>
+						o
+					</Text>
+					<View style={[styles.line, { backgroundColor: colors.borderLight }]} />
 				</View>
 
 				<GoogleButton />
 
-				<TouchableOpacity
-					style={styles.registerBtn}
-					onPress={onRegister}
-				>
-					<Text style={styles.registerText}>
-						¿No tienes cuenta? Regístrate aquí
+				<TouchableOpacity style={styles.registerBtn} onPress={onRegister}>
+					<Text style={[styles.link, { color: colors.businessBg }]}>
+						¿No tienes cuenta? Regístrate
 					</Text>
 				</TouchableOpacity>
 			</View>
@@ -168,76 +157,37 @@ export const LoginScreen: React.FC<LoginProps> = ({
 	);
 };
 
-// ... los estilos del login se quedan exactamente igual
-
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: Colors.light.businessBg,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
 	},
-	title: {
-		fontSize: FontSize.hero,
-		fontWeight: FontWeight.black,
-		color: Colors.light.backgroundLight,
+	subtitle: {
+		fontSize: FontSize.sm,
+		fontWeight: FontWeight.bold,
+		letterSpacing: 1.8,
+		textTransform: "uppercase",
+		marginTop: Spacing.xs,
 		marginBottom: Spacing.xl,
-		letterSpacing: 2,
 	},
 	inputContainer: { width: "100%" },
 	input: {
-		backgroundColor: "rgba(255,255,255,0.15)",
 		borderRadius: BorderRadius.md,
-		padding: Spacing.md,
-		color: Colors.light.backgroundLight,
+		height: 48,
+		paddingHorizontal: Spacing.md,
 		marginBottom: Spacing.sm,
 		fontSize: FontSize.md,
-		borderWidth: 1,
-		borderColor: "rgba(255,255,255,0.2)",
-	},
-	button: {
-		backgroundColor: Colors.light.backgroundLight,
-		padding: Spacing.md,
-		borderRadius: BorderRadius.md,
-		alignItems: "center",
-		marginTop: Spacing.sm,
-		...Shadow.md,
-	},
-	buttonText: {
-		fontWeight: FontWeight.bold,
-		fontSize: FontSize.lg,
 	},
 	dividerContainer: {
 		flexDirection: "row",
 		alignItems: "center",
 		marginVertical: Spacing.lg,
 	},
-	line: {
-		flex: 1,
-		height: 1,
-		backgroundColor: "rgba(255,255,255,0.3)",
-	},
-	dividerText: {
-		color: Colors.light.backgroundLight,
-		paddingHorizontal: Spacing.md,
-		fontWeight: FontWeight.semibold,
-		opacity: 0.8,
-	},
-	forgotBtn: { alignSelf: "flex-end", paddingVertical: Spacing.xs },
-	forgotText: {
-		color: Colors.light.backgroundLight,
-		opacity: 0.9,
-		fontSize: FontSize.sm,
-	},
-	registerBtn: {
-		marginTop: Spacing.xl,
-		alignItems: "center",
-	},
-	registerText: {
-		color: Colors.light.backgroundLight,
-		fontWeight: FontWeight.semibold,
-		opacity: 0.9,
-		textDecorationLine: "underline",
-	},
+	line: { flex: 1, height: StyleSheet.hairlineWidth },
+	dividerText: { paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
+	forgotBtn: { alignSelf: "flex-end", paddingVertical: Spacing.sm },
+	link: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+	registerBtn: { marginTop: Spacing.xl, alignItems: "center" },
 });

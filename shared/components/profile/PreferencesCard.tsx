@@ -18,7 +18,7 @@ export const PreferencesCard = () => {
 
 	return (
 		<View style={styles.sectionContainer}>
-			<Text style={[styles.sectionTitle, { color: accent }]}>
+			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
 				Preferencias
 			</Text>
 
@@ -47,7 +47,7 @@ export const PreferencesCard = () => {
 						false: colors.borderLight, // Más sutil que un color transparente
 						true: accent,
 					}}
-					thumbColor={isDark ? "#FFFFFF" : "#F5F5F5"}
+					thumbColor={colors.textOnPrimary}
 				/>
 			</View>
 
@@ -85,7 +85,6 @@ const styles = StyleSheet.create({
 	sectionTitle: {
 		fontSize: FontSize.sm,
 		fontWeight: FontWeight.bold,
-		textTransform: "uppercase",
 		marginBottom: Spacing.sm,
 		paddingLeft: Spacing.xs,
 	},

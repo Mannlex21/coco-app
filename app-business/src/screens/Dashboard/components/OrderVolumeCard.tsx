@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
-		borderWidth: 1,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	sectionTitle: {
 		fontSize: FontSize.md,

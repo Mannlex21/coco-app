@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
 	chip: {
 		paddingHorizontal: Spacing.md - 2,
 		paddingVertical: Spacing.sm,
-		borderRadius: BorderRadius.full,
+		borderRadius: BorderRadius.md,
 	},
 	input: {
 		borderRadius: BorderRadius.md,

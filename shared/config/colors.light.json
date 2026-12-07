@@ -1,0 +1,41 @@
+{
+	"_nota": "Paleta clara de Coco (Sol 5). Edita aquí los valores; la app los toma sin tocar código.",
+
+	"clientBg": "#2BB673",
+	"businessBg": "#FF6B4A",
+	"driverBg": "#3B82F6",
+	"cocoBase": "#5D4037",
+	"cocoInner": "#D7CCC8",
+	"cocoEyes": "#212121",
+	"leafMed": "#4CAF50",
+	"leafLight": "#8BC34A",
+
+	"businessLight": "#FFE9E3",
+	"clientLight": "#E3F6EC",
+	"backgroundLight": "#FFFFFF",
+	"surfaceLight": "#FFFFFF",
+	"borderLight": "#E7E4E0",
+	"borderStrong": "#CFCAC4",
+	"inputBg": "#F2F1EF",
+	"floatingBg": "#FFFFFF",
+
+	"textPrimaryLight": "#161412",
+	"textSecondaryLight": "#7A726A",
+	"textOnPrimary": "#FFFFFF",
+
+	"leaf": "#FFB547",
+	"leafRib": "#FFD58A",
+
+	"scrim": "rgba(0, 0, 0, 0.4)",
+	"scrimSoft": "rgba(0, 0, 0, 0.1)",
+	"shadow": "#000000",
+
+	"success": "#1E9E62",
+	"successLight": "#E4F5EC",
+	"error": "#D4363C",
+	"errorLight": "#FDECEC",
+	"warning": "#B87400",
+	"warningLight": "#FFF3DC",
+	"info": "#3B82F6",
+	"infoLight": "#E6F0FF"
+}

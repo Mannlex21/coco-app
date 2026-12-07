@@ -26,14 +26,14 @@ export const SecondaryButton: React.FC<SecondaryButtonProps> = ({ title, onPress
 
 const styles = StyleSheet.create({
 	btn: {
-		paddingVertical: 14,
+		paddingVertical: 12,
 		paddingHorizontal: 16,
 		borderRadius: BorderRadius.md,
-		borderWidth: 1.5,
+		borderWidth: 1,
 		alignItems: "center",
 		justifyContent: "center",
-		minHeight: 52,
+		minHeight: 48,
 	},
 	disabled: { opacity: 0.6 },
-	text: { fontWeight: FontWeight.bold, fontSize: 16 },
+	text: { fontWeight: FontWeight.semibold, fontSize: 15 },
 });

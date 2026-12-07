@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
 		flex: 0.48,
 		borderRadius: BorderRadius.md,
 		padding: Spacing.md,
-		borderWidth: 1,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	label: {
 		fontSize: FontSize.xs,

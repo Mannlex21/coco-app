@@ -403,49 +403,50 @@ Ver la sección **"Presupuesto y Backend"** al final: Supabase gratuito en desar
 
 **Coco** — evoca el ambiente costero y la cultura de los pueblos de playa de México. No está atado a ninguna ciudad, lo que permite expansión. Nombre fácil de pronunciar, corto y memorable.
 
-### 11.2 Mascota
+### 11.2 Identidad: anillo con brote (Sol 5)
 
-Un coco con carita (ojos redondos, boca). Es el elemento de identidad central de las 3 apps. Cada app usa la misma mascota con un accesorio diferente que define el rol.
+La mascota con carita fue reemplazada por una marca más simple y neutral: un **anillo grueso con un brote ámbar** (referencia al coco germinando; "Coqueros" es como se le dice a la gente de Tuxpan, pero la marca no ata a ninguna región). El logotipo es la palabra **coco** en tinta, con la última "o" como anillo + brote en el color de la app. La variante "C con nuez" (C abierta con un punto ámbar al centro) se usa en la animación de carga.
 
-### 11.3 Íconos de las 3 apps
+### 11.3 Íconos de las apps
 
-| App | Fondo | Accesorio | Elemento extra |
-|---|---|---|---|
-| Coco (clientes) | Verde `#1A7A4A` | — | Hojas de palmera arriba |
-| Coco Negocios | Naranja `#C45E1A` | Sombrero de chef | Hojas de palmera arriba |
-| Coco Repartidor | Azul marino `#0A4A7A` | Casco de moto con visor naranja | — |
+Mismo anillo con brote; solo cambia el color de fondo según el rol:
 
-Los íconos fueron exportados como SVG editables (resolución 1024×1024, viewBox 96×96).
+| App | Color de rol (claro / oscuro) | Fondo del ícono |
+|---|---|---|
+| Coco (clientes) | `#2BB673` / `#3DD28D` | Verde |
+| Coco Negocios | `#FF6B4A` / `#FF7A5C` | Coral |
+| Coco Repartidor | `#3B82F6` / `#5B9BFF` | Azul |
+| Coco Admin (futura) | `#2B2927` / `#F5F2EE` | Grafito |
 
 ### 11.4 Paleta de colores
 
-| Nombre | Hex | Uso |
-|---|---|---|
-| Verde selva | `#1A7A4A` | App cliente, color primario |
-| Verde medio | `#27AE60` | Hojas, estados activos |
-| Verde claro | `#2ECC71` | Hojas, acentos |
-| Naranja coco | `#F4A261` | Coco base (mascota) |
-| Naranja interior | `#E76F51` | Coco interior (mascota) |
-| Naranja oscuro | `#C45E1A` | App negocios, fondo |
-| Azul marino | `#0A4A7A` | App repartidor, fondo |
-| Café oscuro | `#2D1B0E` | Ojos del coco |
+La paleta vive en **JSON fijos**: `shared/config/colors.light.json` y `colors.dark.json`. Para cambiar un color se edita ahí; `theme.ts` solo los lee. **Regla: nunca usar colores directos en el código; siempre `useTheme().colors`.**
 
-### 11.5 Tema de la app
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `backgroundLight` / `surfaceLight` | `#FFFFFF` | `#121110` | Lienzo |
+| `inputBg` | `#F2F1EF` | `#2A2724` | Campos y chips planos |
+| `borderLight` / `borderStrong` | `#E7E4E0` / `#CFCAC4` | `#2F2B28` / `#4A443F` | Líneas finas / bordes marcados |
+| `floatingBg` | `#FFFFFF` | `#242120` | Barra flotante |
+| `textPrimaryLight` / `textSecondaryLight` | `#161412` / `#7A726A` | `#F5F2EE` / `#9C9288` | Texto |
+| `clientBg` / `businessBg` / `driverBg` | verde / coral / azul | versiones más claras | Color de rol |
+| `leaf`, `scrim`, `shadow`, `textOnPrimary` | hoja `#FFB547` … | | Marca y superposiciones |
 
-- Soporta **modo claro y modo oscuro**
-- Fondos cálidos en modo claro (`#F5F3EF`), negros profundos en oscuro (`#141414`)
-- Sin colores chillantes, paleta sobria con acentos naturales
-- Tipografía: system-ui, sin fuentes externas en MVP
+### 11.5 Estilo de interfaz (Sol 5)
 
-### 11.6 Pantalla de inicio (diseño definido)
+Minimalista, plano, inspirado en Uber Eats:
+- Sin sombras en ningún elemento (ni los flotantes); las secciones se separan con líneas de 0.5 pt.
+- Radio **8** en botones, campos, chips e imágenes. Lo único totalmente redondo es la **barra inferior flotante** (cápsula + botón redondo con insignia) y los contadores/puntos.
+- Estados como punto de color + texto; pestañas subrayadas en negro.
+- Un solo acento de color por pantalla (el del rol).
+- Modo claro y oscuro (fondo cálido casi negro `#121110`, no negro puro).
+- Tipografía: sistema por ahora (Inter queda pendiente).
 
-Elementos de la pantalla principal de la app cliente:
-- Header con mascota + nombre "coco" + botón de notificaciones
-- Saludo personalizado + pregunta "¿Qué se te antoja hoy?"
-- Barra de búsqueda
-- Chips de categorías (Todos, Comida, Farmacia, Abarrotes...)
-- Listado de negocios cercanos en tarjetas con imagen, nombre, badge abierto/cerrado y costo de envío
-- Barra de navegación inferior: Inicio, Pedidos, Mandaditos, Perfil
+### 11.6 Splash y loader
+
+- **`CocoSplash`** (`shared/components`): splash de arranque, una vez por apertura (~4.7 s). Se dibujan c-o-c, la última "o" se dibuja como anillo, brota la hoja y el anillo crece sobre el color de la app.
+- **`CocoLoader`**: espera posterior (p. ej. al iniciar sesión). Una "C con nuez" gira y se cierra hasta ser "o con brote" y vuelve. Props: `label` opcional, `size`, `fullScreen` y `overlay` (versión transparente que bloquea la pantalla). `useMinimumDuration` garantiza que se vea un ciclo completo.
+- **`CocoWordmark`**: logotipo estático para login y registro.
 
 ---
 

@@ -14,7 +14,7 @@ export const TeamCard = () => {
 
 	return (
 		<View style={styles.sectionContainer}>
-			<Text style={[styles.sectionTitle, { color: colors.businessBg }]}>
+			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
 				Equipo
 			</Text>
 
@@ -84,7 +84,6 @@ const styles = StyleSheet.create({
 	sectionTitle: {
 		fontSize: FontSize.sm,
 		fontWeight: FontWeight.bold,
-		textTransform: "uppercase",
 		marginBottom: Spacing.sm,
 		paddingLeft: Spacing.xs,
 	},

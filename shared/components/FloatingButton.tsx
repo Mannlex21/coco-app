@@ -4,7 +4,6 @@ import {
 	FontSize,
 	FontWeight,
 	Spacing,
-	Shadow,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
@@ -73,8 +72,7 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		height: 46,
 		paddingHorizontal: Spacing.lg,
-		borderRadius: 23,
-		...Shadow.md,
+		borderRadius: 8,
 		minWidth: 150,
 	},
 	fabIcon: {

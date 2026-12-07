@@ -169,13 +169,6 @@ export const AppDialog = ({
 };
 
 const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		justifyContent: "center",
-		alignItems: "center",
-		padding: Spacing.xl,
-		backgroundColor: "rgba(0, 0, 0, 0.1)",
-	},
 	alertContainer: {
 		width: "100%",
 		maxWidth: 340,

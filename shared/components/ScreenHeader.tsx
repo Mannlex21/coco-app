@@ -18,8 +18,8 @@ export const ScreenHeader = memo(
 		fontSizeTitle = FontSize.title,
 		rightActions,
 	}: SectionHeaderProps) => {
-		const { isDark } = useTheme();
-		const textColor = isDark ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.85)";
+		const { colors } = useTheme();
+		const textColor = colors.textPrimaryLight;
 
 		return (
 			<View style={styles.headerWrapper}>

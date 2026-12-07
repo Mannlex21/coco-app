@@ -7,7 +7,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useNavigation } from "@react-navigation/native";
 import { useDialog } from "@coco/shared/providers";
 import { SUPPORT_WHATSAPP } from "@coco/shared/config/support";
@@ -15,7 +14,6 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
 export const AboutCard = () => {
 	const { colors } = useTheme();
-	const accent = useRoleColor();
 	const navigation = useNavigation<any>();
 	const { showDialog } = useDialog();
 
@@ -50,7 +48,7 @@ export const AboutCard = () => {
 	return (
 		<View style={styles.sectionContainer}>
 			{/* Título de la sección plano */}
-			<Text style={[styles.sectionTitle, { color: accent }]}>
+			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
 				Acerca de Coco
 			</Text>
 
@@ -142,7 +140,6 @@ const styles = StyleSheet.create({
 	sectionTitle: {
 		fontSize: FontSize.sm,
 		fontWeight: FontWeight.bold,
-		textTransform: "uppercase",
 		marginBottom: Spacing.sm,
 		paddingLeft: Spacing.xs, // Alineado con el contenido de las filas
 	},

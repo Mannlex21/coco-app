@@ -1,12 +1,10 @@
-import React, { ComponentProps } from "react";
-import { Platform } from "react-native";
+import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {
 	createStackNavigator,
 	StackNavigationOptions,
 } from "@react-navigation/stack";
-import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FloatingTabBar } from "@/navigation/FloatingTabBar";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { BusinessSetupScreen } from "@/screens/Profile/screens/BusinessSetupScreen";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
@@ -48,9 +46,13 @@ import { useNavigation } from "@react-navigation/native";
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
+const TAB_ICONS: Record<string, [any, any]> = {
+	Inicio: ["home-outline", "home"],
+	"Catálogo": ["fast-food-outline", "fast-food"],
+	Perfil: ["person-outline", "person"],
+};
+
 const TabNavigator = () => {
-	const insets = useSafeAreaInsets();
-	const { colors } = useTheme();
 	useOrdersRealtime();
 	const navigation = useNavigation<any>();
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
@@ -72,65 +74,17 @@ const TabNavigator = () => {
 
 	return (
 		<Tab.Navigator
-			screenOptions={({ route }) => ({
-				headerShown: false,
-				tabBarActiveTintColor: colors.businessBg,
-				tabBarInactiveTintColor: colors.textSecondaryLight,
-				tabBarStyle: {
-					height: Platform.OS === "ios" ? 70 + insets.bottom : 90,
-					paddingBottom: Platform.OS === "ios" ? insets.bottom : 12,
-					paddingTop: 10,
-					backgroundColor: colors.surfaceLight,
-					borderTopWidth: 1,
-					borderTopColor: colors.borderLight,
-					elevation: 10,
-					shadowColor: "#000",
-					shadowOffset: { width: 0, height: -3 },
-					shadowOpacity: 0.05,
-					shadowRadius: 5,
-				},
-				tabBarLabelStyle: {
-					fontSize: FontSize.xs,
-					fontWeight: FontWeight.semibold,
-					marginTop: 2,
-				},
-				tabBarIcon: ({ focused, color, size }) => {
-					let iconName: ComponentProps<typeof Ionicons>["name"];
-
-					switch (route.name) {
-						case "Inicio":
-							iconName = focused ? "home" : "home-outline";
-							break;
-						case "Pedidos":
-							iconName = hasService
-								? focused
-									? "calendar"
-									: "calendar-outline"
-								: focused
-									? "receipt"
-									: "receipt-outline";
-							break;
-						case "Catálogo":
-							iconName = focused
-								? "fast-food"
-								: "fast-food-outline";
-							break;
-						case "Perfil":
-							iconName = focused ? "person" : "person-outline";
-							break;
-						default:
-							iconName = "help-outline";
-					}
-
-					return (
-						<Ionicons
-							name={iconName as any}
-							size={22}
-							color={color}
-						/>
-					);
-				},
-			})}
+			tabBar={(props) => (
+				<FloatingTabBar
+					{...props}
+					roundRoute="Pedidos"
+					roundIcon={hasService ? "calendar-outline" : "receipt-outline"}
+					roundIconActive={hasService ? "calendar" : "receipt"}
+					roundBadge={pendingCount > 0 ? pendingCount : undefined}
+					icons={TAB_ICONS}
+				/>
+			)}
+			screenOptions={{ headerShown: false }}
 		>
 			<Tab.Screen name="Inicio" component={DashboardScreen} />
 			<Tab.Screen
@@ -138,8 +92,6 @@ const TabNavigator = () => {
 				component={hasService ? AgendaScreen : OrdersScreen}
 				options={{
 					tabBarLabel: hasService ? "Agenda" : "Pedidos",
-					tabBarBadge: pendingCount > 0 ? pendingCount : undefined,
-					tabBarBadgeStyle: { backgroundColor: colors.warning },
 				}}
 			/>
 			<Tab.Screen name="Catálogo" component={CatalogScreen} />

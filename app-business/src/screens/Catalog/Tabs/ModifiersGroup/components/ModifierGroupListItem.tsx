@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
 		minWidth: 80,
 		paddingVertical: 2,
 		paddingHorizontal: Spacing.xs,
-		borderRadius: BorderRadius.full,
+		borderRadius: BorderRadius.md,
 		justifyContent: "center",
 		alignItems: "center",
 	},

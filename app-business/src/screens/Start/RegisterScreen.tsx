@@ -5,15 +5,12 @@ import {
 	View,
 	TextInput,
 	TouchableOpacity,
-	ActivityIndicator,
 } from "react-native";
-import { CocoLogo } from "@coco/shared/components";
+import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
 import {
 	BorderRadius,
-	Colors,
 	FontSize,
 	FontWeight,
-	Shadow,
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -25,7 +22,11 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 	const [password, setPassword] = useState("");
 	const [loading, setLoading] = useState(false);
 	const supabase = useSupabaseContext();
-	const { colors } = useTheme();
+	const { colors, isDark } = useTheme();
+	const fieldColors = {
+		backgroundColor: colors.inputBg,
+		color: colors.textPrimaryLight,
+	};
 	const { showDialog } = useDialog();
 
 	const handleRegister = async () => {
@@ -89,51 +90,41 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 	};
 
 	return (
-		<View style={styles.container}>
-			<StatusBar style={"light"} animated={true} />
-			<CocoLogo variant="business" />
-			<Text style={styles.title}>Registro</Text>
+		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+			<CocoWordmark width={200} color={colors.businessBg} />
+			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
+				Crear cuenta
+			</Text>
 
 			<View style={styles.inputContainer}>
 				<TextInput
-					style={styles.input}
+					style={[styles.input, fieldColors]}
 					placeholder="Correo electrónico"
-					placeholderTextColor="rgba(255,255,255,0.7)"
+					placeholderTextColor={colors.textSecondaryLight}
 					value={email}
 					onChangeText={setEmail}
 					autoCapitalize="none"
 					keyboardType="email-address"
 				/>
 				<TextInput
-					style={styles.input}
+					style={[styles.input, fieldColors]}
 					placeholder="Contraseña (6+ caracteres)"
-					placeholderTextColor="rgba(255,255,255,0.7)"
+					placeholderTextColor={colors.textSecondaryLight}
 					secureTextEntry
 					value={password}
 					onChangeText={setPassword}
 				/>
 
-				<TouchableOpacity
-					style={styles.button}
+				<PrimaryButton
+					title="Crear cuenta"
 					onPress={handleRegister}
-				>
-					{loading ? (
-						<ActivityIndicator color={colors.businessBg} />
-					) : (
-						<Text
-							style={[
-								styles.buttonText,
-								{ color: colors.businessBg },
-							]}
-						>
-							Crear cuenta
-						</Text>
-					)}
-				</TouchableOpacity>
+					loading={loading}
+				/>
 
 				<TouchableOpacity style={styles.backBtn} onPress={onBack}>
-					<Text style={styles.backText}>
-						Regresar a Iniciar Sesión
+					<Text style={[styles.backText, { color: colors.businessBg }]}>
+						Regresar a iniciar sesión
 					</Text>
 				</TouchableOpacity>
 			</View>
@@ -144,49 +135,24 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: Colors.light.businessBg,
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
 	},
 	title: {
-		fontSize: FontSize.hero,
-		fontWeight: FontWeight.black,
-		color: Colors.light.backgroundLight,
+		fontSize: FontSize.xl,
+		fontWeight: FontWeight.bold,
+		marginTop: Spacing.md,
 		marginBottom: Spacing.lg,
-		letterSpacing: 1,
 	},
 	inputContainer: { width: "100%" },
 	input: {
-		backgroundColor: "rgba(255,255,255,0.15)",
 		borderRadius: BorderRadius.md,
-		padding: Spacing.md,
-		color: Colors.light.backgroundLight,
+		height: 48,
+		paddingHorizontal: Spacing.md,
 		marginBottom: Spacing.sm,
 		fontSize: FontSize.md,
-		borderWidth: 1,
-		borderColor: "rgba(255,255,255,0.2)",
 	},
-	button: {
-		backgroundColor: Colors.light.backgroundLight,
-		padding: Spacing.md,
-		borderRadius: BorderRadius.md,
-		alignItems: "center",
-		marginTop: Spacing.sm,
-		...Shadow.md,
-	},
-	buttonText: {
-		fontWeight: FontWeight.bold,
-		fontSize: FontSize.lg,
-	},
-	backBtn: {
-		marginTop: Spacing.xl,
-		alignItems: "center",
-	},
-	backText: {
-		color: Colors.light.backgroundLight,
-		fontWeight: FontWeight.semibold,
-		opacity: 0.9,
-		textDecorationLine: "underline",
-	},
+	backBtn: { marginTop: Spacing.xl, alignItems: "center" },
+	backText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 });

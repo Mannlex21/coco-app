@@ -23,7 +23,8 @@ import { useNavigation } from "@react-navigation/native";
 export interface ProfileBadge {
 	label: string;
 	icon: ComponentProps<typeof Ionicons>["name"];
-	color: string;
+	/** Clave de la paleta (p. ej. "success"), no un color suelto. */
+	color: "success" | "warning" | "error" | "textSecondaryLight";
 }
 
 export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
@@ -90,7 +91,9 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 							style={styles.avatarImage}
 						/>
 					) : (
-						<Text style={styles.avatarText}>{getInitials()}</Text>
+						<Text style={[styles.avatarText, { color: colors.textOnPrimary }]}>
+							{getInitials()}
+						</Text>
 					)}
 				</View>
 
@@ -108,15 +111,17 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 						<View
 							style={[
 								styles.badge,
-								{ backgroundColor: statusBadge.color },
+								{ backgroundColor: colors[statusBadge.color] },
 							]}
 						>
 							<Ionicons
 								name={statusBadge.icon}
 								size={12}
-								color="white"
+								color={colors.textOnPrimary}
 							/>
-							<Text style={styles.badgeText}>
+							<Text
+								style={[styles.badgeText, { color: colors.textOnPrimary }]}
+							>
 								{statusBadge.label}
 							</Text>
 						</View>
@@ -158,7 +163,6 @@ const styles = StyleSheet.create({
 	avatarText: {
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.black,
-		color: "#FFFFFF",
 	},
 	headerInfo: {
 		flex: 1,
@@ -182,7 +186,6 @@ const styles = StyleSheet.create({
 		alignSelf: "flex-start",
 	},
 	badgeText: {
-		color: "white",
 		fontSize: 10,
 		fontWeight: FontWeight.bold,
 		marginLeft: 3,
