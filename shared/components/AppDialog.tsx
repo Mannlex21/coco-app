@@ -62,6 +62,9 @@ export const AppDialog = ({
 	};
 
 	const confirmBgColor = getConfirmColor();
+	// Con textos largos ("Vaciar y agregar") dos botones lado a lado se parten en dos líneas:
+	// se apilan con la acción principal arriba.
+	const stacked = type === "options" && confirmText.length + cancelText.length > 22;
 
 	return (
 		<AnimatedModal
@@ -101,14 +104,16 @@ export const AppDialog = ({
 						styles.footer,
 						type === "info"
 							? styles.footerVertical
-							: styles.footerHorizontal,
+							: stacked
+								? styles.footerStacked
+								: styles.footerHorizontal,
 					]}
 				>
 					{type === "options" && (
 						<TouchableOpacity
 							style={[
 								styles.btn,
-								styles.flexBtn,
+								stacked ? styles.stackedBtn : styles.flexBtn,
 								{
 									backgroundColor: colors.backgroundLight,
 									borderColor: colors.borderLight,
@@ -136,7 +141,9 @@ export const AppDialog = ({
 						style={[
 							styles.btn,
 							type === "options"
-								? styles.flexBtn
+								? stacked
+									? styles.stackedBtn
+									: styles.flexBtn
 								: styles.infoBtn,
 							{
 								backgroundColor: confirmBgColor,
@@ -198,18 +205,25 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 	},
+	footerStacked: {
+		flexDirection: "column-reverse",
+	},
 	footerVertical: {
 		flexDirection: "column",
 		alignItems: "center",
 	},
 	btn: {
-		height: 44,
+		minHeight: 44,
 		justifyContent: "center",
 		alignItems: "center",
-		paddingHorizontal: Spacing.lg,
+		paddingVertical: Spacing.sm,
+		paddingHorizontal: Spacing.md,
 	},
 	flexBtn: {
 		flex: 1,
+	},
+	stackedBtn: {
+		alignSelf: "stretch",
 	},
 	infoBtn: {
 		minWidth: 120,
@@ -218,5 +232,6 @@ const styles = StyleSheet.create({
 	btnText: {
 		fontSize: FontSize.sm,
 		fontWeight: FontWeight.semibold,
+		textAlign: "center",
 	},
 });

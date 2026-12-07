@@ -1,0 +1,417 @@
+import { useMemo, useState } from "react";
+import {
+	ActivityIndicator,
+	Image,
+	RefreshControl,
+	SectionList,
+	Share,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { PRODUCT_TAGS } from "@coco/shared/core/entities/Product";
+import type { Business } from "@coco/shared/core/entities";
+import { useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
+import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useContextMenu, useDialog } from "@coco/shared/providers";
+import { EmptyState } from "@coco/shared/components/EmptyState";
+import { FULFILLMENT_LABELS } from "@coco/shared/constants";
+import { CartBar } from "@/components/CartBar";
+import { useBusinessById } from "@/hooks/useBusinessDirectory";
+import { isOrderable, useBusinessCatalog, type CatalogProduct } from "@/hooks/useBusinessCatalog";
+import { useFavorite } from "@/hooks/useFavorites";
+import { toCartItem } from "@/utils/cartItem";
+import { formatMoney } from "@/utils/orderUi";
+import { ProductSheet } from "./ProductSheet";
+
+export const BusinessDetailScreen = () => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const { businessId } = useRoute<any>().params as { businessId: string };
+	const { business, loading, error } = useBusinessById(businessId);
+
+	if (!business) {
+		return (
+			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
+				{loading ? (
+					<ActivityIndicator color={colors.clientBg} />
+				) : (
+					<Text style={{ color: colors.textSecondaryLight }}>{error ?? "Este negocio ya no está disponible."}</Text>
+				)}
+				<Text onPress={() => navigation.goBack()} style={{ color: colors.clientBg, marginTop: Spacing.md, fontWeight: FontWeight.bold }}>
+					Volver
+				</Text>
+			</View>
+		);
+	}
+	return <Detail business={business} />;
+};
+
+const Detail = ({ business }: { business: Business }) => {
+	const { colors } = useTheme();
+	const { showDialog } = useDialog();
+	const { showContextMenu } = useContextMenu();
+	const navigation = useNavigation<any>();
+	const { liked, toggle: toggleLike } = useFavorite(business.id);
+	const { categoryLabel } = useCatalogs();
+	const { sections, loading, error, refetch } = useBusinessCatalog(business);
+	const addToCart = useAppStore((s) => s.addToCart);
+	const cart = useAppStore((s) => s.cart);
+	const [selected, setSelected] = useState<CatalogProduct | null>(null);
+	const [searching, setSearching] = useState(false);
+	const [query, setQuery] = useState("");
+
+	const modes = business.fulfillmentModes;
+	const sellsProducts = modes.includes("delivery") || modes.includes("pickup");
+	const sellsServices = modes.includes("service");
+
+	// Los productos se piden con envío o recogida y el negocio abierto; los servicios solo con cita
+	// (la base valida el horario de la cita).
+	const blockReason = (p: CatalogProduct) => {
+		if (!isOrderable(p)) return "Agotado";
+		if (p.kind === "service") return sellsServices ? null : "No disponible";
+		if (!sellsProducts) return "No disponible";
+		return business.isOpen ? null : "Cerrado";
+	};
+
+	const data = useMemo(() => {
+		const term = query.trim().toLowerCase();
+		return sections
+			.map((s) => ({
+				title: s.name,
+				data: term
+					? s.products.filter((p) => `${p.name} ${p.description}`.toLowerCase().includes(term))
+					: s.products,
+			}))
+			.filter((s) => s.data.length > 0);
+	}, [sections, query]);
+
+	const inCart = useMemo(() => {
+		const counts: Record<string, number> = {};
+		for (const i of cart) counts[i.productId] = (counts[i.productId] ?? 0) + i.quantity;
+		return counts;
+	}, [cart]);
+
+	const add = (item: CartItem) => {
+		const { cart, cartBusinessId } = useAppStore.getState();
+		const differs =
+			cart.length > 0 && (cartBusinessId !== business.id || cart.some((c) => c.kind !== item.kind));
+		const commit = () => {
+			addToCart(item, business.id);
+			setSelected(null);
+		};
+		if (!differs) return commit();
+		showDialog({
+			title: "¿Empezar un carrito nuevo?",
+			message:
+				cartBusinessId !== business.id
+					? "Tu carrito tiene artículos de otro negocio. Solo se puede pedir a un negocio a la vez."
+					: "Los productos y las citas se piden por separado. Tu carrito actual se vaciará.",
+			type: "options",
+			confirmText: "Vaciar y agregar",
+			intent: "warning",
+			onConfirm: commit,
+		});
+	};
+
+	// "+" agrega al instante lo que no tiene opciones; con opciones abre la hoja para elegirlas.
+	const quickAdd = (p: CatalogProduct) => (p.groups.length > 0 ? setSelected(p) : add(toCartItem(p)));
+
+	const closeSearch = () => {
+		setSearching(false);
+		setQuery("");
+	};
+
+	const share = () =>
+		Share.share({ message: `Mira ${business.name} en Coco 🥥\n${business.address}` }).catch((err) =>
+			console.error("Error al compartir:", err),
+		);
+
+	const openMenu = () =>
+		showContextMenu(business.name, [
+			{
+				label: liked ? "Quitar de Me gusta" : "Me gusta",
+				icon: <Ionicons name={liked ? "heart" : "heart-outline"} size={22} color={colors.clientBg} />,
+				onPress: toggleLike,
+			},
+			{
+				label: "Compartir",
+				icon: <Ionicons name="share-outline" size={22} color={colors.clientBg} />,
+				onPress: share,
+			},
+			{
+				label: "Buscar en la tienda",
+				icon: <Ionicons name="search-outline" size={22} color={colors.clientBg} />,
+				onPress: () => setSearching(true),
+			},
+			{
+				label: "Información de la tienda",
+				icon: <Ionicons name="information-circle-outline" size={22} color={colors.clientBg} />,
+				onPress: () => navigation.navigate("BusinessInfo", { businessId: business.id }),
+			},
+		]);
+
+	const header = (
+		<View>
+			<View style={[styles.cover, { backgroundColor: colors.clientBg }]}>
+				{business.coverUrl && <Image source={{ uri: business.coverUrl }} style={StyleSheet.absoluteFill} />}
+				<View style={styles.coverBar}>
+					<RoundButton icon="arrow-back" label="Volver" onPress={() => navigation.goBack()} />
+					<View style={styles.coverActions}>
+						<RoundButton icon="search-outline" label="Buscar en la tienda" onPress={() => setSearching(true)} />
+						<RoundButton
+							icon={liked ? "heart" : "heart-outline"}
+							label={liked ? "Quitar de Me gusta" : "Me gusta"}
+							onPress={toggleLike}
+							tint={liked ? "#FF5A6E" : undefined}
+						/>
+						<RoundButton icon="ellipsis-horizontal" label="Más opciones" onPress={openMenu} />
+					</View>
+				</View>
+			</View>
+			<View style={styles.info}>
+				<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{business.name}</Text>
+				<Text style={{ color: colors.textSecondaryLight }}>{categoryLabel(business.category)}</Text>
+				{!!business.description && (
+					<Text style={{ color: colors.textSecondaryLight, marginTop: Spacing.xs }}>{business.description}</Text>
+				)}
+				<View style={styles.chips}>
+					<Chip
+						text={business.isOpen ? "Abierto" : "Cerrado"}
+						fg={business.isOpen ? colors.success : colors.error}
+						bg={business.isOpen ? colors.successLight : colors.errorLight}
+					/>
+					{modes.map((m) => (
+						<Chip key={m} text={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
+					))}
+					{modes.includes("delivery") && (
+						<Chip text={`Envío ${formatMoney(business.deliveryCost)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+					)}
+					{business.minOrder > 0 && (
+						<Chip text={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+					)}
+					{sellsProducts && (
+						<Chip text={`${business.prepTimeMinutes} min de preparación`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+					)}
+					{sellsServices && business.depositAmount > 0 && (
+						<Chip text={`Apartado ${formatMoney(business.depositAmount)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+					)}
+				</View>
+				{!business.isOpen && sellsProducts && (
+					<Text style={{ color: colors.warning, marginTop: Spacing.sm, fontSize: FontSize.sm }}>
+						Por ahora está cerrado: puedes ver el menú, pero no hacer pedidos.
+					</Text>
+				)}
+			</View>
+		</View>
+	);
+
+	return (
+		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			{searching && (
+				<View style={[styles.searchBar, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+					<TouchableOpacity onPress={closeSearch} hitSlop={10} accessibilityLabel="Cerrar búsqueda">
+						<Ionicons name="arrow-back" size={22} color={colors.textPrimaryLight} />
+					</TouchableOpacity>
+					<TextInput
+						autoFocus
+						value={query}
+						onChangeText={setQuery}
+						placeholder={`Buscar en ${business.name}`}
+						placeholderTextColor={colors.textSecondaryLight}
+						style={[styles.searchInput, { color: colors.textPrimaryLight, backgroundColor: colors.inputBg }]}
+						returnKeyType="search"
+					/>
+					{!!query && (
+						<TouchableOpacity onPress={() => setQuery("")} hitSlop={10}>
+							<Ionicons name="close-circle" size={20} color={colors.textSecondaryLight} />
+						</TouchableOpacity>
+					)}
+				</View>
+			)}
+			<SectionList
+				sections={data}
+				keyExtractor={(p) => p.id}
+				keyboardShouldPersistTaps="handled"
+				ListHeaderComponent={searching ? undefined : header}
+				stickySectionHeadersEnabled={false}
+				refreshControl={
+					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
+				}
+				renderSectionHeader={({ section }) => (
+					<Text style={[styles.sectionTitle, { color: colors.textPrimaryLight, backgroundColor: colors.backgroundLight }]}>
+						{section.title}
+					</Text>
+				)}
+				renderItem={({ item }) => {
+					const blocked = blockReason(item);
+					return (
+						<TouchableOpacity
+							style={[styles.row, { borderColor: colors.borderLight, opacity: blocked ? 0.55 : 1 }]}
+							onPress={() => setSelected(item)}
+							disabled={!!blocked}
+							activeOpacity={0.7}
+						>
+							<View style={{ flex: 1, gap: 2 }}>
+								<Text style={[styles.pname, { color: colors.textPrimaryLight }]}>{item.name}</Text>
+								{!!item.description && (
+									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
+										{item.description}
+									</Text>
+								)}
+								<View style={styles.priceRow}>
+									<Text style={[styles.price, { color: colors.textPrimaryLight }]}>
+										{item.priceType === "estimated" ? "Desde " : ""}
+										{formatMoney(item.price)}
+									</Text>
+									{item.compareAtPrice != null && item.compareAtPrice > item.price && (
+										<Text style={{ color: colors.textSecondaryLight, textDecorationLine: "line-through", fontSize: FontSize.sm }}>
+											{formatMoney(item.compareAtPrice)}
+										</Text>
+									)}
+								</View>
+								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+									{[
+										item.kind === "service" && item.durationMinutes ? `${item.durationMinutes} min` : null,
+										item.priceType === "estimated" ? "Precio aproximado" : null,
+										item.calories ? `${item.calories} kcal` : null,
+										...item.tags.map((t) => PRODUCT_TAGS.find((x) => x.value === t)?.label),
+									]
+										.filter(Boolean)
+										.join(" · ")}
+								</Text>
+								{blocked && (
+									<Text style={{ color: colors.error, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
+										{blocked}
+									</Text>
+								)}
+							</View>
+							<View style={styles.media}>
+								{item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.thumb} />}
+								{!blocked && (
+									<TouchableOpacity
+										onPress={() => quickAdd(item)}
+										style={[
+											styles.plus,
+											item.imageUrl ? styles.plusOnImage : null,
+											{
+												backgroundColor: inCart[item.id] ? colors.clientBg : colors.surfaceLight,
+												borderColor: colors.borderLight,
+											},
+										]}
+										hitSlop={8}
+										accessibilityLabel={`Agregar ${item.name}`}
+									>
+										{inCart[item.id] ? (
+											<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.bold }}>{inCart[item.id]}</Text>
+										) : (
+											<Ionicons name="add" size={22} color={colors.textPrimaryLight} />
+										)}
+									</TouchableOpacity>
+								)}
+							</View>
+						</TouchableOpacity>
+					);
+				}}
+				ListEmptyComponent={
+					loading ? undefined : (
+						<EmptyState
+							isFiltering={!!query}
+							colors={colors}
+							title={error ? "Algo salió mal" : query ? "Sin resultados" : "Sin productos por ahora"}
+							description={error ?? "Este negocio aún no tiene catálogo disponible."}
+						/>
+					)
+				}
+				contentContainerStyle={{ paddingBottom: Spacing.xl }}
+			/>
+			<CartBar />
+			<ProductSheet product={selected} onClose={() => setSelected(null)} onAdd={add} />
+		</View>
+	);
+};
+
+const RoundButton = ({
+	icon,
+	label,
+	onPress,
+	tint = "#FFFFFF",
+}: {
+	icon: React.ComponentProps<typeof Ionicons>["name"];
+	label: string;
+	onPress: () => void;
+	tint?: string;
+}) => (
+	<TouchableOpacity onPress={onPress} style={styles.round} hitSlop={6} accessibilityLabel={label}>
+		<Ionicons name={icon} size={20} color={tint} />
+	</TouchableOpacity>
+);
+
+const Chip = ({ text, fg, bg }: { text: string; fg: string; bg: string }) => (
+	<View style={[styles.chip, { backgroundColor: bg }]}>
+		<Text style={{ color: fg, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>{text}</Text>
+	</View>
+);
+
+const styles = StyleSheet.create({
+	container: { flex: 1 },
+	center: { flex: 1, alignItems: "center", justifyContent: "center" },
+	cover: { height: 140, justifyContent: "flex-start" },
+	coverBar: { flexDirection: "row", justifyContent: "space-between", padding: Spacing.md },
+	coverActions: { flexDirection: "row", gap: Spacing.sm },
+	round: {
+		width: 36,
+		height: 36,
+		borderRadius: 18,
+		backgroundColor: "rgba(0,0,0,0.4)",
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	searchBar: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.sm,
+		paddingHorizontal: Spacing.md,
+		paddingVertical: Spacing.sm,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+	},
+	searchInput: { flex: 1, height: 40, borderRadius: BorderRadius.full, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
+	media: { width: 84, minHeight: 84, justifyContent: "center", alignItems: "flex-end" },
+	plus: {
+		width: 34,
+		height: 34,
+		borderRadius: 17,
+		borderWidth: 1,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	plusOnImage: { position: "absolute", right: -6, bottom: -6 },
+	info: { padding: Spacing.lg, gap: 2 },
+	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
+	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 3, borderRadius: BorderRadius.full },
+	sectionTitle: {
+		fontSize: FontSize.lg,
+		fontWeight: FontWeight.bold,
+		paddingHorizontal: Spacing.lg,
+		paddingTop: Spacing.md,
+		paddingBottom: Spacing.xs,
+	},
+	row: {
+		flexDirection: "row",
+		gap: Spacing.md,
+		marginHorizontal: Spacing.lg,
+		paddingVertical: Spacing.md,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+	},
+	pname: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	priceRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
+	price: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+	thumb: { width: 76, height: 76, borderRadius: BorderRadius.md, alignSelf: "flex-start" },
+});

@@ -28,7 +28,7 @@ Tres aplicaciones móviles independientes (una por rol), pensadas para publicars
 | App | Nombre de producto | Rol | Madurez actual en código |
 |---|---|---|---|
 | `app-business` | Coco Negocios | Dueños/staff de negocios | **Más avanzada**: auth Supabase, dashboard, catálogo completo, perfil |
-| `app-client` | Coco | Clientes finales | **En scaffolding**: login/registro + dashboard copiado de negocios; catálogo/pedidos comentados |
+| `app-client` | Coco | Clientes finales | **Flujo de compra**: directorio, detalle de negocio, carrito, checkout (envío / recoger / cita), pedidos y Perfil; Inicio con dirección, modos Comida/Servicios/Mandados y filtros; carrito flotante con notas e imagen; Me gusta en BD (`business_favorites`); mandados con contraofertas |
 | `app-driver` | Coco Repartidor | Repartidores | Escrita (06-Dic-2026), sin probar: tabs Inicio / Pedidos / Perfil sobre Supabase; ver `COCO_PROJECT.md` → `app-driver` |
 
 ### 1.2 Herramienta de gestión del monorepo
@@ -191,7 +191,7 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 | Persistencia Zustand (`useAppStore`) | SecureStore adapter (cart + themeMode) | |
 | Fuentes | `@expo-google-fonts/pacifico` declarado en business | Tipografía de UI: pesos del sistema vía tokens |
 
-**Dependencia faltante / desalineada (importante):** `app-client/App.tsx` usa React Navigation, Safe Area, SecureStore y providers de shared, pero `app-client/package.json` **no declara** `@react-navigation/*`, `expo-secure-store`, `react-native-safe-area-context` ni `react-native-screens`. Tratarlo como trabajo en curso; al completar client hay que alinear dependencias con business.
+`app-client` ya declara las dependencias de navegación y secure-store (alineadas con business).
 
 ### 3.3 Backend y servicios
 
@@ -275,13 +275,18 @@ Tabs internas de **Catálogo** (estado local, no React Navigation): `secciones` 
 
 ### 4.3 `app-client` — navegación
 
-Misma estructura de archivos que business, pero:
+Tabs **Inicio**, **Pedidos** (En curso / Historial, con globo de pedidos activos) y **Perfil**. Inicio: saludo, selector de dirección (`AddressSheet`, tabla `user_addresses`) y campana con bandeja; modos Comida y tiendas / Servicios / Mandados, giros del admin (`useCatalogs`), filtros tipo Uber y lista. Root stack: `BusinessDetail` (catálogo por secciones según `is_on_shift`; cabecera con búsqueda, Me gusta y menú), `BusinessInfo`, `Cart`, `Checkout`, `Errand`, `OrderDetail`, `Notifications` (bandeja), `NotificationPrefs` y las pantallas compartidas (UserSetup, Legal, DeleteAccount, ChangePassword). Acento = `clientBg` / `clientLight`.
 
-- Tab **Inicio** → `DashboardScreen` (copia visual de negocios, no marketplace de clientes).
-- Tabs Pedidos / Catálogo / Perfil **comentadas**.
-- Rutas de formularios de catálogo **comentadas**.
+- **Datos:** `useBusinessDirectory`/`useBusinessById`, `useBusinessCatalog` (una consulta anidada secciones → productos → modificadores), `useClientSync` (carga + Realtime de `orders`/`order_items` del cliente, en `useOrderStore`) y `useClientActions` (crear pedido, reservar cita, cancelar, reportar, calificar, PIN). `useClientStore` guarda nombre/teléfono/zona del negocio y del repartidor de cada pedido.
+- **Carrito** (`useAppStore`): un solo negocio y un solo tipo (productos o servicios); cada línea (`lineId`) lleva imagen, extras y `maxPerOrder`; la **nota es del pedido** (`cartNote`), no por producto. El carrito flota como píldora "Ver carrito" solo en Inicio y Pedidos (`CartBar`). Cambiar de negocio o de tipo pide confirmación y lo vacía. Se vacía junto con los pedidos al cerrar sesión, que se bloquea con un pedido en curso.
+- **Reglas aplicadas en la app (la base las vuelve a validar):** negocio abierto para pedir productos; pedido mínimo; formas de entrega según `fulfillmentModes`; límite por pedido; productos pausados o agotados; teléfono obligatorio; dirección solo con envío o cita a domicilio; las citas se piden solo con `book_service` (fecha con `ServiceSlotPicker` y la duración de los servicios); datos bancarios del apartado.
+- **Me gusta:** tabla `business_favorites` (RLS propia), `useFavorites` con cambio optimista.
+- **Bandeja:** `user_notifications` se llena desde `send_push` (respeta preferencias, 60 días de retención) y `useInbox` la sigue con Realtime.
+- **Mandados:** `ErrandScreen` (`create_errand`, tarifa mínima de `platform_settings`), seguimiento en Pedidos (`kind = errand`), contraofertas en vivo (`useCounteroffers`, `client_respond_counteroffer`) y `cancel_errand`. Sin calificación (`order_reviews` exige negocio).
+- **Botones:** `SecondaryButton` (compartido) para Cancelar/Cerrar; los diálogos apilan botones con etiquetas largas.
+- **Pedidos:** PIN (`my_order_pin`) visible con repartidor asignado o en camino; cancelar cita (`client_cancel_service`), reportar apartado (`client_report_service`) y calificar (`rate_order`).
 
-El diseño de producto para cliente (`COCO_PROJECT.md` §11.6) pide: listado de negocios, chips de categoría, carrito, Mandaditos. **Eso no está construido.**
+Pendiente: calificar mandados, ventas cruzadas, ver el vehículo del repartidor, cancelar pedidos de envío/recoger (la base no lo permite al cliente), ubicación GPS y cambiar `delivery_pin_required()` a `true`.
 
 ### 4.4 `app-driver`
 
@@ -696,9 +701,7 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 
 ### Parcial (`app-client`)
 
-- Misma cáscara de auth y dashboard de socio.
-- Dependencias de navegación/secure-store incompletas en `package.json`.
-- Sin descubrimiento de negocios, carrito UI, checkout ni pedidos.
+- Auth, directorio, detalle de negocio, carrito, checkout (envío / recoger / cita), pedidos y Perfil. Con mandados, Me gusta, direcciones y bandeja; sin probar en dispositivo.
 
 ### Mínimo (`app-driver`)
 
@@ -758,7 +761,7 @@ Detalle de reglas, ajustes del administrador y ejemplos SQL en `COCO_PROJECT.md`
 - `3400`–`3500` citas: agenda, apartado por transferencia, inasistencia, datos bancarios, catálogo con precio fijo/aproximado y duración, liberación automática si no se paga el apartado (`book_service`, `expire_unpaid_deposits`).
 - `3600` `send_test_push`. `3700` comisión de la plataforma por apartado (fija o %), mínimo y apartado mínimo. `3800` cargo por cancelación tardía y suspensión por citas sin confirmar. `3900` cancelación del cliente, devolución del apartado con comprobante, reportes y sanciones del administrador.
 - `4000`/`4100` giros de negocio, grupos y tipos de vehículo **administrables desde tablas** (`business_categories`, `business_category_groups`, `vehicle_types`); las apps los leen con `useCatalogs` (`shared/constants` queda solo como respaldo).
-- Push listo para activarse con `google-services.json` (ver `COCO_PROJECT.md`). `app-client` aún no tiene las pantallas de pedidos, citas, mandados ni reportes.
+- Push listo para activarse con `google-services.json` (ver `COCO_PROJECT.md`). `4200` `business_favorites`; `4300` `user_notifications` (bandeja, alimentada por `send_push`).
 
 ## Repartidores propios (06-Dic-2026)
 

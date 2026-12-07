@@ -110,7 +110,8 @@ export const AnimatedModal = ({
 					styles.container,
 					variant === "sheet" ? styles.sheet : styles.center,
 				]}
-				behavior={Platform.OS === "ios" ? "padding" : undefined}
+				// Android también necesita "padding": con edge-to-edge la ventana ya no se redimensiona sola.
+				behavior="padding"
 				pointerEvents="box-none"
 			>
 				<Pressable

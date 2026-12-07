@@ -1,0 +1,155 @@
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { type CartItem } from "@coco/shared/hooks/useAppStore";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { InputField } from "@coco/shared/components/InputField";
+import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
+import type { CatalogProduct } from "@/hooks/useBusinessCatalog";
+import { toCartItem } from "@/utils/cartItem";
+import { formatMoney } from "@/utils/orderUi";
+
+interface Props {
+	product: CatalogProduct | null;
+	onClose: () => void;
+	onAdd: (item: CartItem) => void;
+}
+
+/** Hoja para elegir extras, nota y cantidad de un producto (los servicios solo piden cantidad). */
+export const ProductSheet = ({ product, onClose, onAdd }: Props) => (
+	<AnimatedModal visible={!!product} onRequestClose={onClose} variant="sheet">
+		{/* AnimatedModal desmonta sus hijos al cerrarse: la selección se reinicia sola. */}
+		{product && <Sheet product={product} onClose={onClose} onAdd={onAdd} />}
+	</AnimatedModal>
+);
+
+const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: () => void; onAdd: (i: CartItem) => void }) => {
+	const { colors } = useTheme();
+	const isService = product.kind === "service";
+	const [picked, setPicked] = useState<Record<string, string[]>>({});
+	const [quantity, setQuantity] = useState(1);
+	const maxQty = product.maxPerOrder ?? 99;
+
+	const toggle = (groupId: string, optionId: string, max: number) =>
+		setPicked((prev) => {
+			const current = prev[groupId] ?? [];
+			if (current.includes(optionId)) return { ...prev, [groupId]: current.filter((id) => id !== optionId) };
+			// Con máximo 1 la opción se comporta como radio.
+			if (max === 1) return { ...prev, [groupId]: [optionId] };
+			if (current.length >= max) return prev;
+			return { ...prev, [groupId]: [...current, optionId] };
+		});
+
+	const modifiers = useMemo(
+		() =>
+			product.groups.flatMap((g) =>
+				g.choices
+					.filter((c) => (picked[g.id] ?? []).includes(c.id))
+					.map((c) => ({ name: c.name, price: c.extraPrice ?? 0 })),
+			),
+		[product.groups, picked],
+	);
+
+	const missing = product.groups.find((g) => (picked[g.id]?.length ?? 0) < g.minSelectable);
+	const unit = product.price + modifiers.reduce((s, m) => s + m.price, 0);
+
+	const add = () => onAdd(toCartItem(product, quantity, modifiers));
+
+	return (
+		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{product.name}</Text>
+			{!!product.description && (
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{product.description}</Text>
+			)}
+			<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md, paddingVertical: Spacing.sm }}>
+				{product.groups.map((g) => (
+					<View key={g.id} style={{ gap: Spacing.xs }}>
+						<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>
+							{g.name}
+							<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.regular }}>
+								{g.minSelectable > 0 ? " · Obligatorio" : " · Opcional"}
+								{g.maxSelectable > 1 ? ` · hasta ${g.maxSelectable}` : ""}
+							</Text>
+						</Text>
+						{g.choices.map((c) => {
+							const on = (picked[g.id] ?? []).includes(c.id);
+							return (
+								<TouchableOpacity
+									key={c.id}
+									style={[styles.option, { borderColor: on ? colors.clientBg : colors.borderLight }]}
+									onPress={() => toggle(g.id, c.id, g.maxSelectable)}
+									activeOpacity={0.7}
+								>
+									<Ionicons
+										name={on ? "checkmark-circle" : "ellipse-outline"}
+										size={22}
+										color={on ? colors.clientBg : colors.textSecondaryLight}
+									/>
+									<Text style={[styles.optionName, { color: colors.textPrimaryLight }]}>{c.name}</Text>
+									{!!c.extraPrice && (
+										<Text style={{ color: colors.textSecondaryLight }}>+{formatMoney(c.extraPrice)}</Text>
+									)}
+								</TouchableOpacity>
+							);
+						})}
+					</View>
+				))}
+			</ScrollView>
+
+			<View style={styles.footer}>
+				<View style={styles.stepper}>
+					<TouchableOpacity onPress={() => setQuantity((q) => Math.max(1, q - 1))} style={styles.stepBtn}>
+						<Ionicons name="remove" size={20} color={colors.textPrimaryLight} />
+					</TouchableOpacity>
+					<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
+					<TouchableOpacity
+						onPress={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+						style={styles.stepBtn}
+						disabled={quantity >= maxQty}
+					>
+						<Ionicons name="add" size={20} color={quantity >= maxQty ? colors.borderLight : colors.textPrimaryLight} />
+					</TouchableOpacity>
+				</View>
+				<PrimaryButton
+					style={{ flex: 1 }}
+					title={`Agregar · ${formatMoney(unit * quantity)}`}
+					disabled={!!missing}
+					onPress={add}
+				/>
+			</View>
+			{product.maxPerOrder != null && (
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
+					Máximo {product.maxPerOrder} por pedido
+				</Text>
+			)}
+			{missing && (
+				<Text style={{ color: colors.warning, fontSize: FontSize.xs, textAlign: "center" }}>
+					Elige una opción en "{missing.name}"
+				</Text>
+			)}
+			<SecondaryButton title="Cancelar" onPress={onClose} />
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "92%" },
+	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	groupTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	option: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.sm,
+		padding: Spacing.sm,
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+	},
+	optionName: { flex: 1, fontSize: FontSize.md },
+	footer: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
+	stepper: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	stepBtn: { padding: Spacing.xs },
+	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, minWidth: 24, textAlign: "center" },
+});

@@ -11,6 +11,7 @@ export * from "@coco/shared/components/FloatingButton";
 export * from "@coco/shared/components/FormChipSelector";
 export * from "@coco/shared/components/InputField";
 export * from "@coco/shared/components/PrimaryButton";
+export * from "@coco/shared/components/SecondaryButton";
 export * from "@coco/shared/components/ScreenHeader";
 export * from "@coco/shared/components/SearchInput";
 export * from "@coco/shared/components/Skeleton";

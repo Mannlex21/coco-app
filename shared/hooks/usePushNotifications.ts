@@ -26,7 +26,8 @@ Notifications.setNotificationHandler({
  */
 export const PUSH_SUPPORTED = !(
 	Platform.OS === "android" &&
-	Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+	(Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+		Constants.appOwnership === "expo")
 );
 
 // Token de este dispositivo, para borrarlo al cerrar sesion.

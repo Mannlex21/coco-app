@@ -5,12 +5,35 @@ import { User } from "@coco/shared/core/entities/User";
 import { Order } from "@coco/shared/core/entities/Order";
 import { Business } from "@coco/shared/core/entities/Business";
 
+export interface CartItemModifier {
+	name: string;
+	price: number;
+}
+
 export interface CartItem {
+	/** Identifica la línea: el mismo producto con otros extras o nota es otra línea. */
+	lineId: string;
 	productId: string;
 	productName: string;
 	productPrice: number;
 	quantity: number;
+	kind: "product" | "service";
+	modifiers: CartItemModifier[];
+	/** Límite por pedido del producto (la base lo exige al crear el pedido). */
+	maxPerOrder: number | null;
+	imageUrl?: string;
+	/** Solo servicios: minutos que dura. */
+	durationMinutes?: number | null;
+	/** Servicio con precio aproximado: el negocio fija el final al cerrar. */
+	isEstimate?: boolean;
 }
+
+export const cartLineId = (productId: string, modifiers: CartItemModifier[]) =>
+	[productId, modifiers.map((m) => m.name).sort().join("|")].join("::");
+
+/** Precio de una unidad con sus extras. */
+export const cartItemUnitPrice = (item: CartItem) =>
+	item.productPrice + item.modifiers.reduce((sum, m) => sum + m.price, 0);
 
 export interface AppState {
 	user: User | null;
@@ -25,10 +48,13 @@ export interface AppState {
 	setActiveBusiness: (business: Business | null) => void;
 	cart: CartItem[];
 	cartBusinessId: string | null;
+	/** Nota para el negocio, a nivel pedido (no por producto). */
+	cartNote: string;
+	setCartNote: (note: string) => void;
 	addToCart: (item: CartItem, businessId: string) => void;
-	removeFromCart: (productId: string) => void;
-	incrementItem: (productId: string) => void;
-	decrementItem: (productId: string) => void;
+	removeFromCart: (lineId: string) => void;
+	incrementItem: (lineId: string) => void;
+	decrementItem: (lineId: string) => void;
 	clearCart: () => void;
 	cartTotal: () => number;
 	cartCount: () => number;
@@ -65,87 +91,75 @@ export const useAppStore = create<AppState>()(
 			setActiveBusiness: (activeBusiness) => set({ activeBusiness }),
 			cart: [],
 			cartBusinessId: null,
+			cartNote: "",
+			setCartNote: (cartNote) => set({ cartNote }),
 
+			// El carrito es de un solo negocio y de un solo tipo (productos o servicios): al cambiar
+			// cualquiera de los dos se reemplaza. La pantalla pide confirmación antes de llamar.
 			addToCart: (item, businessId) =>
 				set((state) => {
-					if (
-						state.cartBusinessId &&
-						state.cartBusinessId !== businessId
-					) {
-						return { cart: [item], cartBusinessId: businessId };
+					const sameBusiness = state.cartBusinessId === businessId;
+					const sameKind = state.cart.every((c) => c.kind === item.kind);
+					if (!sameBusiness || !sameKind) {
+						return { cart: [item], cartBusinessId: businessId, cartNote: "" };
 					}
-					const existing = state.cart.find(
-						(c) => c.productId === item.productId,
-					);
+					const existing = state.cart.find((c) => c.lineId === item.lineId);
 					if (existing) {
+						const max = item.maxPerOrder ?? Infinity;
 						return {
-							cartBusinessId: businessId,
 							cart: state.cart.map((c) =>
-								c.productId === item.productId
-									? { ...c, quantity: c.quantity + 1 }
+								c.lineId === item.lineId
+									? { ...c, quantity: Math.min(c.quantity + item.quantity, max) }
 									: c,
 							),
 						};
 					}
-					return {
-						cart: [...state.cart, item],
-						cartBusinessId: businessId,
-					};
+					return { cart: [...state.cart, item], cartBusinessId: businessId };
 				}),
 
-			removeFromCart: (productId) =>
+			removeFromCart: (lineId) =>
 				set((state) => {
-					const newCart = state.cart.filter(
-						(c) => c.productId !== productId,
-					);
+					const newCart = state.cart.filter((c) => c.lineId !== lineId);
 					return {
 						cart: newCart,
-						cartBusinessId:
-							newCart.length === 0 ? null : state.cartBusinessId,
+						cartBusinessId: newCart.length === 0 ? null : state.cartBusinessId,
+						cartNote: newCart.length === 0 ? "" : state.cartNote,
 					};
 				}),
 
-			incrementItem: (productId) =>
+			incrementItem: (lineId) =>
 				set((state) => ({
 					cart: state.cart.map((c) =>
-						c.productId === productId
+						c.lineId === lineId && c.quantity < (c.maxPerOrder ?? Infinity)
 							? { ...c, quantity: c.quantity + 1 }
 							: c,
 					),
 				})),
 
-			decrementItem: (productId) =>
+			decrementItem: (lineId) =>
 				set((state) => {
-					const item = state.cart.find(
-						(c) => c.productId === productId,
-					);
+					const item = state.cart.find((c) => c.lineId === lineId);
 					if (!item) return state;
 					if (item.quantity <= 1) {
-						const newCart = state.cart.filter(
-							(c) => c.productId !== productId,
-						);
+						const newCart = state.cart.filter((c) => c.lineId !== lineId);
 						return {
 							cart: newCart,
-							cartBusinessId:
-								newCart.length === 0
-									? null
-									: state.cartBusinessId,
+							cartBusinessId: newCart.length === 0 ? null : state.cartBusinessId,
+						cartNote: newCart.length === 0 ? "" : state.cartNote,
 						};
 					}
 					return {
 						cart: state.cart.map((c) =>
-							c.productId === productId
-								? { ...c, quantity: c.quantity - 1 }
-								: c,
+							c.lineId === lineId ? { ...c, quantity: c.quantity - 1 } : c,
 						),
 					};
 				}),
 
-			clearCart: () => set({ cart: [], cartBusinessId: null }),
+			clearCart: () => set({ cart: [], cartBusinessId: null, cartNote: "" }),
 
 			cartTotal: () =>
 				get().cart.reduce(
-					(sum, item) => sum + item.productPrice * item.quantity,
+					(sum, item) => sum + cartItemUnitPrice(item) * item.quantity,
 					0,
 				),
 
@@ -154,10 +168,15 @@ export const useAppStore = create<AppState>()(
 		}),
 		{
 			name: "coco-app-storage",
+			version: 1,
+			// La versión 0 guardaba el carrito sin extras ni líneas: se descarta.
+			migrate: (persisted: any, version) =>
+				version < 1 ? { ...persisted, cart: [], cartBusinessId: null } : persisted,
 			storage: createJSONStorage(() => secureStorage),
 			partialize: (state) => ({
 				cart: state.cart,
 				cartBusinessId: state.cartBusinessId,
+				cartNote: state.cartNote,
 				themeMode: state.themeMode,
 			}),
 		},

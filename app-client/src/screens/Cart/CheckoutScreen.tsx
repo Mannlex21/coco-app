@@ -1,0 +1,290 @@
+import { useMemo, useState } from "react";
+import { KeyboardAvoidingView, ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
+import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useDialog } from "@coco/shared/providers";
+import { InputField } from "@coco/shared/components/InputField";
+import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
+import { AddressSheet } from "@/components/AddressSheet";
+import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
+import { useBusinessById } from "@/hooks/useBusinessDirectory";
+import { useClientActions } from "@/hooks/clientOrders";
+import { formatAppointment, formatMoney } from "@/utils/orderUi";
+
+type Fulfillment = "delivery" | "pickup" | "service";
+
+export const CheckoutScreen = () => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const insets = useSafeAreaInsets();
+	const { showDialog } = useDialog();
+	const { createOrder, bookService } = useClientActions();
+
+	const cart = useAppStore((s) => s.cart);
+	const businessId = useAppStore((s) => s.cartBusinessId);
+	const user = useAppStore((s) => s.user);
+	const currentAddress = useAddressStore(selectCurrentAddress);
+	const { business, loading } = useBusinessById(businessId);
+
+	const isService = cart.length > 0 && cart.every((i) => i.kind === "service");
+	const options = useMemo<Fulfillment[]>(() => {
+		if (!business) return [];
+		return isService
+			? business.fulfillmentModes.filter((m) => m === "service")
+			: business.fulfillmentModes.filter((m) => m !== "service");
+	}, [business, isService]);
+
+	const [chosen, setChosen] = useState<Fulfillment | null>(null);
+	const fulfillment = chosen && options.includes(chosen) ? chosen : options[0];
+	const [addressOpen, setAddressOpen] = useState(false);
+	const notes = useAppStore((s) => s.cartNote);
+	const setNotes = useAppStore((s) => s.setCartNote);
+	const [place, setPlace] = useState<"at_business" | "at_client" | null>(null);
+	const [at, setAt] = useState<Date | null>(null);
+	const [pickerOpen, setPickerOpen] = useState(false);
+	const [submitting, setSubmitting] = useState(false);
+
+	if (!business || cart.length === 0) {
+		return (
+			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
+				{loading ? <ActivityIndicator color={colors.clientBg} /> : <Text style={{ color: colors.textSecondaryLight }}>Tu carrito está vacío.</Text>}
+				<Text onPress={() => navigation.goBack()} style={{ color: colors.clientBg, marginTop: Spacing.md, fontWeight: FontWeight.bold }}>
+					Volver
+				</Text>
+			</View>
+		);
+	}
+
+	const addressValue = currentAddress?.address ?? "";
+	const servicePlace = place && business.servicePlaces.includes(place) ? place : business.servicePlaces[0];
+	const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
+	const deliveryCost = fulfillment === "delivery" ? business.deliveryCost : 0;
+	const total = subtotal + deliveryCost;
+	const needsAddress = fulfillment === "delivery" || (fulfillment === "service" && servicePlace === "at_client");
+	const duration = cart.reduce((sum, i) => sum + (i.durationMinutes ?? business.serviceSlotMinutes) * i.quantity, 0);
+	const estimate = cart.some((i) => i.isEstimate);
+	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
+
+	// Lo que impide confirmar; la base vuelve a validarlo todo al crear el pedido.
+	const problem = (() => {
+		if (!fulfillment) return "Este negocio no ofrece una forma de entrega para tu carrito.";
+		if (business.status !== "active") return "Este negocio no está disponible.";
+		if (fulfillment !== "service" && !business.isOpen) return "El negocio está cerrado por ahora.";
+		if (subtotal < business.minOrder) return `El pedido mínimo es ${formatMoney(business.minOrder)}.`;
+		if (!hasPhone) return "Agrega tu teléfono para que el negocio o el repartidor puedan contactarte.";
+		if (needsAddress && !currentAddress) return "Elige o agrega tu dirección.";
+		if (fulfillment === "service" && !at) return "Elige la fecha y hora de tu cita.";
+		return null;
+	})();
+
+	const submit = async () => {
+		if (problem || !fulfillment) return;
+		setSubmitting(true);
+		try {
+			const orderId =
+				fulfillment === "service"
+					? await bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes })
+					: await createOrder({ business, cart, fulfillment, address: addressValue, notes });
+			navigation.popToTop();
+			navigation.navigate("OrderDetail", { orderId });
+		} catch (err: any) {
+			showDialog({ title: "No se pudo crear el pedido", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	return (
+		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
+			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{business.name}</Text>
+
+				{options.length > 1 && (
+					<Block title="¿Cómo lo quieres?">
+						<View style={styles.row}>
+							{options.map((m) => (
+								<Pill key={m} text={FULFILLMENT_LABELS[m]} active={m === fulfillment} onPress={() => setChosen(m)} />
+							))}
+						</View>
+					</Block>
+				)}
+
+				{fulfillment === "service" && (
+					<Block title="Tu cita">
+						{business.servicePlaces.length > 1 && (
+							<View style={styles.row}>
+								{business.servicePlaces.map((p) => (
+									<Pill key={p} text={SERVICE_PLACE_LABELS[p]} active={p === servicePlace} onPress={() => setPlace(p)} />
+								))}
+							</View>
+						)}
+						<TouchableOpacity
+							style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
+							onPress={() => setPickerOpen(true)}
+						>
+							<Ionicons name="calendar-outline" size={20} color={colors.clientBg} />
+							<Text style={{ flex: 1, color: at ? colors.textPrimaryLight : colors.textSecondaryLight }}>
+								{at ? formatAppointment(at, business.timezone) : "Elegir fecha y hora"}
+							</Text>
+						</TouchableOpacity>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Duración estimada: {duration} min
+						</Text>
+					</Block>
+				)}
+
+				{needsAddress && (
+					<Block title={fulfillment === "service" ? "Dirección de la cita" : "Entregar en"}>
+						<TouchableOpacity
+							style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
+							onPress={() => setAddressOpen(true)}
+						>
+							<Ionicons name="location-outline" size={20} color={colors.clientBg} />
+							<View style={{ flex: 1 }}>
+								{currentAddress ? (
+									<>
+										<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{currentAddress.name}</Text>
+										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
+											{currentAddress.address}
+										</Text>
+									</>
+								) : (
+									<Text style={{ color: colors.textSecondaryLight }}>Elegir dirección</Text>
+								)}
+							</View>
+							<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Cambiar</Text>
+						</TouchableOpacity>
+					</Block>
+				)}
+				{fulfillment === "pickup" && (
+					<Block title="Recoges en">
+						<Text style={{ color: colors.textPrimaryLight }}>{business.address}</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Listo en unos {business.prepTimeMinutes} min tras confirmarlo. Pagas en el negocio.
+						</Text>
+					</Block>
+				)}
+
+				<InputField label="Notas del pedido (opcional)" value={notes} onChangeText={setNotes} placeholder="Algo que el negocio deba saber" multiline maxLength={300} />
+
+				<Block title="Resumen">
+					{cart.map((i) => (
+						<View key={i.lineId} style={styles.sumRow}>
+							<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
+								{i.quantity} × {i.productName}
+								{i.modifiers.length > 0 ? ` (${i.modifiers.map((m) => m.name).join(", ")})` : ""}
+							</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
+						</View>
+					))}
+					<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
+						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(subtotal)}</Text>
+					</View>
+					{fulfillment === "delivery" && (
+						<View style={styles.sumRow}>
+							<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(deliveryCost)}</Text>
+						</View>
+					)}
+					<View style={styles.sumRow}>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
+					</View>
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						{fulfillment === "delivery"
+							? "Pagas en efectivo al repartidor al recibir tu pedido."
+							: fulfillment === "pickup"
+								? "Pagas en efectivo en el negocio."
+								: "El negocio fija el monto final al terminar el servicio."}
+					</Text>
+					{fulfillment === "service" && business.depositAmount > 0 && (
+						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+							Esta cita requiere un apartado de {formatMoney(business.depositAmount)} por transferencia. Tendrás{" "}
+							{business.depositHoldMinutes} min para pagarlo o el horario se libera.
+						</Text>
+					)}
+				</Block>
+			</ScrollView>
+
+			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
+				{problem && (
+					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+						{problem}
+						{!hasPhone && (
+							<Text onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+								{" "}Agregar teléfono
+							</Text>
+						)}
+					</Text>
+				)}
+				<PrimaryButton
+					title={fulfillment === "service" ? "Solicitar cita" : "Hacer pedido"}
+					disabled={!!problem}
+					loading={submitting}
+					onPress={submit}
+				/>
+			</View>
+
+			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
+			<ServiceSlotPicker
+				visible={pickerOpen}
+				businessId={business.id}
+				timezone={business.timezone}
+				durationMinutes={duration}
+				onClose={() => setPickerOpen(false)}
+				onPick={(date) => {
+					setAt(date);
+					setPickerOpen(false);
+				}}
+			/>
+		</KeyboardAvoidingView>
+	);
+};
+
+const Block = ({ title, children }: { title: string; children: React.ReactNode }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={{ gap: Spacing.sm }}>
+			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{title}</Text>
+			{children}
+		</View>
+	);
+};
+
+const Pill = ({ text, active, onPress }: { text: string; active: boolean; onPress: () => void }) => {
+	const { colors } = useTheme();
+	return (
+		<TouchableOpacity
+			onPress={onPress}
+			style={[styles.pill, { backgroundColor: active ? colors.clientBg : colors.inputBg }]}
+			activeOpacity={0.8}
+		>
+			<Text style={{ color: active ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
+				{text}
+			</Text>
+		</TouchableOpacity>
+	);
+};
+
+const styles = StyleSheet.create({
+	container: { flex: 1 },
+	center: { flex: 1, alignItems: "center", justifyContent: "center" },
+	biz: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.full },
+	picker: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
+	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
+	sep: { height: StyleSheet.hairlineWidth },
+	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	footer: { padding: Spacing.lg, gap: Spacing.sm, borderTopWidth: 1 },
+});

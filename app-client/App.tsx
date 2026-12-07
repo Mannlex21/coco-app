@@ -28,7 +28,7 @@ function AppContent() {
 		colors: {
 			...DefaultTheme.colors,
 			background: currentColors.backgroundLight,
-			primary: currentColors.businessBg,
+			primary: currentColors.clientBg,
 			card: headerBgColor,
 			text: currentColors.textPrimaryLight,
 		},
@@ -77,10 +77,5 @@ export default function App() {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-	},
-	loadingContainer: {
-		flex: 1,
-		justifyContent: "center",
-		alignItems: "center",
 	},
 });

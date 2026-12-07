@@ -1,5 +1,5 @@
 import React, { ComponentProps } from "react";
-import { View, Text, Platform } from "react-native";
+import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {
 	createStackNavigator,
@@ -11,57 +11,52 @@ import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
 import { useNavigation } from "@react-navigation/native";
-import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
+import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
+import { LegalScreen } from "@coco/shared/screens/LegalScreen";
+import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
+import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
+import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useClientSync } from "@/hooks/clientOrders";
+import { useInboxSync } from "@/hooks/useInbox";
+import { InboxScreen } from "@/screens/Inbox/InboxScreen";
+import { useFavoritesSync } from "@/hooks/useFavorites";
+import { useAddressesSync } from "@/hooks/useAddresses";
+import { ErrandScreen } from "@/screens/Errand/ErrandScreen";
+import { isActiveOrder } from "@/utils/orderUi";
+import { HomeScreen } from "@/screens/Home/HomeScreen";
+import { BusinessDetailScreen } from "@/screens/Business/BusinessDetailScreen";
+import { BusinessInfoScreen } from "@/screens/Business/BusinessInfoScreen";
+import { CartScreen } from "@/screens/Cart/CartScreen";
+import { CheckoutScreen } from "@/screens/Cart/CheckoutScreen";
+import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
+import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
+import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// Pantalla temporal para secciones en desarrollo
-const PlaceholderScreen = ({
-	name,
-	backgroundColor,
-	textColor,
-}: {
-	name: string;
-	backgroundColor: string;
-	textColor: string;
-}) => (
-	<View
-		style={{
-			flex: 1,
-			justifyContent: "center",
-			alignItems: "center",
-			backgroundColor: backgroundColor,
-		}}
-	>
-		<Text
-			style={{
-				color: textColor,
-				fontSize: FontSize.md,
-				fontWeight: FontWeight.medium,
-			}}
-		>
-			{name} (Próximamente)
-		</Text>
-	</View>
-);
-
 const TabNavigator = () => {
 	const navigation = useNavigation<any>();
-	// Registra el token y abre el pedido al tocar un aviso. Cuando la app tenga la pantalla de
-	// pedido ("OrderDetail") y las de mandados, agregar aquí sus rutas.
+	useClientSync();
+	useFavoritesSync();
+	useInboxSync();
+	useAddressesSync();
+	// Registra el token y abre el pedido al tocar un aviso (todos los avisos del cliente traen orderId).
 	usePushNotifications((data) => openFromPush(navigation, data, {}));
+	const activeOrders = useOrderStore((s) => s.orders.filter(isActiveOrder).length);
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
+	const tabBarHeight = Platform.OS === "ios" ? 70 + insets.bottom : 90;
 
 	return (
 		<Tab.Navigator
 			screenOptions={({ route }) => ({
 				headerShown: false,
-				tabBarActiveTintColor: colors.businessBg,
+				tabBarActiveTintColor: colors.clientBg,
 				tabBarInactiveTintColor: colors.textSecondaryLight,
 				tabBarStyle: {
-					height: Platform.OS === "ios" ? 70 + insets.bottom : 90,
+					height: tabBarHeight,
 					paddingBottom: Platform.OS === "ios" ? insets.bottom : 12,
 					paddingTop: 10,
 					backgroundColor: colors.surfaceLight,
@@ -78,7 +73,7 @@ const TabNavigator = () => {
 					fontWeight: FontWeight.semibold,
 					marginTop: 2,
 				},
-				tabBarIcon: ({ focused, color, size }) => {
+				tabBarIcon: ({ focused, color }) => {
 					let iconName: ComponentProps<typeof Ionicons>["name"];
 
 					switch (route.name) {
@@ -87,11 +82,6 @@ const TabNavigator = () => {
 							break;
 						case "Pedidos":
 							iconName = focused ? "receipt" : "receipt-outline";
-							break;
-						case "Catálogo":
-							iconName = focused
-								? "fast-food"
-								: "fast-food-outline";
 							break;
 						case "Perfil":
 							iconName = focused ? "person" : "person-outline";
@@ -110,18 +100,13 @@ const TabNavigator = () => {
 				},
 			})}
 		>
-			<Tab.Screen name="Inicio" component={DashboardScreen} />
-			{/* <Tab.Screen name="Pedidos">
-				{() => (
-					<PlaceholderScreen
-						name="Gestión de Pedidos"
-						backgroundColor={colors.backgroundLight}
-						textColor={colors.textSecondaryLight}
-					/>
-				)}
-			</Tab.Screen>
-			<Tab.Screen name="Catálogo" component={CatalogScreen} />
-			<Tab.Screen name="Perfil" component={ProfileScreen}></Tab.Screen> */}
+			<Tab.Screen name="Inicio" component={HomeScreen} />
+			<Tab.Screen
+				name="Pedidos"
+				component={OrdersScreen}
+				options={{ tabBarBadge: activeOrders > 0 ? activeOrders : undefined, tabBarBadgeStyle: { backgroundColor: colors.warning } }}
+			/>
+			<Tab.Screen name="Perfil" component={ProfileScreen} />
 		</Tab.Navigator>
 	);
 };
@@ -129,32 +114,16 @@ const TabNavigator = () => {
 export const MainNavigator = () => {
 	const { colors } = useTheme();
 
-	// 🌟 1. Función generadora para abstraer el boilerplate de las opciones
 	const getScreenOptions = (
 		defaultTitle: string,
 		presentation: "card" | "modal" = "card",
-	) => {
-		return ({ route }: any): StackNavigationOptions => ({
+	): ((props: { route: any }) => StackNavigationOptions) =>
+		({ route }) => ({
 			headerShown: false,
 			title: route.params?.title || defaultTitle,
-			headerTintColor: colors.businessBg,
-			headerTitleStyle: {
-				fontWeight: FontWeight.bold,
-				fontSize: FontSize.lg,
-				color: colors.textPrimaryLight,
-			},
-			headerBackTitle: "",
-			presentation: presentation,
+			presentation,
 			...(presentation === "modal" && { animation: "slide_from_bottom" }),
-			headerStyle: {
-				backgroundColor: colors.surfaceLight,
-				elevation: 0,
-				shadowOpacity: 0,
-				borderBottomWidth: 1,
-				borderBottomColor: colors.borderLight,
-			},
 		});
-	};
 
 	return (
 		<RootStack.Navigator
@@ -164,88 +133,18 @@ export const MainNavigator = () => {
 			}}
 		>
 			<RootStack.Screen name="Tabs" component={TabNavigator} />
-
-			{/* 🌟 2. Reducción drástica de código repetido */}
-			{/* <RootStack.Screen
-				name="BusinessSetup"
-				component={BusinessSetupScreen}
-				options={getScreenOptions("Configurar Negocio")}
-			/>
-
-			<RootStack.Screen
-				name="ProductForm"
-				component={ProductForm}
-				options={getScreenOptions("Producto")}
-			/>
-
-			<RootStack.Screen
-				name="ProductPicker"
-				component={ProductPicker}
-				options={getScreenOptions("Seleccionar Productos", "modal")}
-			/>
-			<RootStack.Screen
-				name="ModifierGroupPicker"
-				component={ModifierGroupPicker}
-				options={getScreenOptions(
-					"Seleccionar Grupos de Modificadores",
-					"modal",
-				)}
-			/>
-			<RootStack.Screen
-				name="CrossSellItemsConfig"
-				component={CrossSellItemsConfig}
-				options={getScreenOptions("Configuración de producto", "modal")}
-			/>
-			<RootStack.Screen
-				name="SectionPicker"
-				component={SectionPicker}
-				options={getScreenOptions("Seleccionar Secciones", "modal")}
-			/>
-
-			<RootStack.Screen
-				name="ModifierPicker"
-				component={ModifierPicker}
-				options={getScreenOptions("Seleccionar Modificadores", "modal")}
-			/>
-
-			<RootStack.Screen
-				name="ModifierForm"
-				component={ModifierForm}
-				options={getScreenOptions("Seleccionar modificador", "modal")}
-			/>
-
-			<RootStack.Screen
-				name="SectionForm"
-				component={SectionForm}
-				options={getScreenOptions("Formulario de Sección", "modal")}
-			/>
-
-			<RootStack.Screen
-				name="ModifierGroupForm"
-				component={ModifierGroupForm}
-				options={getScreenOptions(
-					"Formulario de Grupo de Modificadores",
-					"modal",
-				)}
-			/>
-			<RootStack.Screen
-				name="CrossSellAssociation"
-				component={CrossSellAssociation}
-				options={getScreenOptions(
-					"Formulario de Grupo de Modificadores",
-					"modal",
-				)}
-			/>
-			<RootStack.Screen
-				name="UserSetup"
-				component={UserSetupScreen}
-				options={getScreenOptions("Editar Perfil", "modal")}
-			/>
-			<RootStack.Screen
-				name="BusinessSchedule"
-				component={BusinessScheduleScreen}
-				options={getScreenOptions("Editar Perfil", "modal")}
-			/> */}
+			<RootStack.Screen name="BusinessDetail" component={BusinessDetailScreen} options={getScreenOptions("Negocio")} />
+			<RootStack.Screen name="BusinessInfo" component={BusinessInfoScreen} options={getScreenOptions("Información de la tienda")} />
+			<RootStack.Screen name="Errand" component={ErrandScreen} options={getScreenOptions("Mandado")} />
+			<RootStack.Screen name="Cart" component={CartScreen} options={getScreenOptions("Carrito")} />
+			<RootStack.Screen name="Checkout" component={CheckoutScreen} options={getScreenOptions("Confirmar pedido")} />
+			<RootStack.Screen name="OrderDetail" component={OrderDetailScreen} options={getScreenOptions("Pedido")} />
+			<RootStack.Screen name="UserSetup" component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
+			<RootStack.Screen name="Legal" component={LegalScreen} options={getScreenOptions("Legal")} />
+			<RootStack.Screen name="Notifications" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+			<RootStack.Screen name="NotificationPrefs" component={NotificationsScreen} options={getScreenOptions("Preferencias")} />
+			<RootStack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={getScreenOptions("Eliminar cuenta")} />
+			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} options={getScreenOptions("Cambiar contraseña")} />
 		</RootStack.Navigator>
 	);
 };

@@ -1,7 +1,7 @@
 # Coco — Documentación del Proyecto
 
 > Última actualización: Diciembre 2026  
-> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). `app-driver` ya tiene (06-Dic, **sin probar en dispositivo ni con la migración `2300` aplicada**) Inicio, Pedidos y Perfil con En línea, ofertas, entrega, Mi código e invitaciones. Falta el flujo del cliente. Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
+> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). `app-driver` ya tiene (06-Dic, **sin probar en dispositivo ni con la migración `2300` aplicada**) Inicio, Pedidos y Perfil con En línea, ofertas, entrega, Mi código e invitaciones. `app-client` ya tiene el flujo de compra, mandados, Me gusta, direcciones y bandeja de notificaciones (sin probar en dispositivo). Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
 >
 > **Nota:** el diseño original usaba Firebase. El backend vigente es Supabase y está descrito en las secciones marcadas como *Actualizado* y en "Presupuesto y Backend"; la sección 13 y el corte del 26-Mar-2026 conservan decisiones históricas de la etapa Firebase.
 
@@ -188,7 +188,7 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 
 ## 7. Flujo Completo de un Pedido (Modo 1)
 
-> *Actualizado Dic-2026.* Pasos 1-3 aún sin implementar en `app-client`; 4-7 implementados en `app-business`.
+> *Actualizado Dic-2026.* Pasos 1-3 implementados en `app-client` (sin probar en dispositivo), 4-7 en `app-business` y 8-10 en `app-driver`.
 
 ```
 1.  Cliente abre app Coco → ve listado de negocios abiertos
@@ -541,7 +541,7 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 - Seeds de prueba en `supabase/seeds/` (4 negocios + pedidos ficticios de la taquería con script de limpieza).
 
 ### 🟡 Parcial
-- `app-client`: login/registro y shell copiado de business; sin marketplace, carrito ni creación de pedidos (**los pedidos de prueba se crean con el seed**).
+- `app-client`: login/registro, directorio de negocios, detalle con catálogo, carrito, checkout (envío, recoger o cita), pedidos con seguimiento en tiempo real (PIN, cancelar cita, reportar apartado, calificar) y Perfil, además de mandados (con contraofertas), Me gusta, direcciones guardadas y bandeja de notificaciones; la nota va a nivel pedido. Sin probar en dispositivo; falta `eas init` (`projectId`) y su `google-services.json`.
 - `app-driver`: ver "Por hacer: `app-driver`" (escrita el 06-Dic, falta aplicar la migración `2300`, probar y registrar la app en Firebase/EAS).
 - Dashboard de `app-business`: la tarjeta de calificación sigue siendo de presentación (ver "Dashboard: por hacer").
 
@@ -767,7 +767,7 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 - **Ofertas:** un mandado se ofrece a todo independiente en línea (también a quien se conecta después) y la oferta dura lo que el mandado esté abierto, no 90 s. La oferta muestra tipo, descripción, tarifa, dinero, método y distancia entre los dos puntos, **sin** direcciones ni datos del cliente (se ven al aceptar).
 - **En `app-driver`:** tarjeta y detalle propios del mandado, "Aceptar mandado" y "Contraofertar tarifa" (con el mínimo del administrador y retirar propuesta), "Ya recogí el dinero", cobro correcto al entregar y notificación "Contraofertas rechazadas".
 - **Prueba:** el flujo completo (mínimos, tope, oferta, contraoferta, aceptación, entrega y pago, bloqueos del dinero) se corrió en la base dentro de una transacción con rollback; falta probarlo en dispositivo.
-- **Pendiente en `app-client`:** formulario del mandado (`create_errand`), ver y responder contraofertas (`client_respond_counteroffer`), cancelar (`cancel_errand`), seguimiento, PIN y calificar al repartidor. Hasta entonces los mandados solo se pueden crear por SQL.
+- **`app-client`:** ya tiene formulario del mandado, contraofertas, cancelación, seguimiento y PIN. **Pendiente:** calificar al repartidor de un mandado (`order_reviews` exige negocio).
 
 **Tipos de negocio y formas de entrega (migraciones `3200` y `3300`):** el negocio ya no es solo comida. `category` acepta `food`, `grocery`, `pharmacy`, `bakery`, `retail` (tiendas de objetos), `services` y `other`, y `businesses.fulfillment_modes` dice cómo atiende (se puede combinar):
 - `delivery`: lo lleva un repartidor (flujo de siempre). `delivery_min_vehicle` fija el vehículo mínimo de sus entregas (muebles, etc.).

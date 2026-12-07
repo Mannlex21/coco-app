@@ -1,0 +1,465 @@
+import { useEffect, useState } from "react";
+import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { SERVICE_PLACE_LABELS } from "@coco/shared/constants";
+import type { Order } from "@coco/shared/core/entities";
+import { useBusinessPaymentInfo } from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { OrderStatusBadge } from "@/components/OrderStatusBadge";
+import { RatingModal, ReasonModal } from "@/components/OrderModals";
+import { useClientActions } from "@/hooks/clientOrders";
+import { ERRAND_LABELS, ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
+import { useCounteroffers } from "@/hooks/useCounteroffers";
+import { useClientStore } from "@/hooks/useClientStore";
+import { formatAppointment, formatDateTime, formatMoney, shortOrderId } from "@/utils/orderUi";
+
+export const OrderDetailScreen = () => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const { orderId } = useRoute<any>().params as { orderId: string };
+	const order = useOrderStore((s) => s.orders.find((o) => o.id === orderId));
+	const biz = useClientStore((s) => (order?.businessId ? s.businesses[order.businessId] : undefined));
+	const driver = useClientStore((s) => (order?.driverId ? s.drivers[order.driverId] : undefined));
+	const { reload } = useClientActions();
+
+	// Abierto desde un aviso, el pedido puede no estar aún en el store.
+	useEffect(() => {
+		if (!order) reload(orderId).catch((err) => console.error("Error cargando el pedido:", err));
+	}, [order, orderId, reload]);
+
+	return (
+		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<ScreenHeader title={order ? `Pedido #${shortOrderId(order.id)}` : "Pedido"} onBack={() => navigation.goBack()} />
+			{order ? (
+				<Body order={order} bizName={biz?.name} bizPhone={biz?.phone} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
+			) : (
+				<Text style={{ color: colors.textSecondaryLight, textAlign: "center", padding: Spacing.xl }}>Cargando pedido…</Text>
+			)}
+		</View>
+	);
+};
+
+interface BodyProps {
+	order: Order;
+	bizName?: string;
+	bizPhone?: string;
+	timezone?: string;
+	refundDays?: number;
+	driver?: { name: string; phone: string };
+}
+
+const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyProps) => {
+	const { colors } = useTheme();
+	const supabase = useSupabaseContext();
+	const { showDialog } = useDialog();
+	const { cancelService, reportService, rateOrder, fetchPin, cancelErrand, respondCounteroffer } = useClientActions();
+	const isErrand = order.kind === "errand";
+	const searching = isErrand && order.status === "accepted" && !order.driverId;
+	const { offers } = useCounteroffers(order.id, searching);
+	const isService = order.fulfillment === "service";
+	const hasDeposit = isService && order.depositAmount > 0;
+	const open = order.status === "pending" || order.status === "accepted";
+	const { info: payment } = useBusinessPaymentInfo(hasDeposit && !order.depositPaidAt && open ? order.businessId : undefined);
+
+	const [pin, setPin] = useState<string | null>(null);
+	const [rated, setRated] = useState(true);
+	const [modal, setModal] = useState<"cancel" | "cancelErrand" | "report" | "rate" | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	const showPin = (isErrand || order.fulfillment === "delivery") && (order.status === "assigned" || order.status === "in_transit");
+	useEffect(() => {
+		if (showPin) fetchPin(order.id).then(setPin).catch((err) => console.error("Error cargando el PIN:", err));
+	}, [showPin, order.id]);
+
+	// order_reviews tiene una fila por pedido calificado; si no se puede leer se deja intentar.
+	useEffect(() => {
+		if (order.status !== "delivered" || isErrand) return;
+		supabase
+			.from("order_reviews")
+			.select("order_id")
+			.eq("order_id", order.id)
+			.maybeSingle()
+			.then(({ data, error }) => setRated(!error && !!data));
+	}, [order.status, order.id, supabase]);
+
+	const run = async (fn: () => Promise<void>, errorTitle: string) => {
+		setBusy(true);
+		try {
+			await fn();
+			setModal(null);
+		} catch (err: any) {
+			showDialog({ title: errorTitle, message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const confirmCancel = () =>
+		showDialog({
+			title: "Cancelar cita",
+			message:
+				hasDeposit && order.depositPaidAt
+					? `Si cancelas con menos de ${refundDays ?? 1} día(s) de anticipación, pierdes tu apartado. Con más anticipación el negocio te lo devuelve.`
+					: "¿Seguro que quieres cancelar tu cita?",
+			type: "options",
+			intent: "warning",
+			confirmText: "Sí, cancelar",
+			onConfirm: () => setModal("cancel"),
+		});
+
+	const confirmCancelErrand = () =>
+		showDialog({
+			title: "Cancelar mandado",
+			message: "¿Seguro que quieres cancelar tu mandado?",
+			type: "options",
+			intent: "warning",
+			confirmText: "Sí, cancelar",
+			cancelText: "No",
+			onConfirm: () => setModal("cancelErrand"),
+		});
+
+	const doCancel = (reason: string) =>
+		run(async () => {
+			const refund = await cancelService(order.id, reason || undefined);
+			showDialog({
+				title: "Cita cancelada",
+				message:
+					refund === "pending"
+						? "El negocio te devolverá tu apartado por transferencia. Si no te llega, podrás reportarlo desde aquí."
+						: refund === "forfeited"
+							? "Cancelaste con poca anticipación, así que el negocio conserva tu apartado."
+							: "Tu cita se canceló.",
+				intent: "info",
+			});
+		}, "No se pudo cancelar");
+
+	const canCancelErrand =
+		isErrand && (order.status === "accepted" || order.status === "assigned") && !order.advanceCollectedAt;
+
+	const answerOffer = (offerId: string, accept: boolean) =>
+		run(() => respondCounteroffer(offerId, order.id, accept), "No se pudo responder");
+
+	const canCancelService = isService && open && !!order.scheduledFor && order.scheduledFor.getTime() > Date.now();
+	// Reportar: el negocio no devolvió el apartado a tiempo, o dice que sí y no te llegó.
+	const canReport =
+		isService &&
+		((order.depositRefund === "pending" && !!order.depositRefundDueAt && order.depositRefundDueAt.getTime() < Date.now()) ||
+			order.depositRefund === "refunded");
+
+	const call = (phone?: string) => phone && Linking.openURL(`tel:${phone}`);
+	const whatsapp = (phone?: string) => phone && Linking.openURL(`https://wa.me/52${phone.replace(/\D/g, "").slice(-10)}`);
+
+	return (
+		<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>
+			<View style={{ gap: Spacing.xs }}>
+				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{isErrand ? ERRAND_LABELS[order.errandType ?? "simple"] : (bizName ?? "Negocio")}</Text>
+				<OrderStatusBadge order={order} />
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+					{formatDateTime(order.createdAt)}
+				</Text>
+			</View>
+
+			{order.status === "pending" && order.expiresAt && (
+				<Note icon="time-outline" color={colors.warning}>
+					{isService
+						? `El negocio confirma tu cita antes de ${formatDateTime(order.expiresAt)}.`
+						: `Esperando que el negocio confirme tu pedido. Si no responde antes de las ${order.expiresAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}, se cancela solo.`}
+				</Note>
+			)}
+			{order.status === "cancelled" && (
+				<Note icon="close-circle-outline" color={colors.error}>
+					{order.cancelledBy === "system" && !order.cancellationReason ? "El negocio no respondió a tiempo." : order.cancellationReason ?? "Pedido cancelado."}
+					{order.cancelledBy === "business" ? " (Cancelado por el negocio)" : order.cancelledBy === "client" ? " (Cancelado por ti)" : ""}
+				</Note>
+			)}
+
+			{isErrand && (
+				<Section title="Tu mandado">
+					<Text style={{ color: colors.textPrimaryLight }}>{order.errandDescription}</Text>
+					{!!order.pickupAddress && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Se hace en: {order.pickupAddress}</Text>
+					)}
+					{order.subtotal > 0 && order.errandPayment && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Dinero del mandado {formatMoney(order.subtotal)} · {ERRAND_PAYMENT_LABELS[order.errandPayment].title}
+						</Text>
+					)}
+				</Section>
+			)}
+
+			{searching && (
+				<Section title="Contraofertas">
+					{offers.length === 0 ? (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Buscando repartidor. Si alguno propone otra tarifa, aparecerá aquí.
+						</Text>
+					) : (
+						offers.map((o) => (
+							<View key={o.id} style={styles.offer}>
+								<Text style={{ flex: 1, color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
+									Un repartidor pide {formatMoney(o.amount)}
+								</Text>
+								<TouchableOpacity disabled={busy} onPress={() => answerOffer(o.id, false)} style={[styles.action, { backgroundColor: colors.inputBg }]}>
+									<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>Rechazar</Text>
+								</TouchableOpacity>
+								<TouchableOpacity disabled={busy} onPress={() => answerOffer(o.id, true)} style={[styles.action, { backgroundColor: colors.clientBg }]}>
+									<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold }}>Aceptar</Text>
+								</TouchableOpacity>
+							</View>
+						))
+					)}
+				</Section>
+			)}
+
+			{isService && order.scheduledFor && (
+				<Section title="Tu cita">
+					<Text style={{ color: colors.textPrimaryLight }}>{formatAppointment(order.scheduledFor, timezone)}</Text>
+					{order.servicePlace && (
+						<Text style={{ color: colors.textSecondaryLight }}>{SERVICE_PLACE_LABELS[order.servicePlace]}</Text>
+					)}
+					{!!order.durationMinutes && <Text style={{ color: colors.textSecondaryLight }}>Duración estimada: {order.durationMinutes} min</Text>}
+				</Section>
+			)}
+
+			{order.fulfillment !== "service" || order.servicePlace === "at_client" ? (
+				<Section title={isErrand ? "Se entrega en" : order.fulfillment === "pickup" ? "Recoges en" : order.fulfillment === "service" ? "Dirección de la cita" : "Entrega en"}>
+					<Text style={{ color: colors.textPrimaryLight }}>{order.deliveryAddress}</Text>
+				</Section>
+			) : (
+				<Section title="Dirección del negocio">
+					<Text style={{ color: colors.textPrimaryLight }}>{order.deliveryAddress}</Text>
+				</Section>
+			)}
+
+			{showPin && (
+				<Section title="Código de entrega">
+					<Text style={[styles.pin, { color: colors.clientBg }]}>{pin ?? "····"}</Text>
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						Si el repartidor te lo pide al entregar, dáselo. No lo compartas antes.
+					</Text>
+				</Section>
+			)}
+
+			{driver && (
+				<Section title="Tu repartidor">
+					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{driver.name}</Text>
+					<ActionRow onCall={() => call(driver.phone)} onWhatsapp={() => whatsapp(driver.phone)} disabled={!driver.phone} />
+				</Section>
+			)}
+
+			{hasDeposit && (
+				<Section title="Apartado">
+					<Text style={{ color: colors.textPrimaryLight }}>
+						{formatMoney(order.depositAmount)} ·{" "}
+						{order.depositPaidAt ? "recibido por el negocio" : open ? "pendiente de pago" : "no pagado"}
+					</Text>
+					{!order.depositPaidAt && open && order.depositDueAt && (
+						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+							Transfiere antes de {formatDateTime(order.depositDueAt)} o el horario se libera. El negocio confirma al recibirlo.
+						</Text>
+					)}
+					{!order.depositPaidAt && open && payment && (payment.clabe || payment.bankName) && (
+						<View style={[styles.bank, { backgroundColor: colors.inputBg }]}>
+							{!!payment.bankName && <Text style={{ color: colors.textPrimaryLight }}>Banco: {payment.bankName}</Text>}
+							{!!payment.accountHolder && <Text style={{ color: colors.textPrimaryLight }}>Titular: {payment.accountHolder}</Text>}
+							{!!payment.clabe && (
+								<Text selectable style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
+									CLABE: {payment.clabe}
+								</Text>
+							)}
+							{!!payment.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{payment.notes}</Text>}
+						</View>
+					)}
+					{order.depositRefund === "pending" && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>El negocio debe devolverte el apartado por transferencia.</Text>
+					)}
+					{order.depositRefund === "refunded" && (
+						<Text style={{ color: colors.success, fontSize: FontSize.sm }}>El negocio ya te devolvió el apartado.</Text>
+					)}
+					{order.depositRefund === "forfeited" && (
+						<Text style={{ color: colors.error, fontSize: FontSize.sm }}>El apartado se conservó por cancelación tardía o inasistencia.</Text>
+					)}
+				</Section>
+			)}
+
+			{isErrand ? (
+				<Section title="Pago">
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.textSecondaryLight }}>Tarifa del repartidor</Text>
+						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(order.deliveryCost)}</Text>
+					</View>
+					{order.subtotal > 0 && (
+						<View style={styles.sumRow}>
+							<Text style={{ color: colors.textSecondaryLight }}>Dinero del mandado</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(order.subtotal)}</Text>
+						</View>
+					)}
+					<View style={styles.sumRow}>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total en efectivo</Text>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(order.total)}</Text>
+					</View>
+				</Section>
+			) : (
+				<>
+			<Section title="Artículos">
+				{order.items.map((i) => (
+					<View key={i.id} style={{ gap: 2 }}>
+						<View style={styles.sumRow}>
+							<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
+								{i.quantity} × {i.productName}
+							</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(i.subtotal)}</Text>
+						</View>
+						{i.modifiers.length > 0 && (
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{i.modifiers.map((m) => m.name).join(", ")}</Text>
+						)}
+						{!!i.note && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, fontStyle: "italic" }}>"{i.note}"</Text>}
+					</View>
+				))}
+				<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
+				<View style={styles.sumRow}>
+					<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
+					<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(order.subtotal)}</Text>
+				</View>
+				{order.fulfillment === "delivery" && (
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
+						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(order.deliveryCost)}</Text>
+					</View>
+				)}
+				<View style={styles.sumRow}>
+					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{order.totalIsEstimate && order.status !== "delivered" ? " aproximado" : ""}</Text>
+					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(order.total)}</Text>
+				</View>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+					{order.paymentStatus === "paid" ? "Pagado" : "Pago en efectivo al recibir"}
+				</Text>
+				{!!order.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Notas: {order.notes}</Text>}
+			</Section>
+
+				</>
+			)}
+
+			{!isErrand && (
+			<Section title="Contactar al negocio">
+				<ActionRow onCall={() => call(bizPhone)} onWhatsapp={() => whatsapp(bizPhone)} disabled={!bizPhone} />
+				{!isService && open && (
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						Para cancelar o cambiar tu pedido, comunícate con el negocio.
+					</Text>
+				)}
+			</Section>
+			)}
+
+			{canCancelErrand && <PrimaryButton title="Cancelar mandado" onPress={confirmCancelErrand} style={{ backgroundColor: colors.error }} />}
+			{order.status === "delivered" && !rated && !isErrand && (
+				<PrimaryButton title="Calificar mi pedido" onPress={() => setModal("rate")} />
+			)}
+			{canCancelService && <PrimaryButton title="Cancelar cita" onPress={confirmCancel} style={{ backgroundColor: colors.error }} />}
+			{canReport && <PrimaryButton title="Reportar problema con mi apartado" onPress={() => setModal("report")} />}
+
+			<ReasonModal
+				visible={modal === "cancel"}
+				title="Motivo de la cancelación"
+				label="Cuéntale al negocio por qué (opcional)"
+				confirmLabel="Cancelar cita"
+				loading={busy}
+				onClose={() => setModal(null)}
+				onConfirm={doCancel}
+			/>
+			<ReasonModal
+				visible={modal === "cancelErrand"}
+				title="Motivo de la cancelación"
+				label="Cuéntanos por qué cancelas"
+				confirmLabel="Cancelar mandado"
+				minLength={3}
+				loading={busy}
+				onClose={() => setModal(null)}
+				onConfirm={(text) => run(() => cancelErrand(order.id, text), "No se pudo cancelar")}
+			/>
+			<ReasonModal
+				visible={modal === "report"}
+				title="Reportar problema"
+				label="Cuéntanos qué pasó (mínimo 10 caracteres)"
+				confirmLabel="Enviar reporte"
+				minLength={10}
+				loading={busy}
+				onClose={() => setModal(null)}
+				onConfirm={(text) =>
+					run(async () => {
+						await reportService(order.id, text);
+						showDialog({ title: "Reporte enviado", message: "Lo revisaremos y te avisaremos el resultado.", intent: "success" });
+					}, "No se pudo enviar el reporte")
+				}
+			/>
+			<RatingModal
+				visible={modal === "rate"}
+				withDriver={!!order.driverId}
+				loading={busy}
+				onClose={() => setModal(null)}
+				onSubmit={(b, d, comment) =>
+					run(async () => {
+						await rateOrder(order.id, d, b, comment);
+						setRated(true);
+						showDialog({ title: "¡Gracias!", message: "Tu calificación nos ayuda a mejorar.", intent: "success" });
+					}, "No se pudo calificar")
+				}
+			/>
+		</ScrollView>
+	);
+};
+
+
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={[styles.section, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs, fontWeight: FontWeight.bold, textTransform: "uppercase" }}>{title}</Text>
+			{children}
+		</View>
+	);
+};
+
+const Note = ({ icon, color, children }: { icon: keyof typeof Ionicons.glyphMap; color: string; children: React.ReactNode }) => (
+	<View style={styles.note}>
+		<Ionicons name={icon} size={20} color={color} />
+		<Text style={{ flex: 1, color, fontSize: FontSize.sm }}>{children}</Text>
+	</View>
+);
+
+const ActionRow = ({ onCall, onWhatsapp, disabled }: { onCall: () => void; onWhatsapp: () => void; disabled?: boolean }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.actions}>
+			<TouchableOpacity style={[styles.action, { backgroundColor: colors.clientLight, opacity: disabled ? 0.5 : 1 }]} onPress={onCall} disabled={disabled}>
+				<Ionicons name="call-outline" size={18} color={colors.clientBg} />
+				<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Llamar</Text>
+			</TouchableOpacity>
+			<TouchableOpacity style={[styles.action, { backgroundColor: colors.clientLight, opacity: disabled ? 0.5 : 1 }]} onPress={onWhatsapp} disabled={disabled}>
+				<Ionicons name="logo-whatsapp" size={18} color={colors.clientBg} />
+				<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>WhatsApp</Text>
+			</TouchableOpacity>
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	container: { flex: 1 },
+	biz: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+	section: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
+	note: { flexDirection: "row", gap: Spacing.sm, alignItems: "flex-start" },
+	pin: { fontSize: 36, fontWeight: FontWeight.bold, letterSpacing: 8 },
+	bank: { padding: Spacing.sm, borderRadius: BorderRadius.md, gap: 2 },
+	offer: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
+	sep: { height: StyleSheet.hairlineWidth },
+	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	actions: { flexDirection: "row", gap: Spacing.sm },
+	action: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.full },
+});

@@ -11,6 +11,7 @@ export interface ColorPalette {
 
 	// 2. Colores de Interfaz (Estructura)
 	businessLight: string;
+	clientLight: string;
 	backgroundLight: string;
 	surfaceLight: string;
 	borderLight: string;
@@ -43,6 +44,7 @@ const DarkTheme: ColorPalette = {
 
 	// 2. Colores de Interfaz (Estructura)
 	businessLight: "#2C1D14",
+	clientLight: "#12302E",
 	backgroundLight: "#1E1E1E",
 	surfaceLight: "#1E1E1E",
 	borderLight: "#333333",
@@ -78,6 +80,7 @@ const LightTheme: ColorPalette = {
 
 	// 2. Colores de Interfaz (Estructura)
 	businessLight: "#DEF7F5", // Teal Muy Claro (Solo para badges muy específicos)
+	clientLight: "#DEF7F5", // Fondo suave del acento de cliente (badges, chips)
 	backgroundLight: "#FFFFFF", //  Crema Fondo (El lienzo total de la app)
 	surfaceLight: "#FFFFFF", // Un crema ligerísimamente más claro/pálido para elevar Cards sin romper la armonía
 	borderLight: "#EEEEEE", // Crema Dorada (Para líneas de separación muy finas)

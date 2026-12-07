@@ -1,0 +1,124 @@
+import { useMemo, useState } from "react";
+import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import type { Order } from "@coco/shared/core/entities";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { EmptyState } from "@coco/shared/components/EmptyState";
+import { CartBar } from "@/components/CartBar";
+import { OrderStatusBadge } from "@/components/OrderStatusBadge";
+import { ERRAND_LABELS } from "@/utils/errandUi";
+import { useClientStore } from "@/hooks/useClientStore";
+import { useClientActions } from "@/hooks/clientOrders";
+import { formatAppointment, formatDateTime, formatMoney, isActiveOrder, shortOrderId } from "@/utils/orderUi";
+
+type Tab = "active" | "history";
+
+export const OrdersScreen = () => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const orders = useOrderStore((s) => s.orders);
+	const businesses = useClientStore((s) => s.businesses);
+	const loaded = useClientStore((s) => s.loaded);
+	const { reload } = useClientActions();
+	const [tab, setTab] = useState<Tab>("active");
+	const [refreshing, setRefreshing] = useState(false);
+
+	const visible = useMemo(
+		() => orders.filter((o) => (tab === "active" ? isActiveOrder(o) : !isActiveOrder(o))),
+		[orders, tab],
+	);
+
+	const refresh = async () => {
+		setRefreshing(true);
+		try {
+			await Promise.all(orders.filter(isActiveOrder).map((o) => reload(o.id)));
+		} catch (err) {
+			console.error("Error recargando pedidos:", err);
+		} finally {
+			setRefreshing(false);
+		}
+	};
+
+	const renderItem = ({ item }: { item: Order }) => {
+		const biz = businesses[item.businessId];
+		const isErrand = item.kind === "errand";
+		const when =
+			item.fulfillment === "service" && item.scheduledFor
+				? formatAppointment(item.scheduledFor, biz?.timezone)
+				: formatDateTime(item.createdAt);
+		return (
+			<TouchableOpacity
+				style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+				onPress={() => navigation.navigate("OrderDetail", { orderId: item.id })}
+				activeOpacity={0.8}
+			>
+				<View style={styles.top}>
+					<Text style={[styles.biz, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+						{isErrand ? ERRAND_LABELS[item.errandType ?? "simple"] : (biz?.name ?? "Pedido")}
+					</Text>
+					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{formatMoney(item.total)}</Text>
+				</View>
+				<OrderStatusBadge order={item} />
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={1}>
+					{isErrand ? item.errandDescription : item.items.map((i) => `${i.quantity}× ${i.productName}`).join(", ")}
+				</Text>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+					{item.fulfillment === "service" ? "Cita · " : ""}
+					{when} · #{shortOrderId(item.id)}
+				</Text>
+			</TouchableOpacity>
+		);
+	};
+
+	return (
+		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Mis pedidos</Text>
+			<View style={styles.tabs}>
+				{(["active", "history"] as const).map((t) => (
+					<TouchableOpacity
+						key={t}
+						onPress={() => setTab(t)}
+						style={[styles.tab, { backgroundColor: tab === t ? colors.clientBg : colors.inputBg }]}
+					>
+						<Text style={{ color: tab === t ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+							{t === "active" ? "En curso" : "Historial"}
+						</Text>
+					</TouchableOpacity>
+				))}
+			</View>
+			<FlatList
+				data={visible}
+				keyExtractor={(o) => o.id}
+				renderItem={renderItem}
+				contentContainerStyle={styles.list}
+				refreshControl={
+					<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.clientBg]} tintColor={colors.clientBg} />
+				}
+				ListEmptyComponent={
+					loaded ? (
+						<EmptyState
+							isFiltering={false}
+							colors={colors}
+							title={tab === "active" ? "No tienes pedidos en curso" : "Aún no hay historial"}
+							description={tab === "active" ? "Cuando hagas un pedido o una cita lo verás aquí." : "Tus pedidos terminados aparecerán aquí."}
+						/>
+					) : undefined
+				}
+			/>
+			<CartBar variant="floating" />
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	container: { flex: 1 },
+	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
+	tabs: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+	tab: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.full },
+	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1 },
+	card: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
+	top: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
+	biz: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },
+});

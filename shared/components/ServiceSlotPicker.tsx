@@ -6,6 +6,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { MonthCalendar } from "@coco/shared/components/MonthCalendar";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { addDays, dayKey, formatLongDate, formatTimeIn } from "@coco/shared/utils/calendar";
 
@@ -113,12 +114,7 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 				loading={loading}
 				onPress={() => slot && onPick(slot)}
 			/>
-			<Text
-				onPress={onClose}
-				style={{ color: colors.textSecondaryLight, textAlign: "center", fontWeight: FontWeight.semibold, padding: Spacing.sm }}
-			>
-				Cancelar
-			</Text>
+			<SecondaryButton title="Cancelar" onPress={onClose} />
 		</View>
 	);
 };

@@ -1,0 +1,39 @@
+import { TouchableOpacity, Text, StyleSheet, ViewStyle } from "react-native";
+import { BorderRadius, FontWeight } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+
+interface SecondaryButtonProps {
+	title: string;
+	onPress: () => void;
+	disabled?: boolean;
+	style?: ViewStyle;
+}
+
+/** Botón con borde para acciones de salida (Cancelar, Cerrar, Ahora no), a juego con PrimaryButton. */
+export const SecondaryButton: React.FC<SecondaryButtonProps> = ({ title, onPress, disabled = false, style }) => {
+	const { colors } = useTheme();
+	return (
+		<TouchableOpacity
+			style={[styles.btn, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }, disabled && styles.disabled, style]}
+			onPress={onPress}
+			disabled={disabled}
+			activeOpacity={0.7}
+		>
+			<Text style={[styles.text, { color: colors.textPrimaryLight }]}>{title}</Text>
+		</TouchableOpacity>
+	);
+};
+
+const styles = StyleSheet.create({
+	btn: {
+		paddingVertical: 14,
+		paddingHorizontal: 16,
+		borderRadius: BorderRadius.md,
+		borderWidth: 1.5,
+		alignItems: "center",
+		justifyContent: "center",
+		minHeight: 52,
+	},
+	disabled: { opacity: 0.6 },
+	text: { fontWeight: FontWeight.bold, fontSize: 16 },
+});

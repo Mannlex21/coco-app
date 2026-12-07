@@ -1,0 +1,350 @@
+import { useCallback, useEffect, useRef } from "react";
+import { AppState } from "react-native";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { mapOrder, type OrderItemRow } from "@coco/shared/core/mappers";
+import type { Business, ErrandPayment, ErrandType, Order } from "@coco/shared/core/entities";
+import type { Tables } from "@coco/shared/core/database.types";
+import { TABLES } from "@coco/shared/constants";
+import { useAppStore, cartItemUnitPrice, type CartItem } from "@coco/shared/hooks/useAppStore";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { useClientStore } from "@/hooks/useClientStore";
+
+const ORDER_SELECT = "*, order_items(*)";
+const HISTORY_LIMIT = 100;
+
+type OrderRow = Tables<"orders"> & { order_items: OrderItemRow[] | null };
+
+// Pedidos del cliente: de negocio (kind = business) y mandados (kind = errand, sin negocio).
+const hydrate = async (supabase: SupabaseClient, rows: OrderRow[]): Promise<Order[]> => {
+	const businessIds = [...new Set(rows.map((r) => r.business_id).filter(Boolean))] as string[];
+	const driverIds = [...new Set(rows.map((r) => r.driver_id).filter(Boolean))] as string[];
+
+	const [biz, drv] = await Promise.all([
+		businessIds.length
+			? supabase
+					.from("businesses")
+					.select("id, name, phone, timezone, logoUrl, deposit_refund_days")
+					.in("id", businessIds)
+			: Promise.resolve({ data: [], error: null }),
+		driverIds.length
+			? supabase.from("users").select("id, name, phone").in("id", driverIds)
+			: Promise.resolve({ data: [], error: null }),
+	]);
+	if (biz.error) throw biz.error;
+	if (drv.error) throw drv.error;
+
+	useClientStore.getState().merge(
+		Object.fromEntries(
+			(biz.data ?? []).map((b: any) => [
+				b.id,
+				{
+					name: b.name,
+					phone: b.phone ?? "",
+					timezone: b.timezone ?? "America/Mexico_City",
+					logoUrl: b.logoUrl ?? undefined,
+					depositRefundDays: b.deposit_refund_days ?? 1,
+				},
+			]),
+		),
+		Object.fromEntries(
+			(drv.data ?? []).map((d: any) => [d.id, { name: d.name ?? "Repartidor", phone: d.phone ?? "" }]),
+		),
+	);
+
+	const names = new Map((drv.data ?? []).map((d: any) => [d.id, d.name ?? ""]));
+	return rows.map((row) =>
+		mapOrder(row, row.order_items ?? [], row.driver_id ? names.get(row.driver_id) : undefined),
+	);
+};
+
+/**
+ * Mantiene el store de pedidos del cliente sincronizado: carga inicial, Realtime (orders y
+ * order_items, filtrados por RLS) y recarga al volver a primer plano. Montar una vez en el
+ * navegador principal.
+ */
+export const useClientSync = () => {
+	const supabase = useSupabaseContext();
+	const userId = useAppStore((state) => state.user?.id);
+	const setOrders = useOrderStore((state) => state.setOrders);
+	const upsertOrder = useOrderStore((state) => state.upsertOrder);
+
+	const fetchAll = useCallback(async () => {
+		if (!userId) return;
+		try {
+			const { data, error } = await supabase
+				.from(TABLES.ORDERS)
+				.select(ORDER_SELECT)
+				.eq("client_id", userId)
+				.order("created_at", { ascending: false })
+				.limit(HISTORY_LIMIT);
+			if (error) throw error;
+			setOrders(await hydrate(supabase, (data ?? []) as unknown as OrderRow[]));
+		} catch (err) {
+			console.error("Error cargando pedidos:", err);
+		} finally {
+			useClientStore.getState().setLoaded(true);
+		}
+	}, [supabase, userId, setOrders]);
+
+	const refreshOne = useCallback(
+		async (orderId: string) => {
+			const { data, error } = await supabase
+				.from(TABLES.ORDERS)
+				.select(ORDER_SELECT)
+				.eq("id", orderId)
+				.maybeSingle();
+			if (error) throw error;
+			if (!data) return;
+			const [order] = await hydrate(supabase, [data as unknown as OrderRow]);
+			upsertOrder(order);
+		},
+		[supabase, upsertOrder],
+	);
+
+	// Los handlers cambian de identidad en cada render; la suscripción no debe reiniciarse.
+	const handlers = useRef({ fetchAll, refreshOne });
+	useEffect(() => {
+		handlers.current = { fetchAll, refreshOne };
+	});
+
+	useEffect(() => {
+		if (!userId) return;
+		handlers.current.fetchAll();
+
+		const safeRefresh = (orderId: string) =>
+			handlers.current.refreshOne(orderId).catch((err) => console.error("Error actualizando pedido:", err));
+
+		const channel = supabase
+			.channel(`client-orders:${userId}`)
+			.on(
+				"postgres_changes",
+				{ event: "*", schema: "public", table: TABLES.ORDERS, filter: `client_id=eq.${userId}` },
+				(payload) => {
+					if (payload.eventType !== "DELETE") safeRefresh((payload.new as { id: string }).id);
+				},
+			)
+			// Los items se insertan después del pedido.
+			.on("postgres_changes", { event: "INSERT", schema: "public", table: TABLES.ORDER_ITEMS }, (payload) =>
+				safeRefresh((payload.new as { order_id: string }).order_id),
+			)
+			.subscribe();
+
+		const appStateSub = AppState.addEventListener("change", (state) => {
+			if (state === "active") handlers.current.fetchAll();
+		});
+
+		return () => {
+			appStateSub.remove();
+			supabase.removeChannel(channel);
+		};
+	}, [supabase, userId]);
+};
+
+export interface NewOrderInput {
+	business: Business;
+	cart: CartItem[];
+	fulfillment: "delivery" | "pickup";
+	address: string;
+	notes: string;
+}
+
+export interface NewBookingInput {
+	business: Business;
+	cart: CartItem[];
+	at: Date;
+	place: "at_business" | "at_client";
+	address: string;
+	notes: string;
+}
+
+const NO_LOCATION = { lat: 0, lng: 0 };
+
+export const useClientActions = () => {
+	const supabase = useSupabaseContext();
+	const userId = useAppStore((state) => state.user?.id);
+	const clearCart = useAppStore((state) => state.clearCart);
+	const upsertOrder = useOrderStore((state) => state.upsertOrder);
+
+	const reload = useCallback(
+		async (orderId: string) => {
+			const { data, error } = await supabase
+				.from(TABLES.ORDERS)
+				.select(ORDER_SELECT)
+				.eq("id", orderId)
+				.maybeSingle();
+			if (error) throw error;
+			if (!data) return;
+			const [order] = await hydrate(supabase, [data as unknown as OrderRow]);
+			upsertOrder(order);
+		},
+		[supabase, upsertOrder],
+	);
+
+	// Compara el carrito con el catálogo actual antes de crear nada: la base rechaza productos
+	// pausados o agotados, pero hacerlo después dejaría un pedido sin artículos.
+	const assertCartIsCurrent = async (cart: CartItem[]) => {
+		const { data, error } = await supabase
+			.from("products")
+			.select("id, name, price, is_available, sold_out_until, max_per_order")
+			.in("id", cart.map((c) => c.productId));
+		if (error) throw error;
+		const byId = new Map((data ?? []).map((p) => [p.id, p]));
+		for (const item of cart) {
+			const p = byId.get(item.productId);
+			const soldOut = p?.sold_out_until && new Date(p.sold_out_until).getTime() > Date.now();
+			if (!p || !p.is_available || soldOut) {
+				throw new Error(`${item.productName} ya no está disponible. Quítalo del carrito para continuar.`);
+			}
+			if (p.max_per_order != null && item.quantity > p.max_per_order) {
+				throw new Error(`${item.productName} permite máximo ${p.max_per_order} por pedido.`);
+			}
+			if (Number(p.price) !== item.productPrice) {
+				throw new Error(`El precio de ${item.productName} cambió. Quítalo y agrégalo de nuevo.`);
+			}
+		}
+	};
+
+	const createOrder = async ({ business, cart, fulfillment, address, notes }: NewOrderInput) => {
+		if (!userId) throw new Error("Sesión no válida");
+		await assertCartIsCurrent(cart);
+
+		const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
+		const deliveryCost = fulfillment === "delivery" ? business.deliveryCost : 0;
+
+		// platform_fee queda en 0: el cobro de comisiones se activa en el mes 5.
+		const { data: order, error: orderError } = await supabase
+			.from(TABLES.ORDERS)
+			.insert({
+				business_id: business.id,
+				client_id: userId,
+				// En recoger en tienda la base pone la dirección del negocio.
+				delivery_address_text: fulfillment === "delivery" ? address.trim() : business.address,
+				delivery_location: NO_LOCATION,
+				subtotal,
+				delivery_cost: deliveryCost,
+				platform_fee: 0,
+				total: subtotal + deliveryCost,
+				status: "pending",
+				payment_status: "pending",
+				fulfillment,
+				notes: notes.trim() || null,
+			})
+			.select("id")
+			.single();
+		if (orderError) throw orderError;
+
+		const { error: itemsError } = await supabase.from(TABLES.ORDER_ITEMS).insert(
+			cart.map((i) => ({
+				order_id: order.id,
+				product_id: i.productId,
+				product_name: i.productName,
+				quantity: i.quantity,
+				price_at_order: i.productPrice,
+				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price })),
+			})),
+		);
+		if (itemsError) throw itemsError;
+
+		clearCart();
+		await reload(order.id);
+		return order.id as string;
+	};
+
+	// Las citas se crean solo con book_service: la base calcula precio y duración desde los servicios.
+	const bookService = async ({ business, cart, at, place, address, notes }: NewBookingInput) => {
+		await assertCartIsCurrent(cart);
+		const { data, error } = await supabase.rpc("book_service", {
+			p_business: business.id,
+			p_items: cart.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
+			p_scheduled_for: at.toISOString(),
+			p_place: place,
+			p_address: place === "at_client" ? address.trim() : business.address,
+			p_location: NO_LOCATION,
+			p_notes: notes.trim() || undefined,
+		});
+		if (error) throw error;
+		clearCart();
+		await reload(data as string);
+		return data as string;
+	};
+
+	// Devuelve 'pending' (se le devolverá el apartado), 'forfeited' (lo pierde) o 'none'.
+	const cancelService = async (orderId: string, reason?: string) => {
+		const { data, error } = await supabase.rpc("client_cancel_service", {
+			p_order_id: orderId,
+			p_reason: reason,
+		});
+		if (error) throw error;
+		await reload(orderId);
+		return data as "pending" | "forfeited" | "none";
+	};
+
+	const reportService = async (orderId: string, reason: string) => {
+		const { error } = await supabase.rpc("client_report_service", { p_order_id: orderId, p_reason: reason });
+		if (error) throw error;
+	};
+
+	const rateOrder = async (orderId: string, driverRating: number | null, businessRating: number, comment?: string) => {
+		const { error } = await supabase.rpc("rate_order", {
+			p_order_id: orderId,
+			p_driver_rating: driverRating as number,
+			p_business_rating: businessRating,
+			p_comment: comment?.trim() || undefined,
+		});
+		if (error) throw error;
+	};
+
+	interface NewErrandInput {
+		type: ErrandType;
+		description: string;
+		pickupAddress: string;
+		deliveryAddress: string;
+		payment: ErrandPayment;
+		advance: number;
+		fee: number;
+		minVehicle?: string;
+	}
+
+	// La base valida tipo, tarifa mínima, tope del dinero y mandados abiertos (create_errand).
+	const createErrand = async (e: NewErrandInput) => {
+		const { data, error } = await supabase.rpc("create_errand", {
+			p_type: e.type,
+			p_description: e.description.trim(),
+			p_pickup_address: e.pickupAddress.trim(),
+			p_pickup_location: NO_LOCATION,
+			p_delivery_address: e.deliveryAddress.trim(),
+			p_delivery_location: NO_LOCATION,
+			p_payment: e.payment,
+			p_advance: e.advance,
+			p_fee: e.fee,
+			p_min_vehicle: e.minVehicle,
+		});
+		if (error) throw error;
+		await reload(data as string);
+		return data as string;
+	};
+
+	const cancelErrand = async (orderId: string, reason: string) => {
+		const { error } = await supabase.rpc("cancel_errand", { p_order_id: orderId, p_reason: reason });
+		if (error) throw error;
+		await reload(orderId);
+	};
+
+	const respondCounteroffer = async (counterofferId: string, orderId: string, accept: boolean) => {
+		const { error } = await supabase.rpc("client_respond_counteroffer", {
+			p_counteroffer_id: counterofferId,
+			p_accept: accept,
+		});
+		if (error) throw error;
+		await reload(orderId);
+	};
+
+	const fetchPin = async (orderId: string) => {
+		const { data, error } = await supabase.rpc("my_order_pin", { p_order_id: orderId });
+		if (error) throw error;
+		return (data as string | null) ?? null;
+	};
+
+	return { createOrder, bookService, createErrand, cancelErrand, respondCounteroffer, cancelService, reportService, rateOrder, fetchPin, reload };
+};

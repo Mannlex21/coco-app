@@ -1,0 +1,286 @@
+import { useState } from "react";
+import { KeyboardAvoidingView, ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import type { ErrandPayment, ErrandType } from "@coco/shared/core/entities";
+import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
+import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useDialog } from "@coco/shared/providers";
+import { InputField } from "@coco/shared/components/InputField";
+import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { AddressSheet } from "@/components/AddressSheet";
+import { useClientActions } from "@/hooks/clientOrders";
+import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
+import { ERRAND_PAYMENT_LABELS, ERRAND_TYPES } from "@/utils/errandUi";
+import { formatMoney } from "@/utils/orderUi";
+
+const FEE_STEP = 5;
+
+export const ErrandScreen = () => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const insets = useSafeAreaInsets();
+	const { showDialog } = useDialog();
+	const { createErrand } = useClientActions();
+	const { vehicleTypes } = useCatalogs();
+	const settings = usePlatformSettings("errand_");
+	const user = useAppStore((s) => s.user);
+	const address = useAddressStore(selectCurrentAddress);
+
+	const [type, setType] = useState<ErrandType>((useRoute<any>().params?.type as ErrandType) ?? "simple");
+	const [description, setDescription] = useState("");
+	const [pickup, setPickup] = useState("");
+	const [advanceText, setAdvanceText] = useState("");
+	const [payment, setPayment] = useState<ErrandPayment>("driver_advances");
+	const [feeDelta, setFeeDelta] = useState(0);
+	const [vehicle, setVehicle] = useState<string | null>(null);
+	const [addressOpen, setAddressOpen] = useState(false);
+	const [submitting, setSubmitting] = useState(false);
+
+	if (!settings) {
+		return (
+			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
+				<ActivityIndicator color={colors.clientBg} />
+			</View>
+		);
+	}
+
+	const minFee = settings[`errand_min_fee_${type}`] ?? 0;
+	const maxAdvance = settings.errand_max_advance ?? 0;
+	const fee = minFee + feeDelta;
+	const advance = Number(advanceText.replace(",", ".")) || 0;
+	const freightVehicles = vehicleTypes.filter((v) => v.allowsFreight);
+	const minVehicle = type === "freight" ? (vehicle ?? freightVehicles[0]?.id) : undefined;
+	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
+
+	const problem = (() => {
+		if (description.trim().length < 3) return "Describe lo que necesitas (mínimo 3 caracteres).";
+		if (pickup.trim().length < 3) return "Indica dónde se hace el mandado.";
+		if (!address) return "Elige o agrega tu dirección de entrega.";
+		if (advance < 0 || advance > maxAdvance) return `El dinero a adelantar no puede pasar de ${formatMoney(maxAdvance)}.`;
+		if (type === "freight" && !minVehicle) return "Elige el vehículo para el flete.";
+		if (!hasPhone) return "Agrega tu teléfono para que el repartidor pueda contactarte.";
+		return null;
+	})();
+
+	const submit = async () => {
+		if (problem || !address) return;
+		setSubmitting(true);
+		try {
+			const orderId = await createErrand({
+				type,
+				description,
+				pickupAddress: pickup,
+				deliveryAddress: address.address,
+				payment: advance > 0 ? payment : "driver_advances",
+				advance,
+				fee,
+				minVehicle,
+			});
+			navigation.popToTop();
+			navigation.navigate("OrderDetail", { orderId });
+		} catch (err: any) {
+			showDialog({ title: "No se pudo crear el mandado", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	return (
+		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<ScreenHeader title="Pedir un mandado" onBack={() => navigation.goBack()} />
+			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+				<Block title="¿Qué necesitas?">
+					<View style={styles.wrap}>
+						{ERRAND_TYPES.map((t) => (
+							<Pill key={t.id} text={t.label} active={t.id === type} onPress={() => setType(t.id)} />
+						))}
+					</View>
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						{ERRAND_TYPES.find((t) => t.id === type)?.description}
+					</Text>
+				</Block>
+
+				<InputField
+					label="Describe el mandado"
+					value={description}
+					onChangeText={setDescription}
+					placeholder="Ej. Comprar 2 kg de tortillas y una caja de paracetamol"
+					multiline
+					maxLength={500}
+				/>
+				<InputField
+					label={type === "document" ? "Dónde se recoge" : "Dónde se hace"}
+					value={pickup}
+					onChangeText={setPickup}
+					placeholder="Negocio, banco, oficina o dirección"
+					maxLength={200}
+				/>
+
+				<Block title="Se entrega en">
+					<TouchableOpacity
+						style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
+						onPress={() => setAddressOpen(true)}
+					>
+						<Ionicons name="location-outline" size={20} color={colors.clientBg} />
+						<View style={{ flex: 1 }}>
+							{address ? (
+								<>
+									<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{address.name}</Text>
+									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
+										{address.address}
+									</Text>
+								</>
+							) : (
+								<Text style={{ color: colors.textSecondaryLight }}>Elegir dirección</Text>
+							)}
+						</View>
+						<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Cambiar</Text>
+					</TouchableOpacity>
+				</Block>
+
+				{type === "freight" && freightVehicles.length > 0 && (
+					<Block title="Vehículo mínimo">
+						<View style={styles.wrap}>
+							{freightVehicles.map((v) => (
+								<Pill key={v.id} text={v.label} active={v.id === minVehicle} onPress={() => setVehicle(v.id)} />
+							))}
+						</View>
+					</Block>
+				)}
+
+				<Block title="Dinero del mandado (opcional)">
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						Si hay que pagar algo (compras, trámites), indica cuánto. Máximo {formatMoney(maxAdvance)}.
+					</Text>
+					<View style={[styles.money, { backgroundColor: colors.inputBg }]}>
+						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>$</Text>
+						<TextInput
+							value={advanceText}
+							onChangeText={setAdvanceText}
+							keyboardType="decimal-pad"
+							placeholder="0"
+							placeholderTextColor={colors.textSecondaryLight}
+							style={{ flex: 1, color: colors.textPrimaryLight, fontSize: FontSize.lg }}
+						/>
+					</View>
+					{advance > 0 &&
+						(Object.keys(ERRAND_PAYMENT_LABELS) as ErrandPayment[]).map((p) => {
+							const on = p === payment;
+							return (
+								<TouchableOpacity
+									key={p}
+									style={[styles.option, { borderColor: on ? colors.clientBg : colors.borderLight }]}
+									onPress={() => setPayment(p)}
+									activeOpacity={0.8}
+								>
+									<Ionicons
+										name={on ? "radio-button-on" : "radio-button-off"}
+										size={22}
+										color={on ? colors.clientBg : colors.textSecondaryLight}
+									/>
+									<View style={{ flex: 1 }}>
+										<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
+											{ERRAND_PAYMENT_LABELS[p].title}
+										</Text>
+										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{ERRAND_PAYMENT_LABELS[p].hint}</Text>
+									</View>
+								</TouchableOpacity>
+							);
+						})}
+				</Block>
+
+				<Block title="Tarifa para el repartidor">
+					<View style={styles.feeRow}>
+						<TouchableOpacity onPress={() => setFeeDelta((d) => Math.max(0, d - FEE_STEP))} disabled={feeDelta === 0} hitSlop={8}>
+							<Ionicons name="remove-circle-outline" size={32} color={feeDelta === 0 ? colors.borderLight : colors.textPrimaryLight} />
+						</TouchableOpacity>
+						<Text style={[styles.fee, { color: colors.textPrimaryLight }]}>{formatMoney(fee)}</Text>
+						<TouchableOpacity onPress={() => setFeeDelta((d) => d + FEE_STEP)} hitSlop={8}>
+							<Ionicons name="add-circle-outline" size={32} color={colors.textPrimaryLight} />
+						</TouchableOpacity>
+					</View>
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, textAlign: "center" }}>
+						Mínimo {formatMoney(minFee)}. Una tarifa más alta se toma más rápido; el repartidor puede proponerte otra.
+					</Text>
+				</Block>
+
+				<Block title="Resumen">
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.textSecondaryLight }}>Tarifa</Text>
+						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(fee)}</Text>
+					</View>
+					{advance > 0 && (
+						<View style={styles.sumRow}>
+							<Text style={{ color: colors.textSecondaryLight }}>Dinero del mandado</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(advance)}</Text>
+						</View>
+					)}
+					<View style={styles.sumRow}>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Pagas en efectivo</Text>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(fee + advance)}</Text>
+					</View>
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						Si nadie lo toma en {settings.errand_open_minutes ?? 30} min, el mandado se cancela solo.
+					</Text>
+				</Block>
+			</ScrollView>
+
+			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
+				{problem && (
+					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+						{problem}
+						{!hasPhone && (
+							<Text onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+								{" "}Agregar teléfono
+							</Text>
+						)}
+					</Text>
+				)}
+				<PrimaryButton title="Pedir mandado" disabled={!!problem} loading={submitting} onPress={submit} />
+			</View>
+			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
+		</KeyboardAvoidingView>
+	);
+};
+
+const Block = ({ title, children }: { title: string; children: React.ReactNode }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={{ gap: Spacing.sm }}>
+			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{title}</Text>
+			{children}
+		</View>
+	);
+};
+
+const Pill = ({ text, active, onPress }: { text: string; active: boolean; onPress: () => void }) => {
+	const { colors } = useTheme();
+	return (
+		<TouchableOpacity onPress={onPress} style={[styles.pill, { backgroundColor: active ? colors.clientBg : colors.inputBg }]} activeOpacity={0.8}>
+			<Text style={{ color: active ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
+				{text}
+			</Text>
+		</TouchableOpacity>
+	);
+};
+
+const styles = StyleSheet.create({
+	container: { flex: 1 },
+	center: { flex: 1, alignItems: "center", justifyContent: "center" },
+	wrap: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.full },
+	picker: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
+	money: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, height: 54, borderRadius: BorderRadius.md },
+	option: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
+	feeRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.lg },
+	fee: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold, minWidth: 110, textAlign: "center" },
+	sumRow: { flexDirection: "row", justifyContent: "space-between" },
+	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	footer: { padding: Spacing.lg, gap: Spacing.sm, borderTopWidth: 1 },
+});
