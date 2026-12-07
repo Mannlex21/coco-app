@@ -1,7 +1,7 @@
 # Coco — Documentación del Proyecto
 
 > Última actualización: Diciembre 2026  
-> Estado: Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). `app-driver` ya tiene (06-Dic, **sin probar en dispositivo ni con la migración `2300` aplicada**) Inicio, Pedidos y Perfil con En línea, ofertas, entrega, Mi código e invitaciones. `app-client` ya tiene el flujo de compra, mandados, Me gusta, direcciones y bandeja de notificaciones (sin probar en dispositivo). Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
+> Estado: **rediseño visual Sol 5 aplicado a las tres apps (07-Dic)**: paleta en JSON, estilo plano, Inter, splash/loader e íconos nuevos. Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). `app-driver` ya tiene (06-Dic, **sin probar en dispositivo ni con la migración `2300` aplicada**) Inicio, Pedidos y Perfil con En línea, ofertas, entrega, Mi código e invitaciones. `app-client` ya tiene el flujo de compra, mandados, Me gusta, direcciones y bandeja de notificaciones (sin probar en dispositivo). Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
 >
 > **Nota:** el diseño original usaba Firebase. El backend vigente es Supabase y está descrito en las secciones marcadas como *Actualizado* y en "Presupuesto y Backend"; la sección 13 y el corte del 26-Mar-2026 conservan decisiones históricas de la etapa Firebase.
 
@@ -540,6 +540,12 @@ Esta sección documenta las decisiones importantes y su justificación, para no 
 ### ✅ Base de datos y backend
 - Migraciones: baseline, políticas de storage, RLS, protección de rol, **flujo de pedidos** y **vencimiento de pedidos** (`pg_cron`).
 - Seeds de prueba en `supabase/seeds/` (4 negocios + pedidos ficticios de la taquería con script de limpieza).
+
+### ✅ Rediseño visual Sol 5 (07-Dic-2026)
+- `shared`: paleta en `colors.light.json`/`colors.dark.json` (sin colores directos en código), radios 8 y sin sombras, `Typography` (Inter), `CocoSplash`, `CocoLoader` (con `overlay`), `CocoWordmark`, `FloatingTabBar` y `useAppFonts`.
+- Las tres apps: login/registro nuevos, splash por rol ("Negocios", "Cliente", "Repartidores"), barra inferior flotante, estados punto+texto, pestañas subrayadas e íconos nuevos. Recuperar contraseña ahora existe para negocio, driver **y cliente**.
+- Se eliminaron `CocoLogo` y `CocoLoadingScreen` (mascota). Pendiente: revisar en dispositivo las pantallas con sesión de client/driver, app Admin (grafito) y el aviso de push en Expo Go (solo build de desarrollo).
+- Lint: 0 errores; las reglas experimentales del React Compiler están como aviso (~120) y se corrigen al tocar cada archivo.
 
 ### 🟡 Parcial
 - `app-client`: login/registro, directorio de negocios, detalle con catálogo, carrito, checkout (envío, recoger o cita), pedidos con seguimiento en tiempo real (PIN, cancelar cita, reportar apartado, calificar) y Perfil, además de mandados (con contraofertas), Me gusta, direcciones guardadas y bandeja de notificaciones; la nota va a nivel pedido. Sin probar en dispositivo; falta `eas init` (`projectId`) y su `google-services.json`.

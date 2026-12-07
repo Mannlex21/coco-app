@@ -135,7 +135,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Colors } from "@coco/shared/config/theme";
 import { User } from "@coco/shared/core/entities/User";
 import { TABLES } from "@coco/shared/constants";
-import { CocoLogo } from "@coco/shared/components";
+import { CocoWordmark } from "@coco/shared/components";
 ```
 
 Al añadir código compartido, preferir paths profundos consistentes con el resto del repo, no asumir que el barrel raíz está completo.
@@ -149,7 +149,7 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 | `hooks/supabase/use*.ts` | Acceso a Postgres: fetch, realtime, CRUD, mapping snake→camel |
 | `providers/` | Contextos React (Supabase client, diálogos, menú contextual) |
 | `infrastructure/supabase/` | Factory `getSupabaseClient` (poco usada por las apps) + `StorageRepository` |
-| `components/` | CocoLogo, AppDialog, GoogleButton, CocoLoadingScreen, CustomContextMenu |
+| `components/` | CocoSplash, CocoLoader, CocoWordmark, FloatingTabBar, Typography (Text/TextInput con Inter), AppDialog, GoogleButton, CustomContextMenu |
 | `config/theme.ts` | Design tokens |
 | `constants/` | Tablas, roles, fees, labels de UI |
 
@@ -639,7 +639,7 @@ Al implementar auth nueva, no mezclar Firebase y Supabase en el mismo flujo de s
 - Listados: búsqueda + pull-to-refresh + empty states (`EmptyState`) + skeletons (`Skeleton`) + FAB (`FloatingButton`).
 - Visualización catálogo: `list` | `grid` (`VisualizationPicker`).
 - Reorden: swap de `position` en DB (`moveProduct` / equivalentes).
-- Loading inicial de app: `CocoLoadingScreen` (mascota), no spinner genérico (excepto driver).
+- Arranque: `CocoSplash` (una vez por apertura). Esperas posteriores (p. ej. al iniciar sesión): `CocoLoader`, no spinner genérico.
 
 ### 7.6 Auth y sesión — flujo real (business/client)
 
