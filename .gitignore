@@ -60,3 +60,6 @@ coverage/
 
 # Claude Code (config local)
 .claude/settings.local.json
+
+# Credenciales y flujos de prueba locales (nunca subir)
+*.local.md
