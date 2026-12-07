@@ -5,6 +5,7 @@ import {
 	StyleSheet,
 	ActivityIndicator,
 	ScrollView,
+	useWindowDimensions,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -40,6 +41,8 @@ export const ServiceSlotPicker = (props: Props) => (
 
 const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loading, onClose, onPick }: Props) => {
 	const { colors } = useTheme();
+	// Crece con su contenido hasta este alto; solo entonces se desplaza por dentro.
+	const maxSheetHeight = useWindowDimensions().height * 0.90;
 	const accent = useRoleColor();
 	const supabase = useSupabaseContext();
 	const [day, setDay] = useState<Date | null>(null);
@@ -70,7 +73,7 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 	}, [day, businessId, durationMinutes, supabase]);
 
 	return (
-		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+		<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight }]}>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title ?? "Elige fecha y hora"}</Text>
 			<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>
 				<MonthCalendar
@@ -127,7 +130,7 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 };
 
 const styles = StyleSheet.create({
-	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "90%" },
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 	slot: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1 },

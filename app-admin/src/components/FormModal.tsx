@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { AnimatedModal, PrimaryButton, SecondaryButton } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -44,6 +44,8 @@ const initialValues = (fields: FormField[]): FormValues =>
  */
 export const FormModal = ({ visible, title, message, fields, confirmText = "Guardar", loading, children, hideCancel, onSubmit, onClose }: Props) => {
 	const { colors } = useTheme();
+	// Crece con su contenido hasta este alto; solo entonces se desplaza por dentro.
+	const maxSheetHeight = useWindowDimensions().height * 0.88;
 	const [values, setValues] = useState<FormValues>(() => initialValues(fields));
 	const [error, setError] = useState<string | null>(null);
 
@@ -71,7 +73,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 
 	return (
 		<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
-			<View style={[styles.sheet, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+			<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
 				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title}</Text>
 				{!!message && <Text style={[styles.message, { color: colors.textSecondaryLight }]}>{message}</Text>}
 
@@ -169,9 +171,9 @@ const styles = StyleSheet.create({
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
 		borderWidth: 1,
+		borderBottomWidth: 0,
 		padding: Spacing.md,
 		gap: Spacing.sm,
-		maxHeight: "88%",
 	},
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	message: { fontSize: FontSize.md },

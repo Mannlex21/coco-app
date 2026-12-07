@@ -4,6 +4,7 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	View,
+	useWindowDimensions,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -33,6 +34,8 @@ export const AddressSheet = ({ visible, onClose }: Props) => (
 
 const Sheet = ({ onClose }: { onClose: () => void }) => {
 	const { colors } = useTheme();
+	// Crece con su contenido hasta este alto; solo entonces se desplaza por dentro.
+	const maxSheetHeight = useWindowDimensions().height * 0.85;
 	const { showDialog } = useDialog();
 	const { addresses, current, select, add, remove } = useAddresses();
 	const [adding, setAdding] = useState(addresses.length === 0);
@@ -70,7 +73,7 @@ const Sheet = ({ onClose }: { onClose: () => void }) => {
 		});
 
 	return (
-		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+		<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight }]}>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
 				{adding ? "Nueva dirección" : "¿Dónde te entregamos?"}
 			</Text>
@@ -147,7 +150,7 @@ const Sheet = ({ onClose }: { onClose: () => void }) => {
 };
 
 const styles = StyleSheet.create({
-	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "85%" },
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", gap: Spacing.sm, marginBottom: Spacing.xs },
 	chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.md },

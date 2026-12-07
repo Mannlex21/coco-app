@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import {
 	Animated,
 	Easing,
-	KeyboardAvoidingView,
+	Keyboard,
 	Modal,
 	Platform,
 	Pressable,
 	StyleSheet,
+	View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Spacing } from "../config/theme";
 import { useTheme } from "../hooks/useTheme";
 
@@ -38,6 +40,17 @@ export const AnimatedModal = ({
 	children,
 }: AnimatedModalProps) => {
 	const { colors } = useTheme();
+	const insets = useSafeAreaInsets();
+	// Alto del teclado abierto (0 si está cerrado): sube la hoja sin depender de KeyboardAvoidingView.
+	const [keyboard, setKeyboard] = useState(0);
+	useEffect(() => {
+		const show = Keyboard.addListener("keyboardDidShow", (e) => setKeyboard(e.endCoordinates.height));
+		const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboard(0));
+		return () => {
+			show.remove();
+			hide.remove();
+		};
+	}, []);
 	const [mounted, setMounted] = useState(visible);
 	const progress = useRef(new Animated.Value(0)).current;
 
@@ -87,14 +100,8 @@ export const AnimatedModal = ({
 					],
 				};
 
-	return (
-		<Modal
-			visible={mounted}
-			transparent
-			animationType="none"
-			onRequestClose={onRequestClose}
-			statusBarTranslucent
-		>
+	const body = (
+		<>
 			<Animated.View
 				style={[
 					StyleSheet.absoluteFill,
@@ -107,13 +114,12 @@ export const AnimatedModal = ({
 					},
 				]}
 			/>
-			<KeyboardAvoidingView
+			<View
 				style={[
 					styles.container,
 					variant === "sheet" ? styles.sheet : styles.center,
+					{ paddingBottom: keyboard },
 				]}
-				// Android también necesita "padding": con edge-to-edge la ventana ya no se redimensiona sola.
-				behavior="padding"
 				pointerEvents="box-none"
 			>
 				<Pressable
@@ -129,8 +135,26 @@ export const AnimatedModal = ({
 					]}
 				>
 					{children}
+					{/* La hoja llega al borde de la pantalla: este relleno (mismo color) deja libre la barra del sistema. */}
+					{variant === "sheet" && keyboard === 0 && (
+						<View style={{ height: insets.bottom + 2, marginTop: -2, backgroundColor: colors.surfaceLight }} />
+					)}
 				</Animated.View>
-			</KeyboardAvoidingView>
+			</View>
+		</>
+	);
+
+	// navigationBarTranslucent: la hoja llega al borde inferior (sin franja bajo ella).
+	return (
+		<Modal
+			visible={mounted}
+			transparent
+			animationType="none"
+			onRequestClose={onRequestClose}
+			statusBarTranslucent
+			navigationBarTranslucent
+		>
+			{body}
 		</Modal>
 	);
 };

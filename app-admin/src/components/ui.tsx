@@ -319,18 +319,21 @@ export function FilterTabs<T extends string | null>({
 	options,
 	value,
 	onChange,
+	trailing,
 }: {
 	options: { value: T; label: string; count?: number }[];
 	value: T;
 	onChange: (v: T) => void;
+	/** Control fijo a la derecha de las pestañas (p. ej. el menú de orden). */
+	trailing?: ReactNode;
 }) {
 	const { colors } = useTheme();
-	return (
+	const tabs = (
 		<ScrollView
 			horizontal
 			showsHorizontalScrollIndicator={false}
 			contentContainerStyle={styles.tabsRow}
-			style={[styles.tabsWrap, { borderBottomColor: colors.borderLight }]}
+			style={trailing ? styles.tabsFlex : [styles.tabsWrap, { borderBottomColor: colors.borderLight }]}
 		>
 			{options.map((o) => {
 				const active = o.value === value;
@@ -356,6 +359,13 @@ export function FilterTabs<T extends string | null>({
 				);
 			})}
 		</ScrollView>
+	);
+	if (!trailing) return tabs;
+	return (
+		<View style={[styles.tabsWithTrailing, { borderBottomColor: colors.borderLight }]}>
+			{tabs}
+			{trailing}
+		</View>
 	);
 }
 
@@ -447,6 +457,8 @@ const styles = StyleSheet.create({
 	infoLine: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
 	infoLabel: { fontSize: FontSize.md, flexShrink: 0 },
 	infoValue: { fontSize: FontSize.md, flex: 1, textAlign: "right" },
+	tabsFlex: { flex: 1 },
+	tabsWithTrailing: { flexDirection: "row", alignItems: "stretch", borderBottomWidth: StyleSheet.hairlineWidth },
 	tabsWrap: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
 	tabsRow: { paddingHorizontal: Spacing.md, gap: Spacing.lg },
 	tab: { paddingVertical: Spacing.sm + 2, borderBottomWidth: 2, borderBottomColor: "transparent" },

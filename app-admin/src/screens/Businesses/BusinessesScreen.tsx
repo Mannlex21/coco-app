@@ -6,6 +6,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listBusinesses, type BusinessSort, type BusinessStatus } from "@/api/admin";
 import { useDebounced, usePagedList } from "@/hooks/useAdminData";
 import { SearchList } from "@/components/SearchList";
+import { SortMenu } from "@/components/SortMenu";
 import { Avatar, Badge, FilterTabs, Row, TabScreen, TAB_BAR_SPACE } from "@/components/ui";
 import { BUSINESS_STATUS } from "@/utils/labels";
 import { money } from "@/utils/format";
@@ -46,10 +47,12 @@ export const BusinessesScreen = () => {
 				emptyText="Prueba con otro filtro o búsqueda."
 				bottomSpace={TAB_BAR_SPACE}
 				header={
-					<>
-						<FilterTabs value={status} onChange={setStatus} options={STATUS_FILTERS} />
-						<FilterTabs value={sort} onChange={setSort} options={SORTS} />
-					</>
+					<FilterTabs
+						value={status}
+						onChange={setStatus}
+						options={STATUS_FILTERS}
+						trailing={<SortMenu value={sort} onChange={setSort} options={SORTS} />}
+					/>
 				}
 				renderRow={(b, last) => (
 					<Row

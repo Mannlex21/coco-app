@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-	Modal,
-	View,
-	TouchableOpacity,
-	StyleSheet,
-	KeyboardAvoidingView,
-	Platform,
-} from "react-native";
+import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
@@ -42,7 +36,8 @@ export const CounterOfferSheet = ({
 	}, [visible]);
 
 	const amount = parseAmount(text);
-	const valid = Number.isFinite(amount) && amount >= minFee && amount !== proposedFee;
+	const valid =
+		Number.isFinite(amount) && amount >= minFee && amount !== proposedFee;
 	const hint = !text.trim()
 		? `El cliente propone ${formatMoney(proposedFee)}. Mínimo permitido: ${formatMoney(minFee)}.`
 		: !Number.isFinite(amount)
@@ -54,59 +49,77 @@ export const CounterOfferSheet = ({
 					: "El cliente verá tu propuesta y decidirá.";
 
 	return (
-		<Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
-			<KeyboardAvoidingView
-				style={[styles.backdrop, { backgroundColor: colors.scrim }]}
-				behavior={Platform.OS === "ios" ? "padding" : undefined}
+		<AnimatedModal
+			visible={visible}
+			onRequestClose={onCancel}
+			variant="sheet"
+		>
+			<View
+				style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}
 			>
-				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
-					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-						Contraofertar tarifa
-					</Text>
-					<TextInput
-						value={text}
-						onChangeText={setText}
-						placeholder="Tu tarifa (MXN)"
-						placeholderTextColor={colors.textSecondaryLight}
-						keyboardType="decimal-pad"
-						autoFocus
-						style={[
-							styles.input,
-							{ color: colors.textPrimaryLight, borderColor: colors.borderLight },
-						]}
-					/>
-					<Text
-						style={{
-							color: text.trim() && !valid ? colors.error : colors.textSecondaryLight,
-							fontSize: FontSize.sm,
-						}}
-					>
-						{hint}
-					</Text>
-					<View style={styles.actions}>
-						<TouchableOpacity style={styles.action} onPress={onCancel}>
-							<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>
-								Cancelar
-							</Text>
-						</TouchableOpacity>
-						<TouchableOpacity
-							style={[styles.action, { opacity: valid ? 1 : 0.4 }]}
-							disabled={!valid}
-							onPress={() => onSubmit(amount)}
+				<Text
+					style={[styles.title, { color: colors.textPrimaryLight }]}
+				>
+					Contraofertar tarifa
+				</Text>
+				<TextInput
+					value={text}
+					onChangeText={setText}
+					placeholder="Tu tarifa (MXN)"
+					placeholderTextColor={colors.textSecondaryLight}
+					keyboardType="decimal-pad"
+					autoFocus
+					style={[
+						styles.input,
+						{
+							color: colors.textPrimaryLight,
+							borderColor: colors.borderLight,
+						},
+					]}
+				/>
+				<Text
+					style={{
+						color:
+							text.trim() && !valid
+								? colors.error
+								: colors.textSecondaryLight,
+						fontSize: FontSize.sm,
+					}}
+				>
+					{hint}
+				</Text>
+				<View style={styles.actions}>
+					<TouchableOpacity style={styles.action} onPress={onCancel}>
+						<Text
+							style={{
+								color: colors.textSecondaryLight,
+								fontWeight: FontWeight.semibold,
+							}}
 						>
-							<Text style={{ color: colors.driverBg, fontWeight: FontWeight.bold }}>
-								Enviar propuesta
-							</Text>
-						</TouchableOpacity>
-					</View>
+							Cancelar
+						</Text>
+					</TouchableOpacity>
+					<TouchableOpacity
+						style={[styles.action, { opacity: valid ? 1 : 0.4 }]}
+						disabled={!valid}
+						onPress={() => onSubmit(amount)}
+					>
+						<Text
+							style={{
+								color: colors.driverBg,
+								fontWeight: FontWeight.bold,
+							}}
+						>
+							Enviar propuesta
+						</Text>
+					</TouchableOpacity>
 				</View>
-			</KeyboardAvoidingView>
-		</Modal>
+			</View>
+		</AnimatedModal>
 	);
 };
 
 const styles = StyleSheet.create({
-	backdrop: { flex: 1, justifyContent: "flex-end" },
 	sheet: {
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
@@ -120,6 +133,11 @@ const styles = StyleSheet.create({
 		padding: Spacing.sm,
 		fontSize: FontSize.lg,
 	},
-	actions: { flexDirection: "row", justifyContent: "flex-end", gap: Spacing.lg, paddingTop: Spacing.sm },
+	actions: {
+		flexDirection: "row",
+		justifyContent: "flex-end",
+		gap: Spacing.lg,
+		paddingTop: Spacing.sm,
+	},
 	action: { padding: Spacing.sm },
 });

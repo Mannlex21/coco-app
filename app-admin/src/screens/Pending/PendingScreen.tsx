@@ -20,12 +20,10 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "reports";
-type Scope = "open" | "all";
+type Section = "businesses" | "reports" | "history";
 
 export const PendingScreen = () => {
 	const [section, setSection] = useState<Section>("businesses");
-	const [scope, setScope] = useState<Scope>("open");
 	const { data: counts, reload } = useAdminData(getDashboard, []);
 
 	return (
@@ -36,20 +34,11 @@ export const PendingScreen = () => {
 				options={[
 					{ value: "businesses", label: "Negocios", count: counts?.businesses_pending },
 					{ value: "reports", label: "Reportes", count: counts?.reports_open },
+					{ value: "history", label: "Historial" },
 				]}
 			/>
-			{section !== "businesses" && (
-				<FilterTabs<Scope>
-					value={scope}
-					onChange={setScope}
-					options={[
-						{ value: "open", label: "Por revisar" },
-						{ value: "all", label: "Historial" },
-					]}
-				/>
-			)}
 			{section === "businesses" && <PendingBusinesses onChanged={reload} />}
-			{section === "reports" && <Reports openOnly={scope === "open"} onChanged={reload} />}
+			{section !== "businesses" && <Reports openOnly={section === "reports"} onChanged={reload} />}
 		</TabScreen>
 	);
 };

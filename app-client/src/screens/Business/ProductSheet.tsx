@@ -4,6 +4,7 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	View,
+	useWindowDimensions,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -34,6 +35,8 @@ export const ProductSheet = ({ product, onClose, onAdd }: Props) => (
 
 const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: () => void; onAdd: (i: CartItem) => void }) => {
 	const { colors } = useTheme();
+	// Crece con su contenido hasta este alto; solo entonces se desplaza por dentro.
+	const maxSheetHeight = useWindowDimensions().height * 0.92;
 	const isService = product.kind === "service";
 	const [picked, setPicked] = useState<Record<string, string[]>>({});
 	const [quantity, setQuantity] = useState(1);
@@ -65,7 +68,7 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 	const add = () => onAdd(toCartItem(product, quantity, modifiers));
 
 	return (
-		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+		<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight }]}>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{product.name}</Text>
 			{!!product.description && (
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{product.description}</Text>
@@ -142,7 +145,7 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 };
 
 const styles = StyleSheet.create({
-	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "92%" },
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	groupTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	option: {
