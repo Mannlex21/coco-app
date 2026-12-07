@@ -921,9 +921,17 @@ Todo cobro ocurre **fuera de la app** (efectivo o SPEI que el admin registra a m
 ### Acceso con Google (migración `4700`)
 - Flujo OAuth de Supabase en el navegador (`GoogleButton`, `expo-web-browser`); cada app tiene su `scheme` (`coco-client|business|driver`). No usa SHA-1.
 - Requiere en Supabase: proveedor Google activo (Client ID/Secret web) y, en Auth → URL Configuration, las redirecciones `coco-client://**`, `coco-business://**`, `coco-driver://**` (y `exp://**` para Expo Go).
-- La cuenta nueva nace con el rol por defecto; `useSessionBootstrap` llama `claim_google_role(rol)` una vez (solo cuentas de Google de menos de 10 minutos, sin negocio ni pedidos; nunca `admin`).
+- La cuenta de Google nace sin rol elegido; la app que la abre le agrega el suyo (ver «Cuentas con varios roles»).
 
 ### Interfaz
 - `FloatingTabBar` es absoluta y transparente: el contenido pasa por debajo y solo la cápsula/botón son opacos. Las pantallas de pestañas reservan ~110 de `paddingBottom`.
 - `PasswordInput` (y `InputField` con `secureTextEntry`) traen botón para ver la contraseña.
 - Las hojas con botones (p. ej. «Nueva dirección») dejan los botones fijos abajo y solo la parte de campos hace scroll.
+
+### Cuentas con varios roles (migración `4800`)
+- Una misma cuenta (correo o Google) puede usar la app de cliente, repartidor y negocio; en cada una ve lo suyo. Los roles viven en `user_roles(user_id, role)`; `users.role` queda como rol principal (el primero que se reclama) y es el único lugar donde existe `admin`, que nunca entra a `user_roles` ni a las otras apps.
+- `useSessionBootstrap` consulta `user_roles` al entrar; si falta el rol de la app, lo agrega con `ensure_my_role(rol)` (no aplica a cuentas admin ni suspendidas). En la app, `user.role` es el rol de la app activa.
+- Los permisos preguntan por rol con `has_role(uid, rol)` (rol presente, activo y cuenta no suspendida) / `is_driver()`: `available_independents`, `create_errand`, `pick_auto_driver`, `driver_availability_guard`, `expire_stale_drivers`, políticas de repartidor. El panel admin usa `account_has_role` (sin mirar estado) para listados y conteos.
+- **Dos tipos de suspensión:** *global* (`users.status = 'suspended'`: la cuenta no entra a ninguna app) y *específica* (`user_roles.status = 'suspended'`: solo pierde ese rol, en las demás apps sigue igual). `useSessionBootstrap` marca `user.status = 'suspended'` en cualquiera de los dos casos y los tres navegadores muestran `SuspendedScreen` (compartida). Reentrar no evade una suspensión específica (`ensure_my_role` no toca un rol existente). En el panel admin: «Acceso» (global) y «Acceso por app» (por rol) en el detalle de la cuenta; `app_admin_set_user_status(id, status, rol?)`. Un repartidor suspendido por rol se desconecta.
+- El panel admin muestra el rol principal; el filtro por rol y los conteos sí consideran todos los roles.
+

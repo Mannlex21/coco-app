@@ -118,7 +118,6 @@ export const useUser = () => {
 					name: data.name,
 					phone: data.phone,
 					email: data.email,
-					role: data.role,
 					status: data.status,
 					fcm_token: data.fcmToken,
 					avatar_url: finalAvatarUrl,

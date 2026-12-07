@@ -54,6 +54,8 @@ export const UsersScreen = () => {
 						meta={
 							u.status === "suspended" ? (
 								<Badge label={USER_STATUS.suspended.label} tone="error" />
+							) : u.status === "partial" ? (
+								<Badge label={USER_STATUS.partial.label} tone="warning" />
 							) : u.role === "driver" && u.is_online ? (
 								<Badge label="En línea" tone="success" />
 							) : undefined

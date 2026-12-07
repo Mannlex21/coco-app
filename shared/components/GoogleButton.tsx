@@ -7,6 +7,7 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import Svg, { G, Path } from "react-native-svg";
+import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { useTheme } from "../hooks/useTheme";
@@ -14,6 +15,17 @@ import { useDialog } from "../providers/DialogContext";
 import { useSupabaseContext } from "../providers/SupabaseContext";
 
 WebBrowser.maybeCompleteAuthSession();
+
+/**
+ * URL a la que Supabase devuelve al usuario. Expo Go solo abre exp://<ip>:<puerto>/--/...; el APK usa el
+ * scheme propio de la app (coco-client://, etc.).
+ */
+const authRedirectUrl = () => {
+	// Expo Go SDK 58 se reporta como "bare": se reconoce porque solo él trae expoGoConfig.
+	if (!Constants.expoGoConfig) return Linking.createURL("auth-callback");
+	const host = Constants.expoConfig?.hostUri ?? Constants.expoGoConfig.debuggerHost;
+	return host ? `exp://${host}/--/auth-callback` : Linking.createURL("auth-callback");
+};
 
 /** Junta los parámetros de la URL de regreso: vienen en el query (código PKCE) o en el fragmento (tokens). */
 const parseAuthParams = (url: string) => {
@@ -37,8 +49,8 @@ export const GoogleButton = () => {
 	const handleGoogleLogin = async () => {
 		if (loading) return;
 		setLoading(true);
+		const redirectTo = authRedirectUrl();
 		try {
-			const redirectTo = Linking.createURL("auth-callback");
 			const { data, error } = await supabase.auth.signInWithOAuth({
 				provider: "google",
 				options: { redirectTo, skipBrowserRedirect: true },
@@ -46,7 +58,11 @@ export const GoogleButton = () => {
 			if (error || !data?.url) throw error ?? new Error("No se pudo iniciar con Google.");
 
 			const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-			if (result.type !== "success") return; // el usuario cerró el navegador
+			if (result.type !== "success") {
+				// El usuario cerró el navegador, o no pudo volver a la app.
+				if (__DEV__) console.log("Google auth:", result.type, "redirect:", redirectTo);
+				return;
+			}
 
 			const params = parseAuthParams(result.url);
 			if (params.error_description || params.error) throw new Error(params.error_description ?? params.error);
@@ -66,7 +82,9 @@ export const GoogleButton = () => {
 			console.error(e);
 			showDialog({
 				title: "No se pudo iniciar con Google",
-				message: e?.message ?? "Inténtalo de nuevo.",
+				message: `${e?.message ?? "Inténtalo de nuevo."}${__DEV__ ? `
+
+redirect: ${redirectTo}` : ""}`,
 				intent: "error",
 			});
 		} finally {

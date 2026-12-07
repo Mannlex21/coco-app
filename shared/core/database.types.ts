@@ -2002,7 +2002,7 @@ export type Database = {
       order_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string }
       pick_auto_driver: { Args: { p_business_id: string }; Returns: string }
       platform_setting: { Args: { p_key: string }; Returns: number }
-      claim_google_role: { Args: { p_role: string }; Returns: undefined }
+      ensure_my_role: { Args: { p_role: string }; Returns: undefined }
       business_reviews: {
         Args: { p_business_id: string; p_limit?: number }
         Returns: {

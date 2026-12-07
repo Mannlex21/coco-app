@@ -67,26 +67,38 @@ export function useSessionBootstrap(
 					return;
 				}
 
-				// Cuenta de Google recién creada: la base le puso el rol por defecto; esta app lo reclama (una sola vez).
-				if (
-					dbUser &&
-					dbUser.role !== role &&
-					role !== "none" &&
-					supabaseUser.app_metadata?.provider === "google" &&
-					Date.now() - new Date(supabaseUser.created_at).getTime() < 10 * 60 * 1000
-				) {
-					const { error: claimError } = await supabase.rpc("claim_google_role", { p_role: role });
-					if (!claimError) dbUser.role = role;
+				// Una cuenta puede usar varias apps: cada app agrega su rol al entrar. Solo las cuentas de
+				// administración quedan fuera (admin entra a app-admin y a ninguna otra).
+				let hasRole = false;
+				let roleSuspended = false;
+				if (dbUser) {
+					if (role === "admin" || dbUser.role === "admin") {
+						hasRole = role === dbUser.role;
+					} else {
+						const { data: roles } = await supabase
+							.from("user_roles")
+							.select("role, status")
+							.eq("user_id", supabaseUser.id);
+						const mine = (roles ?? []).find((r: { role: string }) => r.role === role);
+						hasRole = !!mine;
+						// Suspensión específica: solo bloquea esta app (la global está en users.status).
+						roleSuspended = mine?.status === "suspended";
+						if (!hasRole && role !== "none") {
+							const { error: roleError } = await supabase.rpc("ensure_my_role", { p_role: role });
+							if (roleError) console.error("No se pudo agregar el rol:", roleError);
+							hasRole = !roleError;
+						}
+					}
 				}
 
-				if (dbUser && dbUser.role !== role) {
+				if (dbUser && !hasRole) {
 					await rejectWrongRole();
 				} else if (dbUser) {
 					const domainUser: User = {
 						id: dbUser.id,
 						email: dbUser.email || supabaseUser.email || "",
 						name: dbUser.name || "Usuario",
-						status: dbUser.status || "active",
+						status: roleSuspended ? "suspended" : dbUser.status || "active",
 						createdAt: new Date(
 							dbUser.created_at || dbUser.createdAt,
 						),
@@ -94,7 +106,8 @@ export function useSessionBootstrap(
 							? new Date(dbUser.updated_at)
 							: new Date(dbUser.updatedAt || dbUser.created_at),
 						phone: dbUser.phone || supabaseUser.phone || "",
-						role: (dbUser.role as RolesApp) || "none",
+						// En esta app la cuenta actúa con el rol de la app (users.role es solo el principal).
+						role: role !== "none" ? role : (dbUser.role as RolesApp) || "none",
 						notificationPrefs:
 							(dbUser.notification_prefs as Record<
 								string,

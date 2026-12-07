@@ -103,7 +103,8 @@ export interface AdminUser {
 	email: string | null;
 	phone: string | null;
 	role: UserRole;
-	status: UserStatus;
+	/** 'partial': la cuenta está activa pero algún rol suspendido (solo en el listado). */
+	status: UserStatus | "partial";
 	avatar_url: string | null;
 	created_at: string | null;
 	is_online: boolean;
@@ -298,8 +299,16 @@ export const reinstateBusiness = (id: string) =>
 export const registerBusinessPayment = (id: string, amount: number) =>
 	call<void>("app_admin_register_payment", { p_id: id, p_amount: amount });
 
-export const setUserStatus = (id: string, status: UserStatus) =>
-	call<void>("app_admin_set_user_status", { p_id: id, p_status: status });
+/** Sin `role` suspende o reactiva toda la cuenta (ninguna app); con `role`, solo ese rol. */
+export const setUserStatus = (id: string, status: UserStatus, role?: Exclude<UserRole, "admin">) =>
+	call<void>("app_admin_set_user_status", { p_id: id, p_status: status, p_role: role ?? null });
+
+export interface AccountRole {
+	role: Exclude<UserRole, "admin">;
+	status: UserStatus;
+}
+
+export const getUserRoles = (id: string) => call<AccountRole[]>("app_admin_user_roles", { p_id: id });
 
 export const resolveReport = (a: {
 	id: string;

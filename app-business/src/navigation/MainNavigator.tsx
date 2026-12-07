@@ -24,6 +24,7 @@ import { CrossSellAssociation } from "@/screens/Catalog/Tabs/CrossSells/CrossSel
 import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSellItemsConfig";
 import { DriversScreen } from "@/screens/Profile/screens/DriversScreen";
 import { LegalScreen } from "@coco/shared/screens/LegalScreen";
+import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
@@ -105,6 +106,8 @@ const TabNavigator = () => {
 
 export const MainNavigator = () => {
 	const { colors } = useTheme();
+	const suspended = useAppStore((state) => state.user?.status === "suspended");
+	if (suspended) return <SuspendedScreen />;
 
 	// 🌟 1. Función generadora para abstraer el boilerplate de las opciones
 	const getScreenOptions = (

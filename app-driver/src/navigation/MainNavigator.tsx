@@ -30,7 +30,7 @@ import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
 import { useVehicles } from "@/hooks/useVehicles";
 import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
-import { SuspendedScreen } from "@/screens/SuspendedScreen";
+import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 

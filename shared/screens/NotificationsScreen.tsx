@@ -12,6 +12,7 @@ import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ScreenHeader } from "@coco/shared/components";
 import { useUser } from "@coco/shared/hooks";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog } from "@coco/shared/providers";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
@@ -206,11 +207,12 @@ export const NotificationsScreen = ({ navigation }: any) => {
 	const accent = useRoleColor();
 	const { showDialog } = useDialog();
 	const { userData, updateNotificationPrefs } = useUser();
+	const appRole = useAppStore((s) => s.appRole);
 	const prefs = userData?.notificationPrefs ?? {};
 	const options =
-		userData?.role === "driver"
+		appRole === "driver"
 			? DRIVER_OPTIONS
-			: userData?.role === "client"
+			: appRole === "client"
 				? CLIENT_OPTIONS
 				: BUSINESS_OPTIONS;
 	const supabase = useSupabaseContext();

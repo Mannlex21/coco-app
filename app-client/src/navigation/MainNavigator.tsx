@@ -6,10 +6,12 @@ import {
 } from "@react-navigation/stack";
 import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
 import { useNavigation } from "@react-navigation/native";
 import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 import { LegalScreen } from "@coco/shared/screens/LegalScreen";
+import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
@@ -73,6 +75,8 @@ const TabNavigator = () => {
 
 export const MainNavigator = () => {
 	const { colors } = useTheme();
+	const suspended = useAppStore((state) => state.user?.status === "suspended");
+	if (suspended) return <SuspendedScreen />;
 
 	const getScreenOptions = (
 		defaultTitle: string,

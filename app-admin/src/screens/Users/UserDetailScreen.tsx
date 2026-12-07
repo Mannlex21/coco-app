@@ -4,7 +4,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { getUser, setUserStatus } from "@/api/admin";
+import { getUser, getUserRoles, setUserStatus, type AccountRole } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Avatar, Badge, Body, Card, ErrorState, InfoLine, Loading, SectionTitle, StackScreen } from "@/components/ui";
@@ -17,6 +17,7 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 	const me = useAppStore((s) => s.user?.id);
 	const { busy, confirm } = useRunAction();
 	const { data: u, loading, error, reload } = useAdminData(() => getUser(id), [id]);
+	const { data: roles, reload: reloadRoles } = useAdminData(() => getUserRoles(id), [id]);
 
 	const toggle = () => {
 		if (!u) return;
@@ -30,6 +31,26 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 			confirmText: suspend ? "Suspender" : "Reactivar",
 			action: () => setUserStatus(id, suspend ? "suspended" : "active"),
 			onDone: reload,
+		});
+	};
+
+	// Suspensión específica: solo ese rol pierde el acceso; en las demás apps la cuenta sigue igual.
+	const toggleRole = (r: AccountRole) => {
+		if (!u) return;
+		const suspend = r.status !== "suspended";
+		const app = USER_ROLE[r.role].toLowerCase();
+		confirm({
+			title: suspend ? `Suspender como ${app}` : `Reactivar como ${app}`,
+			message: suspend
+				? `${u.name ?? "La cuenta"} no podrá usar la app de ${app}; en sus otras apps seguirá igual. Se le avisará.`
+				: `${u.name ?? "La cuenta"} podrá volver a usar la app de ${app}.`,
+			intent: suspend ? "error" : "primary",
+			confirmText: suspend ? "Suspender" : "Reactivar",
+			action: () => setUserStatus(id, suspend ? "suspended" : "active", r.role),
+			onDone: () => {
+				reload();
+				reloadRoles();
+			},
 		});
 	};
 
@@ -76,8 +97,8 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 							<Card>
 								<Text style={[styles.sub, { color: colors.textSecondaryLight }]}>
 									{u.status === "suspended"
-										? "La cuenta está bloqueada: ve una pantalla de cuenta suspendida y no puede operar."
-										: "Suspender bloquea la app de esta cuenta. Se le envía un aviso."}
+										? "Suspensión global: la cuenta no puede entrar a ninguna app."
+										: "Suspensión global: bloquea todas las apps de la cuenta. Se le envía un aviso."}
 								</Text>
 								<ActionBar>
 									<ActionButton
@@ -90,6 +111,32 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 									/>
 								</ActionBar>
 							</Card>
+
+							{!!roles && roles.length > 0 && (
+								<>
+									<SectionTitle>Acceso por app</SectionTitle>
+									<Card>
+										<Text style={[styles.sub, { color: colors.textSecondaryLight }]}>
+											Suspender un rol bloquea solo esa app; las demás siguen activas.
+										</Text>
+										{roles.map((r) => (
+											<View key={r.role} style={styles.roleRow}>
+												<View style={styles.headText}>
+													<Text style={[styles.roleName, { color: colors.textPrimaryLight }]}>{USER_ROLE[r.role]}</Text>
+													<Badge label={USER_STATUS[r.status].label} tone={USER_STATUS[r.status].tone} />
+												</View>
+												<ActionButton
+													label={r.status === "suspended" ? "Reactivar" : "Suspender"}
+													icon={r.status === "suspended" ? "play-circle-outline" : "ban-outline"}
+													tone={r.status === "suspended" ? "success" : "error"}
+													disabled={busy || u.status === "suspended"}
+													onPress={() => toggleRole(r)}
+												/>
+											</View>
+										))}
+									</Card>
+								</>
+							)}
 						</>
 					)}
 				</Body>
@@ -103,4 +150,6 @@ const styles = StyleSheet.create({
 	headText: { flex: 1, gap: 4 },
 	name: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
 	sub: { fontSize: FontSize.md },
+	roleRow: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
+	roleName: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 });

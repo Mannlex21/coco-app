@@ -16,9 +16,10 @@ export const USER_ROLE: Record<UserRole, string> = {
 	admin: "Administrador",
 };
 
-export const USER_STATUS: Record<UserStatus, { label: string; tone: Tone }> = {
+export const USER_STATUS: Record<UserStatus | "partial", { label: string; tone: Tone }> = {
 	active: { label: "Activo", tone: "success" },
 	suspended: { label: "Suspendido", tone: "error" },
+	partial: { label: "Suspensión parcial", tone: "warning" },
 };
 
 export const ORDER_STATUS: Record<string, { label: string; tone: Tone }> = {
