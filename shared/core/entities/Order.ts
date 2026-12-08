@@ -72,6 +72,8 @@ export interface Order {
 	totalIsEstimate: boolean; // el monto es aproximado: el negocio fija el final al cerrar
 	depositPaidAt?: Date; // el negocio confirmó que lo recibió
 	noShow: boolean; // el cliente no asistió (la cita queda cancelada)
+	pinRequired: boolean; // la entrega pide el PIN del cliente (lo decide el negocio al crearse el pedido; los mandados siempre)
+	pinReleasedAt?: Date; // el negocio liberó el PIN: el repartidor ya no lo necesita
 	// Apartado de una cita cancelada: por devolver, devuelto (con comprobante) o perdido por el cliente.
 	depositRefund?: "pending" | "refunded" | "forfeited";
 	depositRefundDueAt?: Date; // límite del negocio para devolverlo antes de que el cliente pueda reportar

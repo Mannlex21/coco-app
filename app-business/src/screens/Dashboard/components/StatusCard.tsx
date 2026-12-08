@@ -16,13 +16,15 @@ import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useNavigation } from "@react-navigation/native";
-import { canOpenBusiness } from "@/utils/businessStatus";
+import { canOpenBusiness, cannotOpenReason } from "@/utils/businessStatus";
+import { useConfirmClose } from "@/hooks/useConfirmClose";
 
 export const StatusCard = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const { showDialog } = useDialog();
 	const { activeBusiness, toggleBusinessStatus, loadings } = useBusiness();
+	const confirmClose = useConfirmClose();
 
 	const cardBg = colors.inputBg;
 	const borderColor = colors.borderLight;
@@ -32,26 +34,25 @@ export const StatusCard = () => {
 		if (!canOpenBusiness(activeBusiness.status)) {
 			return showDialog({
 				title: "Negocio no disponible",
-				message:
-					activeBusiness.status === "inactive"
-						? "Tu negocio está desactivado. Reactívalo desde Perfil → Información del negocio."
-						: "Tu negocio está suspendido. Contacta a la plataforma.",
+				message: cannotOpenReason(activeBusiness.status),
 				intent: "error",
 			});
 		}
-		try {
-			await toggleBusinessStatus(
-				activeBusiness.id,
-				activeBusiness.isOpen,
-			);
-		} catch (error) {
-			console.log("Error", error);
-			showDialog({
-				title: "Error",
-				message: "No se pudo cambiar el estado del negocio.",
-				intent: "error",
-			});
-		}
+		confirmClose(activeBusiness, async () => {
+			try {
+				await toggleBusinessStatus(
+					activeBusiness.id,
+					activeBusiness.isOpen,
+				);
+			} catch (error) {
+				console.log("Error", error);
+				showDialog({
+					title: "Error",
+					message: "No se pudo cambiar el estado del negocio.",
+					intent: "error",
+				});
+			}
+		});
 	};
 
 	// Si no hay negocio registrado, mostramos el banner de invitación

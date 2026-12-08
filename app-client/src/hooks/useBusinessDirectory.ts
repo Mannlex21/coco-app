@@ -3,7 +3,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { mapBusiness } from "@coco/shared/core/mappers";
 import type { Business } from "@coco/shared/core/entities";
 
-/** Negocios activos que ve el cliente (la RLS deja leer `businesses` a cualquier sesión). */
+/** Negocios activos y con catálogo que ve el cliente. */
 export const useBusinessDirectory = () => {
 	const supabase = useSupabaseContext();
 	const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -12,18 +12,23 @@ export const useBusinessDirectory = () => {
 
 	const refetch = useCallback(async () => {
 		setLoading(true);
-		const { data, error: err } = await supabase
-			.from("businesses")
-			.select("*")
-			.eq("status", "active")
-			.order("isOpen", { ascending: false })
-			.order("name");
-		if (err) {
-			console.error("Error cargando negocios:", err);
+		const [{ data, error: err }, withCatalog] = await Promise.all([
+			supabase
+				.from("businesses")
+				.select("*")
+				.eq("status", "active")
+				.order("isOpen", { ascending: false })
+				.order("name"),
+			supabase.rpc("business_ids_with_catalog"),
+		]);
+		if (err || withCatalog.error) {
+			console.error("Error cargando negocios:", err ?? withCatalog.error);
 			setError("No se pudieron cargar los negocios. Revisa tu conexión.");
 		} else {
 			setError(null);
-			setBusinesses((data ?? []).map(mapBusiness));
+			// Un negocio sin productos disponibles no tiene nada que ofrecer: no se lista.
+			const ids = new Set(withCatalog.data as string[]);
+			setBusinesses((data ?? []).filter((b) => ids.has(b.id)).map(mapBusiness));
 		}
 		setLoading(false);
 	}, [supabase]);

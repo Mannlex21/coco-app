@@ -183,10 +183,23 @@ export const useClientActions = () => {
 
 	// Compara el carrito con el catálogo actual antes de crear nada: la base rechaza productos
 	// pausados o agotados, pero hacerlo después dejaría un pedido sin artículos.
-	const assertCartIsCurrent = async (cart: CartItem[]) => {
+	// Un negocio cerrado no recibe pedidos de envío ni recoger aunque el carrito se haya armado
+	// con él abierto; las citas sí, porque se agendan para otro día (la base valida el horario).
+	const assertCartIsCurrent = async (cart: CartItem[], businessId: string, fulfillment: Order["fulfillment"]) => {
+		if (fulfillment !== "service") {
+			const { data: biz, error: bizError } = await supabase
+				.from(TABLES.BUSINESSES)
+				.select("isOpen")
+				.eq("id", businessId)
+				.maybeSingle();
+			if (bizError) throw bizError;
+			if (!biz?.isOpen) {
+				throw new Error("El negocio cerró y ya no recibe pedidos. Intenta de nuevo cuando abra.");
+			}
+		}
 		const { data, error } = await supabase
 			.from("products")
-			.select("id, name, price, is_available, sold_out_until, max_per_order")
+			.select("id, name, price, is_available, sold_out_until, max_per_order, stock")
 			.in("id", cart.map((c) => c.productId));
 		if (error) throw error;
 		const byId = new Map((data ?? []).map((p) => [p.id, p]));
@@ -195,6 +208,13 @@ export const useClientActions = () => {
 			const soldOut = p?.sold_out_until && new Date(p.sold_out_until).getTime() > Date.now();
 			if (!p || !p.is_available || soldOut) {
 				throw new Error(`${item.productName} ya no está disponible. Quítalo del carrito para continuar.`);
+			}
+			if (p.stock != null && item.quantity > p.stock) {
+				throw new Error(
+					p.stock === 0
+						? `${item.productName} se agotó. Quítalo del carrito para continuar.`
+						: `${item.productName} solo tiene ${p.stock} disponibles.`,
+				);
 			}
 			if (p.max_per_order != null && item.quantity > p.max_per_order) {
 				throw new Error(`${item.productName} permite máximo ${p.max_per_order} por pedido.`);
@@ -207,7 +227,7 @@ export const useClientActions = () => {
 
 	const createOrder = async ({ business, cart, fulfillment, address, notes }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
-		await assertCartIsCurrent(cart);
+		await assertCartIsCurrent(cart, business.id, fulfillment);
 
 		const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 
@@ -243,7 +263,11 @@ export const useClientActions = () => {
 				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price })),
 			})),
 		);
-		if (itemsError) throw itemsError;
+		if (itemsError) {
+			// Sin artículos el pedido no sirve: se descarta para que no quede pendiente hasta vencer.
+			await supabase.rpc("discard_empty_order", { p_order_id: order.id });
+			throw itemsError;
+		}
 
 		clearCart();
 		await reload(order.id);
@@ -252,7 +276,7 @@ export const useClientActions = () => {
 
 	// Las citas se crean solo con book_service: la base calcula precio y duración desde los servicios.
 	const bookService = async ({ business, cart, at, place, address, notes }: NewBookingInput) => {
-		await assertCartIsCurrent(cart);
+		await assertCartIsCurrent(cart, business.id, "service");
 		const { data, error } = await supabase.rpc("book_service", {
 			p_business: business.id,
 			p_items: cart.map((i) => ({ product_id: i.productId, quantity: i.quantity })),

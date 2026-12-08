@@ -14,9 +14,11 @@ import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { StorageRepository } from "../../infrastructure/supabase/StorageRepository";
 
 // Agotado por hoy y todavía vigente.
+// También cuenta como agotado un producto con inventario en cero.
 export const isSoldOut = (product: Product) =>
-	product.soldOutUntil !== null &&
-	product.soldOutUntil.getTime() > Date.now();
+	(product.soldOutUntil !== null &&
+		product.soldOutUntil.getTime() > Date.now()) ||
+	(product.stock !== null && product.stock <= 0);
 
 export const useProduct = () => {
 	const supabase = useSupabaseContext();
@@ -180,6 +182,7 @@ export const useProduct = () => {
 			imageUrl?: string; // Aquí puede venir un "file://..." de ImagePicker o una URL de red
 			isAvailable: boolean;
 			maxPerOrder: number | null;
+			stock: number | null;
 			tags: string[];
 			compareAtPrice: number | null;
 			calories: number | null;
@@ -225,6 +228,7 @@ export const useProduct = () => {
 				image_url: finalImageUrl, // 🎯 Guardamos la URL final
 				is_available: dataToSave.isAvailable,
 				max_per_order: dataToSave.maxPerOrder,
+				stock: dataToSave.kind === "service" ? null : dataToSave.stock,
 				tags: dataToSave.tags,
 				compare_at_price: dataToSave.compareAtPrice,
 				calories: dataToSave.calories,

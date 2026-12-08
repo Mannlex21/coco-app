@@ -41,7 +41,9 @@ export interface CatalogSection extends Omit<Section, "products"> {
 
 /** El producto se puede pedir: no está pausado ni agotado por hoy. */
 export const isOrderable = (p: Product) =>
-	p.isAvailable && (!p.soldOutUntil || p.soldOutUntil.getTime() <= Date.now());
+	p.isAvailable &&
+	(!p.soldOutUntil || p.soldOutUntil.getTime() <= Date.now()) &&
+	(p.stock === null || p.stock > 0);
 
 /**
  * Catálogo que ve el cliente: solo secciones activas y dentro de su horario (se evalúa en la

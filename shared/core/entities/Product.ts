@@ -31,6 +31,7 @@ export interface Product {
 	isAvailable: boolean;
 	soldOutUntil: Date | null; // "Agotado por hoy": no se vende hasta esa hora; luego vuelve solo
 	maxPerOrder: number | null; // Límite de unidades por pedido
+	stock: number | null; // Inventario disponible; null = el negocio no lo controla (los servicios nunca lo llevan)
 	tags: ProductTag[];
 	compareAtPrice: number | null; // Precio anterior (se muestra tachado)
 	calories: number | null;

@@ -115,6 +115,7 @@ export const ProductForm = () => {
 		isAvailable: true,
 		compareAtPrice: "",
 		maxPerOrder: "",
+		stock: "",
 		calories: "",
 		kind: "product" as ProductKind,
 		priceType: "fixed" as PriceType,
@@ -167,6 +168,7 @@ export const ProductForm = () => {
 							currentProduct.compareAtPrice?.toString() || "",
 						maxPerOrder:
 							currentProduct.maxPerOrder?.toString() || "",
+						stock: currentProduct.stock?.toString() || "",
 						calories: currentProduct.calories?.toString() || "",
 						kind: currentProduct.kind,
 						priceType: currentProduct.priceType,
@@ -260,6 +262,7 @@ export const ProductForm = () => {
 				isAvailable: formData.isAvailable,
 				compareAtPrice,
 				maxPerOrder: toPositiveInt(formData.maxPerOrder),
+				stock: isService ? null : toPositiveInt(formData.stock, true),
 				calories: toPositiveInt(formData.calories, true),
 				kind: formData.kind,
 				priceType: formData.priceType,
@@ -654,8 +657,8 @@ export const ProductForm = () => {
 				</View>
 
 				<InputField
-					label="Máximo por pedido (opcional)"
-					placeholder="Sin límite"
+					label="Cantidad máxima por pedido (opcional)"
+					placeholder="Sin límite propio"
 					value={formData.maxPerOrder}
 					onChangeText={(val) =>
 						setFormData({
@@ -666,6 +669,22 @@ export const ProductForm = () => {
 					keyboardType="number-pad"
 					editable={!loadings.save}
 				/>
+
+				{formData.kind === "product" && (
+					<InputField
+						label="Inventario (opcional)"
+						placeholder="Sin control de inventario"
+						value={formData.stock}
+						onChangeText={(val) =>
+							setFormData({
+								...formData,
+								stock: val.replace(/\D/g, ""),
+							})
+						}
+						keyboardType="number-pad"
+						editable={!loadings.save}
+					/>
+				)}
 
 				<InputField
 					label="Calorías (opcional)"

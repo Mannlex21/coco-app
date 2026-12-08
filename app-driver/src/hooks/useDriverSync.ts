@@ -10,7 +10,6 @@ import {
 	fetchDriverOrders,
 	fetchDriverRating,
 	fetchDriverStats,
-	fetchPinRequired,
 } from "./driverData";
 import { useDriverStore } from "./useDriverStore";
 
@@ -55,12 +54,11 @@ export const useDriverSync = () => {
 				console.error("Error cargando vínculos:", err);
 			}
 		};
-		// Estadísticas, calificación y PIN son informativos: si fallan no rompen nada.
+		// Estadísticas y calificación son informativas: si fallan no rompen nada.
 		const loadStats = async () => {
 			try {
 				store.getState().setStats(await fetchDriverStats(supabase));
 				store.getState().setRating(await fetchDriverRating(supabase));
-				store.getState().setPinRequired(await fetchPinRequired(supabase));
 			} catch (err) {
 				console.error("Error cargando estadísticas:", err);
 			}

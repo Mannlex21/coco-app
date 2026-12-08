@@ -135,7 +135,7 @@ export const UserSetupScreen = () => {
 
 	const getInitials = () => {
 		const currentName = form.name || user?.name;
-		if (!currentName) return "SC";
+		if (!currentName) return "U";
 		return currentName
 			.split(" ")
 			.map((n: string) => n[0])

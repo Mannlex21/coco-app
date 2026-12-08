@@ -94,7 +94,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		collectAdvance,
 	} = useDriverActions();
 	const supabase = useSupabaseContext();
-	const pinRequired = useDriverStore((state) => state.pinRequired);
 	const { location: here, locate } = useMyLocation();
 	const [busy, setBusy] = useState(false);
 	const [releasing, setReleasing] = useState(false);
@@ -106,6 +105,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 	// Mínimos de tarifa que fija el administrador; solo hacen falta para contraofertar.
 	const isErrandOffer = !!order && isErrand(order) && isOffer(order);
+	// El PIN se pide si el pedido lo exige y el negocio no lo liberó (el cliente no lo recordaba).
+	const pinNeeded = !!order && order.pinRequired && !order.pinReleasedAt;
+	const pinReleased = !!order && order.pinRequired && !!order.pinReleasedAt;
 	useEffect(() => {
 		if (!isErrandOffer) return;
 		fetchErrandSettings(supabase)
@@ -622,7 +624,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 													: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
 												: ""
 										}.`
-									: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}. Solo puedes llevar un pedido a la vez.`,
+									: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
 								() => acceptOffer(order.id),
 							)
 						}
@@ -784,7 +786,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								</Text>
 							)}
 						</Card>
-						{pinRequired && (
+						{pinNeeded && (
 							<Card colors={colors}>
 								<Text
 									style={[
@@ -811,6 +813,40 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										},
 									]}
 								/>
+								{!errand && order.businessPhone ? (
+									<>
+										<Text
+											style={{
+												color: colors.textSecondaryLight,
+												fontSize: FontSize.sm,
+											}}
+										>
+											¿El cliente no recuerda el PIN? Llama al negocio para que lo libere y
+											confirma la entrega sin código.
+										</Text>
+										<LinkRow
+											icon="call-outline"
+											text={`Llamar a ${order.businessName}`}
+											color={colors.driverBg}
+											onPress={() => call(order.businessPhone)}
+											action="WhatsApp"
+											actionColor={colors.success}
+											onAction={() => chat(order.businessPhone)}
+										/>
+									</>
+								) : null}
+							</Card>
+						)}
+						{pinReleased && (
+							<Card colors={colors}>
+								<Text
+									style={{
+										color: colors.success,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									El negocio liberó el PIN: confirma la entrega sin código.
+								</Text>
 							</Card>
 						)}
 						<PrimaryButton
@@ -823,11 +859,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									async () => {
 										const ok = await confirmDelivery(
 											order.id,
-											pinRequired ? pin : undefined,
+											pinNeeded ? pin : undefined,
 										);
 										if (!ok) {
 											throw new Error(
-												"El PIN no es correcto. Pídeselo de nuevo al cliente.",
+												errand
+														? "El PIN no es correcto. Pídeselo de nuevo al cliente."
+														: "El PIN no es correcto. Pídeselo de nuevo al cliente o llama al negocio para que lo libere.",
 											);
 										}
 									},

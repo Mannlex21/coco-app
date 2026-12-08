@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { mapUser } from "@coco/shared/core/mappers";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { Business, NotificationPrefs, User } from "@coco/shared/core/entities";
@@ -20,6 +20,8 @@ export const useUser = () => {
 	const supabase = useSupabaseContext();
 	const { user, setUser, setActiveBusiness } = useAppStore();
 	const [loadingUser, setLoadingUser] = useState(true);
+	// Canal propio por instancia: dos con el mismo nombre se pisan en el servidor.
+	const channelSuffix = useRef(Math.random().toString(36).slice(2, 10));
 	const storageRepository = useMemo(
 		() => new StorageRepository(supabase),
 		[supabase],
@@ -61,7 +63,7 @@ export const useUser = () => {
 
 		// Suscripción en tiempo real con Supabase
 		const userChannel = supabase
-			.channel(`public:users:id=eq.${user.id}`)
+			.channel(`public:users:id=eq.${user.id}:${channelSuffix.current}`)
 			.on(
 				"postgres_changes",
 				{

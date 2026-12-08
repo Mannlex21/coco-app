@@ -80,6 +80,7 @@ export interface Business {
 	// Configuración de Logística
 	deliveryMode: DeliveryMode; // quién reparte: repartidores propios, independientes o ambos
 	deliveryCost: number; // Envío que fija el negocio (solo aplica con repartidor propio)
+	requireDeliveryPin: boolean; // los pedidos a domicilio piden el PIN del cliente al entregar (se puede liberar por pedido)
 	freeShippingMin?: number; // subtotal desde el que el envío es gratis (sin valor = no ofrece envío gratis)
 	freeShippingSponsor: "business" | "coco"; // quién paga el envío gratis (lo fija el administrador)
 	prepTimeMinutes: number; // Tiempo estimado de preparación (5 a 180 min)

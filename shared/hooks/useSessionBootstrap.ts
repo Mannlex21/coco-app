@@ -9,6 +9,12 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness } from "@coco/shared/hooks/supabase/useBusiness";
 import { User } from "@coco/shared/core/entities/User";
 import { RolesApp } from "@coco/shared/constants";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
+import { useProductStore } from "@coco/shared/hooks/useProductStore";
+import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
+import { useModifierStore } from "@coco/shared/hooks/useModifierStore";
+import { useCrossSellStore } from "@coco/shared/hooks/useCrossSellStore";
 
 const ROLE_LABELS: Record<RolesApp, string> = {
 	business: "negocios",
@@ -147,6 +153,15 @@ export function useSessionBootstrap(
 					}, 0);
 				} else {
 					setUser(null);
+					// Al cerrar sesión no debe quedar nada de la cuenta anterior: la siguiente
+					// cuenta veía sus pedidos, cifras y catálogo hasta que cargaban los suyos.
+					useAppStore.getState().setActiveBusiness(null);
+					useOrderStore.getState().clearOrders();
+					useBusinessStore.getState().clearBusinesses();
+					useProductStore.getState().clearProducts();
+					useSectionStore.getState().clearSections();
+					useModifierStore.getState().clearModifiers();
+					useCrossSellStore.getState().clearCrossSellStore();
 					setLoadingAuth(false);
 				}
 			},

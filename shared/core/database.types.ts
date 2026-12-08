@@ -300,6 +300,7 @@ export type Database = {
           deliveryCost: number | null
           delivery_mode: string
           free_shipping_min: number | null
+          require_delivery_pin: boolean
           free_shipping_sponsor: string
           deposit_amount: number
           deposit_hold_minutes: number
@@ -346,6 +347,7 @@ export type Database = {
           deliveryCost?: number | null
           delivery_mode?: string
           free_shipping_min?: number | null
+          require_delivery_pin?: boolean
           free_shipping_sponsor?: string
           deposit_amount?: number
           deposit_hold_minutes?: number
@@ -391,6 +393,7 @@ export type Database = {
           deliveryCost?: number | null
           delivery_mode?: string
           free_shipping_min?: number | null
+          require_delivery_pin?: boolean
           free_shipping_sponsor?: string
           deposit_amount?: number
           deposit_hold_minutes?: number
@@ -1019,6 +1022,8 @@ export type Database = {
           kind: string
           min_vehicle: string | null
           no_show: boolean
+          pin_released_at: string | null
+          pin_required: boolean
           notes: string | null
           payment_status: string
           pickup_address: string | null
@@ -1072,6 +1077,8 @@ export type Database = {
           kind?: string
           min_vehicle?: string | null
           no_show?: boolean
+          pin_released_at?: string | null
+          pin_required?: boolean
           notes?: string | null
           payment_status?: string
           pickup_address?: string | null
@@ -1124,6 +1131,8 @@ export type Database = {
           kind?: string
           min_vehicle?: string | null
           no_show?: boolean
+          pin_released_at?: string | null
+          pin_required?: boolean
           notes?: string | null
           payment_status?: string
           pickup_address?: string | null
@@ -1352,6 +1361,7 @@ export type Database = {
           is_available: boolean
           kind: string
           max_per_order: number | null
+          stock: number | null
           name: string
           position: number
           price: number
@@ -1373,6 +1383,7 @@ export type Database = {
           is_available?: boolean
           kind?: string
           max_per_order?: number | null
+          stock?: number | null
           name: string
           position?: number
           price?: number
@@ -1393,6 +1404,7 @@ export type Database = {
           is_available?: boolean
           kind?: string
           max_per_order?: number | null
+          stock?: number | null
           name?: string
           position?: number
           price?: number
@@ -1984,6 +1996,8 @@ export type Database = {
         Returns: boolean
       }
       my_order_pin: { Args: { p_order_id: string }; Returns: string }
+      discard_empty_order: { Args: { p_order_id: string }; Returns: undefined }
+      business_ids_with_catalog: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_shift_status: {
         Args: Record<PropertyKey, never>
         Returns: {

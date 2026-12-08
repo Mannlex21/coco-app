@@ -81,6 +81,7 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	fulfillment: "delivery", // las ofertas son siempre entregas
 	depositAmount: 0,
 	noShow: false,
+	pinRequired: true, // una oferta aún no tiene repartidor: se confirma al aceptarla
 	totalIsEstimate: false,
 	businessId: row.business_id ?? "",
 	status: "accepted",
@@ -267,14 +268,6 @@ export const fetchDriverRating = async (
 		average: row?.average != null ? Number(row.average) : null,
 		total: Number(row?.total ?? 0),
 	};
-};
-
-export const fetchPinRequired = async (
-	supabase: SupabaseClient,
-): Promise<boolean> => {
-	const { data, error } = await supabase.rpc("delivery_pin_required");
-	if (error) throw error;
-	return !!data;
 };
 
 export interface WeeklySummary {

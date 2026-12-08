@@ -58,11 +58,11 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 
 	const getInitials = () => {
 		const currentName = userData?.name || user?.name;
-		if (!currentName) return "SC";
+		if (!currentName) return "U";
 		const words = currentName.trim().split(/\s+/).filter(Boolean);
 		// Máximo 2 letras: la del primer nombre y la del último apellido.
 		const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0]?.[0] ?? "";
-		return letters.toUpperCase() || "SC";
+		return letters.toUpperCase() || "U";
 	};
 	const isBusiness = (appRole ?? user?.role) === "business";
 
@@ -110,7 +110,7 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 					accessibilityLabel="Ver y editar mi información"
 				>
 					<Text style={[styles.userName, { color: textColor }]}>
-						{userData?.name || user?.name || "Coco"}
+						{userData?.name || user?.name || "Usuario"}
 					</Text>
 					<Text style={[styles.userPhone, { color: subTextColor }]}>
 						{userData?.phone || user?.phone || "Sin teléfono"}

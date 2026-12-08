@@ -22,6 +22,15 @@ export const BUSINESS_STATUS_BADGE: Record<
 	suspended: { label: "Suspendido", icon: "alert-circle", color: "error" },
 };
 
-// Un negocio desactivado o suspendido no puede abrir.
-export const canOpenBusiness = (status: BusinessStatus) =>
-	status !== "inactive" && status !== "suspended";
+// Solo un negocio aprobado y activo puede abrir. Pendiente de aprobación, desactivado y suspendido no.
+// La base lo garantiza también (trigger businesses_guard); esto evita el intento y explica el motivo.
+export const canOpenBusiness = (status: BusinessStatus) => status === "active";
+
+// Motivo por el que un negocio no puede abrir (para el diálogo).
+export const cannotOpenReason = (status: BusinessStatus) => {
+	if (status === "pending_approval")
+		return "Tu negocio está en revisión. Podrás abrirlo cuando la plataforma lo apruebe.";
+	if (status === "inactive")
+		return "Tu negocio está desactivado. Reactívalo desde Perfil → Información del negocio.";
+	return "Tu negocio está suspendido. Contacta a la plataforma.";
+};

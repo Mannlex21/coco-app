@@ -60,7 +60,6 @@ interface DriverState {
 	independentMaxOrders: number;
 	stats: DriverStats | null;
 	rating: DriverRating | null;
-	pinRequired: boolean;
 	historyDone: boolean;
 	loaded: boolean;
 
@@ -74,7 +73,6 @@ interface DriverState {
 	setIndependentMaxOrders: (max: number) => void;
 	setStats: (stats: DriverStats) => void;
 	setRating: (rating: DriverRating) => void;
-	setPinRequired: (required: boolean) => void;
 	setHistoryDone: (done: boolean) => void;
 	markLoaded: () => void;
 	reset: () => void;
@@ -91,7 +89,6 @@ const initial = {
 	independentMaxOrders: 1,
 	stats: null as DriverStats | null,
 	rating: null as DriverRating | null,
-	pinRequired: false,
 	historyDone: false,
 	loaded: false,
 };
@@ -130,7 +127,6 @@ export const useDriverStore = create<DriverState>((set) => ({
 		set({ independentMaxOrders }),
 	setStats: (stats) => set({ stats }),
 	setRating: (rating) => set({ rating }),
-	setPinRequired: (pinRequired) => set({ pinRequired }),
 	setHistoryDone: (historyDone) => set({ historyDone }),
 	markLoaded: () => set({ loaded: true }),
 	reset: () => set(initial),

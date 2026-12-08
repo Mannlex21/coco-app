@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { mapBusiness } from "@coco/shared/core/mappers";
 import { Business } from "@coco/shared/core/entities/Business";
 import { useAppStore } from "../useAppStore";
@@ -20,6 +20,9 @@ export const useBusiness = () => {
 	});
 
 	const [error, setError] = useState<string | null>(null);
+	// Cada instancia del hook necesita su propio canal: con el mismo nombre el servidor deja
+	// vivo solo el último join y el cleanup de una pantalla cerraba el canal de las demás.
+	const channelSuffix = useRef(Math.random().toString(36).slice(2, 10));
 
 	const setFunctionLoading = (key: keyof typeof loadings, value: boolean) => {
 		setLoadings((prev) => ({ ...prev, [key]: value }));
@@ -41,13 +44,20 @@ export const useBusiness = () => {
 
 			const list = (data ?? []).map(mapBusiness);
 			setBusinesses(list);
+
+			// El negocio activo sigue a la base: refleja cambios (aprobación, imágenes) y toma
+			// el primero cuando se acaba de registrar el primer negocio.
+			const current = useAppStore.getState().activeBusiness;
+			const fresh = current && list.find((b) => b.id === current.id);
+			if (fresh) setActiveBusiness(fresh);
+			else if (!current && list.length > 0) setActiveBusiness(list[0]);
 		} catch (err: any) {
 			console.error("Error fetching businesses:", err);
 			setError(err.message || "No se pudieron cargar los negocios");
 		} finally {
 			setFunctionLoading("fetch", false);
 		}
-	}, [supabase, user?.id, setBusinesses]);
+	}, [supabase, user?.id, setBusinesses, setActiveBusiness]);
 
 	useEffect(() => {
 		if (!user?.id || !supabase) return;
@@ -55,7 +65,7 @@ export const useBusiness = () => {
 		fetchBusinesses();
 
 		const channel = supabase
-			.channel(`realtime:businesses:${user.id}`)
+			.channel(`realtime:businesses:${user.id}:${channelSuffix.current}`)
 			.on(
 				"postgres_changes",
 				{
@@ -95,6 +105,7 @@ export const useBusiness = () => {
 				.single();
 
 			if (supabaseError) throw supabaseError;
+			await fetchBusinesses();
 			return data;
 		} catch (err) {
 			console.error("Error en registerBusiness:", err);

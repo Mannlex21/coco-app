@@ -279,9 +279,11 @@ Tabs **Inicio**, **Pedidos** (En curso / Historial, con globo de pedidos activos
 - **Bandeja:** `user_notifications` se llena desde `send_push` (respeta preferencias, 60 días de retención) y `useInbox` la sigue con Realtime.
 - **Mandados:** `ErrandScreen` (`create_errand`, tarifa mínima de `platform_settings`), seguimiento en Pedidos (`kind = errand`), contraofertas en vivo (`useCounteroffers`, `client_respond_counteroffer`) y `cancel_errand`. Sin calificación (`order_reviews` exige negocio).
 - **Botones:** `SecondaryButton` (compartido) para Cancelar/Cerrar; los diálogos apilan botones con etiquetas largas.
-- **Pedidos:** PIN (`my_order_pin`) visible con repartidor asignado o en camino; cancelar cita (`client_cancel_service`), reportar apartado (`client_report_service`) y calificar (`rate_order`).
+- **Pedidos:** PIN (`my_order_pin`) visible con repartidor asignado o en camino, solo si el negocio lo pide y no lo liberó (`pin_required`, `pin_released_at`; los mandados no llevan PIN por ahora); cancelar cita (`client_cancel_service`), reportar apartado (`client_report_service`) y calificar (`rate_order`).
 
-Pendiente: calificar mandados, ventas cruzadas, ver el vehículo del repartidor, cancelar pedidos de envío/recoger (la base no lo permite al cliente), ubicación GPS y cambiar `delivery_pin_required()` a `true`.
+Antes de crear el pedido `assertCartIsCurrent` revisa que el negocio siga abierto (envío/recoger), disponibilidad, inventario (`products.stock`), tope por pedido y precio; el "+" de la lista respeta el menor entre inventario y `max_per_order`.
+
+Pendiente: calificar mandados, ventas cruzadas, ver el vehículo del repartidor, cancelar pedidos de envío/recoger por el cliente (feature futura, ver `COCO_PROJECT.md`; la base no lo permite hoy) y ubicación GPS. `delivery_pin_required()` ya vale `true` (migración 5500).
 
 ### 4.4 `app-driver`
 

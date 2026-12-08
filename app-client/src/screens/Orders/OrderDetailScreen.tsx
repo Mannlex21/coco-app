@@ -79,7 +79,10 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const [modal, setModal] = useState<"cancel" | "cancelErrand" | "report" | "rate" | null>(null);
 	const [busy, setBusy] = useState(false);
 
-	const showPin = (isErrand || order.fulfillment === "delivery") && (order.status === "assigned" || order.status === "in_transit");
+	const onTheWay = (isErrand || order.fulfillment === "delivery") && (order.status === "assigned" || order.status === "in_transit");
+	// Sin PIN si el negocio no lo pide o si lo liberó (el cliente no lo recordaba).
+	const showPin = onTheWay && order.pinRequired && !order.pinReleasedAt;
+	const pinReleased = onTheWay && order.pinRequired && !!order.pinReleasedAt;
 	useEffect(() => {
 		if (showPin) fetchPin(order.id).then(setPin).catch((err) => console.error("Error cargando el PIN:", err));
 	}, [showPin, order.id]);
@@ -249,6 +252,14 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					<Text style={[styles.pin, { color: colors.clientBg }]}>{pin ?? "····"}</Text>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						Si el repartidor te lo pide al entregar, dáselo. No lo compartas antes.
+					</Text>
+				</Section>
+			)}
+
+			{pinReleased && (
+				<Section title="Código de entrega">
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						El negocio liberó el código: el repartidor ya puede entregarte el pedido sin pedírtelo.
 					</Text>
 				</Section>
 			)}

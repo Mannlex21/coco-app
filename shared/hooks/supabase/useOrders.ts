@@ -206,6 +206,10 @@ export const useOrders = () => {
 			orderId,
 		);
 
+	// El cliente no recuerda el PIN de entrega: el dueño lo libera y el repartidor confirma sin código.
+	const releaseDeliveryPin = (orderId: string) =>
+		callOrderRpc("business_release_delivery_pin", { p_order_id: orderId }, orderId);
+
 	// El dueño confirma que recibió (o no) la transferencia del apartado.
 	const setDepositPaid = (orderId: string, paid: boolean) =>
 		callOrderRpc("business_set_deposit_paid", { p_order_id: orderId, p_paid: paid }, orderId);
@@ -277,6 +281,26 @@ export const useOrders = () => {
 			driver_id: driverId,
 		});
 
+	// El dueño que se quedó el pedido sale a entregarlo (assigned -> in_transit).
+	const startOwnDelivery = (orderId: string) =>
+		updateOrder(orderId, ["assigned"], { status: "in_transit" });
+
+	// El dueño confirma la entrega con el PIN del cliente (si el pedido lo pide). false = PIN incorrecto.
+	const confirmOwnDelivery = async (orderId: string, pin?: string) => {
+		setFunctionLoading("action", true);
+		try {
+			const { data, error: rpcError } = await supabase.rpc("confirm_delivery", {
+				p_order_id: orderId,
+				p_pin: pin,
+			});
+			if (rpcError) throw rpcError;
+			await refreshOrder(orderId);
+			return !!data;
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
 	// Libera al repartidor: el pedido vuelve a estar disponible para independientes.
 	const releaseDriver = (orderId: string) =>
 		updateOrder(orderId, ["assigned"], { status: "accepted" });
@@ -306,8 +330,11 @@ export const useOrders = () => {
 		cancelService,
 		reportService,
 		completeService,
+		releaseDeliveryPin,
 		cancelOrder,
 		assignOwnDriver,
+		startOwnDelivery,
+		confirmOwnDelivery,
 		offerToIndependents,
 		releaseDriver,
 		fetchOwnDrivers,

@@ -58,13 +58,14 @@ export const useVehicles = () => {
 
 	const save = (id: string | null, form: VehicleForm) =>
 		rpc("driver_save_vehicle", {
-			p_id: id ?? undefined,
+			// null explícito: JSON descarta `undefined` y la función exige los 7 parámetros.
+			p_id: id ?? null,
 			p_type: form.type,
 			p_brand: form.brand,
 			p_model: form.model,
 			p_color: form.color,
 			p_plate: form.plate,
-			p_photo_url: undefined,
+			p_photo_url: null,
 		});
 	const setActive = (id: string) => rpc("driver_set_active_vehicle", { p_id: id });
 	const remove = (id: string) => rpc("driver_delete_vehicle", { p_id: id });

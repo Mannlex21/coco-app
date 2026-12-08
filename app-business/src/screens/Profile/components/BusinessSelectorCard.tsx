@@ -16,6 +16,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useBusiness, useUser } from "@coco/shared/hooks/supabase";
 import { Business } from "@coco/shared/core/entities";
 import { ContextMenuItem } from "@coco/shared/components";
+import { useConfirmClose } from "@/hooks/useConfirmClose";
 
 export const BusinessSelectorCard = () => {
 	const { colors } = useTheme();
@@ -26,6 +27,7 @@ export const BusinessSelectorCard = () => {
 	const { activeBusiness, setActiveBusiness } = useAppStore();
 	const { updateLastActiveBusiness } = useUser();
 	const { businesses, loadings, toggleBusinessStatus } = useBusiness();
+	const confirmClose = useConfirmClose();
 
 	const separatorColor = colors.borderLight;
 	const textColor = colors.textPrimaryLight;
@@ -95,12 +97,12 @@ export const BusinessSelectorCard = () => {
 							/>
 						),
 						onPress: () => {
-							(async () => {
+							confirmClose(business, async () => {
 								await toggleBusinessStatus(
 									business.id,
 									business.isOpen,
 								);
-							})();
+							});
 						},
 					},
 				]

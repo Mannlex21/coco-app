@@ -57,6 +57,7 @@ export const SETTING_GROUPS: { prefix: string; title: string }[] = [
 	{ prefix: "coco_", title: "Envío gratis patrocinado por Coco" },
 	{ prefix: "driver_", title: "Repartidores" },
 	{ prefix: "offer_", title: "Ofertas" },
+	{ prefix: "order_", title: "Pedidos" },
 ];
 
 export const AUDIT_ACTIONS: Record<string, string> = {

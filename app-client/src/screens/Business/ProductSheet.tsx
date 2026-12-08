@@ -38,7 +38,8 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 	const isService = product.kind === "service";
 	const [picked, setPicked] = useState<Record<string, string[]>>({});
 	const [quantity, setQuantity] = useState(1);
-	const maxQty = product.maxPerOrder ?? 99;
+	// 99 es el tope de la plataforma cuando el negocio no fija uno; el inventario también limita.
+	const maxQty = Math.min(product.maxPerOrder ?? 99, product.stock ?? 99);
 
 	const toggle = (groupId: string, optionId: string, max: number) =>
 		setPicked((prev) => {

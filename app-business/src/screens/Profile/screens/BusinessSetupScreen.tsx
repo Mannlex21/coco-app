@@ -70,6 +70,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(business?.deliveryMode ?? "both");
 	const [freeOn, setFreeOn] = useState(business?.freeShippingMin !== undefined);
 	const [freeMin, setFreeMin] = useState(business?.freeShippingMin?.toString() ?? "200");
+	// PIN de entrega: el cliente lo da al repartidor. Si lo olvida, el negocio lo libera desde el pedido.
+	const [requirePin, setRequirePin] = useState(business?.requireDeliveryPin ?? true);
 	const deliverySettings = usePlatformSettings("delivery_");
 	// Cómo atiende el negocio: envío, recoger en el negocio y/o servicio con cita.
 	const [modes, setModes] = useState<FulfillmentMode[]>(
@@ -265,6 +267,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					deliveryCost: Number(form.deliveryCost) || 0,
 					delivery_mode: deliveryMode,
 					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
+					require_delivery_pin: requirePin,
 					prepTimeMinutes: prepTime,
 					minOrder: Number(form.minOrder),
 					fulfillment_modes: modes,
@@ -285,6 +288,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					deliveryCost: Number(form.deliveryCost) || 0,
 					delivery_mode: deliveryMode,
 					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
+					require_delivery_pin: requirePin,
 					prepTimeMinutes: prepTime,
 					minOrder: Number(form.minOrder),
 					fulfillment_modes: modes,
@@ -731,6 +735,15 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								</Text>
 							</>
 						)}
+						<View style={styles.chipWrapper}>
+							{chip("Pedir PIN al entregar", requirePin, () => setRequirePin(true))}
+							{chip("Sin PIN", !requirePin, () => setRequirePin(false))}
+						</View>
+						<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+							{requirePin
+								? "El cliente da un PIN de 4 dígitos al repartidor al recibir. Si no lo recuerda, el repartidor te llama y tú lo liberas desde el pedido."
+								: "El repartidor confirma la entrega sin pedir PIN. Aplica a los pedidos nuevos."}
+						</Text>
 					</View>
 				)}
 

@@ -4,6 +4,7 @@ import {
 	ActivityIndicator,
 	ScrollView,
 	StyleSheet,
+	Switch,
 	TouchableOpacity,
 	View,
 } from "react-native";
@@ -201,6 +202,21 @@ export const ErrandScreen = () => {
 								</TouchableOpacity>
 							);
 						})}
+				</Block>
+
+				<Block title="Verificación de PIN">
+					<View style={[styles.option, { borderColor: colors.borderLight, opacity: 0.55 }]}>
+						<Ionicons name="lock-closed-outline" size={22} color={colors.textSecondaryLight} />
+						<View style={{ flex: 1 }}>
+							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
+								PIN para quien recibe (próximamente)
+							</Text>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								Por ahora el mandado se entrega sin PIN. Pronto quien recibe podrá validarlo con el repartidor.
+							</Text>
+						</View>
+						<Switch value={false} disabled />
+					</View>
 				</Block>
 
 				<Block title="Tarifa para el repartidor">

@@ -14,6 +14,7 @@ import { SETTING_GROUPS } from "@/utils/labels";
 /** Muestra el valor con su unidad según el nombre de la clave. */
 const formatValue = (key: string, value: number) => {
 	if (key.endsWith("_percent")) return `${value} %`;
+	if (key.endsWith("_seconds")) return `${value} s`;
 	if (/_(minutes|minute|ttl)$/.test(key) || key.includes("_minutes")) return `${value} min`;
 	if (key.endsWith("_days") || key.includes("_days")) return `${value} días`;
 	if (key.endsWith("_hours")) return `${value} h`;

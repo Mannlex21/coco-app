@@ -5,6 +5,7 @@ import {
 	ScrollView,
 	TouchableOpacity,
 	Linking,
+	TextInput,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -68,8 +69,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		markNoShow,
 		confirmRefund,
 		completeService,
+		releaseDeliveryPin,
 		cancelOrder,
 		assignOwnDriver,
+		startOwnDelivery,
+		confirmOwnDelivery,
 		offerToIndependents,
 		releaseDriver,
 		fetchOwnDrivers,
@@ -77,12 +81,19 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 	const [cancelVisible, setCancelVisible] = useState(false);
 	const [assignVisible, setAssignVisible] = useState(false);
+	const [pin, setPin] = useState("");
+	const userId = useAppStore((state) => state.user?.id);
 	const [rescheduleVisible, setRescheduleVisible] = useState(false);
 	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
 	const remaining = useOrderCountdown(order?.expiresAt);
 	const timezone = useAppStore((state) => state.activeBusiness?.timezone ?? "America/Mexico_City");
 	const autoAssign = useAppStore(
 		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
+	);
+	// Con reparto solo propio el pedido no se ofrece a independientes. La oferta manual sirve aun con autoasignación:
+	// la autoasignación solo corre al aceptar el pedido.
+	const ownOnly = useAppStore(
+		(state) => state.activeBusiness?.deliveryMode === "own",
 	);
 
 	const run = async (action: () => Promise<void>) => {
@@ -135,24 +146,40 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		order.status === "accepted" &&
 		!!order.scheduledFor &&
 		order.scheduledFor <= new Date();
+	// Una cita solo se cierra a partir de su hora (la base lo exige en business_complete_service).
+	const serviceStarted =
+		!isService || (!!order.scheduledFor && order.scheduledFor <= new Date());
 	const acceptedHint = !hasDriver
 		? isService
 			? "Atiende al cliente en la fecha acordada y, al terminar, marca la cita como realizada. Si necesitas moverla, reprográmala."
 			: "Cuando el cliente recoja su pedido, márcalo como entregado."
 		: [
 		autoAssign ? "No hay repartidores propios disponibles." : null,
-		offered > 0
-			? `Ofrecido a ${offered} repartidor${offered === 1 ? "" : "es"} independiente${offered === 1 ? "" : "s"}; el primero que acepte se queda el pedido.`
-			: "Visible para repartidores independientes.",
-		autoAssign
+		ownOnly
 			? null
-			: "También puedes asignarlo a uno de tus repartidores.",
+			: offered > 0
+				? `Ofrecido a ${offered} repartidor${offered === 1 ? "" : "es"} independiente${offered === 1 ? "" : "s"}; el primero que acepte se queda el pedido.`
+				: "Visible para repartidores independientes.",
+		// La autoasignación solo corre al aceptar: si no había nadie, el dueño lo asigna a mano.
+		"Puedes asignarlo a uno de tus repartidores cuando esté disponible.",
 	]
 		.filter(Boolean)
 		.join(" ");
 
 	const missed = isMissedOrder(order);
 	const expired = isPending && remaining !== null && remaining <= 0;
+	// El PIN lo da el cliente al repartidor; si no lo recuerda, el negocio lo libera desde aquí.
+	const pinOnTheWay =
+		order.fulfillment === "delivery" &&
+		!!order.driverId &&
+		["assigned", "in_transit"].includes(order.status) &&
+		order.pinRequired;
+	const canReleasePin = pinOnTheWay && !order.pinReleasedAt;
+	// Tercera forma de repartir: el propio dueño se quedó el pedido y lo entrega desde esta app.
+	const isMine =
+		hasDriver && !!userId && order.driverId === userId &&
+		["assigned", "in_transit"].includes(order.status);
+	const pinNeeded = order.pinRequired && !order.pinReleasedAt;
 	const canCancel = ["pending", "accepted", "assigned"].includes(
 		order.status,
 	);
@@ -581,6 +608,124 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								? "Repartidor independiente"
 								: "Repartidor del negocio"}
 						</Text>
+						{canReleasePin && (
+							<>
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										fontSize: FontSize.sm,
+									}}
+								>
+									La entrega pide el PIN del cliente. Si no lo recuerda, libéralo
+									para que el repartidor confirme sin código.
+								</Text>
+								<PrimaryButton
+									title="Liberar PIN de entrega"
+									loading={loadings.action}
+									onPress={() =>
+										showDialog({
+											title: "Liberar PIN",
+											message:
+												"El repartidor podrá confirmar la entrega sin el PIN. Hazlo solo si el cliente confirma que recibió su pedido.",
+											type: "options",
+											confirmText: "Liberar",
+											cancelText: "Cancelar",
+											intent: "warning",
+											onConfirm: () => run(() => releaseDeliveryPin(order.id)),
+										})
+									}
+								/>
+							</>
+						)}
+						{pinOnTheWay && order.pinReleasedAt && (
+							<Text
+								style={{
+									color: colors.success,
+									fontSize: FontSize.sm,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								PIN liberado: el repartidor entrega sin código.
+							</Text>
+						)}
+					</Card>
+				)}
+
+				{isMine && (
+					<Card colors={colors}>
+						<Text
+							style={[
+								styles.cardTitle,
+								{ color: colors.textSecondaryLight },
+							]}
+						>
+							TU ENTREGA
+						</Text>
+						{order.status === "assigned" ? (
+							<>
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										fontSize: FontSize.sm,
+									}}
+								>
+									Tú entregas este pedido. Cuando salgas, márcalo en camino.
+								</Text>
+								<PrimaryButton
+									title="Salir a entregar"
+									loading={loadings.action}
+									onPress={() => run(() => startOwnDelivery(order.id))}
+								/>
+							</>
+						) : (
+							<>
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										fontSize: FontSize.sm,
+									}}
+								>
+									{`Cobra ${formatMoney(order.total)} en efectivo al entregar.`}
+								</Text>
+								{pinNeeded && (
+									<TextInput
+										value={pin}
+										onChangeText={(t) =>
+											setPin(t.replace(/\D/g, "").slice(0, 4))
+										}
+										placeholder="PIN del cliente (4 dígitos)"
+										placeholderTextColor={colors.textSecondaryLight}
+										keyboardType="number-pad"
+										maxLength={4}
+										style={{
+											color: colors.textPrimaryLight,
+											borderColor: colors.borderLight,
+											borderWidth: 1,
+											borderRadius: BorderRadius.md,
+											padding: Spacing.md,
+											fontSize: FontSize.md,
+										}}
+									/>
+								)}
+								<PrimaryButton
+									title="Confirmar entrega"
+									loading={loadings.action}
+									onPress={() =>
+										run(async () => {
+											const ok = await confirmOwnDelivery(
+												order.id,
+												pinNeeded ? pin : undefined,
+											);
+											if (!ok) {
+												throw new Error(
+													"El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.",
+												);
+											}
+										})
+									}
+								/>
+							</>
+						)}
 					</Card>
 				)}
 
@@ -621,7 +766,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => acceptOrder(order.id))}
 						/>
 					)}
-					{order.status === "accepted" && !hasDriver && (
+					{order.status === "accepted" && !hasDriver && serviceStarted && (
 						<PrimaryButton
 							title={
 								isService
@@ -678,7 +823,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</Text>
 						</TouchableOpacity>
 					)}
-					{order.status === "accepted" && hasDriver && !autoAssign && (
+					{order.status === "accepted" && hasDriver && (
 						<View style={styles.assignRow}>
 							<PrimaryButton
 								title="Asignar repartidor propio"
@@ -686,6 +831,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								onPress={() => setAssignVisible(true)}
 								style={styles.assignMain}
 							/>
+							{!ownOnly && (
 							<TouchableOpacity
 								style={[
 									styles.assignAuto,
@@ -709,7 +855,28 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									color={colors.businessBg}
 								/>
 							</TouchableOpacity>
+							)}
 						</View>
+					)}
+					{order.status === "accepted" && hasDriver && !!userId && (
+						<TouchableOpacity
+							style={[
+								styles.cancelButton,
+								{ borderColor: colors.businessBg },
+							]}
+							onPress={() => run(() => assignOwnDriver(order.id, userId))}
+							disabled={loadings.action}
+							activeOpacity={0.8}
+						>
+							<Text
+								style={{
+									color: colors.businessBg,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								Lo entrego yo
+							</Text>
+						</TouchableOpacity>
 					)}
 					{order.status === "assigned" && (
 						<PrimaryButton
