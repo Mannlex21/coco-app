@@ -29,6 +29,7 @@ export interface ProfileBadge {
 
 export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 	const { user } = useAppStore();
+	const appRole = useAppStore((s) => s.appRole);
 	const statusBadge = badge ?? null;
 	const { colors } = useTheme();
 	const accent = useRoleColor();
@@ -58,12 +59,12 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 	const getInitials = () => {
 		const currentName = userData?.name || user?.name;
 		if (!currentName) return "SC";
-		return currentName
-			.split(" ")
-			.map((n: string) => n[0])
-			.join("")
-			.toUpperCase();
+		const words = currentName.trim().split(/\s+/).filter(Boolean);
+		// Máximo 2 letras: la del primer nombre y la del último apellido.
+		const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0]?.[0] ?? "";
+		return letters.toUpperCase() || "SC";
 	};
+	const isBusiness = (appRole ?? user?.role) === "business";
 
 	return (
 		<View
@@ -90,6 +91,9 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 							source={{ uri: avatarUrl }}
 							style={styles.avatarImage}
 						/>
+					) : isBusiness ? (
+						// Sin foto, el negocio se identifica con una tienda y no con las iniciales de su dueño.
+						<Ionicons name="storefront" size={30} color={colors.textOnPrimary} />
 					) : (
 						<Text style={[styles.avatarText, { color: colors.textOnPrimary }]}>
 							{getInitials()}
@@ -97,8 +101,14 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 					)}
 				</View>
 
-				{/* Información del Usuario */}
-				<View style={styles.headerInfo}>
+				{/* Información del Usuario: tocarla abre su página de información. */}
+				<TouchableOpacity
+					style={styles.headerInfo}
+					onPress={() => navigation.navigate("UserSetup")}
+					activeOpacity={0.6}
+					accessibilityRole="button"
+					accessibilityLabel="Ver y editar mi información"
+				>
 					<Text style={[styles.userName, { color: textColor }]}>
 						{userData?.name || user?.name || "Coco"}
 					</Text>
@@ -126,15 +136,6 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 							</Text>
 						</View>
 					)}
-				</View>
-
-				{/* Botón de Editar */}
-				<TouchableOpacity
-					style={styles.editButton}
-					onPress={() => navigation.navigate("UserSetup")}
-					activeOpacity={0.6}
-				>
-					<Ionicons name="pencil" size={18} color={textColor} />
 				</TouchableOpacity>
 			</View>
 		</View>
@@ -161,6 +162,7 @@ const styles = StyleSheet.create({
 		overflow: "hidden",
 	},
 	avatarText: {
+		textAlign: "center",
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.black,
 	},
@@ -190,14 +192,6 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.bold,
 		marginLeft: 3,
 		textTransform: "uppercase",
-	},
-	editButton: {
-		width: 36,
-		height: 36,
-		borderRadius: BorderRadius.full,
-		justifyContent: "center",
-		alignItems: "center",
-		marginLeft: Spacing.sm,
 	},
 	avatarImage: {
 		width: "100%",

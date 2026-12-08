@@ -195,7 +195,7 @@ export const fetchDriverLinks = async (
 		supabase
 			.from(TABLES.BUSINESS_DRIVERS)
 			.select(
-				"id, business_id, status, paused, schedule, max_active_orders, created_at, business:businesses(name, address)",
+				"id, business_id, status, paused, schedule, max_active_orders, created_at, business:businesses(name, address, logoUrl)",
 			)
 			.eq("driver_id", driverId)
 			.order("created_at", { ascending: false }),
@@ -214,6 +214,7 @@ export const fetchDriverLinks = async (
 		businessId: row.business_id,
 		businessName: row.business?.name ?? "Negocio",
 		businessAddress: row.business?.address ?? "",
+		businessLogoUrl: row.business?.logoUrl ?? undefined,
 		status: row.status,
 		paused: row.paused,
 		schedule: row.schedule ?? null,

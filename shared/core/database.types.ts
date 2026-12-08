@@ -288,6 +288,7 @@ export type Database = {
       businesses: {
         Row: {
           address: string
+          address_parts: Json | null
           autoAssignDrivers: boolean
           autoAssignIndependents: boolean
           autoSchedule: boolean
@@ -333,6 +334,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address: string
+          address_parts?: Json | null
           autoAssignDrivers?: boolean
           autoAssignIndependents?: boolean
           autoSchedule?: boolean
@@ -377,6 +379,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          address_parts?: Json | null
           autoAssignDrivers?: boolean
           autoAssignIndependents?: boolean
           autoSchedule?: boolean
@@ -1529,6 +1532,7 @@ export type Database = {
       user_addresses: {
         Row: {
           address: string
+          address_parts: Json | null
           created_at: string | null
           id: string
           is_default: boolean
@@ -1539,6 +1543,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address: string
+          address_parts?: Json | null
           created_at?: string | null
           id?: string
           is_default?: boolean
@@ -1548,6 +1553,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          address_parts?: Json | null
           created_at?: string | null
           id?: string
           is_default?: boolean

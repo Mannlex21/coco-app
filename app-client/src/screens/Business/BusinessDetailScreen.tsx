@@ -10,21 +10,35 @@ import {
 	View,
 } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import {
+	BorderRadius,
+	FontSize,
+	FontWeight,
+	Spacing,
+} from "@coco/shared/config/theme";
 import { PRODUCT_TAGS } from "@coco/shared/core/entities/Product";
 import type { Business } from "@coco/shared/core/entities";
 import { useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
-import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import {
+	usePlatformSettings,
+	shippingSummary,
+} from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { FULFILLMENT_LABELS } from "@coco/shared/constants";
 import { CartBar } from "@/components/CartBar";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
-import { isOrderable, useBusinessCatalog, type CatalogProduct } from "@/hooks/useBusinessCatalog";
+import {
+	isOrderable,
+	useBusinessCatalog,
+	type CatalogProduct,
+} from "@/hooks/useBusinessCatalog";
 import { useFavorite } from "@/hooks/useFavorites";
 import { toCartItem } from "@/utils/cartItem";
 import { formatMoney } from "@/utils/orderUi";
@@ -38,13 +52,27 @@ export const BusinessDetailScreen = () => {
 
 	if (!business) {
 		return (
-			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
+			<View
+				style={[
+					styles.center,
+					{ backgroundColor: colors.backgroundLight },
+				]}
+			>
 				{loading ? (
 					<ActivityIndicator color={colors.clientBg} />
 				) : (
-					<Text style={{ color: colors.textSecondaryLight }}>{error ?? "Este negocio ya no está disponible."}</Text>
+					<Text style={{ color: colors.textSecondaryLight }}>
+						{error ?? "Este negocio ya no está disponible."}
+					</Text>
 				)}
-				<Text onPress={() => navigation.goBack()} style={{ color: colors.clientBg, marginTop: Spacing.md, fontWeight: FontWeight.bold }}>
+				<Text
+					onPress={() => navigation.goBack()}
+					style={{
+						color: colors.clientBg,
+						marginTop: Spacing.md,
+						fontWeight: FontWeight.bold,
+					}}
+				>
 					Volver
 				</Text>
 			</View>
@@ -55,6 +83,7 @@ export const BusinessDetailScreen = () => {
 
 const Detail = ({ business }: { business: Business }) => {
 	const { colors } = useTheme();
+	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
 	const navigation = useNavigation<any>();
@@ -63,13 +92,16 @@ const Detail = ({ business }: { business: Business }) => {
 	const deliverySettings = usePlatformSettings("delivery_");
 	const { sections, loading, error, refetch } = useBusinessCatalog(business);
 	const addToCart = useAppStore((s) => s.addToCart);
+	const incrementItem = useAppStore((s) => s.incrementItem);
+	const decrementItem = useAppStore((s) => s.decrementItem);
 	const cart = useAppStore((s) => s.cart);
 	const [selected, setSelected] = useState<CatalogProduct | null>(null);
 	const [searching, setSearching] = useState(false);
 	const [query, setQuery] = useState("");
 
 	const modes = business.fulfillmentModes;
-	const sellsProducts = modes.includes("delivery") || modes.includes("pickup");
+	const sellsProducts =
+		modes.includes("delivery") || modes.includes("pickup");
 	const sellsServices = modes.includes("service");
 
 	// Los productos se piden con envío o recogida y el negocio abierto; los servicios solo con cita
@@ -87,7 +119,11 @@ const Detail = ({ business }: { business: Business }) => {
 			.map((s) => ({
 				title: s.name,
 				data: term
-					? s.products.filter((p) => `${p.name} ${p.description}`.toLowerCase().includes(term))
+					? s.products.filter((p) =>
+							`${p.name} ${p.description}`
+								.toLowerCase()
+								.includes(term),
+						)
 					: s.products,
 			}))
 			.filter((s) => s.data.length > 0);
@@ -95,14 +131,17 @@ const Detail = ({ business }: { business: Business }) => {
 
 	const inCart = useMemo(() => {
 		const counts: Record<string, number> = {};
-		for (const i of cart) counts[i.productId] = (counts[i.productId] ?? 0) + i.quantity;
+		for (const i of cart)
+			counts[i.productId] = (counts[i.productId] ?? 0) + i.quantity;
 		return counts;
 	}, [cart]);
 
 	const add = (item: CartItem) => {
 		const { cart, cartBusinessId } = useAppStore.getState();
 		const differs =
-			cart.length > 0 && (cartBusinessId !== business.id || cart.some((c) => c.kind !== item.kind));
+			cart.length > 0 &&
+			(cartBusinessId !== business.id ||
+				cart.some((c) => c.kind !== item.kind));
 		const commit = () => {
 			addToCart(item, business.id);
 			setSelected(null);
@@ -122,7 +161,19 @@ const Detail = ({ business }: { business: Business }) => {
 	};
 
 	// "+" agrega al instante lo que no tiene opciones; con opciones abre la hoja para elegirlas.
-	const quickAdd = (p: CatalogProduct) => (p.groups.length > 0 ? setSelected(p) : add(toCartItem(p)));
+	const quickAdd = (p: CatalogProduct) =>
+		p.groups.length > 0 ? setSelected(p) : add(toCartItem(p));
+
+	// Con el producto ya en el carrito: "+" suma una pieza (con opciones abre la hoja para elegirlas) y "−" quita una
+	// de la última variante agregada, sin tener que entrar al carrito.
+	const stepUp = (p: CatalogProduct) =>
+		p.groups.length > 0
+			? setSelected(p)
+			: incrementItem(toCartItem(p).lineId);
+	const stepDown = (p: CatalogProduct) => {
+		const line = [...cart].reverse().find((c) => c.productId === p.id);
+		if (line) decrementItem(line.lineId);
+	};
 
 	const closeSearch = () => {
 		setSearching(false);
@@ -130,83 +181,198 @@ const Detail = ({ business }: { business: Business }) => {
 	};
 
 	const share = () =>
-		Share.share({ message: `Mira ${business.name} en Coco 🥥\n${business.address}` }).catch((err) =>
-			console.error("Error al compartir:", err),
-		);
+		Share.share({
+			message: `Mira ${business.name} en Coco 🥥\n${business.address}`,
+		}).catch((err) => console.error("Error al compartir:", err));
 
 	const openMenu = () =>
 		showContextMenu(business.name, [
 			{
 				label: liked ? "Quitar de Me gusta" : "Me gusta",
-				icon: <Ionicons name={liked ? "heart" : "heart-outline"} size={22} color={colors.clientBg} />,
+				icon: (
+					<Ionicons
+						name={liked ? "heart" : "heart-outline"}
+						size={22}
+						color={colors.clientBg}
+					/>
+				),
 				onPress: toggleLike,
 			},
 			{
 				label: "Compartir",
-				icon: <Ionicons name="share-outline" size={22} color={colors.clientBg} />,
+				icon: (
+					<Ionicons
+						name="share-outline"
+						size={22}
+						color={colors.clientBg}
+					/>
+				),
 				onPress: share,
 			},
 			{
 				label: "Buscar en la tienda",
-				icon: <Ionicons name="search-outline" size={22} color={colors.clientBg} />,
+				icon: (
+					<Ionicons
+						name="search-outline"
+						size={22}
+						color={colors.clientBg}
+					/>
+				),
 				onPress: () => setSearching(true),
 			},
 			{
 				label: "Información de la tienda",
-				icon: <Ionicons name="information-circle-outline" size={22} color={colors.clientBg} />,
-				onPress: () => navigation.navigate("BusinessInfo", { businessId: business.id }),
+				icon: (
+					<Ionicons
+						name="information-circle-outline"
+						size={22}
+						color={colors.clientBg}
+					/>
+				),
+				onPress: () =>
+					navigation.navigate("BusinessInfo", {
+						businessId: business.id,
+					}),
 			},
 		]);
 
 	const header = (
 		<View>
-			<View style={[styles.cover, { backgroundColor: colors.clientBg }]}>
-				{business.coverUrl && <Image source={{ uri: business.coverUrl }} style={StyleSheet.absoluteFill} />}
-				<View style={styles.coverBar}>
-					<RoundButton icon="arrow-back" label="Volver" onPress={() => navigation.goBack()} />
+			<View
+				style={[
+					styles.cover,
+					{
+						backgroundColor: colors.clientBg,
+						height: 108 + insets.top,
+					},
+				]}
+			>
+				<BusinessImage
+					kind="cover"
+					uri={business.coverUrl}
+					style={StyleSheet.absoluteFill}
+				/>
+				<View
+					style={[
+						styles.coverBar,
+						{ paddingTop: Math.max(insets.top - 30, Spacing.sm) },
+					]}
+				>
+					<RoundButton
+						icon="arrow-back"
+						label="Volver"
+						onPress={() => navigation.goBack()}
+					/>
 					<View style={styles.coverActions}>
-						<RoundButton icon="search-outline" label="Buscar en la tienda" onPress={() => setSearching(true)} />
+						<RoundButton
+							icon="search-outline"
+							label="Buscar en la tienda"
+							onPress={() => setSearching(true)}
+						/>
 						<RoundButton
 							icon={liked ? "heart" : "heart-outline"}
 							label={liked ? "Quitar de Me gusta" : "Me gusta"}
 							onPress={toggleLike}
 							tint={liked ? "error" : undefined}
 						/>
-						<RoundButton icon="ellipsis-horizontal" label="Más opciones" onPress={openMenu} />
+						<RoundButton
+							icon="ellipsis-horizontal"
+							label="Más opciones"
+							onPress={openMenu}
+						/>
 					</View>
 				</View>
 			</View>
 			<View style={styles.info}>
-				<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{business.name}</Text>
-				<Text style={{ color: colors.textSecondaryLight }}>{categoryLabel(business.category)}</Text>
+				{/* Foto de perfil: sobresale de la portada. */}
+				<View
+					style={[
+						styles.avatar,
+						{
+							borderColor: colors.backgroundLight,
+							backgroundColor: colors.backgroundLight,
+						},
+					]}
+				>
+					<BusinessImage
+						kind="logo"
+						uri={business.logoUrl}
+						style={StyleSheet.absoluteFill}
+					/>
+				</View>
+				<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
+					{business.name}
+				</Text>
+				<Text style={{ color: colors.textSecondaryLight }}>
+					{categoryLabel(business.category)}
+				</Text>
 				{!!business.description && (
-					<Text style={{ color: colors.textSecondaryLight, marginTop: Spacing.xs }}>{business.description}</Text>
+					<Text
+						style={{
+							color: colors.textSecondaryLight,
+							marginTop: Spacing.xs,
+						}}
+					>
+						{business.description}
+					</Text>
 				)}
 				<View style={styles.chips}>
 					<Chip
 						text={business.isOpen ? "Abierto" : "Cerrado"}
 						fg={business.isOpen ? colors.success : colors.error}
-						bg={business.isOpen ? colors.successLight : colors.errorLight}
+						bg={
+							business.isOpen
+								? colors.successLight
+								: colors.errorLight
+						}
 					/>
 					{modes.map((m) => (
-						<Chip key={m} text={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
+						<Chip
+							key={m}
+							text={FULFILLMENT_LABELS[m]}
+							fg={colors.clientBg}
+							bg={colors.clientLight}
+						/>
 					))}
 					{modes.includes("delivery") && (
-						<Chip text={shippingSummary(business, deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip
+							text={shippingSummary(business, deliverySettings)}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
 					)}
 					{business.minOrder > 0 && (
-						<Chip text={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip
+							text={`Mínimo ${formatMoney(business.minOrder)}`}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
 					)}
 					{sellsProducts && (
-						<Chip text={`${business.prepTimeMinutes} min de preparación`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip
+							text={`${business.prepTimeMinutes} min de preparación`}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
 					)}
 					{sellsServices && business.depositAmount > 0 && (
-						<Chip text={`Apartado ${formatMoney(business.depositAmount)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip
+							text={`Apartado ${formatMoney(business.depositAmount)}`}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
 					)}
 				</View>
 				{!business.isOpen && sellsProducts && (
-					<Text style={{ color: colors.warning, marginTop: Spacing.sm, fontSize: FontSize.sm }}>
-						Por ahora está cerrado: puedes ver el menú, pero no hacer pedidos.
+					<Text
+						style={{
+							color: colors.warning,
+							marginTop: Spacing.sm,
+							fontSize: FontSize.sm,
+						}}
+					>
+						Por ahora está cerrado: puedes ver el menú, pero no
+						hacer pedidos.
 					</Text>
 				)}
 			</View>
@@ -214,11 +380,32 @@ const Detail = ({ business }: { business: Business }) => {
 	);
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+		<View
+			style={[
+				styles.container,
+				{ backgroundColor: colors.backgroundLight },
+			]}
+		>
 			{searching && (
-				<View style={[styles.searchBar, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
-					<TouchableOpacity onPress={closeSearch} hitSlop={10} accessibilityLabel="Cerrar búsqueda">
-						<Ionicons name="arrow-back" size={22} color={colors.textPrimaryLight} />
+				<View
+					style={[
+						styles.searchBar,
+						{
+							backgroundColor: colors.surfaceLight,
+							borderColor: colors.borderLight,
+						},
+					]}
+				>
+					<TouchableOpacity
+						onPress={closeSearch}
+						hitSlop={10}
+						accessibilityLabel="Cerrar búsqueda"
+					>
+						<Ionicons
+							name="arrow-back"
+							size={22}
+							color={colors.textPrimaryLight}
+						/>
 					</TouchableOpacity>
 					<TextInput
 						autoFocus
@@ -226,12 +413,25 @@ const Detail = ({ business }: { business: Business }) => {
 						onChangeText={setQuery}
 						placeholder={`Buscar en ${business.name}`}
 						placeholderTextColor={colors.textSecondaryLight}
-						style={[styles.searchInput, { color: colors.textPrimaryLight, backgroundColor: colors.inputBg }]}
+						style={[
+							styles.searchInput,
+							{
+								color: colors.textPrimaryLight,
+								backgroundColor: colors.inputBg,
+							},
+						]}
 						returnKeyType="search"
 					/>
 					{!!query && (
-						<TouchableOpacity onPress={() => setQuery("")} hitSlop={10}>
-							<Ionicons name="close-circle" size={20} color={colors.textSecondaryLight} />
+						<TouchableOpacity
+							onPress={() => setQuery("")}
+							hitSlop={10}
+						>
+							<Ionicons
+								name="close-circle"
+								size={20}
+								color={colors.textSecondaryLight}
+							/>
 						</TouchableOpacity>
 					)}
 				</View>
@@ -243,10 +443,23 @@ const Detail = ({ business }: { business: Business }) => {
 				ListHeaderComponent={searching ? undefined : header}
 				stickySectionHeadersEnabled={false}
 				refreshControl={
-					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
+					<RefreshControl
+						refreshing={loading}
+						onRefresh={refetch}
+						colors={[colors.clientBg]}
+						tintColor={colors.clientBg}
+					/>
 				}
 				renderSectionHeader={({ section }) => (
-					<Text style={[styles.sectionTitle, { color: colors.textPrimaryLight, backgroundColor: colors.backgroundLight }]}>
+					<Text
+						style={[
+							styles.sectionTitle,
+							{
+								color: colors.textPrimaryLight,
+								backgroundColor: colors.backgroundLight,
+							},
+						]}
+					>
 						{section.title}
 					</Text>
 				)}
@@ -254,68 +467,185 @@ const Detail = ({ business }: { business: Business }) => {
 					const blocked = blockReason(item);
 					return (
 						<TouchableOpacity
-							style={[styles.row, { borderColor: colors.borderLight, opacity: blocked ? 0.55 : 1 }]}
+							style={[
+								styles.row,
+								{
+									borderColor: colors.borderLight,
+									opacity: blocked ? 0.55 : 1,
+								},
+							]}
 							onPress={() => setSelected(item)}
 							disabled={!!blocked}
 							activeOpacity={0.7}
 						>
 							<View style={{ flex: 1, gap: 2 }}>
-								<Text style={[styles.pname, { color: colors.textPrimaryLight }]}>{item.name}</Text>
+								<Text
+									style={[
+										styles.pname,
+										{ color: colors.textPrimaryLight },
+									]}
+								>
+									{item.name}
+								</Text>
 								{!!item.description && (
-									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
+									<Text
+										style={{
+											color: colors.textSecondaryLight,
+											fontSize: FontSize.sm,
+										}}
+										numberOfLines={2}
+									>
 										{item.description}
 									</Text>
 								)}
 								<View style={styles.priceRow}>
-									<Text style={[styles.price, { color: colors.textPrimaryLight }]}>
-										{item.priceType === "estimated" ? "Desde " : ""}
+									<Text
+										style={[
+											styles.price,
+											{ color: colors.textPrimaryLight },
+										]}
+									>
+										{item.priceType === "estimated"
+											? "Desde "
+											: ""}
 										{formatMoney(item.price)}
 									</Text>
-									{item.compareAtPrice != null && item.compareAtPrice > item.price && (
-										<Text style={{ color: colors.textSecondaryLight, textDecorationLine: "line-through", fontSize: FontSize.sm }}>
-											{formatMoney(item.compareAtPrice)}
-										</Text>
-									)}
+									{item.compareAtPrice != null &&
+										item.compareAtPrice > item.price && (
+											<Text
+												style={{
+													color: colors.textSecondaryLight,
+													textDecorationLine:
+														"line-through",
+													fontSize: FontSize.sm,
+												}}
+											>
+												{formatMoney(
+													item.compareAtPrice,
+												)}
+											</Text>
+										)}
 								</View>
-								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+								<Text
+									style={{
+										color: colors.textSecondaryLight,
+										fontSize: FontSize.xs,
+									}}
+								>
 									{[
-										item.kind === "service" && item.durationMinutes ? `${item.durationMinutes} min` : null,
-										item.priceType === "estimated" ? "Precio aproximado" : null,
-										item.calories ? `${item.calories} kcal` : null,
-										...item.tags.map((t) => PRODUCT_TAGS.find((x) => x.value === t)?.label),
+										item.kind === "service" &&
+										item.durationMinutes
+											? `${item.durationMinutes} min`
+											: null,
+										item.priceType === "estimated"
+											? "Precio aproximado"
+											: null,
+										item.calories
+											? `${item.calories} kcal`
+											: null,
+										...item.tags.map(
+											(t) =>
+												PRODUCT_TAGS.find(
+													(x) => x.value === t,
+												)?.label,
+										),
 									]
 										.filter(Boolean)
 										.join(" · ")}
 								</Text>
 								{blocked && (
-									<Text style={{ color: colors.error, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
+									<Text
+										style={{
+											color: colors.error,
+											fontSize: FontSize.xs,
+											fontWeight: FontWeight.semibold,
+										}}
+									>
 										{blocked}
 									</Text>
 								)}
 							</View>
 							<View style={styles.media}>
-								{item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.thumb} />}
-								{!blocked && (
-									<TouchableOpacity
-										onPress={() => quickAdd(item)}
-										style={[
-											styles.plus,
-											item.imageUrl ? styles.plusOnImage : null,
-											{
-												backgroundColor: inCart[item.id] ? colors.clientBg : colors.surfaceLight,
-												borderColor: colors.borderLight,
-											},
-										]}
-										hitSlop={8}
-										accessibilityLabel={`Agregar ${item.name}`}
-									>
-										{inCart[item.id] ? (
-											<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.bold }}>{inCart[item.id]}</Text>
-										) : (
-											<Ionicons name="add" size={22} color={colors.textPrimaryLight} />
-										)}
-									</TouchableOpacity>
+								{item.imageUrl && (
+									<Image
+										source={{ uri: item.imageUrl }}
+										style={styles.thumb}
+									/>
 								)}
+								{!blocked &&
+									(inCart[item.id] ? (
+										<View
+											style={[
+												styles.stepper,
+												item.imageUrl
+													? styles.plusOnImage
+													: null,
+												{
+													backgroundColor:
+														colors.clientBg,
+												},
+											]}
+										>
+											<TouchableOpacity
+												onPress={() => stepDown(item)}
+												hitSlop={6}
+												style={styles.stepBtn}
+												accessibilityLabel={`Quitar uno de ${item.name}`}
+											>
+												<Ionicons
+													name="remove"
+													size={20}
+													color={colors.textOnPrimary}
+												/>
+											</TouchableOpacity>
+											<Text
+												style={[
+													styles.stepQty,
+													{
+														color: colors.textOnPrimary,
+													},
+												]}
+											>
+												{inCart[item.id]}
+											</Text>
+											<TouchableOpacity
+												onPress={() => stepUp(item)}
+												hitSlop={6}
+												style={styles.stepBtn}
+												accessibilityLabel={`Agregar otro ${item.name}`}
+											>
+												<Ionicons
+													name="add"
+													size={20}
+													color={colors.textOnPrimary}
+												/>
+											</TouchableOpacity>
+										</View>
+									) : (
+										<TouchableOpacity
+											onPress={() => quickAdd(item)}
+											style={[
+												styles.plus,
+												item.imageUrl
+													? styles.plusOnImage
+													: null,
+												{
+													backgroundColor:
+														colors.surfaceLight,
+													borderColor:
+														colors.borderLight,
+												},
+											]}
+											hitSlop={8}
+											accessibilityLabel={`Agregar ${item.name}`}
+										>
+											<Ionicons
+												name="add"
+												size={22}
+												color={colors.textPrimaryLight}
+											/>
+										</TouchableOpacity>
+									))}
 							</View>
 						</TouchableOpacity>
 					);
@@ -325,15 +655,28 @@ const Detail = ({ business }: { business: Business }) => {
 						<EmptyState
 							isFiltering={!!query}
 							colors={colors}
-							title={error ? "Algo salió mal" : query ? "Sin resultados" : "Sin productos por ahora"}
-							description={error ?? "Este negocio aún no tiene catálogo disponible."}
+							title={
+								error
+									? "Algo salió mal"
+									: query
+										? "Sin resultados"
+										: "Sin productos por ahora"
+							}
+							description={
+								error ??
+								"Este negocio aún no tiene catálogo disponible."
+							}
 						/>
 					)
 				}
 				contentContainerStyle={{ paddingBottom: Spacing.xl }}
 			/>
 			<CartBar />
-			<ProductSheet product={selected} onClose={() => setSelected(null)} onAdd={add} />
+			<ProductSheet
+				product={selected}
+				onClose={() => setSelected(null)}
+				onAdd={add}
+			/>
 		</View>
 	);
 };
@@ -365,15 +708,27 @@ const RoundButton = ({
 
 const Chip = ({ text, fg, bg }: { text: string; fg: string; bg: string }) => (
 	<View style={[styles.chip, { backgroundColor: bg }]}>
-		<Text style={{ color: fg, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>{text}</Text>
+		<Text
+			style={{
+				color: fg,
+				fontSize: FontSize.xs,
+				fontWeight: FontWeight.semibold,
+			}}
+		>
+			{text}
+		</Text>
 	</View>
 );
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
-	cover: { height: 140, justifyContent: "flex-start" },
-	coverBar: { flexDirection: "row", justifyContent: "space-between", padding: Spacing.md },
+	cover: { height: 140, justifyContent: "flex-start", overflow: "hidden" },
+	coverBar: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		padding: Spacing.md,
+	},
 	coverActions: { flexDirection: "row", gap: Spacing.sm },
 	round: {
 		width: 36,
@@ -390,8 +745,19 @@ const styles = StyleSheet.create({
 		paddingVertical: Spacing.sm,
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
-	searchInput: { flex: 1, height: 40, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
-	media: { width: 84, minHeight: 84, justifyContent: "center", alignItems: "flex-end" },
+	searchInput: {
+		flex: 1,
+		height: 40,
+		borderRadius: BorderRadius.md,
+		paddingHorizontal: Spacing.md,
+		fontSize: FontSize.md,
+	},
+	media: {
+		width: 84,
+		minHeight: 84,
+		justifyContent: "center",
+		alignItems: "flex-end",
+	},
 	plus: {
 		width: 34,
 		height: 34,
@@ -401,10 +767,47 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	plusOnImage: { position: "absolute", right: -6, bottom: -6 },
+	stepper: {
+		flexDirection: "row",
+		alignItems: "center",
+		height: 34,
+		borderRadius: BorderRadius.md,
+	},
+	stepBtn: {
+		width: 30,
+		height: 34,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	stepQty: { minWidth: 18, textAlign: "center", fontWeight: FontWeight.bold },
 	info: { padding: Spacing.lg, gap: 2 },
+	avatar: {
+		width: 80,
+		height: 80,
+		borderRadius: BorderRadius.xl,
+		borderWidth: 4,
+		overflow: "hidden",
+		// Sombra para que se separe de la portada (sobre todo cuando ambas son las imágenes por defecto).
+		elevation: 4,
+		shadowColor: "#000",
+		shadowOpacity: 0.18,
+		shadowRadius: 6,
+		shadowOffset: { width: 0, height: 2 },
+		marginTop: -(Spacing.lg + 40),
+		marginBottom: Spacing.sm,
+	},
 	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
-	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
-	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 3, borderRadius: BorderRadius.md },
+	chips: {
+		flexDirection: "row",
+		flexWrap: "wrap",
+		gap: Spacing.xs,
+		marginTop: Spacing.sm,
+	},
+	chip: {
+		paddingHorizontal: Spacing.sm,
+		paddingVertical: 3,
+		borderRadius: BorderRadius.md,
+	},
 	sectionTitle: {
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,
@@ -422,5 +825,10 @@ const styles = StyleSheet.create({
 	pname: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	priceRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
 	price: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
-	thumb: { width: 76, height: 76, borderRadius: BorderRadius.md, alignSelf: "flex-start" },
+	thumb: {
+		width: 76,
+		height: 76,
+		borderRadius: BorderRadius.md,
+		alignSelf: "flex-start",
+	},
 });

@@ -59,7 +59,7 @@ export const BusinessesScreen = () => {
 						last
 						title={b.name}
 						subtitle={b.owner_name ?? b.phone}
-						leading={<Avatar name={b.name} uri={b.logo_url} />}
+						leading={<Avatar business name={b.name} uri={b.logo_url} />}
 						onPress={() => navigation.navigate("BusinessDetail", { id: b.id })}
 						meta={<Badge label={BUSINESS_STATUS[b.status]?.label ?? b.status} tone={BUSINESS_STATUS[b.status]?.tone} />}
 						right={

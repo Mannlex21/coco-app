@@ -6,7 +6,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { AnimatedModal, InputField, PrimaryButton } from "@coco/shared/components";
+import { AnimatedModal, InputField, SheetActions } from "@coco/shared/components";
 
 interface Props {
 	visible: boolean;
@@ -45,18 +45,13 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 				editable={!loading}
 				showLabel
 			/>
-			<PrimaryButton
-				title="Cerrar cita"
+			<SheetActions
+				onCancel={onClose}
+				confirmTitle="Cerrar cita"
 				disabled={!valid}
 				loading={loading}
-				onPress={() => valid && onConfirm(amount)}
+				onConfirm={() => valid && onConfirm(amount)}
 			/>
-			<Text
-				onPress={onClose}
-				style={{ color: colors.textSecondaryLight, textAlign: "center", fontWeight: FontWeight.semibold, padding: Spacing.sm }}
-			>
-				Cancelar
-			</Text>
 		</View>
 	);
 };

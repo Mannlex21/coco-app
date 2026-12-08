@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
 		minHeight: 48,
 	},
 	disabled: { opacity: 0.6 },
-	text: { fontWeight: FontWeight.semibold, fontSize: 15 },
+	text: { fontWeight: FontWeight.semibold, fontSize: 15, textAlign: "center" },
 });

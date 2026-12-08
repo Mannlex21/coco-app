@@ -13,8 +13,6 @@ import { type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { InputField } from "@coco/shared/components/InputField";
-import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
-import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import type { CatalogProduct } from "@/hooks/useBusinessCatalog";
 import { toCartItem } from "@/utils/cartItem";
 import { formatMoney } from "@/utils/orderUi";
@@ -69,7 +67,14 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 
 	return (
 		<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight }]}>
-			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{product.name}</Text>
+			<View style={styles.titleRow}>
+				<Text style={[styles.title, { color: colors.textPrimaryLight }]} numberOfLines={2}>
+					{product.name}
+				</Text>
+				<TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Cerrar">
+					<Ionicons name="close" size={24} color={colors.textSecondaryLight} />
+				</TouchableOpacity>
+			</View>
 			{!!product.description && (
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{product.description}</Text>
 			)}
@@ -108,27 +113,6 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 				))}
 			</ScrollView>
 
-			<View style={styles.footer}>
-				<View style={styles.stepper}>
-					<TouchableOpacity onPress={() => setQuantity((q) => Math.max(1, q - 1))} style={styles.stepBtn}>
-						<Ionicons name="remove" size={20} color={colors.textPrimaryLight} />
-					</TouchableOpacity>
-					<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
-					<TouchableOpacity
-						onPress={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-						style={styles.stepBtn}
-						disabled={quantity >= maxQty}
-					>
-						<Ionicons name="add" size={20} color={quantity >= maxQty ? colors.borderLight : colors.textPrimaryLight} />
-					</TouchableOpacity>
-				</View>
-				<PrimaryButton
-					style={{ flex: 1 }}
-					title={`Agregar · ${formatMoney(unit * quantity)}`}
-					disabled={!!missing}
-					onPress={add}
-				/>
-			</View>
 			{product.maxPerOrder != null && (
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
 					Máximo {product.maxPerOrder} por pedido
@@ -139,14 +123,41 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 					Elige una opción en «{missing.name}»
 				</Text>
 			)}
-			<SecondaryButton title="Cancelar" onPress={onClose} />
+			{/* Una sola fila compacta: cantidad y agregar. Para salir está la X y tocar fuera de la hoja. */}
+			<View style={styles.footer}>
+				<View style={[styles.stepper, { backgroundColor: colors.inputBg }]}>
+					<TouchableOpacity onPress={() => setQuantity((q) => Math.max(1, q - 1))} style={styles.stepBtn} hitSlop={6}>
+						<Ionicons name="remove" size={20} color={colors.textPrimaryLight} />
+					</TouchableOpacity>
+					<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
+					<TouchableOpacity
+						onPress={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+						style={styles.stepBtn}
+						disabled={quantity >= maxQty}
+						hitSlop={6}
+					>
+						<Ionicons name="add" size={20} color={quantity >= maxQty ? colors.borderLight : colors.textPrimaryLight} />
+					</TouchableOpacity>
+				</View>
+				<TouchableOpacity
+					style={[styles.addBtn, { backgroundColor: colors.clientBg }, !!missing && { opacity: 0.5 }]}
+					onPress={add}
+					disabled={!!missing}
+					activeOpacity={0.8}
+				>
+					<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold }}>
+						Agregar · {formatMoney(unit * quantity)}
+					</Text>
+				</TouchableOpacity>
+			</View>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
 	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	titleRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.sm },
+	title: { flex: 1, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	groupTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	option: {
 		flexDirection: "row",
@@ -157,8 +168,9 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 	},
 	optionName: { flex: 1, fontSize: FontSize.md },
-	footer: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
-	stepper: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	footer: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	stepper: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
+	addBtn: { flex: 1, height: 44, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	stepBtn: { padding: Spacing.xs },
 	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, minWidth: 24, textAlign: "center" },
 });

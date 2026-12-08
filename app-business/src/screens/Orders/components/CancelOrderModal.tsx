@@ -12,7 +12,7 @@ import {
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
-import { AnimatedModal, PrimaryButton } from "@coco/shared/components";
+import { AnimatedModal, SheetActions } from "@coco/shared/components";
 import { CANCEL_REASONS } from "@/screens/Orders/orderUi";
 
 interface CancelOrderModalProps {
@@ -113,18 +113,15 @@ const CancelSheet = ({
 					]}
 				/>
 
-				<PrimaryButton
-					title="Confirmar cancelación"
-					onPress={() => onConfirm(reason)}
+				<SheetActions
+					cancelTitle="Volver"
+					onCancel={onClose}
+					confirmTitle="Confirmar cancelación"
+					onConfirm={() => onConfirm(reason)}
 					loading={loading}
 					disabled={reason.trim().length === 0}
-					style={{ backgroundColor: colors.error }}
+					danger
 				/>
-				<TouchableOpacity onPress={onClose} style={styles.dismiss}>
-					<Text style={{ color: colors.textSecondaryLight }}>
-						Volver
-					</Text>
-				</TouchableOpacity>
 			</View>
 		</>
 	);
@@ -151,5 +148,4 @@ const styles = StyleSheet.create({
 		paddingVertical: Spacing.sm + 4,
 		fontSize: FontSize.md,
 	},
-	dismiss: { alignItems: "center", paddingVertical: Spacing.sm },
 });

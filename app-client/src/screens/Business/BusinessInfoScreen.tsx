@@ -8,6 +8,7 @@ import {
 	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -61,13 +62,7 @@ const Info = ({ business }: { business: Business }) => {
 	return (
 		<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>
 			<View style={styles.head}>
-				{business.logoUrl ? (
-					<Image source={{ uri: business.logoUrl }} style={styles.logo} />
-				) : (
-					<View style={[styles.logo, { backgroundColor: colors.inputBg, alignItems: "center", justifyContent: "center" }]}>
-						<Ionicons name="storefront-outline" size={30} color={colors.textSecondaryLight} />
-					</View>
-				)}
+				<BusinessImage kind="logo" uri={business.logoUrl} style={styles.logo} />
 				<View style={{ flex: 1, gap: 2 }}>
 					<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{business.name}</Text>
 					<Text style={{ color: colors.textSecondaryLight }}>{categoryLabel(business.category)}</Text>

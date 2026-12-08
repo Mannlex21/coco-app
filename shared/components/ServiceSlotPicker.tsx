@@ -13,8 +13,7 @@ import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { MonthCalendar } from "@coco/shared/components/MonthCalendar";
-import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
-import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
+import { SheetActions } from "@coco/shared/components/SheetActions";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { addDays, dayKey, formatLongDate, formatTimeIn } from "@coco/shared/utils/calendar";
 
@@ -118,13 +117,13 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 					</>
 				)}
 			</ScrollView>
-			<PrimaryButton
-				title={confirmLabel ?? "Confirmar"}
+			<SheetActions
+				onCancel={onClose}
+				confirmTitle={confirmLabel ?? "Confirmar"}
 				disabled={!slot}
 				loading={loading}
-				onPress={() => slot && onPick(slot)}
+				onConfirm={() => slot && onPick(slot)}
 			/>
-			<SecondaryButton title="Cancelar" onPress={onClose} />
 		</View>
 	);
 };

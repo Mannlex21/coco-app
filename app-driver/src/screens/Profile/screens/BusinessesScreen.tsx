@@ -1,3 +1,4 @@
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { useState } from "react";
 import {
 	View,
@@ -119,14 +120,12 @@ export const BusinessesScreen = ({ navigation }: any) => {
 									},
 								]}
 							>
-								<Text
-									style={[
-										styles.name,
-										{ color: colors.textPrimaryLight },
-									]}
-								>
-									{link.businessName}
-								</Text>
+<View style={styles.nameRow}>
+	<BusinessImage kind="logo" uri={link.businessLogoUrl} style={styles.logo} />
+	<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+		{link.businessName}
+	</Text>
+</View>
 								{link.businessAddress ? (
 									<Text
 										style={{
@@ -215,14 +214,12 @@ export const BusinessesScreen = ({ navigation }: any) => {
 									},
 								]}
 							>
-								<Text
-									style={[
-										styles.name,
-										{ color: colors.textPrimaryLight },
-									]}
-								>
-									{link.businessName}
-								</Text>
+<View style={styles.nameRow}>
+	<BusinessImage kind="logo" uri={link.businessLogoUrl} style={styles.logo} />
+	<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+		{link.businessName}
+	</Text>
+</View>
 								<Text
 									style={{
 										color: link.paused
@@ -283,7 +280,9 @@ const styles = StyleSheet.create({
 		padding: Spacing.md,
 		gap: 4,
 	},
-	name: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	name: { flex: 1, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	logo: { width: 40, height: 40, borderRadius: BorderRadius.md },
 	actions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.sm },
 	button: {
 		flex: 1,

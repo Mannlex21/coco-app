@@ -11,7 +11,12 @@ import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useNavigation } from "@react-navigation/native";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
-export const PreferencesCard = () => {
+interface Props {
+	/** Ruta de la pantalla de direcciones; solo la app de cliente la tiene y muestra la opción. */
+	addressesRoute?: string;
+}
+
+export const PreferencesCard = ({ addressesRoute }: Props) => {
 	const { colors, isDark, toggleTheme } = useTheme();
 	const accent = useRoleColor();
 	const navigation = useNavigation<any>();
@@ -56,6 +61,20 @@ export const PreferencesCard = () => {
 					thumbColor={colors.textOnPrimary}
 				/>
 			</View>
+
+			{addressesRoute && (
+				<TouchableOpacity
+					style={[styles.optionRow, { borderBottomColor: separatorColor }]}
+					onPress={() => navigation.navigate(addressesRoute)}
+					activeOpacity={0.6}
+				>
+					<View style={styles.optionLeft}>
+						<Ionicons name="location" size={22} color={iconColor} />
+						<Text style={[styles.optionLabel, { color: textColor }]}>Direcciones</Text>
+					</View>
+					<Ionicons name="chevron-forward" size={20} color={subTextColor} />
+				</TouchableOpacity>
+			)}
 
 			{/* Opción de Notificaciones */}
 			<TouchableOpacity

@@ -31,6 +31,8 @@ import { CheckoutScreen } from "@/screens/Cart/CheckoutScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
+import { AddressesScreen } from "@/screens/Addresses/AddressesScreen";
+import { AddressFormScreen } from "@/screens/Addresses/AddressFormScreen";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -104,6 +106,8 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Checkout" component={CheckoutScreen} options={getScreenOptions("Confirmar pedido")} />
 			<RootStack.Screen name="OrderDetail" component={OrderDetailScreen} options={getScreenOptions("Pedido")} />
 			<RootStack.Screen name="UserSetup" component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
+			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			<RootStack.Screen name="Legal" component={LegalScreen} options={getScreenOptions("Legal")} />
 			<RootStack.Screen name="Notifications" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 			<RootStack.Screen name="NotificationPrefs" component={NotificationsScreen} options={getScreenOptions("Preferencias")} />

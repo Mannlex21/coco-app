@@ -1,3 +1,4 @@
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import {
 	View,
 	StyleSheet,
@@ -50,6 +51,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 			activeOpacity={0.7}
 		>
 			<View style={styles.top}>
+				{!errand && <BusinessImage kind="logo" uri={order.businessLogoUrl} style={styles.logo} />}
 				<View style={{ flex: 1 }}>
 					<Text
 						style={[
@@ -149,6 +151,7 @@ const styles = StyleSheet.create({
 		gap: Spacing.xs,
 	},
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	logo: { width: 40, height: 40, borderRadius: BorderRadius.md },
 	business: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	meta: { fontSize: FontSize.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: 6 },

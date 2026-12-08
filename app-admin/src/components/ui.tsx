@@ -10,6 +10,7 @@ import {
 	ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Text } from "@coco/shared/components/Typography";
 import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -229,7 +230,18 @@ export const StatTile = ({
 	);
 };
 
-export const Avatar = ({ name, uri, size = 44 }: { name: string | null; uri?: string | null; size?: number }) => {
+export const Avatar = ({
+	name,
+	uri,
+	size = 44,
+	business,
+}: {
+	name: string | null;
+	uri?: string | null;
+	size?: number;
+	/** Es el logo de un negocio: sin imagen se ve la de Coco por defecto, en lugar de las iniciales. */
+	business?: boolean;
+}) => {
 	const { colors } = useTheme();
 	return (
 		<View
@@ -238,7 +250,9 @@ export const Avatar = ({ name, uri, size = 44 }: { name: string | null; uri?: st
 				{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.inputBg },
 			]}
 		>
-			{uri ? (
+			{business ? (
+				<BusinessImage kind="logo" uri={uri} style={styles.avatarImg} />
+			) : uri ? (
 				<Image source={{ uri }} style={styles.avatarImg} />
 			) : (
 				<Text style={[styles.avatarText, { color: colors.textSecondaryLight, fontSize: size / 3 }]}>

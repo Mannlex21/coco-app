@@ -77,6 +77,7 @@ const styles = StyleSheet.create({
 		opacity: 0.6,
 	},
 	btnText: {
+		textAlign: "center", // si el título se parte en dos líneas, ambas quedan centradas
 		fontWeight: FontWeight.semibold,
 		fontSize: 15,
 	},

@@ -60,7 +60,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 			) : (
 				<Body refreshing={refreshing} onRefresh={refresh}>
 					<View style={styles.head}>
-						<Avatar name={b.name} uri={b.logo_url} size={64} />
+						<Avatar business name={b.name} uri={b.logo_url} size={64} />
 						<View style={styles.headText}>
 							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{b.name}</Text>
 							<Badge label={BUSINESS_STATUS[b.status]?.label ?? b.status} tone={BUSINESS_STATUS[b.status]?.tone} />

@@ -26,6 +26,7 @@ export interface DriverLink {
 	businessId: string;
 	businessName: string;
 	businessAddress: string;
+	businessLogoUrl?: string;
 	status: "pending" | "active";
 	paused: boolean;
 	schedule: WeeklySchedule | null;

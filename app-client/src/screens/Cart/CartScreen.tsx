@@ -8,6 +8,7 @@ import {
 	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -64,13 +65,7 @@ export const CartScreen = () => {
 						keyboardShouldPersistTaps="handled"
 						ListHeaderComponent={
 							<View style={styles.bizRow}>
-								{business?.logoUrl ? (
-									<Image source={{ uri: business.logoUrl }} style={styles.bizLogo} />
-								) : (
-									<View style={[styles.bizLogo, { backgroundColor: colors.inputBg, alignItems: "center", justifyContent: "center" }]}>
-										<Ionicons name="storefront-outline" size={20} color={colors.textSecondaryLight} />
-									</View>
-								)}
+								<BusinessImage kind="logo" uri={business?.logoUrl} style={styles.bizLogo} />
 								<View style={{ flex: 1 }}>
 									{loading ? (
 										<ActivityIndicator color={colors.clientBg} />

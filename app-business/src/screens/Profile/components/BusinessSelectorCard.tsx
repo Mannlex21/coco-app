@@ -1,3 +1,4 @@
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { canOpenBusiness } from "@/utils/businessStatus";
 import {
 	View,
@@ -178,14 +179,13 @@ export const BusinessSelectorCard = () => {
 									onPress={() => handleOpenMenu(business)}
 									activeOpacity={0.6}
 								>
-									<Ionicons
-										name="storefront"
-										size={22}
-										color={
-											isSelected
-												? colors.businessBg
-												: iconColor
-										}
+									<BusinessImage
+										kind="logo"
+										uri={business.logoUrl}
+										style={[
+											styles.logo,
+											isSelected && { borderColor: colors.businessBg },
+										]}
 									/>
 									<Text
 										style={[
@@ -262,6 +262,7 @@ export const BusinessSelectorCard = () => {
 };
 
 const styles = StyleSheet.create({
+	logo: { width: 30, height: 30, borderRadius: 8, borderWidth: 2, borderColor: "transparent" },
 	sectionContainer: {
 		width: "100%",
 		paddingVertical: Spacing.sm,

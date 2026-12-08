@@ -21,6 +21,8 @@ import { EmptyState } from "@coco/shared/components/EmptyState";
 import { SearchInput } from "@coco/shared/components/SearchInput";
 import { CartBar } from "@/components/CartBar";
 import { AddressSheet } from "@/components/AddressSheet";
+import { FilterSheet } from "@/components/FilterSheet";
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
 import { useUnreadCount } from "@/hooks/useInbox";
@@ -85,6 +87,7 @@ export const HomeScreen = () => {
 	const [filters, setFilters] = useState<FilterId[]>([]);
 	const [search, setSearch] = useState("");
 	const [addressOpen, setAddressOpen] = useState(false);
+	const [filtersOpen, setFiltersOpen] = useState(false);
 
 	const firstName = user?.name?.split(" ")[0];
 	const liked = useMemo(() => new Set(likedIds), [likedIds]);
@@ -160,8 +163,8 @@ export const HomeScreen = () => {
 						colors={colors}
 						placeholder={mode === "services" ? "Buscar servicios" : "Buscar negocios"}
 					/>
-					{categories.length > 0 && (
-						<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+					<View style={styles.rowWithFilter}>
+						<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.row}>
 							{[null, ...categories].map((id) => {
 								const active = id === category;
 								return (
@@ -177,23 +180,20 @@ export const HomeScreen = () => {
 								);
 							})}
 						</ScrollView>
-					)}
-					<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-						{FILTERS[mode].map((f) => {
-							const active = filters.includes(f.id);
-							return (
-								<TouchableOpacity
-									key={f.id}
-									onPress={() => toggleFilter(f.id)}
-									style={[styles.filter, { backgroundColor: active ? colors.textPrimaryLight : colors.inputBg }]}
-								>
-									<Text style={{ color: active ? colors.backgroundLight : colors.textPrimaryLight, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
-										{f.label}
-									</Text>
-								</TouchableOpacity>
-							);
-						})}
-					</ScrollView>
+						<TouchableOpacity
+							onPress={() => setFiltersOpen(true)}
+							hitSlop={8}
+							style={styles.filterBtn}
+							accessibilityLabel="Filtros"
+						>
+							<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
+							{filters.length > 0 && (
+								<View style={[styles.filterBadge, { backgroundColor: colors.clientBg }]}>
+									<Text style={{ color: colors.textOnPrimary, fontSize: 10, fontWeight: FontWeight.bold }}>{filters.length}</Text>
+								</View>
+							)}
+						</TouchableOpacity>
+					</View>
 				</>
 			)}
 		</View>
@@ -205,13 +205,7 @@ export const HomeScreen = () => {
 			onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
 			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 		>
-			{item.logoUrl ? (
-				<Image source={{ uri: item.logoUrl }} style={styles.logo} />
-			) : (
-				<View style={[styles.logo, styles.logoFallback, { backgroundColor: colors.inputBg }]}>
-					<Ionicons name="storefront-outline" size={26} color={colors.textSecondaryLight} />
-				</View>
-			)}
+			<BusinessImage kind="logo" uri={item.logoUrl} style={styles.logo} />
 			<View style={styles.cardBody}>
 				<View style={styles.nameRow}>
 					<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
@@ -241,7 +235,12 @@ export const HomeScreen = () => {
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						{firstName ? `Hola, ${firstName} 👋` : "Hola 👋"}
 					</Text>
-					<TouchableOpacity style={styles.address} onPress={() => setAddressOpen(true)} activeOpacity={0.7}>
+					<TouchableOpacity
+						style={styles.address}
+						// Sin dirección guardada no hay nada que elegir: va directo al formulario.
+						onPress={() => (address ? setAddressOpen(true) : navigation.navigate("AddressForm", {}))}
+						activeOpacity={0.7}
+					>
 						<Ionicons name="location" size={18} color={colors.clientBg} />
 						<Text style={[styles.addressText, { color: colors.textPrimaryLight }]} numberOfLines={1}>
 							{address ? address.name : "Agregar dirección"}
@@ -286,6 +285,16 @@ export const HomeScreen = () => {
 				}
 			/>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
+			{mode !== "errands" && (
+				<FilterSheet
+					visible={filtersOpen}
+					onClose={() => setFiltersOpen(false)}
+					options={FILTERS[mode]}
+					selected={filters}
+					onToggle={(id) => toggleFilter(id as FilterId)}
+					onClear={() => setFilters([])}
+				/>
+			)}
 			{/* Carrito flotante: solo en Inicio y Pedidos. */}
 			<CartBar variant="floating" />
 		</View>
@@ -304,11 +313,23 @@ const styles = StyleSheet.create({
 	modes: { flexDirection: "row", gap: Spacing.sm },
 	mode: { flex: 1, alignItems: "center", gap: 4, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xs, borderRadius: BorderRadius.lg },
 	modeText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold, textAlign: "center" },
-	row: { gap: Spacing.sm },
+	row: { gap: Spacing.sm, alignItems: "center" },
+	rowWithFilter: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	filterBtn: { padding: Spacing.xs },
+	filterBadge: {
+		position: "absolute",
+		top: -2,
+		right: -2,
+		minWidth: 16,
+		height: 16,
+		borderRadius: 8,
+		alignItems: "center",
+		justifyContent: "center",
+		paddingHorizontal: 3,
+	},
 	filter: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: BorderRadius.md },
 	card: { flexDirection: "row", gap: Spacing.md, padding: Spacing.md, borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth },
 	logo: { width: 64, height: 64, borderRadius: BorderRadius.md },
-	logoFallback: { alignItems: "center", justifyContent: "center" },
 	cardBody: { flex: 1, justifyContent: "center", gap: 2 },
 	nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
 	name: { flexShrink: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },

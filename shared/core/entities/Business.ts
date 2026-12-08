@@ -1,3 +1,5 @@
+import type { AddressParts } from "@coco/shared/utils/address";
+
 export type BusinessStatus =
 	"active" | "suspended" | "pending_approval" | "inactive";
 export type BusinessPlan = "free" | "basic" | "premium";
@@ -48,7 +50,8 @@ export interface Business {
 	category: BusinessCategory; // 'food', 'market', 'pharmacy', etc.
 
 	// Contacto y Ubicación (Regla 9.1 de COCO_PROJECT.md)
-	address: string; // Dirección física
+	address: string; // Dirección física (una línea, armada desde addressParts)
+	addressParts?: AddressParts; // Desglose por campos; ausente en negocios anteriores al formulario por campos
 	location: GeoLocation; // { lat: number, lng: number } para el mapa
 	phone: string; // WhatsApp o teléfono de contacto
 

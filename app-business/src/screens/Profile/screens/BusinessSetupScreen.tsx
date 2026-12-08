@@ -22,6 +22,9 @@ import type {
 	ServicePlace,
 	VehicleType,
 } from "@coco/shared/core/entities";
+import { AddressFields } from "@coco/shared/components/AddressFields";
+import { BusinessImage } from "@coco/shared/components/BusinessImage";
+import { AddressParts, formatAddress, parseAddressParts, validateAddress } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
@@ -56,12 +59,13 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		name: business?.name || "",
 		category: business?.category || ("food" as any),
 		description: business?.description || "",
-		address: business?.address || "",
 		phone: business?.phone || "",
 		deliveryCost: business?.deliveryCost?.toString() || "20",
 		prepTimeMinutes: business?.prepTimeMinutes?.toString() || "20",
 		minOrder: business?.minOrder?.toString() || "0",
 	});
+	// Dirección por campos (país → estado → municipio → calle). Un negocio anterior solo tiene el texto libre.
+	const [addressParts, setAddressParts] = useState<AddressParts>(() => parseAddressParts(business?.addressParts));
 	// Quién reparte y envío gratis. Con repartidor independiente la tarifa la fija Coco.
 	const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(business?.deliveryMode ?? "both");
 	const [freeOn, setFreeOn] = useState(business?.freeShippingMin !== undefined);
@@ -171,11 +175,19 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const handleSave = async () => {
 		// Validaciones (igual para ambos casos)
 		const phoneDigits = form.phone.replace(/\D/g, "");
-		if (!form.name.trim() || !form.address.trim() || !form.phone.trim()) {
+		if (!form.name.trim() || !form.phone.trim()) {
 			return showDialog({
 				title: "Campos incompletos",
 				message:
-					"Necesitamos el nombre, dirección y WhatsApp de tu negocio.",
+					"Necesitamos el nombre y el WhatsApp de tu negocio.",
+				intent: "error",
+			});
+		}
+		const addressProblem = validateAddress(addressParts);
+		if (addressProblem) {
+			return showDialog({
+				title: "Dirección incompleta",
+				message: addressProblem,
 				intent: "error",
 			});
 		}
@@ -247,7 +259,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					name: form.name.trim(),
 					category: form.category,
 					description: form.description.trim(),
-					address: form.address.trim(),
+					address: formatAddress(addressParts),
+					address_parts: addressParts,
 					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost) || 0,
 					delivery_mode: deliveryMode,
@@ -266,7 +279,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					name: form.name.trim(),
 					category: form.category,
 					description: form.description.trim(),
-					address: form.address.trim(),
+					address: formatAddress(addressParts),
+					address_parts: addressParts,
 					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost) || 0,
 					delivery_mode: deliveryMode,
@@ -419,20 +433,12 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					disabled={loading}
 					activeOpacity={0.8}
 				>
-					{shownCover ? (
-						<Image
-							source={{ uri: shownCover }}
-							style={styles.coverImage}
-						/>
-					) : (
-						<View style={styles.imageEmpty}>
-							<Ionicons
-								name="image-outline"
-								size={28}
-								color={subTextColor}
-							/>
-							<Text style={{ color: subTextColor }}>
-								Agregar portada
+					{/* Sin portada se ve la imagen por defecto de Coco, con la invitación a agregar una. */}
+					<BusinessImage kind="cover" uri={shownCover} style={styles.coverImage} />
+					{!shownCover && (
+						<View style={[styles.imageEmpty, StyleSheet.absoluteFill, { justifyContent: "flex-end", paddingBottom: 10 }]}>
+							<Text style={{ color: subTextColor, fontWeight: FontWeight.semibold }}>
+								Toca para agregar portada
 							</Text>
 						</View>
 					)}
@@ -454,18 +460,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					disabled={loading}
 					activeOpacity={0.8}
 				>
-					{shownLogo ? (
-						<Image
-							source={{ uri: shownLogo }}
-							style={styles.logoImage}
-						/>
-					) : (
-						<Ionicons
-							name="storefront-outline"
-							size={30}
-							color={subTextColor}
-						/>
-					)}
+					<BusinessImage kind="logo" uri={shownLogo} style={styles.logoImage} />
 					<View
 						style={[
 							styles.logoBadge,
@@ -673,14 +668,15 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					)}
 				</View>
 
-				<InputField
-					label="Dirección física"
-					placeholder="Ej. Calle Nacional #12, Col. Centro"
-					value={form.address}
-					onChangeText={(text) => handleInputChange("address", text)}
-					editable={!loading}
-					showLabel={true}
-				/>
+				<Text style={{ color: textColor, fontWeight: FontWeight.bold, fontSize: FontSize.md }}>
+					Dirección del negocio
+				</Text>
+				{!business?.addressParts && !!business?.address && (
+					<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+						Dirección actual: {business.address}. Complétala con los campos de abajo.
+					</Text>
+				)}
+				<AddressFields value={addressParts} onChange={setAddressParts} editable={!loading} />
 
 				{hasDelivery && (
 					<View style={{ gap: Spacing.sm }}>

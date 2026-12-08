@@ -1,4 +1,5 @@
 import type { Tables } from "@coco/shared/core/database.types";
+import { parseAddressParts } from "@coco/shared/utils/address";
 import type {
 	Business,
 	OpeningDay,
@@ -65,6 +66,7 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	description: row.description ?? undefined,
 	category: (row.category as BusinessCategory | null) ?? "food",
 	address: row.address,
+	addressParts: row.address_parts ? parseAddressParts(row.address_parts) : undefined,
 	location: (row.location as unknown as GeoLocation | null) ?? {
 		lat: 0,
 		lng: 0,
