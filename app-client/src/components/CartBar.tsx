@@ -16,12 +16,15 @@ import { countOf } from "@coco/shared/utils/plural";
 interface Props {
 	/** bar: barra ancha al pie de una pantalla. floating: píldora centrada que flota sobre la barra de pestañas. */
 	variant?: "bar" | "floating";
-	/** Solo floating: distancia desde el borde inferior de la pantalla que lo contiene. */
-	bottom?: number;
+	/** Solo floating: separación entre la píldora y la barra de pestañas. */
+	gap?: number;
 }
 
+// Alto de la FloatingTabBar: 8 (padding superior) + 60 (píldora) + su padding inferior (inset seguro, mínimo 8).
+const TAB_BAR_CONTENT_HEIGHT = 68;
+
 /** Acceso al carrito con el número de artículos y el total; solo aparece con artículos. */
-export const CartBar = ({ variant = "bar", bottom = 12 }: Props) => {
+export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
@@ -50,7 +53,7 @@ export const CartBar = ({ variant = "bar", bottom = 12 }: Props) => {
 
 	if (variant === "floating") {
 		return (
-			<View style={[styles.floatingWrap, { bottom }]} pointerEvents="box-none">
+			<View style={[styles.floatingWrap, { bottom: TAB_BAR_CONTENT_HEIGHT + Math.max(insets.bottom, 8) + gap }]} pointerEvents="box-none">
 				{content}
 			</View>
 		);
