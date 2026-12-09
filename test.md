@@ -216,7 +216,7 @@ Cuentas: `cliente.nuevo`, `negocio.multi`, `repartidor.nuevo`, `cliente.suspendi
 | S01-BVA3 | BVA | Nombre de 1 carácter y de 200+ caracteres | Define límite y lo respeta | UI | ⬜ |
 | S01-EC1 | EC | Correo con mayúsculas y espacio final; emojis en nombre; copiar/pegar con saltos de línea | Normaliza o rechaza, nunca guarda basura | UI | ⬜ |
 | S01-COR1 | COR | Registrarse con correo de cuenta existente **de otro rol** | Debe ofrecer iniciar sesión, no crear duplicado | UI | ⬜ |
-| S01-ERR1 | ERR | Login sin red / servidor caído | Mensaje de red, no pantalla en blanco ni spinner infinito | UI | ⬜ |
+| S01-ERR1 | ERR | Login sin red / servidor caído | Mensaje de red, no pantalla en blanco ni spinner infinito | UI | 🟡 09-Dic: no ejecutable sin cerrar sesión; con pedido en curso «Cerrar Sesión» muestra "Tienes un pedido en curso" (correcto), así que no hay pantalla de login offline sin cancelar un pedido (dato) |
 | S01-ERR2 | ERR | Fila en `users` ausente (cuenta Auth sin perfil) | Cierra sesión con motivo en login (`authError`) | UI | ⬜ |
 | S01-EXC1 | EXC | Consulta de `users` falla por red tras iniciar sesión | Sesión se conserva y se muestra el error | UI | ⬜ |
 | S01-SEC1 | SEC | `signUp` con `options.data.role = 'admin'` | **No** debe crear un admin; el rol se normaliza | API | ✅ 09-Dic (SQL con rollback, alta en `auth.users` con metadata `role=admin`): `users.role` = `business`, `status` = `active`, sin fila en `user_roles`; no hay admin. Observación: un rol desconocido se normaliza a `business` (no a `client`); inofensivo, pero conviene saberlo |
