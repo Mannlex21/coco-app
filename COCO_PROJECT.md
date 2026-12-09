@@ -941,6 +941,12 @@ Ningún diálogo muestra texto interno: `DialogProvider.showDialog` pasa el mens
 - **Calificar:** una calificación por pedido entregado (`rate_order`); a un negocio solo se le califica desde un pedido suyo («Calificar este negocio» en su información lleva al pedido) y el repartidor se califica desde el pedido, también en mandados (solo al repartidor).
 - **Tarjeta de negocio (app-client):** «Me gusta» y estrellas arriba a la derecha; «Abierto/Cerrado» abajo a la izquierda y el envío (con «gratis desde $X») abajo a la derecha. En las listas horizontales con filtro (Inicio del cliente y Negocios del admin) el icono va a la izquierda y la lista continúa a su derecha.
 
+### Versión y número de build de cada app
+- `coco-app/versions.json` guarda la **versión** visible (`version`, se cambia a mano, p. ej. `1.1.0`) y el **número de build** de cada app (`builds.client|business|driver|admin`). `app-version.js` lo lee y cada `app.config.js` lo pone en `version`, `android.versionCode` y `extra.build`.
+- **`build-apk.ps1` (y los `.bat`) suben solos el build de la app que compilan**, escriben `versionCode`/`versionName` en el `android/` reutilizado y lo imprimen al final («version 1.0.0 build 7»). Un APK con build mayor se instala encima del anterior sin desinstalar. Commitea `versions.json` de vez en cuando para no perder la cuenta.
+- La app lo muestra al final de Perfil → «Acerca de Coco» (app-admin: Más): «Versión 1.0.0 (build 7)» (`shared/config/version.ts`). Sin build (modo desarrollo) solo la versión.
+- Con EAS Build el número sale de `versions.json` tal como esté; sube el contador a mano antes de lanzar.
+
 ### Hojas inferiores (`AnimatedModal`, variante `sheet`)
 - Usan el `Modal` nativo con `statusBarTranslucent` y `navigationBarTranslucent`, y un relleno del color de la hoja de alto `insets.bottom` para que llegue al borde sin franja bajo ella. Sin `KeyboardAvoidingView`: la hoja sube con la altura real del teclado (`Keyboard`). Se probó una capa propia sobre la app y `expo-system-ui`; no resolvieron la franja y se descartaron.
 - Altura dinámica: cada hoja crece con su contenido y solo hace scroll interno al llegar a su tope (`maxHeight` calculado con `useWindowDimensions`, no en porcentaje: el porcentaje no se resolvía en un contenedor sin alto fijo).

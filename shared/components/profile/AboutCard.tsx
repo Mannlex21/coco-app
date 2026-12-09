@@ -11,6 +11,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useDialog } from "@coco/shared/providers";
 import { SUPPORT_WHATSAPP } from "@coco/shared/config/support";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { APP_VERSION_LABEL } from "@coco/shared/config/version";
 
 export const AboutCard = () => {
 	const { colors } = useTheme();
@@ -128,11 +129,14 @@ export const AboutCard = () => {
 					color={subTextColor}
 				/>
 			</TouchableOpacity>
+
+			<Text style={[styles.version, { color: subTextColor }]}>{APP_VERSION_LABEL}</Text>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
+	version: { textAlign: "center", fontSize: FontSize.xs, marginTop: Spacing.md },
 	sectionContainer: {
 		width: "100%",
 		paddingVertical: Spacing.sm,

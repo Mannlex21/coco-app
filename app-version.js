@@ -1,0 +1,18 @@
+// Versión de cada app. "version" es el número visible (se cambia a mano al lanzar algo importante) y
+// "builds.<app>" lo sube build-apk.ps1 en cada compilación (es también el versionCode de Android).
+// Las apps leen ambos desde app.config.js: ver shared/config/version.ts.
+const fs = require("fs");
+const path = require("path");
+
+const FILE = path.join(__dirname, "versions.json");
+
+/** slug de Expo ("app-client") o nombre de la app ("client") -> { version, build } */
+exports.versionFor = (slugOrName) => {
+	const name = String(slugOrName).replace(/^app-/, "");
+	try {
+		const { version, builds } = JSON.parse(fs.readFileSync(FILE, "utf8"));
+		return { version: version ?? "1.0.0", build: Number(builds?.[name]) || 0 };
+	} catch {
+		return { version: "1.0.0", build: 0 };
+	}
+};

@@ -2,10 +2,10 @@ import React from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import Constants from "expo-constants";
 import { Text } from "@coco/shared/components/Typography";
 import { ProfileHeader } from "@coco/shared/components/profile/ProfileHeader";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { APP_VERSION_LABEL } from "@coco/shared/config/version";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
@@ -85,7 +85,7 @@ export const MoreScreen = () => {
 				</Pressable>
 
 				<Text style={[styles.version, { color: colors.textSecondaryLight }]}>
-					Coco Admin v{Constants.expoConfig?.version ?? "1.0.0"}
+					Coco Admin · {APP_VERSION_LABEL}
 				</Text>
 			</Body>
 		</View>
