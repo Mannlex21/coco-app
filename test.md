@@ -210,7 +210,7 @@ Cuentas: `cliente.nuevo`, `negocio.multi`, `repartidor.nuevo`, `cliente.suspendi
 | S01-NEG3 | NEG | Registro con correo ya existente | "Usuario ya registrado" | UI | ✅ client (08-Dic: "Usuario ya registrado") |
 | S01-NEG4 | NEG | Correo sin `@`, vacío, solo espacios | Validación de formulario, sin llamada al servidor | UI | 🟡 client ✅ (diálogo "El formato del correo es inválido.") |
 | S01-NEG5 | NEG | Código de recuperación incorrecto, vencido y reutilizado | Rechazado cada vez | UI | ⬜ |
-| S01-NEG6 | NEG | Muchos intentos de login/registro seguidos | 429 traducido a mensaje claro | UI/API | ⬜ |
+| S01-NEG6 | NEG | Muchos intentos de login/registro seguidos | 429 traducido a mensaje claro | UI/API | 🟡 09-Dic: 6 intentos seguidos con contraseña incorrecta en cliente.citas → siempre "El correo o la contraseña son incorrectos." (sin 429 visible todavía). Falta seguir hasta el límite; si no salta, anotar el umbral real |
 | S01-BVA1 | BVA | Teléfono de 9, 10 y 11 dígitos (negocio) | Solo 10 válido | UI | 🟡 business ✅ (9 dígitos rechazado; 10 acepta) |
 | S01-BVA2 | BVA | Contraseña de 5, 6 y 7 caracteres (verificar política real) | Rechaza bajo el mínimo | UI | 🟡 client ✅ (mín. 6: "La contraseña debe tener al menos 6 caracteres.") |
 | S01-BVA3 | BVA | Nombre de 1 carácter y de 200+ caracteres | Define límite y lo respeta | UI | ✅ client 09-Dic: 1 carácter guardado; al escribir 200 caracteres el campo se corta en 100 y se guarda 100 (límite de 100 respetado) |
