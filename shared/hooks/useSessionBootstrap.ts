@@ -135,11 +135,26 @@ export function useSessionBootstrap(
 			}
 		};
 
+		// Sin red y con el token vencido, supabase-js no logra renovarlo y avisa "sin sesión" aunque
+		// la sesión sigue guardada en el teléfono. Si hay una guardada, no es un cierre de sesión real.
+		const hasStoredSession = async () => {
+			const auth = supabase.auth as any;
+			try {
+				return !!(await auth.storage?.getItem(auth.storageKey));
+			} catch {
+				return false;
+			}
+		};
+
 		retryRef.current = async () => {
 			const { data } = await supabase.auth.getSession();
-			if (!isMounted || !data.session?.user) return;
-			// Sin loader a pantalla completa: la pantalla de reintento ya muestra su propio indicador.
-			await mapAndSetUser(data.session.user);
+			if (!isMounted) return;
+			if (data.session?.user) {
+				// Sin loader a pantalla completa: la pantalla de reintento ya muestra su propio indicador.
+				await mapAndSetUser(data.session.user);
+			} else if (!(await hasStoredSession())) {
+				setSessionLoadFailed(false);
+			}
 		};
 
 		const { data: authListener } = supabase.auth.onAuthStateChange(
@@ -160,6 +175,9 @@ export function useSessionBootstrap(
 				} else {
 					setUser(null);
 					setSessionLoadFailed(false);
+					setTimeout(async () => {
+						if (isMounted && (await hasStoredSession())) setSessionLoadFailed(true);
+					}, 0);
 					// Al cerrar sesión no debe quedar nada de la cuenta anterior: la siguiente
 					// cuenta veía sus pedidos, cifras y catálogo hasta que cargaban los suyos.
 					useAppStore.getState().setActiveBusiness(null);

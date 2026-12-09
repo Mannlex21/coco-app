@@ -89,6 +89,8 @@ export const CheckoutScreen = () => {
 	}, [supabase, business?.id, fulfillment, cartSubtotal]);
 
 	if (!business || cart.length === 0) {
+		// Al confirmar, el pedido vacía el carrito antes de abrir el detalle: se sigue mostrando el loader.
+		if (submitting) return <CocoLoader color={colors.clientBg} label={fulfillment === "service" ? "Solicitando tu cita…" : "Enviando tu pedido…"} />;
 		return (
 			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
 				{loading ? <ActivityIndicator color={colors.clientBg} /> : <Text style={{ color: colors.textSecondaryLight }}>Tu carrito está vacío.</Text>}
