@@ -206,14 +206,14 @@ Cuentas: `cliente.nuevo`, `negocio.multi`, `repartidor.nuevo`, `cliente.suspendi
 | S01-AUTH8 | AUTH | Suspender la cuenta mientras tiene sesión abierta | Al siguiente refresh/Realtime se bloquea | UI | ⬜ |
 | S01-AUTH9 | AUTH | Cerrar sesión con pedido activo (cliente) o entrega en curso (driver) | Bloqueado con mensaje (regla de producto) | UI | ✅ 09-Dic (UI, APK build 2): cliente con pedido en curso: "Tienes un pedido en curso — Espera a que termine o se cancele antes de cerrar sesión." (entrega en curso del driver sin probar) |
 | S01-NEG1 | NEG | Contraseña incorrecta | "Credenciales inválidas" en español, sin pista de si el correo existe | UI | 🟡 client ✅ |
-| S01-NEG2 | NEG | Correo no confirmado | Mensaje en español | UI | ⬜ |
+| S01-NEG2 | NEG | Correo no confirmado | Mensaje en español | UI | 🟡 BLOQUEADO 09-Dic: el registro de cliente entra directo a la app (sin paso de confirmación), así que no se puede crear una cuenta no confirmada desde la app; requiere confirmación de correo activada en Auth |
 | S01-NEG3 | NEG | Registro con correo ya existente | "Usuario ya registrado" | UI | ✅ client (08-Dic: "Usuario ya registrado") |
 | S01-NEG4 | NEG | Correo sin `@`, vacío, solo espacios | Validación de formulario, sin llamada al servidor | UI | 🟡 client ✅ (diálogo "El formato del correo es inválido.") |
 | S01-NEG5 | NEG | Código de recuperación incorrecto, vencido y reutilizado | Rechazado cada vez | UI | ⬜ |
 | S01-NEG6 | NEG | Muchos intentos de login/registro seguidos | 429 traducido a mensaje claro | UI/API | ⬜ |
 | S01-BVA1 | BVA | Teléfono de 9, 10 y 11 dígitos (negocio) | Solo 10 válido | UI | 🟡 business ✅ (9 dígitos rechazado; 10 acepta) |
 | S01-BVA2 | BVA | Contraseña de 5, 6 y 7 caracteres (verificar política real) | Rechaza bajo el mínimo | UI | 🟡 client ✅ (mín. 6: "La contraseña debe tener al menos 6 caracteres.") |
-| S01-BVA3 | BVA | Nombre de 1 carácter y de 200+ caracteres | Define límite y lo respeta | UI | ⬜ |
+| S01-BVA3 | BVA | Nombre de 1 carácter y de 200+ caracteres | Define límite y lo respeta | UI | ✅ client 09-Dic: 1 carácter guardado; al escribir 200 caracteres el campo se corta en 100 y se guarda 100 (límite de 100 respetado) |
 | S01-EC1 | EC | Correo con mayúsculas y espacio final; emojis en nombre; copiar/pegar con saltos de línea | Normaliza o rechaza, nunca guarda basura | UI | ⬜ |
 | S01-COR1 | COR | Registrarse con correo de cuenta existente **de otro rol** | Debe ofrecer iniciar sesión, no crear duplicado | UI | ✅ 09-Dic: no duplica; diálogo «Correo ya registrado» ofrece «Iniciar sesión» (verificado build 9, L-37 cerrado) |
 | S01-ERR1 | ERR | Login sin red / servidor caído | Mensaje de red, no pantalla en blanco ni spinner infinito | UI | 🟡 09-Dic: no ejecutable sin cerrar sesión; con pedido en curso «Cerrar Sesión» muestra "Tienes un pedido en curso" (correcto), así que no hay pantalla de login offline sin cancelar un pedido (dato) |
