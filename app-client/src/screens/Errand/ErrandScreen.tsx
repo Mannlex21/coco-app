@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import {
+	Keyboard,
 	KeyboardAvoidingView,
 	ActivityIndicator,
 	ScrollView,
@@ -84,6 +85,7 @@ export const ErrandScreen = () => {
 
 	const submit = async () => {
 		if (problem || !address) return;
+		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
 			const orderId = await withMinimumTime(

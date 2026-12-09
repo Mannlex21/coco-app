@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+	Keyboard,
 	KeyboardAvoidingView,
 	ActivityIndicator,
 	ScrollView,
@@ -122,6 +123,7 @@ export const CheckoutScreen = () => {
 
 	const submit = async () => {
 		if (problem || !fulfillment) return;
+		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
 			const orderId = await withMinimumTime(

@@ -44,8 +44,9 @@ interface Props {
 	/** true: cubre toda la pantalla con el fondo del tema; false: solo el anillo (para usarlo en línea). */
 	fullScreen?: boolean;
 	/**
-	 * Versión transparente que bloquea la pantalla: cubre todo, sin fondo propio, y
-	 * absorbe los toques para que nada debajo se pueda usar mientras carga.
+	 * Versión que bloquea la pantalla sin sustituirla: cubre todo con un velo casi opaco del
+	 * color del tema (el contenido de abajo apenas se insinúa) y absorbe los toques para que
+	 * nada se pueda usar mientras carga.
 	 * Tiene prioridad sobre `fullScreen`. Quien la use debe quitarla al terminar.
 	 */
 	overlay?: boolean;
@@ -171,6 +172,7 @@ export const CocoLoader: React.FC<Props> = ({
 				accessibilityViewIsModal
 				accessibilityLabel={label ?? "Cargando"}
 			>
+				<View style={[StyleSheet.absoluteFill, { backgroundColor: colors.backgroundLight, opacity: 0.94 }]} />
 				{loader}
 			</View>
 		);
