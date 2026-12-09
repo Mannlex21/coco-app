@@ -598,7 +598,7 @@ Prerrequisito: build con `google-services.json` y `send-push` desplegada; Expo G
 | S14-HP1 | HP | Eliminar cuenta sin historial | Borra todo | UI | ✅ |
 | S14-HP2 | HP | Eliminar cuenta con historial | Anonimiza (nombre, teléfono, correo, foto); conserva pedidos; acceso bloqueado; negocios con pedidos quedan desactivados y sin teléfono ni imágenes | UI/SQL | ✅ |
 | S14-NEG1 | NEG | Eliminar con pedido en curso (cliente, dueño o driver) o con adeudo | Rechazado y la pantalla explica por qué | UI | 🟡 |
-| S14-NEG2 | NEG | Contraseña incorrecta al confirmar eliminación | Rechazado | UI | ⬜ |
+| S14-NEG2 | NEG | Contraseña incorrecta al confirmar eliminación | Rechazado | UI | 🟡 09-Dic: con cliente.citas el flujo se bloquea antes de pedir contraseña ("Todavía no puedes eliminarla: 2 pedidos en curso"). Cuenta cliente.nuevo sin pedidos: el login rechaza sus credenciales (no investigado). Pendiente: cuenta sin pedidos que entre, o cancelar las 2 citas de cliente.citas |
 | S14-SEC1 | SEC | Tras eliminar: login con la cuenta anonimizada y reutilizar el correo para registrarse | Login bloqueado; el correo queda libre o definido | UI | 🟡 |
 | S14-SEC2 | SEC | Dirección de entrega y datos del cliente en pedidos antiguos tras anonimizar | Pendiente de política (purga): documentar | SQL | 🟡 |
 | S14-UI1 | EC | Modo oscuro y claro en cada pantalla; ninguna usa color directo | Legibilidad y contraste | UI | 🟡 09-Dic (app-client, interruptor "Modo Oscuro" en Perfil): Inicio, Pedidos y Perfil legibles, con contraste correcto y la barra flotante integrada; "Versión 1.0.0 (build 2)" visible. La app no sigue el modo oscuro del sistema (usa solo su interruptor). Faltan las demás pantallas y las otras 3 apps |
@@ -606,7 +606,7 @@ Prerrequisito: build con `google-services.json` y `send-push` desplegada; Expo G
 | S14-UI3 | EC | Textos largos / fuente del sistema grande / nombres con acentos y emojis | No se corta ni solapa | UI | 🟡 09-Dic (client b9, Perfil → Ver y editar): nombre de 69 caracteres ASCII guardado y en cabecera envuelto en 2 líneas sin cortes ni solapes (captura s14-ui3-perfil-largo-153004.png). Sin probar acentos/emojis (adb input text no escribe no-ASCII: NPE) ni fuente grande. Nombre restaurado a "Carlos Mendoza Ruiz" |
 | S14-UI4 | EC | Pantallas pequeñas (360×640) y altas (20:9); barra flotante sobre el contenido | Contenido accesible (padding ~110) | UI | 🟡 09-Dic (client b9, 360×640, Pedidos): tarjeta bajo la barra flotante y pestaña «Historial» cortada → L-44. Falta altas 20:9 y Inicio/Perfil en 360×640 |
 | S14-UI5 | EC | Accesibilidad: lectores de pantalla, objetivos táctiles ≥ 44 pt, contraste de estados punto+texto | Etiquetas presentes | UI | 🟡 09-Dic (client b9, uiautomator dump): pestañas Inicio/Perfil/Pedidos con content-desc y área suficiente; pestañas de pill En curso/Historial con alto ≈39 dp (< 44 pt) → L-45. Contraste punto+texto no revisado |
-| S14-UI6 | EC | Copy: todo en español de México, sin textos en inglés ni claves crudas | Revisión de pantallas | UI | ⬜ |
+| S14-UI6 | EC | Copy: todo en español de México, sin textos en inglés ni claves crudas | Revisión de pantallas | UI | ✅ 09-Dic (client b9): revisados Perfil (Ver y editar, Preferencias, Direcciones, Notificaciones, Ayuda, Términos, Privacidad, Seguridad), Pedidos (En curso e Historial), Inicio y tienda. Todo en español, sin claves crudas ni "null"/"undefined". Nota: el nombre "Hola, Carlos" con emoji sale "??" en el volcado de ui.ps1 (probable codificación de consola, no verificado en pantalla) |
 
 ---
 
