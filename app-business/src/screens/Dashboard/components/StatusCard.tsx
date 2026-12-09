@@ -19,7 +19,7 @@ import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useNavigation } from "@react-navigation/native";
 import { canOpenBusiness, cannotOpenReason } from "@/utils/businessStatus";
 import { useConfirmClose } from "@/hooks/useConfirmClose";
-import { usePermission } from "@coco/shared/hooks/useStaffAccess";
+import { usePermission, useStaffAccessStore } from "@coco/shared/hooks/useStaffAccess";
 
 export const StatusCard = () => {
 	const { colors } = useTheme();
@@ -29,6 +29,7 @@ export const StatusCard = () => {
 	const confirmClose = useConfirmClose();
 	const canToggle = usePermission("business_toggle");
 	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
+	const pendingInvites = useStaffAccessStore((s) => s.memberships.filter((m) => m.status === "pending").length);
 
 	const cardBg = colors.inputBg;
 	const borderColor = colors.borderLight;
@@ -80,7 +81,7 @@ export const StatusCard = () => {
 							{ color: colors.textPrimaryLight },
 						]}
 					>
-						{isStaffMode ? "Aún no trabajas en ningún negocio" : "¡Haz crecer tu negocio!"}
+						{isStaffMode ? (pendingInvites > 0 ? "Tienes una invitación de un negocio" : "Aún no trabajas en ningún negocio") : "¡Haz crecer tu negocio!"}
 					</Text>
 					<Text
 						style={[
@@ -89,7 +90,9 @@ export const StatusCard = () => {
 						]}
 					>
 						{isStaffMode
-							? "Genera tu código para que un dueño te agregue a su equipo."
+							? pendingInvites > 0
+								? "Acéptala para empezar a trabajar en su equipo."
+								: "Genera tu código para que un dueño te agregue a su equipo."
 							: "Registra tu establecimiento para empezar."}
 					</Text>
 				</View>
@@ -105,7 +108,7 @@ export const StatusCard = () => {
 							{ color: colors.textOnPrimary },
 						]}
 					>
-						{isStaffMode ? "Mi código" : "Comenzar"}
+						{isStaffMode ? (pendingInvites > 0 ? "Ver" : "Mi código") : "Comenzar"}
 					</Text>
 				</View>
 			</TouchableOpacity>

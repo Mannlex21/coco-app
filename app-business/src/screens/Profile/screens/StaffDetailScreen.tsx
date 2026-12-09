@@ -14,7 +14,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessStaff } from "@coco/shared/hooks/supabase/useBusinessStaff";
 import { useDialog } from "@coco/shared/providers";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { PrimaryButton, ScreenHeader, ToggleField } from "@coco/shared/components";
+import { PrimaryButton, ScreenHeader, SecondaryButton, ToggleField } from "@coco/shared/components";
 import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { WeeklyScheduleField, isScheduleValid } from "@/components/WeeklyScheduleField";
 
@@ -164,7 +164,7 @@ export const StaffDetailScreen = () => {
 				</View>
 
 				<PrimaryButton title="Guardar" onPress={handleSave} loading={saving} disabled={!member || !isScheduleValid(schedule)} style={styles.button} />
-				<PrimaryButton title="Quitar del equipo" onPress={handleRemove} disabled={!member} style={styles.button} />
+				<SecondaryButton title="Quitar del equipo" onPress={handleRemove} disabled={!member} style={styles.button} />
 			</ScrollView>
 		</View>
 	);

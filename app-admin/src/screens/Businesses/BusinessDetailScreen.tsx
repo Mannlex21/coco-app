@@ -231,7 +231,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 												}
 											/>
 										)}
-										<ActionButton label="Advertir al dueño" icon="warning-outline" disabled={busy} onPress={() => setWarning({ link: m.id })} />
+										<ActionButton label="Advertir por él" icon="warning-outline" disabled={busy} onPress={() => setWarning({ link: m.id })} />
 										<ActionButton label="Ver cuenta" icon="person-outline" onPress={() => navigation.navigate("UserDetail", { id: m.user_id })} />
 									</ActionBar>
 								</View>

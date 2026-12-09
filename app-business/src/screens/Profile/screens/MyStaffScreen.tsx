@@ -11,7 +11,7 @@ import { useDialog } from "@coco/shared/providers";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { PrimaryButton, ScreenHeader, SecondaryButton } from "@coco/shared/components";
 
 /** Lado del trabajador: genera su código, acepta invitaciones y ve (o deja) los negocios donde trabaja. */
 export const MyStaffScreen = () => {
@@ -90,7 +90,7 @@ export const MyStaffScreen = () => {
 								<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{m.businessName}</Text>
 								<Text style={{ color: colors.textSecondaryLight }}>Te invitó a trabajar en su equipo.</Text>
 								<PrimaryButton title="Aceptar" onPress={() => handleRespond(m, true)} />
-								<PrimaryButton title="Rechazar" onPress={() => handleRespond(m, false)} />
+								<SecondaryButton title="Rechazar" onPress={() => handleRespond(m, false)} />
 							</View>
 						))}
 					</View>
@@ -107,7 +107,7 @@ export const MyStaffScreen = () => {
 										? `Suspendido por la plataforma${m.suspendedNote ? `: ${m.suspendedNote}` : ""}`
 										: "Activo"}
 								</Text>
-								<PrimaryButton title="Salir del equipo" onPress={() => handleLeave(m)} />
+								<SecondaryButton title="Salir del equipo" onPress={() => handleLeave(m)} />
 							</View>
 						))}
 					</View>
