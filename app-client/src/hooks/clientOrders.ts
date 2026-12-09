@@ -303,6 +303,21 @@ export const useClientActions = () => {
 		return data as "pending" | "forfeited" | "none";
 	};
 
+	// "Ya deposité": avisa al negocio que transferiste el apartado para que lo confirme.
+	const reportDeposit = async (orderId: string) => {
+		const { error } = await supabase.rpc("client_report_deposit", { p_order_id: orderId });
+		if (error) throw error;
+		await reload(orderId);
+	};
+
+	// Respuesta al nuevo horario que propuso el negocio. Rechazarlo cancela la cita y el negocio devuelve el apartado.
+	const respondReschedule = async (orderId: string, accept: boolean) => {
+		const { data, error } = await supabase.rpc("client_respond_reschedule", { p_order_id: orderId, p_accept: accept });
+		if (error) throw error;
+		await reload(orderId);
+		return data as string;
+	};
+
 	const reportService = async (orderId: string, reason: string) => {
 		const { error } = await supabase.rpc("client_report_service", { p_order_id: orderId, p_reason: reason });
 		if (error) throw error;
@@ -376,5 +391,5 @@ export const useClientActions = () => {
 		return (data as string | null) ?? null;
 	};
 
-	return { createOrder, bookService, createErrand, cancelErrand, respondCounteroffer, cancelService, reportService, rateOrder, fetchPin, reload };
+	return { createOrder, bookService, createErrand, cancelErrand, respondCounteroffer, cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, reload };
 };

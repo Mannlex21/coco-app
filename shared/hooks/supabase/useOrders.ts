@@ -190,6 +190,21 @@ export const useOrders = () => {
 		}
 	};
 
+	// Propone otro horario: el cliente lo acepta o rechaza (si no responde, la cita se cancela y se devuelve el apartado).
+	const proposeReschedule = async (orderId: string, at: Date) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc("business_propose_reschedule", {
+				p_order_id: orderId,
+				p_at: at.toISOString(),
+			});
+			if (rpcError) throw rpcError;
+			await refreshOrder(orderId);
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
 	// Llamadas a funciones de la base sobre una cita; luego se recarga el pedido.
 	const callOrderRpc = async (fn: string, args: Record<string, unknown>, orderId: string) => {
 		setFunctionLoading("action", true);
@@ -334,6 +349,7 @@ export const useOrders = () => {
 		acceptOrder,
 		completeOrder,
 		rescheduleService,
+		proposeReschedule,
 		setDepositPaid,
 		markNoShow,
 		confirmRefund,

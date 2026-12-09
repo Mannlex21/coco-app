@@ -333,13 +333,13 @@ export function FilterTabs<T extends string | null>({
 	options,
 	value,
 	onChange,
-	trailing,
+	leading,
 }: {
 	options: { value: T; label: string; count?: number }[];
 	value: T;
 	onChange: (v: T) => void;
-	/** Control fijo a la derecha de las pestañas (p. ej. el menú de orden). */
-	trailing?: ReactNode;
+	/** Control fijo a la izquierda de las pestañas (p. ej. el menú de orden o el filtro), con la lista a su derecha. */
+	leading?: ReactNode;
 }) {
 	const { colors } = useTheme();
 	const tabs = (
@@ -347,7 +347,7 @@ export function FilterTabs<T extends string | null>({
 			horizontal
 			showsHorizontalScrollIndicator={false}
 			contentContainerStyle={styles.tabsRow}
-			style={trailing ? styles.tabsFlex : [styles.tabsWrap, { borderBottomColor: colors.borderLight }]}
+			style={leading ? styles.tabsFlex : [styles.tabsWrap, { borderBottomColor: colors.borderLight }]}
 		>
 			{options.map((o) => {
 				const active = o.value === value;
@@ -374,11 +374,11 @@ export function FilterTabs<T extends string | null>({
 			})}
 		</ScrollView>
 	);
-	if (!trailing) return tabs;
+	if (!leading) return tabs;
 	return (
 		<View style={[styles.tabsWithTrailing, { borderBottomColor: colors.borderLight }]}>
+			{leading}
 			{tabs}
-			{trailing}
 		</View>
 	);
 }

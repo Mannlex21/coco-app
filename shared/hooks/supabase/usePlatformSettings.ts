@@ -51,6 +51,20 @@ export const effectiveFreeShippingMin = (
 	return Math.max(business.freeShippingMin, listedDeliveryFee(business, settings));
 };
 
+/** Para la tarjeta de un negocio: "Envío $20" (con "gratis desde $200" debajo) o "Envío gratis". */
+export const shippingBadge = (
+	business: Pick<Business, "deliveryMode" | "deliveryCost" | "freeShippingMin">,
+	settings: Record<string, number> | null,
+) => {
+	const freeMin = effectiveFreeShippingMin(business, settings);
+	if (freeMin === 0) return { label: "Envío gratis", free: true };
+	return {
+		label: `Envío $${listedDeliveryFee(business, settings)}`,
+		hint: freeMin ? `gratis desde $${freeMin}` : undefined,
+		free: false,
+	};
+};
+
 /** "Envío $20", "Envío gratis" o "Envío $20 · gratis desde $200". */
 export const shippingSummary = (
 	business: Pick<Business, "deliveryMode" | "deliveryCost" | "freeShippingMin">,

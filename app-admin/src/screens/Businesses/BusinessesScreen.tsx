@@ -51,7 +51,7 @@ export const BusinessesScreen = () => {
 						value={status}
 						onChange={setStatus}
 						options={STATUS_FILTERS}
-						trailing={<SortMenu value={sort} onChange={setSort} options={SORTS} />}
+						leading={<SortMenu value={sort} onChange={setSort} options={SORTS} />}
 					/>
 				}
 				renderRow={(b, last) => (

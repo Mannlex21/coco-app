@@ -112,8 +112,9 @@ export const getOrderStatusMeta = (order: Order) => {
 };
 
 // "sáb 12 dic, 16:00"
-export const formatAppointment = (date: Date) =>
+export const formatAppointment = (date: Date, timeZone?: string) =>
 	date.toLocaleString("es-MX", {
+		timeZone,
 		weekday: "short",
 		day: "numeric",
 		month: "short",

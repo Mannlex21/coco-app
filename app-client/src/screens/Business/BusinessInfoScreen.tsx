@@ -19,7 +19,9 @@ import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabas
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ReviewsSection } from "@coco/shared/components/ReviewsSection";
+import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
+import { useUnratedOrder } from "@/hooks/useUnratedOrder";
 import { formatMoney } from "@/utils/orderUi";
 
 const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -48,6 +50,8 @@ export const BusinessInfoScreen = () => {
 };
 
 const Info = ({ business }: { business: Business }) => {
+	const navigation = useNavigation<any>();
+	const unratedOrderId = useUnratedOrder(business.id);
 	const { colors } = useTheme();
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
@@ -145,6 +149,9 @@ const Info = ({ business }: { business: Business }) => {
 			</Card>
 
 			<Card title="Calificaciones">
+				{!!unratedOrderId && (
+					<PrimaryButton title="Calificar este negocio" onPress={() => navigation.navigate("OrderDetail", { orderId: unratedOrderId })} />
+				)}
 				<ReviewsSection businessId={business.id} />
 			</Card>
 		</ScrollView>

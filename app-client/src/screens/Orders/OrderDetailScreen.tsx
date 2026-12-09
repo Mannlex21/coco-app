@@ -67,7 +67,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
-	const { cancelService, reportService, rateOrder, fetchPin, cancelErrand, respondCounteroffer } = useClientActions();
+	const { cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, cancelErrand, respondCounteroffer } = useClientActions();
 	const isErrand = order.kind === "errand";
 	const searching = isErrand && order.status === "accepted" && !order.driverId;
 	const { offers } = useCounteroffers(order.id, searching);
@@ -91,7 +91,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 
 	// order_reviews tiene una fila por pedido calificado; si no se puede leer se deja intentar.
 	useEffect(() => {
-		if (order.status !== "delivered" || isErrand) return;
+		if (order.status !== "delivered" || (isErrand && !order.driverId)) return;
 		supabase
 			.from("order_reviews")
 			.select("order_id")
@@ -150,6 +150,32 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				intent: "info",
 			});
 		}, "No se pudo cancelar");
+
+	const hasProposal = isService && open && !!order.proposedFor && !!order.proposalExpiresAt && order.proposalExpiresAt.getTime() > Date.now();
+
+	const acceptProposal = () =>
+		run(async () => {
+			await respondReschedule(order.id, true);
+			showDialog({ title: "Nuevo horario aceptado", message: "Tu cita cambió de horario.", intent: "success" });
+		}, "No se pudo aceptar el horario");
+
+	const confirmRejectProposal = () =>
+		showDialog({
+			title: "Rechazar nuevo horario",
+			message:
+				hasDeposit && (order.depositPaidAt || order.depositReportedAt)
+					? "Se cancelará tu cita y el negocio te devolverá tu apartado completo por transferencia."
+					: "Se cancelará tu cita.",
+			type: "options",
+			intent: "warning",
+			confirmText: "Sí, cancelar cita",
+			cancelText: "No",
+			onConfirm: () =>
+				run(async () => {
+					await respondReschedule(order.id, false);
+					showDialog({ title: "Cita cancelada", message: "Cancelamos tu cita por el cambio de horario.", intent: "info" });
+				}, "No se pudo rechazar el horario"),
+		});
 
 	const canCancelErrand =
 		isErrand && (order.status === "accepted" || order.status === "assigned") && !order.advanceCollectedAt;
@@ -239,6 +265,19 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				</Section>
 			)}
 
+			{hasProposal && order.proposedFor && order.proposalExpiresAt && (
+				<Section title="El negocio propone otro horario">
+					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{formatAppointment(order.proposedFor, timezone)}</Text>
+					{!!order.proposalNote && <Text style={{ color: colors.textSecondaryLight }}>{order.proposalNote}</Text>}
+					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+						Respóndelo antes de {formatDateTime(order.proposalExpiresAt)}; si no, la cita se cancela
+						{hasDeposit && (order.depositPaidAt || order.depositReportedAt) ? " y el negocio te devuelve tu apartado." : "."}
+					</Text>
+					<PrimaryButton title="Aceptar nuevo horario" onPress={acceptProposal} loading={busy} />
+					<PrimaryButton title="Rechazar y cancelar la cita" onPress={confirmRejectProposal} disabled={busy} style={{ backgroundColor: colors.error }} />
+				</Section>
+			)}
+
 			{order.fulfillment !== "service" || order.servicePlace === "at_client" ? (
 				<Section title={isErrand ? "Se entrega en" : order.fulfillment === "pickup" ? "Recoges en" : order.fulfillment === "service" ? "Dirección de la cita" : "Entrega en"}>
 					<Text style={{ color: colors.textPrimaryLight }}>{order.deliveryAddress}</Text>
@@ -277,12 +316,21 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				<Section title="Apartado">
 					<Text style={{ color: colors.textPrimaryLight }}>
 						{formatMoney(order.depositAmount)} ·{" "}
-						{order.depositPaidAt ? "recibido por el negocio" : open ? "pendiente de pago" : "no pagado"}
+						{order.depositPaidAt
+							? "recibido por el negocio"
+							: order.depositReportedAt
+								? "avisaste que ya depositaste: el negocio lo confirmará"
+								: open
+									? "pendiente de pago"
+									: "no pagado"}
 					</Text>
 					{!order.depositPaidAt && open && order.depositDueAt && (
 						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 							Transfiere antes de {formatDateTime(order.depositDueAt)} o el horario se libera. El negocio confirma al recibirlo.
 						</Text>
+					)}
+					{!order.depositPaidAt && !order.depositReportedAt && open && (
+						<PrimaryButton title="Ya deposité" onPress={() => run(() => reportDeposit(order.id), "No se pudo avisar")} loading={busy} />
 					)}
 					{!order.depositPaidAt && open && payment && (payment.clabe || payment.bankName) && (
 						<View style={[styles.bank, { backgroundColor: colors.inputBg }]}>
@@ -378,8 +426,8 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			)}
 
 			{canCancelErrand && <PrimaryButton title="Cancelar mandado" onPress={confirmCancelErrand} style={{ backgroundColor: colors.error }} />}
-			{order.status === "delivered" && !rated && !isErrand && (
-				<PrimaryButton title="Calificar mi pedido" onPress={() => setModal("rate")} />
+			{order.status === "delivered" && !rated && (!isErrand || !!order.driverId) && (
+				<PrimaryButton title={isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido"} onPress={() => setModal("rate")} />
 			)}
 			{canCancelService && <PrimaryButton title="Cancelar cita" onPress={confirmCancel} style={{ backgroundColor: colors.error }} />}
 			{canReport && <PrimaryButton title="Reportar problema con mi apartado" onPress={() => setModal("report")} />}
@@ -421,11 +469,12 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			<RatingModal
 				visible={modal === "rate"}
 				withDriver={!!order.driverId}
+				withBusiness={!isErrand}
 				loading={busy}
 				onClose={() => setModal(null)}
 				onSubmit={(b, d, title, comment) =>
 					run(async () => {
-						await rateOrder(order.id, d, b, title, comment);
+						await rateOrder(order.id, d, isErrand ? 0 : b, title, comment); // en un mandado la base ignora la calificación del negocio
 						setRated(true);
 						showDialog({ title: "¡Gracias!", message: "Tu calificación nos ayuda a mejorar.", intent: "success" });
 					}, "No se pudo calificar")

@@ -632,14 +632,23 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									),
 								)}
 							</View>
-							<NumberStepper
-								label="Duración de cada cita (minutos)"
-								description="El cliente elige la hora dentro de tu horario de atención."
-								value={slotMinutes}
-								min={15}
-								max={480}
-								onChange={setSlotMinutes}
-							/>
+							<Text style={[styles.label, { color: subTextColor }]}>
+								Cada cuánto puede empezar una cita
+							</Text>
+							<View style={styles.chipWrapper}>
+								{[...new Set([15, 30, 45, 60, 90, 120, slotMinutes])]
+									.sort((a, b) => a - b)
+									.map((m) =>
+										chip(
+											m >= 60 && m % 60 === 0 ? `${m / 60} h` : `${m} min`,
+											slotMinutes === m,
+											() => setSlotMinutes(m),
+										),
+									)}
+							</View>
+							<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+								{`El cliente verá horarios cada ${slotMinutes} minutos dentro de tu horario de atención. Cada servicio dura lo que le fijes en su ficha.`}
+							</Text>
 							<NumberStepper
 								label="Citas a la vez"
 								description="Cuántas personas puedes atender al mismo tiempo."

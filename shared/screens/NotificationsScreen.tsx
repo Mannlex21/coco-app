@@ -95,6 +95,16 @@ const BUSINESS_OPTIONS: NotificationOption[] = [
 		hint: "Aviso cuando una cita vence sin que la confirmes (y antes de una suspensión).",
 	},
 	{
+		key: "deposit_reported",
+		label: "Apartado avisado por el cliente",
+		hint: "Cuando un cliente dice que ya depositó su apartado y debes confirmarlo.",
+	},
+	{
+		key: "reschedule_accepted",
+		label: "Respuesta a un nuevo horario",
+		hint: "Cuando el cliente acepta el horario que le propusiste.",
+	},
+	{
 		key: "refund_pending",
 		label: "Apartados por devolver",
 		hint: "Cuando cancelan una cita con apartado pagado y debes devolverlo con comprobante.",
@@ -136,6 +146,11 @@ const CLIENT_OPTIONS: NotificationOption[] = [
 		key: "order_rescheduled",
 		label: "Cambios de fecha",
 		hint: "Cuando el negocio cambia la fecha de tu cita.",
+	},
+	{
+		key: "reschedule_proposed",
+		label: "Nuevo horario propuesto",
+		hint: "Cuando el negocio te propone otro horario para tu cita y debes responder.",
 	},
 	{
 		key: "deposit_received",

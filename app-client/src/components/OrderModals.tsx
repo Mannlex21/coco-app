@@ -70,6 +70,8 @@ interface RatingProps {
 	visible: boolean;
 	/** Solo los pedidos con repartidor califican también al repartidor. */
 	withDriver: boolean;
+	/** Un mandado no tiene negocio: solo se califica al repartidor. */
+	withBusiness?: boolean;
 	loading?: boolean;
 	onClose: () => void;
 	onSubmit: (businessRating: number, driverRating: number | null, title: string, comment: string) => void;
@@ -81,17 +83,21 @@ export const RatingModal = (props: RatingProps) => (
 	</AnimatedModal>
 );
 
-const RatingCard = ({ withDriver, loading, onClose, onSubmit }: RatingProps) => {
+const RatingCard = ({ withDriver, withBusiness = true, loading, onClose, onSubmit }: RatingProps) => {
 	const { colors } = useTheme();
 	const [business, setBusiness] = useState(0);
 	const [driver, setDriver] = useState(0);
 	const [title, setTitle] = useState("");
 	const [comment, setComment] = useState("");
-	const ready = business > 0 && (!withDriver || driver > 0);
+	const ready = (!withBusiness || business > 0) && (!withDriver || driver > 0);
 	return (
-		<Card title="Califica tu pedido">
-			<Text style={{ color: colors.textSecondaryLight }}>Negocio</Text>
-			<Stars value={business} onChange={setBusiness} />
+		<Card title={withBusiness ? "Califica tu pedido" : "Califica a tu repartidor"}>
+			{withBusiness && (
+				<>
+					<Text style={{ color: colors.textSecondaryLight }}>Negocio</Text>
+					<Stars value={business} onChange={setBusiness} />
+				</>
+			)}
 			{withDriver && (
 				<>
 					<Text style={{ color: colors.textSecondaryLight }}>Repartidor</Text>

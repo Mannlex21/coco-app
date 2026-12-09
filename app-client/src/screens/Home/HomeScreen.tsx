@@ -14,7 +14,7 @@ import { useNavigation } from "@react-navigation/native";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
-import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { usePlatformSettings, shippingBadge } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { EmptyState } from "@coco/shared/components/EmptyState";
@@ -26,7 +26,7 @@ import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
 import { useUnreadCount } from "@/hooks/useInbox";
-import { useFavoritesStore } from "@/hooks/useFavorites";
+import { useFavorite, useFavoritesStore } from "@/hooks/useFavorites";
 import { ErrandPanel } from "./ErrandPanel";
 
 type Mode = "food" | "services" | "errands";
@@ -69,6 +69,74 @@ const matchesFilter = (b: Business, f: FilterId, liked: Set<string>) => {
 		case "atHome":
 			return b.servicePlaces.includes("at_client");
 	}
+};
+
+/** Tarjeta de un negocio: "Me gusta" y estrellas arriba a la derecha; abierto/cerrado y envío abajo. */
+const BusinessCard = ({
+	business,
+	categoryName,
+	shipping,
+	onPress,
+}: {
+	business: Business;
+	categoryName: string;
+	shipping: { label: string; hint?: string; free: boolean } | null;
+	onPress: () => void;
+}) => {
+	const { colors } = useTheme();
+	const { liked, toggle } = useFavorite(business.id);
+	return (
+		<TouchableOpacity
+			activeOpacity={0.85}
+			onPress={onPress}
+			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+		>
+			<BusinessImage kind="logo" uri={business.logoUrl} style={styles.logo} />
+			<View style={styles.cardBody}>
+				<View style={styles.nameRow}>
+					<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+						{business.name}
+					</Text>
+					<View style={styles.likeRow}>
+						{!!business.rating && (
+							<View style={styles.rating}>
+								<Ionicons name="star" size={14} color={colors.warning} />
+								<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
+									{business.rating.toFixed(1)}
+								</Text>
+							</View>
+						)}
+						<TouchableOpacity
+							onPress={toggle}
+							hitSlop={10}
+							accessibilityLabel={liked ? "Quitar Me gusta" : "Me gusta"}
+						>
+							<Ionicons name={liked ? "heart" : "heart-outline"} size={22} color={liked ? colors.error : colors.textSecondaryLight} />
+						</TouchableOpacity>
+					</View>
+				</View>
+				<Text style={[styles.meta, { color: colors.textSecondaryLight }]} numberOfLines={1}>
+					{categoryName}
+				</Text>
+				<View style={styles.footer}>
+					<View style={styles.status}>
+						<View style={[styles.dot, { backgroundColor: business.isOpen ? colors.success : colors.error }]} />
+						<Text style={[styles.statusText, { color: business.isOpen ? colors.success : colors.error }]}>
+							{business.isOpen ? "Abierto" : "Cerrado"}
+						</Text>
+					</View>
+					{shipping && (
+						<View style={styles.shipping}>
+							<Text style={{ color: shipping.free ? colors.success : colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>
+								{shipping.label}
+							</Text>
+							{!!shipping.hint && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{shipping.hint}</Text>}
+						</View>
+					)}
+				</View>
+			</View>
+		</TouchableOpacity>
+	);
 };
 
 export const HomeScreen = () => {
@@ -164,6 +232,19 @@ export const HomeScreen = () => {
 						placeholder={mode === "services" ? "Buscar servicios" : "Buscar negocios"}
 					/>
 					<View style={styles.rowWithFilter}>
+						<TouchableOpacity
+							onPress={() => setFiltersOpen(true)}
+							hitSlop={8}
+							style={styles.filterBtn}
+							accessibilityLabel="Filtros"
+						>
+							<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
+							{filters.length > 0 && (
+								<View style={[styles.filterBadge, { backgroundColor: colors.clientBg }]}>
+									<Text style={{ color: colors.textOnPrimary, fontSize: 10, fontWeight: FontWeight.bold }}>{filters.length}</Text>
+								</View>
+							)}
+						</TouchableOpacity>
 						<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.row}>
 							{[null, ...categories].map((id) => {
 								const active = id === category;
@@ -180,19 +261,6 @@ export const HomeScreen = () => {
 								);
 							})}
 						</ScrollView>
-						<TouchableOpacity
-							onPress={() => setFiltersOpen(true)}
-							hitSlop={8}
-							style={styles.filterBtn}
-							accessibilityLabel="Filtros"
-						>
-							<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
-							{filters.length > 0 && (
-								<View style={[styles.filterBadge, { backgroundColor: colors.clientBg }]}>
-									<Text style={{ color: colors.textOnPrimary, fontSize: 10, fontWeight: FontWeight.bold }}>{filters.length}</Text>
-								</View>
-							)}
-						</TouchableOpacity>
 					</View>
 				</>
 			)}
@@ -200,32 +268,12 @@ export const HomeScreen = () => {
 	);
 
 	const renderItem = ({ item }: { item: Business }) => (
-		<TouchableOpacity
-			activeOpacity={0.85}
+		<BusinessCard
+			business={item}
+			categoryName={categoryLabel(item.category)}
+			shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, deliverySettings) : null}
 			onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
-			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-		>
-			<BusinessImage kind="logo" uri={item.logoUrl} style={styles.logo} />
-			<View style={styles.cardBody}>
-				<View style={styles.nameRow}>
-					<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
-						{item.name}
-					</Text>
-					{liked.has(item.id) && <Ionicons name="heart" size={16} color={colors.error} />}
-				</View>
-				<Text style={[styles.meta, { color: colors.textSecondaryLight }]} numberOfLines={1}>
-					{categoryLabel(item.category)}
-					{item.fulfillmentModes.includes("delivery") ? ` · ${shippingSummary(item, deliverySettings)}` : ""}
-					{item.rating ? ` · ${item.rating.toFixed(1)} ★` : ""}
-				</Text>
-				<View style={styles.status}>
-					<View style={[styles.dot, { backgroundColor: item.isOpen ? colors.success : colors.error }]} />
-					<Text style={[styles.statusText, { color: item.isOpen ? colors.success : colors.error }]}>
-						{item.isOpen ? "Abierto" : "Cerrado"}
-					</Text>
-				</View>
-			</View>
-		</TouchableOpacity>
+		/>
 	);
 
 	return (
@@ -331,10 +379,14 @@ const styles = StyleSheet.create({
 	card: { flexDirection: "row", gap: Spacing.md, padding: Spacing.md, borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth },
 	logo: { width: 64, height: 64, borderRadius: BorderRadius.md },
 	cardBody: { flex: 1, justifyContent: "center", gap: 2 },
-	nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
+	nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	likeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginLeft: "auto" },
+	rating: { flexDirection: "row", alignItems: "center", gap: 2 },
+	footer: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: Spacing.xs },
+	shipping: { alignItems: "flex-end" },
 	name: { flexShrink: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	meta: { fontSize: FontSize.sm },
-	status: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: Spacing.xs },
+	status: { flexDirection: "row", alignItems: "center", gap: 6 },
 	dot: { width: 6, height: 6, borderRadius: 3 },
 	statusText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
 });

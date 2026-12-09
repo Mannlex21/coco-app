@@ -65,6 +65,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		acceptOrder,
 		completeOrder,
 		rescheduleService,
+		proposeReschedule,
 		setDepositPaid,
 		markNoShow,
 		confirmRefund,
@@ -84,6 +85,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [pin, setPin] = useState("");
 	const userId = useAppStore((state) => state.user?.id);
 	const [rescheduleVisible, setRescheduleVisible] = useState(false);
+	const [proposeVisible, setProposeVisible] = useState(false);
 	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
 	const remaining = useOrderCountdown(order?.expiresAt);
 	const timezone = useAppStore((state) => state.activeBusiness?.timezone ?? "America/Mexico_City");
@@ -320,13 +322,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							style={{
 								color: order.depositPaidAt
 									? colors.success
-									: colors.warning,
+									: order.depositReportedAt
+										? colors.businessBg
+										: colors.warning,
 								fontWeight: FontWeight.semibold,
 							}}
 						>
 							{order.depositPaidAt
 								? `Recibido el ${formatAppointment(order.depositPaidAt)}`
-								: order.depositDueAt
+								: order.depositReportedAt
+									? "El cliente avisó que ya depositó: revisa tu cuenta y confírmalo"
+									: order.depositDueAt
 									? `Pendiente: si no se paga antes de las ${order.depositDueAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}, el horario se libera`
 									: "Pendiente: el cliente lo paga por transferencia"}
 						</Text>
@@ -761,7 +767,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										? "Confirmar cita"
 										: "Aceptar pedido"
 							}
-							disabled={expired}
+							disabled={expired || !!order.proposedFor}
 							loading={loadings.action}
 							onPress={() => run(() => acceptOrder(order.id))}
 						/>
@@ -800,6 +806,31 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								}}
 							>
 								El cliente no asistió
+							</Text>
+						</TouchableOpacity>
+					)}
+					{isService && !!order.proposedFor && !!order.proposalExpiresAt && (
+						<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
+							{`Esperando que el cliente responda el nuevo horario (${formatAppointment(order.proposedFor, timezone)}) antes de ${formatAppointment(order.proposalExpiresAt, timezone)}. Si no responde, la cita se cancela${order.depositPaidAt || order.depositReportedAt ? " y debes devolver el apartado" : ""}.`}
+						</Text>
+					)}
+					{isService && !order.proposedFor && (order.status === "pending" || order.status === "accepted") && (
+						<TouchableOpacity
+							style={[
+								styles.cancelButton,
+								{ borderColor: colors.businessBg },
+							]}
+							onPress={() => setProposeVisible(true)}
+							disabled={loadings.action}
+							activeOpacity={0.8}
+						>
+							<Text
+								style={{
+									color: colors.businessBg,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								Proponer otro horario al cliente
 							</Text>
 						</TouchableOpacity>
 					)}
@@ -928,6 +959,20 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				onPick={(date) => {
 					setRescheduleVisible(false);
 					run(() => rescheduleService(order.id, date));
+				}}
+			/>
+			<ServiceSlotPicker
+				visible={proposeVisible}
+				businessId={order.businessId}
+				timezone={timezone}
+				durationMinutes={order.durationMinutes}
+				title="Proponer otro horario"
+				confirmLabel="Enviar propuesta"
+				loading={loadings.action}
+				onClose={() => setProposeVisible(false)}
+				onPick={(date) => {
+					setProposeVisible(false);
+					run(() => proposeReschedule(order.id, date));
 				}}
 			/>
 			<CancelOrderModal

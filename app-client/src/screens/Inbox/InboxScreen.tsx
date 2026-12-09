@@ -25,6 +25,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 	errand_counteroffer: "pricetag-outline",
 	errand_expired: "time-outline",
 	no_driver: "alert-circle-outline",
+	reschedule_proposed: "calendar-outline",
 	deposit_received: "cash-outline",
 	refund_pending: "cash-outline",
 	refund_done: "cash-outline",
