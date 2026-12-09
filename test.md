@@ -583,7 +583,7 @@ Prerrequisito: build con `google-services.json` y `send-push` desplegada; Expo G
 | S13-ERR2 | ERR | Red intermitente (3G lento, pérdida a mitad de una petición) | Timeout con reintento manual; sin estado inconsistente | UI | ⬜ |
 | S13-ERR3 | ERR | Supabase responde 500/503 | Mensaje genérico; sin pantalla en blanco | UI | ⬜ |
 | S13-ERR4 | ERR | Realtime se cae y se reconecta | La lista se pone al día | UI | ⬜ |
-| S13-EC1 | EC | App en segundo plano 1 min, 30 min y 12 h; luego volver | Datos y sesión al día; latido de driver continúa o se desconecta según reglas | UI | ⬜ |
+| S13-EC1 | EC | App en segundo plano 1 min, 30 min y 12 h; luego volver | Datos y sesión al día; latido de driver continúa o se desconecta según reglas | UI | 🟡 (09-Dic, client b9: 1 min en segundo plano → vuelve con sesión activa; 30 min y 12 h pendientes) |
 | S13-EC2 | EC | Cambiar hora/zona horaria del dispositivo | Cuenta regresiva y horarios usan hora del servidor o del negocio, no del teléfono | UI | ⬜ |
 | S13-EC3 | EC | Matar la app durante una acción (crear pedido, subir imagen) | Sin pedidos ni archivos a medias | UI | ⬜ |
 | S13-EXC1 | EXC | Respuestas con campos NULL (negocio sin imágenes, pedido sin repartidor, usuario sin teléfono) | Sin crashes (`undefined`) | UI | ⬜ |
