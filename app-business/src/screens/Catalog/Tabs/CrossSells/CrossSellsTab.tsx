@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React, { useMemo } from "react";
 import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -19,6 +20,7 @@ import { useCrossSellsTab } from "@/hooks/useCrossSellsTab";
 import { CrossSellGroupItem } from "./components/CrossSellGroupItem";
 
 export const CrossSellsTab = () => {
+	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
 
@@ -110,6 +112,7 @@ export const CrossSellsTab = () => {
 					/>
 				)}
 			/>
+			{canEditCatalog && (
 			<FloatingButton
 				label="Asociar Producto"
 				iconName="add"
@@ -121,6 +124,7 @@ export const CrossSellsTab = () => {
 					})
 				}
 			/>
+			)}
 		</>
 	);
 };

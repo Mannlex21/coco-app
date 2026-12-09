@@ -632,6 +632,31 @@ Cuentas: `qa.negocio.nuevo` (negocio `QA_Negocio_Nuevo`, producto `Producto QA`)
 | S15-ERR1 | HAP | Mandado nuevo | `pin_required=false`; mandados abiertos también | API | ✅ 08-Dic |
 | S15-ERR2 | HAP | App-client: formulario de mandado | "Verificación de PIN" aparece desactivada ("próximamente") | UI | ✅ 08-Dic |
 
+### S16 — Trabajadores del negocio (migración 8300)
+
+Cuentas: dueño `Abarrotes Doña Chuy` (negocio de pruebas), `qa.negocio.tienda` como trabajador, `qa.negocio.servicios` como segundo candidato, `admin@coco.test`. Casillas: orders_view/respond/advance/assign/cancel, deposit_manage, client_report, catalog_view/edit, prices_edit, business_toggle, hours_edit, sales_view, reviews_view, drivers_manage. Avisos: orders_new, orders_updates, drivers.
+
+| ID | Tipo | Caso | Esperado | Capa | Estado |
+|---|---|---|---|---|---|
+| S16-LNK1 | HAP | El trabajador genera su código, el dueño lo canjea en el negocio activo y el trabajador acepta | Vínculo `pending` → `active`; push a ambos; sin permisos al aceptar | SQL | ✅ 09-Dic (rollback, 68 comprobaciones) |
+| S16-LNK2 | NEG | Código reutilizado, propio, vencido; invitar sin ser dueño; negocio no activo; superar `max_staff`; 5 intentos fallidos | Rechazado con mensaje en español; el código es de un solo uso | SQL | ✅ 09-Dic (reutilizado, no-dueño, límite); resto ⬜ |
+| S16-PER1 | HAP | Sin casillas: pedidos, precios, catálogo, abrir/cerrar, horario, repartidores | Nada visible ni modificable; datos bancarios, saldo y actividad siempre ocultos | SQL | ✅ 09-Dic |
+| S16-PER2 | HAP | Solo «Aceptar/rechazar»: acepta pendiente, no cancela aceptado, no asigna, no avanza | Cada acción prohibida falla con «No tienes permiso…» | SQL | ✅ 09-Dic |
+| S16-PER3 | HAP | Con asignar y cancelar: no puede quedarse el pedido (solo el dueño) | «Lo entrego yo» no existe para el trabajador | SQL | ✅ 09-Dic |
+| S16-PER4 | HAP | Catálogo sin/con «Editar», con/sin «Cambiar precios» | Crear y editar sí; cambiar `price` solo con la casilla; se registra | SQL | ✅ 09-Dic |
+| S16-PER5 | HAP | Abrir/cerrar, horario, repartidores | Solo con la casilla; queda en la actividad | SQL | ✅ 09-Dic |
+| S16-PER6 | SEC | Trabajador intenta editar/borrar el negocio, ver pagos bancarios, saldo, actividad, cambiar permisos o el límite | 0 filas / error | SQL | ✅ 09-Dic |
+| S16-NOT1 | HAP | `business_notify_targets`: aviso activado + permiso → llega; sin permiso o sin aviso → no; el dueño siempre; mandado → respaldo | Arreglo correcto por tema | SQL | ✅ 09-Dic |
+| S16-ADM1 | HAP | Admin cambia el límite (0–1000), suspende/restablece, advierte al dueño y lee el equipo; el dueño no puede | Suspendido no ve pedidos ni abre; auditoría en `admin_log` | SQL | ✅ 09-Dic |
+| S16-LOG1 | HAP | Actividad: estados de pedido, apartados, reembolsos, inasistencias, reprogramación, PIN, precios, abrir/cerrar, horario, equipo | `business_activity` con quién y qué; solo el dueño y el admin la leen | SQL | ✅ 09-Dic (pedidos, precios, abrir/cerrar); resto ⬜ |
+| S16-DUP1 | NEG | Dueño de un negocio y trabajador de otro; trabajador en dos negocios | Permisos por negocio; el selector muestra ambos | SQL / UI | ⬜ |
+| S16-UI1 | HAP | App-business (dueño): Perfil → Equipo → Trabajadores: agregar por código, casillas sueltas (con sus dependencias), avisos, quitar, Actividad | Guarda y se ve en el detalle | UI | ⬜ |
+| S16-UI2 | HAP | App-business (trabajador): Perfil → Trabajar en un negocio: genera código, acepta invitación | Aparece el negocio; pestañas y botones según casillas | UI | ⬜ |
+| S16-UI3 | HAP | Trabajador sin «Ver pedidos»/«Ver catálogo»: sin pestañas; Inicio sin tarjetas de ventas/reseñas; sin «Información del negocio» ni «Apartado y datos bancarios» | Oculto | UI | ⬜ |
+| S16-UI4 | HAP | Dueño cambia permisos con el trabajador dentro | El trabajador lo ve al instante (realtime) | UI | ⬜ |
+| S16-UI5 | HAP | App-admin: detalle del negocio → Equipo: límite, suspender, restablecer, advertir al dueño | Push y mensajes correctos | UI | ⬜ |
+| S16-PSH1 | HAP | Pedido nuevo y cambios llegan al trabajador solo si el dueño activó el aviso | Push recibido / no recibido | UI | ⬜ |
+
 ## 7. Matriz de cobertura por tipo de caso
 
 Dónde se ejerce cada tipo (para detectar huecos entre sesiones):
@@ -788,6 +813,8 @@ Riesgos a vigilar (hipótesis surgidas al leer el código, aún sin confirmar):
 | 09-Dic-2026 | Ronda 4b (correcciones): L-23, L-24, L-25, L-26 | Claude | migración 7900 aplicada; `send-push` desplegada el 09-Dic (L-23 cerrada); APK build 4 | — | — | — | Pantalla de reintento de sesión, velo del loader, vencimiento con propuesta, recibos de push |
 | 09-Dic-2026 | Ronda 5 (feedback del dueño): apartado opcional y topado, comprobante, reportes de inasistencia, cambio de precios, loader, tipo de negocio, validación en línea, catálogo y admin | Claude | migraciones 8000, 8100 y 8200 aplicadas y probadas en SQL (con rollback); tsc y eslint limpios; APK build 5/6 por compilar | — | — | — | BUG-38…BUG-46 |
 
+| 09-Dic-2026 | Trabajadores del negocio (S16): migración 8300, permisos por casilla, actividad, avisos y admin | Claude | migración 8300 aplicada; typecheck de las 4 apps; APK pendientes | 11 | 0 | 0 | Prueba SQL con rollback (68 comprobaciones, 0 fallas): invitación, permisos por acción, precios, abrir/cerrar, horario, solo-dueño, avisos, límite, suspensión y regresión del dueño. UI pendiente de verificar con cuenta trabajadora |
+
 Plantilla de cierre de sesión: (1) actualizar estados en la tabla del escenario, (2) añadir bugs al registro, (3) anotar la fila en esta bitácora, (4) listar lo que quedó bloqueado y por qué, (5) proponer la sesión siguiente.
 
 ## Cambios de reglas de negocio hechos durante las pruebas (para revisión del dueño)
@@ -854,6 +881,11 @@ Cada fila es una regla que el código no tenía o tenía distinta y que se fijó
 | R55 | Un negocio es de **productos** (envío y/o recoger) o de **servicios** (con cita); no se mezclan. En servicios el lugar «En casa del cliente» se llama «Visita a domicilio» | petición del dueño | app-business |
 | R56 | Los errores de captura (campo vacío, formato, tamaño) se muestran en texto bajo el campo (`InputField.error` / `FieldError`), no en diálogo; los diálogos quedan para fallos del servidor y confirmaciones. Todo campo de texto lleva `maxLength` igual al límite de la base | petición del dueño | apps |
 | R57 | Los botones flotantes (`FloatingButton`, `CartBar`) dentro de pestañas van siempre encima de la barra flotante (`TAB_BAR_CONTENT_HEIGHT`) | BUG-37, BUG-38 | shared |
+| R59 | Un negocio tiene trabajadores: se vinculan con un código (como los repartidores), con invitación que aceptan; una cuenta puede trabajar en varios negocios y ser dueña de otro. Solo se agregan con el negocio `active` y hasta `businesses.max_staff` (100 por omisión, lo cambia el admin) | petición del dueño | 8300 |
+| R60 | Los permisos del trabajador son casillas sueltas (sin plantillas): ver/aceptar-rechazar-reprogramar/avanzar/asignar/cancelar pedidos, apartados y reembolsos, reportar clientes, ver/editar catálogo, cambiar precios, abrir-cerrar, horario, ventas, reseñas y gestionar repartidores. Se validan en la base (`has_business_permission`), no solo en la app | petición del dueño | 8300, app-business |
+| R61 | Solo el dueño: datos del negocio, datos bancarios y apartado, saldo con Coco, eliminar el negocio, quedarse un pedido para repartirlo, equipo y límite. Se revisará al probar | petición del dueño | 8300 |
+| R62 | Cada acción de un trabajador queda en `business_activity` (quién, qué, cuándo); solo la lee el dueño y el admin. El dueño elige por trabajador los avisos que recibe (pedidos nuevos, cambios en pedidos, repartidores) | petición del dueño | 8300, app-business |
+| R63 | El admin ve el equipo de cada negocio, cambia su límite, suspende o restablece trabajadores y advierte al dueño (queda en la auditoría) | petición del dueño | 8300, app-admin |
 | R58 | Un negocio puede atender citas sin apartado y, si el cliente no asiste, lo reporta con 1–5 capturas (`client_reports`); el administrador la desestima, da una advertencia o suspende la cuenta del cliente | petición del dueño | 8000, app-business, app-admin |
 
 **Respuestas a las dudas del dueño:** R2: el cliente manda precios al insertar el pedido y los artículos (la app arma el JSON con su carrito), pero la base ignora esos números y los recalcula con el catálogo; un cliente malicioso que cambie el precio vía API no cambia lo que paga. R12: "Storage por carpeta" = en el bucket `coco-media` cada archivo vive en una carpeta con id (por ejemplo `merchants/<id-del-negocio>/products/…`) y la base solo deja escribir en la carpeta propia; nadie puede sobrescribir las imágenes de otro. R18: una cita no se marca "realizada" antes de que empiece.

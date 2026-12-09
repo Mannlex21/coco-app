@@ -8,3 +8,4 @@ export * from "@coco/shared/core/entities/Modifier";
 export * from "@coco/shared/core/entities/ProductCrossSellGroup";
 export * from "@coco/shared/core/entities/BusinessDriver";
 export * from "@coco/shared/core/entities/WeeklySchedule";
+export * from "@coco/shared/core/entities/BusinessStaff";

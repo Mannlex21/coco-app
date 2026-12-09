@@ -14,10 +14,13 @@ import {
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 
 export const QuickActionsCard = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
+	const canCatalog = usePermission("catalog_view");
+	const canOrders = usePermission("orders_view");
 
 	const textColor = colors.textPrimaryLight;
 	const subTextColor = colors.textSecondaryLight;
@@ -25,7 +28,7 @@ export const QuickActionsCard = () => {
 	const borderColor = colors.borderLight;
 
 	// Arreglo con los accesos directos más importantes para el negocio
-	const actions = [
+	const allActions = [
 		{
 			id: "menu",
 			title: "Mi Menú",
@@ -49,6 +52,10 @@ export const QuickActionsCard = () => {
 			screen: "Perfil",
 		},
 	];
+
+	const actions = allActions.filter((a) =>
+		a.id === "menu" ? canCatalog : a.id === "history" ? canOrders : true,
+	);
 
 	return (
 		<View

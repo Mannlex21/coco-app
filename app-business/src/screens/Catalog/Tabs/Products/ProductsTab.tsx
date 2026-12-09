@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useNavigation } from "@react-navigation/native";
@@ -20,6 +21,7 @@ import { useProductsTab } from "@/hooks/useProductsTab";
 import { useAppStore } from "@coco/shared/hooks";
 
 export const ProductsTab = () => {
+	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
 	const { user } = useAppStore();
@@ -110,6 +112,7 @@ export const ProductsTab = () => {
 				}
 			/>
 
+			{canEditCatalog && (
 			<FloatingButton
 				label="Nuevo Producto"
 				iconName="add"
@@ -119,6 +122,7 @@ export const ProductsTab = () => {
 					})
 				}
 			/>
+			)}
 		</>
 	);
 };

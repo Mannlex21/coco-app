@@ -10,6 +10,8 @@ export const TABLES = {
 	ORDERS: "orders",
 	ORDER_ITEMS: "order_items",
 	BUSINESS_DRIVERS: "business_drivers",
+	BUSINESS_STAFF: "business_staff",
+	BUSINESS_ACTIVITY: "business_activity",
 	USER_ADDRESSES: "user_addresses",
 } as const;
 

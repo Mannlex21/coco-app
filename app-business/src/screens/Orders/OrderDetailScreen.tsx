@@ -1,3 +1,4 @@
+import { useIsOwner, usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useState } from "react";
 import {
 	View,
@@ -103,6 +104,15 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const ownOnly = useAppStore(
 		(state) => state.activeBusiness?.deliveryMode === "own",
 	);
+
+	// Permisos del trabajador (el dueño tiene todos); la base los vuelve a validar.
+	const isOwner = useIsOwner();
+	const canRespond = usePermission("orders_respond");
+	const canAdvance = usePermission("orders_advance");
+	const canAssign = usePermission("orders_assign");
+	const canCancelOrders = usePermission("orders_cancel");
+	const canDeposit = usePermission("deposit_manage");
+	const canReportClient = usePermission("client_report");
 
 	const run = async (action: () => Promise<void>) => {
 		try {
@@ -372,7 +382,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								Comisión de la plataforma: {formatMoney(order.platformFee)} (se suma a tu adeudo)
 							</Text>
 						)}
-						{(order.status === "pending" ||
+						{canDeposit && (order.status === "pending" ||
 							order.status === "accepted") && (
 							<TouchableOpacity
 								style={[
@@ -405,7 +415,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
-				{isService && order.noShow && order.depositAmount === 0 && (
+				{canReportClient && isService && order.noShow && order.depositAmount === 0 && (
 					<ClientReportCard
 						order={order}
 						loading={loadings.action}
@@ -413,7 +423,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					/>
 				)}
 
-				{isService && (
+				{canDeposit && isService && (
 					<RefundCard
 						order={order}
 						loading={loadings.action}
@@ -638,7 +648,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								? "Repartidor independiente"
 								: "Repartidor del negocio"}
 						</Text>
-						{canReleasePin && (
+						{canReleasePin && canAdvance && (
 							<>
 								<Text
 									style={{
@@ -782,7 +792,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						},
 					]}
 				>
-					{isPending && (
+					{isPending && canRespond && (
 						<PrimaryButton
 							title={
 								expired
@@ -796,7 +806,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => acceptOrder(order.id))}
 						/>
 					)}
-					{order.status === "accepted" && !hasDriver && serviceStarted && (
+					{canAdvance && order.status === "accepted" && !hasDriver && serviceStarted && (
 						<PrimaryButton
 							title={
 								isService
@@ -813,7 +823,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							}
 						/>
 					)}
-					{canMarkNoShow && (
+					{canAdvance && canMarkNoShow && (
 						<TouchableOpacity
 							style={[
 								styles.cancelButton,
@@ -840,7 +850,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					)}
 					{isService && (
 						<View style={styles.tileRow}>
-							{!order.proposedFor && (order.status === "pending" || order.status === "accepted") && (
+							{canRespond && !order.proposedFor && (order.status === "pending" || order.status === "accepted") && (
 								<ActionTile
 									icon="calendar-outline"
 									label="Proponer horario"
@@ -849,7 +859,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									onPress={() => setProposeVisible(true)}
 								/>
 							)}
-							{order.status === "accepted" && (
+							{canRespond && order.status === "accepted" && (
 								<ActionTile
 									icon="swap-horizontal-outline"
 									label="Reprogramar"
@@ -858,16 +868,18 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									onPress={() => setRescheduleVisible(true)}
 								/>
 							)}
-							<ActionTile
-								icon="close-circle-outline"
-								label={isPending ? "Rechazar" : "Cancelar"}
-								color={colors.error}
-								disabled={loadings.action}
-								onPress={() => setCancelVisible(true)}
-							/>
+							{(canCancelOrders || (isPending && canRespond)) && (
+								<ActionTile
+									icon="close-circle-outline"
+									label={isPending ? "Rechazar" : "Cancelar"}
+									color={colors.error}
+									disabled={loadings.action}
+									onPress={() => setCancelVisible(true)}
+								/>
+							)}
 						</View>
 					)}
-					{order.status === "accepted" && hasDriver && (
+					{canAssign && order.status === "accepted" && hasDriver && (
 						<View style={styles.assignRow}>
 							<PrimaryButton
 								title="Asignar repartidor propio"
@@ -902,7 +914,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							)}
 						</View>
 					)}
-					{order.status === "accepted" && hasDriver && !!userId && (
+					{isOwner && canAssign && order.status === "accepted" && hasDriver && !!userId && (
 						<TouchableOpacity
 							style={[
 								styles.cancelButton,
@@ -922,14 +934,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</Text>
 						</TouchableOpacity>
 					)}
-					{order.status === "assigned" && (
+					{canAssign && order.status === "assigned" && (
 						<PrimaryButton
 							title="Liberar repartidor"
 							loading={loadings.action}
 							onPress={() => run(() => releaseDriver(order.id))}
 						/>
 					)}
-					{!isService && (
+					{!isService && (canCancelOrders || (isPending && canRespond)) && (
 						<TouchableOpacity
 							style={[
 								styles.cancelButton,

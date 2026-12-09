@@ -70,6 +70,55 @@ export type Database = {
         }
         Relationships: []
       }
+      business_activity: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string | null
+          business_id: string
+          created_at: string
+          detail: NonNullable<Json>
+          id: string
+          order_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string | null
+          business_id: string
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: string
+          order_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string | null
+          business_id?: string
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: string
+          order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_activity_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_activity_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_categories: {
         Row: {
           active: boolean
@@ -331,6 +380,58 @@ export type Database = {
           },
         ]
       }
+      business_staff: {
+        Row: {
+          accepted_at: string | null
+          business_id: string
+          created_at: string
+          id: string
+          notify: NonNullable<Json>
+          permissions: NonNullable<Json>
+          status: string
+          suspended_note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          business_id: string
+          created_at?: string
+          id?: string
+          notify?: NonNullable<Json>
+          permissions?: NonNullable<Json>
+          status?: string
+          suspended_note?: string | null
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          business_id?: string
+          created_at?: string
+          id?: string
+          notify?: NonNullable<Json>
+          permissions?: NonNullable<Json>
+          status?: string
+          suspended_note?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_staff_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_staff_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       businesses: {
         Row: {
           address: string
@@ -358,6 +459,7 @@ export type Database = {
           lastPaymentDate: string | null
           location: Json | null
           logoUrl: string | null
+          max_staff: number
           minOrder: number
           name: string
           openingHours: NonNullable<Json>
@@ -406,6 +508,7 @@ export type Database = {
           lastPaymentDate?: string | null
           location?: Json | null
           logoUrl?: string | null
+          max_staff?: number
           minOrder?: number
           name: string
           openingHours?: NonNullable<Json>
@@ -453,6 +556,7 @@ export type Database = {
           lastPaymentDate?: string | null
           location?: Json | null
           logoUrl?: string | null
+          max_staff?: number
           minOrder?: number
           name?: string
           openingHours?: NonNullable<Json>
@@ -1688,6 +1792,33 @@ export type Database = {
           },
         ]
       }
+      staff_link_codes: {
+        Row: {
+          code: string
+          expires_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_link_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_addresses: {
         Row: {
           address: string
@@ -1977,6 +2108,7 @@ export type Database = {
         }[]
       }
       app_admin_business_detail: { Args: { p_id: string }; Returns: Json }
+      app_admin_business_staff: { Args: { p_business: string }; Returns: Json }
       app_admin_businesses: {
         Args: {
           p_limit?: number
@@ -2155,6 +2287,14 @@ export type Database = {
         Args: { p_key: string; p_value: number }
         Returns: undefined
       }
+      app_admin_set_staff_limit: {
+        Args: { p_business: string; p_limit: number }
+        Returns: undefined
+      }
+      app_admin_set_staff_status: {
+        Args: { p_link: string; p_note?: string; p_suspend: boolean }
+        Returns: undefined
+      }
       app_admin_set_user_status: {
         Args: { p_id: string; p_role?: string; p_status: string }
         Returns: undefined
@@ -2211,6 +2351,10 @@ export type Database = {
           status: string
         }[]
       }
+      app_admin_warn_business: {
+        Args: { p_business: string; p_link?: string; p_message: string }
+        Returns: undefined
+      }
       apply_opening_schedule: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2249,6 +2393,10 @@ export type Database = {
       business_mark_no_show: {
         Args: { p_order_id: string }
         Returns: undefined
+      }
+      business_notify_targets: {
+        Args: { p_business: string; p_fallback?: string; p_topic: string }
+        Returns: string[]
       }
       business_propose_reschedule: {
         Args: { p_at: string; p_note?: string; p_order_id: string }
@@ -2291,6 +2439,22 @@ export type Database = {
       }
       business_set_deposit_paid: {
         Args: { p_order_id: string; p_paid: boolean }
+        Returns: undefined
+      }
+      business_set_hours: {
+        Args: {
+          p_auto_schedule: boolean
+          p_business_id: string
+          p_opening_hours: Json
+        }
+        Returns: undefined
+      }
+      business_set_open: {
+        Args: { p_business_id: string; p_open: boolean }
+        Returns: undefined
+      }
+      business_set_staff_access: {
+        Args: { p_link_id: string; p_notify: Json; p_permissions: Json }
         Returns: undefined
       }
       can_read_business: { Args: { p_business: string }; Returns: boolean }
@@ -2484,7 +2648,12 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      generate_staff_code: { Args: Record<PropertyKey, never>; Returns: string }
       geo_distance_km: { Args: { a: Json; b: Json }; Returns: number }
+      has_business_permission: {
+        Args: { bid: string; perm: string }
+        Returns: boolean
+      }
       has_role: { Args: { p_role: string; p_user: string }; Returns: boolean }
       invite_driver_by_code: {
         Args: { p_business_id: string; p_code: string }
@@ -2494,7 +2663,12 @@ export type Database = {
         Args: { p_business_id: string; p_driver_id: string }
         Returns: string
       }
+      invite_staff_by_code: {
+        Args: { p_business_id: string; p_code: string }
+        Returns: string
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_business_member: { Args: { bid: string }; Returns: boolean }
       is_business_owner: { Args: { bid: string }; Returns: boolean }
       is_driver: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_on_shift: {
@@ -2508,6 +2682,15 @@ export type Database = {
           p_kind: string
           p_note?: string
           p_order: string
+        }
+        Returns: undefined
+      }
+      log_business_activity: {
+        Args: {
+          p_action: string
+          p_business: string
+          p_detail?: Json
+          p_order?: string
         }
         Returns: undefined
       }
@@ -2556,6 +2739,10 @@ export type Database = {
       }
       respond_driver_invitation: {
         Args: { p_accept: boolean; p_id: string }
+        Returns: undefined
+      }
+      respond_staff_invitation: {
+        Args: { p_accept: boolean; p_link_id: string }
         Returns: undefined
       }
       restore_order_stock: { Args: { p_order_id: string }; Returns: undefined }

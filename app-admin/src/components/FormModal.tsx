@@ -8,7 +8,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 type Option = { value: string; label: string };
 
 export type FormField =
-	| { key: string; label: string; type: "text" | "number" | "multiline"; initial?: string; placeholder?: string; hint?: string; required?: boolean; readOnly?: boolean }
+	| { key: string; label: string; type: "text" | "number" | "multiline"; initial?: string; placeholder?: string; hint?: string; required?: boolean; readOnly?: boolean; maxLength?: number }
 	| { key: string; label: string; type: "switch"; initial?: boolean; hint?: string }
 	| { key: string; label: string; type: "choice"; options: Option[]; initial?: string; hint?: string; required?: boolean }
 	| { key: string; label: string; type: "multichoice"; options: Option[]; initial?: string[]; hint?: string; required?: boolean };
@@ -92,6 +92,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 									keyboardType={f.type === "number" ? "decimal-pad" : "default"}
 									multiline={f.type === "multiline"}
 									editable={!f.readOnly}
+									maxLength={f.maxLength}
 									autoCapitalize="none"
 									style={[
 										styles.input,

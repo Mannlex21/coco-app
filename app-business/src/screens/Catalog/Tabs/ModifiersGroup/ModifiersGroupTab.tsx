@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React from "react";
 import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -19,6 +20,7 @@ import { useModifiersGroupTab } from "@/hooks/useModifiersGroupTab";
 import { useAppStore } from "@coco/shared/hooks";
 
 export const ModifiersGroupTab = () => {
+	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
 	const { user } = useAppStore();
@@ -88,6 +90,7 @@ export const ModifiersGroupTab = () => {
 				)}
 			/>
 
+			{canEditCatalog && (
 			<FloatingButton
 				label="Nuevo Grupo"
 				iconName="add"
@@ -97,6 +100,7 @@ export const ModifiersGroupTab = () => {
 					})
 				}
 			/>
+			)}
 		</>
 	);
 };

@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useEffect, useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -67,6 +68,8 @@ export const ProductForm = () => {
 		returnScreen = "",
 	} = (route.params as RouteParams) || {};
 	const [currentProductId] = useState(productId);
+	// Quien no tiene "Cambiar precios" puede crear productos (precio inicial) pero no cambiar el de uno existente.
+	const canEditPrices = usePermission("prices_edit") || !productId;
 	const [errors, setErrors] = useState<ProductErrors>({});
 	const clearError = (key: keyof ProductErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 	const { colors } = useTheme();
@@ -501,7 +504,7 @@ export const ProductForm = () => {
 					maxLength={9}
 					error={errors.price}
 					keyboardType="numeric"
-					editable={!loadings.save}
+					editable={!loadings.save && canEditPrices}
 				/>
 
 				{formData.kind === "service" && (

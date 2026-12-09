@@ -11,6 +11,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useBusiness } from "@coco/shared/hooks/supabase";
+import { useIsOwner } from "@coco/shared/hooks/useStaffAccess";
 import type { OpeningDay } from "@coco/shared/core/entities";
 import {
 	TIMEZONE_OPTIONS,
@@ -32,7 +33,8 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
-	const { updateBusiness } = useBusiness();
+	const { updateBusiness, setBusinessHours } = useBusiness();
+	const isOwner = useIsOwner();
 	const [loading, setLoading] = useState(false);
 	const borderColor = colors.borderLight;
 
@@ -73,11 +75,16 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const handleSave = async () => {
 		setLoading(true);
 		try {
-			await updateBusiness(business.id, {
-				openingHours: hours,
-				timezone,
-				autoSchedule,
-			});
+			// La zona horaria es dato del negocio (solo el dueño); el horario lo puede guardar un trabajador con permiso.
+			if (isOwner && timezone !== business.timezone) {
+				await updateBusiness(business.id, {
+					openingHours: hours,
+					timezone,
+					autoSchedule,
+				});
+			} else {
+				await setBusinessHours(business.id, hours, autoSchedule);
+			}
 			navigation.goBack();
 		} catch {
 			showDialog({
@@ -125,12 +132,18 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 				>
 					Zona horaria
 				</Text>
-				<CustomDropdown
-					options={TIMEZONE_OPTIONS}
-					value={timezone}
-					onChange={(value) => value && setTimezone(value)}
-					colors={colors}
-				/>
+				{isOwner ? (
+					<CustomDropdown
+						options={TIMEZONE_OPTIONS}
+						value={timezone}
+						onChange={(value) => value && setTimezone(value)}
+						colors={colors}
+					/>
+				) : (
+					<Text style={{ color: colors.textSecondaryLight }}>
+						{TIMEZONE_OPTIONS.find((o: any) => o.value === timezone)?.label ?? timezone}
+					</Text>
+				)}
 				<Text
 					style={[
 						styles.tzHint,

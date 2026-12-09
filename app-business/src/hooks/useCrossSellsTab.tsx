@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React, { useState, useEffect } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
@@ -13,6 +14,7 @@ export const useCrossSellsTab = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
+	const canEditCatalog = usePermission("catalog_edit");
 
 	const [isFirst, setIsFirst] = useState(false);
 	const [isLast, setIsLast] = useState(false);
@@ -173,6 +175,7 @@ export const useCrossSellsTab = () => {
 	};
 
 	const handleOpenMenu = (group: any) => {
+		if (!canEditCatalog) return;
 		const index = crossSellGroups.findIndex((g) => g.id === group.id);
 		setIsFirst(index === 0);
 		setIsLast(index === crossSellGroups.length - 1);

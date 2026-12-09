@@ -11,3 +11,5 @@ export * from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
 export * from "@coco/shared/hooks/supabase/usePlatformSettings";
 export * from "@coco/shared/hooks/supabase/useCatalogs";
 export * from "@coco/shared/hooks/supabase/useBusinessReviews";
+export * from "@coco/shared/hooks/supabase/useBusinessStaff";
+export * from "@coco/shared/hooks/supabase/useMyStaffMemberships";

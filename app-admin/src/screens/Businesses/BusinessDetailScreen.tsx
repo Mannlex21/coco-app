@@ -6,12 +6,17 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	adjustBalance,
 	getBusinessDetail,
+	getBusinessStaff,
 	listLedger,
 	registerBusinessPayment,
 	reinstateBusiness,
 	setBusinessStatus,
 	setFreeShippingSponsor,
+	setStaffLimit,
+	setStaffStatus,
+	warnBusiness,
 	type BusinessStatus,
+	type StaffMemberAdmin,
 } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
@@ -35,6 +40,10 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 	const { busy, run, confirm } = useRunAction();
 	const [paying, setPaying] = useState(false);
 	const [adjust, setAdjust] = useState<1 | -1 | null>(null);
+	const [staffLimitOpen, setStaffLimitOpen] = useState(false);
+	const [warning, setWarning] = useState<{ link?: string } | null>(null);
+	const [suspending, setSuspending] = useState<StaffMemberAdmin | null>(null);
+	const { data: team, reload: reloadTeam } = useAdminData(() => getBusinessStaff(id), [id]);
 	const { data: ledger, reload: reloadLedger } = useAdminData(() => listLedger(id), [id]);
 	const { data: b, loading, error, refreshing, refresh, reload } = useAdminData(() => getBusinessDetail(id), [id]);
 
@@ -188,6 +197,52 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 						</ActionBar>
 					</Card>
 
+					<SectionTitle>Equipo (trabajadores)</SectionTitle>
+					<Card>
+						<InfoLine label="Límite de trabajadores" value={team ? num(team.max_staff) : "—"} />
+						{!team || team.staff.length === 0 ? (
+							<Text style={[styles.sub, { color: colors.textSecondaryLight }]}>Sin trabajadores.</Text>
+						) : (
+							team.staff.map((m) => (
+								<View key={m.id} style={styles.staffRow}>
+									<InfoLine label={m.name ?? "Trabajador"} value={`${m.phone ?? m.email ?? ""} · ${Object.values(m.permissions).filter(Boolean).length} permisos`} />
+									<Badge
+										label={m.status === "pending" ? "Invitación pendiente" : m.status === "suspended" ? "Suspendido" : "Activo"}
+										tone={m.status === "active" ? "success" : m.status === "suspended" ? "error" : "warning"}
+									/>
+									<ActionBar>
+										{m.status === "active" && (
+											<ActionButton label="Suspender" icon="pause-circle-outline" tone="error" disabled={busy} onPress={() => setSuspending(m)} />
+										)}
+										{m.status === "suspended" && (
+											<ActionButton
+												label="Restablecer"
+												icon="play-circle-outline"
+												tone="success"
+												disabled={busy}
+												onPress={() =>
+													confirm({
+														title: "Restablecer trabajador",
+														message: `${m.name ?? "El trabajador"} podrá volver a trabajar en ${b.name}.`,
+														action: () => setStaffStatus(m.id, false),
+														successMessage: "Se avisó al trabajador y al dueño.",
+														onDone: reloadTeam,
+													})
+												}
+											/>
+										)}
+										<ActionButton label="Advertir al dueño" icon="warning-outline" disabled={busy} onPress={() => setWarning({ link: m.id })} />
+										<ActionButton label="Ver cuenta" icon="person-outline" onPress={() => navigation.navigate("UserDetail", { id: m.user_id })} />
+									</ActionBar>
+								</View>
+							))
+						)}
+						<ActionBar>
+							<ActionButton label="Cambiar límite" icon="options-outline" disabled={busy} onPress={() => setStaffLimitOpen(true)} />
+							<ActionButton label="Advertir al dueño" icon="warning-outline" disabled={busy} onPress={() => setWarning({})} />
+						</ActionBar>
+					</Card>
+
 					<SectionTitle>Dueño</SectionTitle>
 					<Card>
 						<InfoLine label="Nombre" value={b.owner.name ?? "—"} />
@@ -206,6 +261,53 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 				</Body>
 			)}
 
+			<FormModal
+				visible={staffLimitOpen}
+				title="Límite de trabajadores"
+				message={team ? `Ahora: ${team.max_staff}. Cuenta trabajadores activos e invitaciones pendientes.` : undefined}
+				confirmText="Guardar"
+				loading={busy}
+				fields={[{ key: "limit", type: "number", label: "Máximo de trabajadores (0 a 1000)", required: true, initial: team ? String(team.max_staff) : "100" }]}
+				onClose={() => setStaffLimitOpen(false)}
+				onSubmit={async (v) => {
+					const limit = Number(String(v.limit).trim());
+					if (!Number.isInteger(limit) || limit < 0 || limit > 1000) return run(async () => { throw new Error("Escribe un número entero entre 0 y 1000."); });
+					if (await run(() => setStaffLimit(id, limit), "Límite actualizado.")) {
+						setStaffLimitOpen(false);
+						reloadTeam();
+					}
+				}}
+			/>
+			<FormModal
+				visible={suspending !== null}
+				title="Suspender trabajador"
+				message={suspending ? `${suspending.name ?? "El trabajador"} perderá el acceso a ${b?.name ?? "este negocio"}. Se avisa a él y al dueño.` : undefined}
+				confirmText="Suspender"
+				loading={busy}
+				fields={[{ key: "note", type: "multiline", label: "Motivo (opcional)", placeholder: "Ej. Uso indebido de la cuenta", maxLength: 200 }]}
+				onClose={() => setSuspending(null)}
+				onSubmit={async (v) => {
+					if (!suspending) return;
+					if (await run(() => setStaffStatus(suspending.id, true, String(v.note ?? "").trim() || undefined), "Trabajador suspendido.")) {
+						setSuspending(null);
+						reloadTeam();
+					}
+				}}
+			/>
+			<FormModal
+				visible={warning !== null}
+				title="Advertir al dueño"
+				message="Le llega una notificación con este mensaje y queda en la auditoría."
+				confirmText="Enviar aviso"
+				loading={busy}
+				fields={[{ key: "message", type: "multiline", label: "Mensaje (5 a 500 caracteres)", required: true, maxLength: 500 }]}
+				onClose={() => setWarning(null)}
+				onSubmit={async (v) => {
+					const message = String(v.message).trim();
+					if (message.length < 5) return run(async () => { throw new Error("Escribe al menos 5 caracteres."); });
+					if (await run(() => warnBusiness(id, message, warning?.link), "Aviso enviado al dueño.")) setWarning(null);
+				}}
+			/>
 			<FormModal
 				visible={paying}
 				title="Registrar pago"
@@ -258,4 +360,5 @@ const styles = StyleSheet.create({
 	name: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
 	sub: { fontSize: FontSize.md },
 	ownerStatus: { alignItems: "flex-start" },
+	staffRow: { gap: 4, paddingTop: Spacing.sm },
 });

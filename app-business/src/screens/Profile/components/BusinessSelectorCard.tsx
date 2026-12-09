@@ -17,6 +17,7 @@ import { useBusiness, useUser } from "@coco/shared/hooks/supabase";
 import { Business } from "@coco/shared/core/entities";
 import { ContextMenuItem } from "@coco/shared/components";
 import { useConfirmClose } from "@/hooks/useConfirmClose";
+import { usePermissionIn } from "@coco/shared/hooks/useStaffAccess";
 
 export const BusinessSelectorCard = () => {
 	const { colors } = useTheme();
@@ -24,10 +25,12 @@ export const BusinessSelectorCard = () => {
 	const { showContextMenu } = useContextMenu();
 	const navigation = useNavigation<any>();
 
-	const { activeBusiness, setActiveBusiness } = useAppStore();
+	const { activeBusiness, setActiveBusiness, user } = useAppStore();
+	const userId = user?.id;
 	const { updateLastActiveBusiness } = useUser();
 	const { businesses, loadings, toggleBusinessStatus } = useBusiness();
 	const confirmClose = useConfirmClose();
+	const can = usePermissionIn();
 
 	const separatorColor = colors.borderLight;
 	const textColor = colors.textPrimaryLight;
@@ -69,7 +72,7 @@ export const BusinessSelectorCard = () => {
 		}
 
 		const canOpen = canOpenBusiness(business.status);
-		const openOption: ContextMenuItem[] = canOpen
+		const openOption: ContextMenuItem[] = canOpen && can(business, "business_toggle")
 			? [
 					{
 						label: business.isOpen
@@ -108,36 +111,26 @@ export const BusinessSelectorCard = () => {
 				]
 			: [];
 
-		return [
-			...options,
-			{
-				label: "Información del negocio",
-				icon: (
-					<Ionicons
-						name="pencil"
-						size={20}
-						color={colors.textPrimaryLight}
-					/>
-				),
-				onPress: () => {
-					navigation.navigate("BusinessSetup", { business });
-				},
-			},
-			{
-				label: "Horarios",
-				icon: (
-					<Ionicons
-						name="hourglass-outline"
-						size={20}
-						color={colors.textPrimaryLight}
-					/>
-				),
-				onPress: () => {
-					navigation.navigate("BusinessSchedule", { business });
-				},
-			},
-			...openOption,
-		];
+		const infoOption: ContextMenuItem[] = business.ownerId === userId
+			? [
+					{
+						label: "Información del negocio",
+						icon: <Ionicons name="pencil" size={20} color={colors.textPrimaryLight} />,
+						onPress: () => navigation.navigate("BusinessSetup", { business }),
+					},
+				]
+			: [];
+		const hoursOption: ContextMenuItem[] = can(business, "hours_edit")
+			? [
+					{
+						label: "Horarios",
+						icon: <Ionicons name="hourglass-outline" size={20} color={colors.textPrimaryLight} />,
+						onPress: () => navigation.navigate("BusinessSchedule", { business }),
+					},
+				]
+			: [];
+
+		return [...options, ...infoOption, ...hoursOption, ...openOption];
 	};
 	const handleOpenMenu = (business: Business) => {
 		showContextMenu(business.name, getMenuOptions(business));

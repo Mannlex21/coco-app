@@ -416,3 +416,34 @@ export const setFreeShippingSponsor = (businessId: string, sponsor: "business" |
 
 export const adjustBalance = (businessId: string, amount: number, note: string) =>
 	call<void>("app_admin_adjust_balance", { p_business: businessId, p_amount: amount, p_note: note.trim() });
+
+// ---------------------------------------------------------------- equipo (trabajadores)
+
+export interface StaffMemberAdmin {
+	id: string;
+	user_id: string;
+	name: string | null;
+	email: string | null;
+	phone: string | null;
+	status: "pending" | "active" | "suspended";
+	permissions: Record<string, boolean>;
+	created_at: string;
+}
+
+export interface BusinessStaffAdmin {
+	max_staff: number;
+	staff: StaffMemberAdmin[];
+}
+
+export const getBusinessStaff = (business: string) =>
+	call<BusinessStaffAdmin>("app_admin_business_staff", { p_business: business });
+
+export const setStaffLimit = (business: string, limit: number) =>
+	call<void>("app_admin_set_staff_limit", { p_business: business, p_limit: limit });
+
+export const setStaffStatus = (link: string, suspend: boolean, note?: string) =>
+	call<void>("app_admin_set_staff_status", { p_link: link, p_suspend: suspend, p_note: note ?? null });
+
+/** Aviso (push) al dueño del negocio; `link` indica de qué trabajador trata (queda en la auditoría). */
+export const warnBusiness = (business: string, message: string, link?: string) =>
+	call<void>("app_admin_warn_business", { p_business: business, p_message: message, p_link: link ?? null });

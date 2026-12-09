@@ -1,14 +1,11 @@
-import {
-	View,
-	StyleSheet,
-	TouchableOpacity,
-} from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useIsOwner, usePermission } from "@coco/shared/hooks/useStaffAccess";
 
 export const TeamCard = () => {
 	const { colors } = useTheme();
@@ -16,67 +13,33 @@ export const TeamCard = () => {
 	const hasService = useAppStore(
 		(s) => s.activeBusiness?.fulfillmentModes.includes("service") ?? false,
 	);
+	const isOwner = useIsOwner();
+	const canManageDrivers = usePermission("drivers_manage");
+	const canAssign = usePermission("orders_assign");
+
+	const row = (icon: any, label: string, screen: string) => (
+		<TouchableOpacity
+			key={screen}
+			style={styles.optionRow}
+			onPress={() => navigation.navigate(screen)}
+			activeOpacity={0.6}
+		>
+			<View style={styles.optionLeft}>
+				<Ionicons name={icon} size={22} color={colors.textSecondaryLight} />
+				<Text style={[styles.optionLabel, { color: colors.textPrimaryLight }]}>{label}</Text>
+			</View>
+			<Ionicons name="chevron-forward" size={20} color={colors.textSecondaryLight} />
+		</TouchableOpacity>
+	);
 
 	return (
 		<View style={styles.sectionContainer}>
-			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
-				Equipo
-			</Text>
+			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>Equipo</Text>
 
-			<TouchableOpacity
-				style={styles.optionRow}
-				onPress={() => navigation.navigate("Drivers")}
-				activeOpacity={0.6}
-			>
-				<View style={styles.optionLeft}>
-					<Ionicons
-						name="bicycle"
-						size={22}
-						color={colors.textSecondaryLight}
-					/>
-					<Text
-						style={[
-							styles.optionLabel,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
-						Mis repartidores
-					</Text>
-				</View>
-				<Ionicons
-					name="chevron-forward"
-					size={20}
-					color={colors.textSecondaryLight}
-				/>
-			</TouchableOpacity>
-			{hasService && (
-				<TouchableOpacity
-					style={styles.optionRow}
-					onPress={() => navigation.navigate("PaymentSettings")}
-					activeOpacity={0.6}
-				>
-					<View style={styles.optionLeft}>
-						<Ionicons
-							name="card-outline"
-							size={22}
-							color={colors.textSecondaryLight}
-						/>
-						<Text
-							style={[
-								styles.optionLabel,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
-							Apartado y datos bancarios
-						</Text>
-					</View>
-					<Ionicons
-						name="chevron-forward"
-						size={20}
-						color={colors.textSecondaryLight}
-					/>
-				</TouchableOpacity>
-			)}
+			{(canManageDrivers || canAssign) && row("bicycle", "Mis repartidores", "Drivers")}
+			{isOwner && row("people-outline", "Trabajadores", "Staff")}
+			{isOwner && hasService && row("card-outline", "Apartado y datos bancarios", "PaymentSettings")}
+			{row("briefcase-outline", "Trabajar en un negocio", "MyStaff")}
 		</View>
 	);
 };

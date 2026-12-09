@@ -18,6 +18,7 @@ import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useNavigation } from "@react-navigation/native";
 import { canOpenBusiness, cannotOpenReason } from "@/utils/businessStatus";
 import { useConfirmClose } from "@/hooks/useConfirmClose";
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 
 export const StatusCard = () => {
 	const { colors } = useTheme();
@@ -25,6 +26,7 @@ export const StatusCard = () => {
 	const { showDialog } = useDialog();
 	const { activeBusiness, toggleBusinessStatus, loadings } = useBusiness();
 	const confirmClose = useConfirmClose();
+	const canToggle = usePermission("business_toggle");
 
 	const cardBg = colors.inputBg;
 	const borderColor = colors.borderLight;
@@ -166,7 +168,7 @@ export const StatusCard = () => {
 				}}
 				thumbColor={colors.surfaceLight}
 				ios_backgroundColor={colors.borderStrong}
-				disabled={loadings.toggle} // Mantengo este disable por seguridad al hacer el switch
+				disabled={loadings.toggle || !canToggle} // Mantengo este disable por seguridad al hacer el switch
 			/>
 		</View>
 	);

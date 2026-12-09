@@ -32,6 +32,13 @@ import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
+import { StaffScreen } from "@/screens/Profile/screens/StaffScreen";
+import { StaffAddScreen } from "@/screens/Profile/screens/StaffAddScreen";
+import { StaffDetailScreen } from "@/screens/Profile/screens/StaffDetailScreen";
+import { StaffActivityScreen } from "@/screens/Profile/screens/StaffActivityScreen";
+import { MyStaffScreen } from "@/screens/Profile/screens/MyStaffScreen";
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
+import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
@@ -57,12 +64,19 @@ const TAB_ICONS: Record<string, [any, any]> = {
 const TabNavigator = () => {
 	const { colors } = useTheme();
 	useOrdersRealtime();
+	// Mis vínculos como trabajador, en vivo: un cambio de permisos se ve al instante.
+	useMyStaffMemberships({ sync: true });
 	const navigation = useNavigation<any>();
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
 	usePushNotifications((data) =>
 		openFromPush(navigation, data, {
 			driver_accepted: "Drivers",
 			driver_left: "Drivers",
+			staff_invitation: "MyStaff",
+			staff_joined: "Staff",
+			staff_left: "Staff",
+			staff_removed: "MyStaff",
+			staff_status: "MyStaff",
 			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
 		}),
@@ -71,6 +85,8 @@ const TabNavigator = () => {
 	const hasService = useAppStore(
 		(state) => state.activeBusiness?.fulfillmentModes.includes("service") ?? false,
 	);
+	const canOrders = usePermission("orders_view");
+	const canCatalog = usePermission("catalog_view");
 	const pendingCount = useOrderStore(
 		(state) => state.orders.filter((o) => o.status === "pending").length,
 	);
@@ -91,14 +107,16 @@ const TabNavigator = () => {
 			screenOptions={{ headerShown: false }}
 		>
 			<Tab.Screen name="Inicio" component={DashboardScreen} />
-			<Tab.Screen
-				name="Pedidos"
-				component={hasService ? AgendaScreen : OrdersScreen}
-				options={{
-					tabBarLabel: hasService ? "Agenda" : "Pedidos",
-				}}
-			/>
-			<Tab.Screen name="Catálogo" component={CatalogScreen} />
+			{canOrders && (
+				<Tab.Screen
+					name="Pedidos"
+					component={hasService ? AgendaScreen : OrdersScreen}
+					options={{
+						tabBarLabel: hasService ? "Agenda" : "Pedidos",
+					}}
+				/>
+			)}
+			{canCatalog && <Tab.Screen name="Catálogo" component={CatalogScreen} />}
 			<Tab.Screen name="Perfil" component={ProfileScreen}></Tab.Screen>
 		</Tab.Navigator>
 	);
@@ -231,6 +249,11 @@ export const MainNavigator = () => {
 				component={DriversScreen}
 				options={getScreenOptions("Mis repartidores")}
 			/>
+			<RootStack.Screen name="Staff" component={StaffScreen} options={getScreenOptions("Trabajadores")} />
+			<RootStack.Screen name="StaffAdd" component={StaffAddScreen} options={getScreenOptions("Agregar trabajador", "modal")} />
+			<RootStack.Screen name="StaffDetail" component={StaffDetailScreen} options={getScreenOptions("Trabajador")} />
+			<RootStack.Screen name="StaffActivity" component={StaffActivityScreen} options={getScreenOptions("Actividad del equipo")} />
+			<RootStack.Screen name="MyStaff" component={MyStaffScreen} options={getScreenOptions("Trabajar en un negocio")} />
 			<RootStack.Screen
 				name="PaymentSettings"
 				component={PaymentSettingsScreen}

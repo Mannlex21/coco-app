@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useProduct, useSection } from "@coco/shared/hooks/supabase";
@@ -12,6 +13,7 @@ export const useSectionsTab = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
+	const canEditCatalog = usePermission("catalog_edit");
 	const [isFirst, setIsFirst] = useState(false);
 	const [isLast, setIsLast] = useState(false);
 	const [movingSectionId, setMovingSectionId] = useState<string | null>(null);
@@ -196,6 +198,7 @@ export const useSectionsTab = () => {
 	};
 
 	const handleOpenMenu = (section: Section) => {
+		if (!canEditCatalog) return;
 		const index = sections.findIndex((s) => s.id === section.id);
 		setIsFirst(index === 0);
 		setIsLast(index === sections.length - 1);

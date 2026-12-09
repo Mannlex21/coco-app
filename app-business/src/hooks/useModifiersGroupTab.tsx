@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
@@ -11,6 +12,7 @@ export const useModifiersGroupTab = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
+	const canEditCatalog = usePermission("catalog_edit");
 
 	// Traemos el hook base de Supabase para modificadores
 	const {
@@ -134,6 +136,7 @@ export const useModifiersGroupTab = () => {
 	};
 
 	const handleOpenMenu = (group: any) => {
+		if (!canEditCatalog) return;
 		showContextMenu(
 			group?.name || "",
 			getMenuOptions(group),

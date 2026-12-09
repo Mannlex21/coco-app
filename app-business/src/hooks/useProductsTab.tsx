@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React, { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { isSoldOut, useProduct } from "@coco/shared/hooks/supabase";
@@ -12,6 +13,7 @@ export const useProductsTab = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
+	const canEditCatalog = usePermission("catalog_edit");
 	const [viewType, setViewType] = useState<"list" | "grid">("list");
 	const [isFirst, setIsFirst] = useState(false);
 	const [isLast, setIsLast] = useState(false);
@@ -218,6 +220,7 @@ export const useProductsTab = () => {
 	};
 
 	const handleOpenMenu = (product: Product) => {
+		if (!canEditCatalog) return;
 		const index = products.findIndex((p) => p.id === product.id);
 		setIsFirst(index === 0);
 		setIsLast(index === products.length - 1);

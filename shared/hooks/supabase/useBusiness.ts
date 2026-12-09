@@ -36,14 +36,32 @@ export const useBusiness = () => {
 		setError(null);
 
 		try {
-			const { data, error: supabaseError } = await supabase
-				.from(TABLES.BUSINESSES)
-				.select("*")
-				.eq("ownerId", user.id);
+			// Negocios propios + aquellos donde soy trabajador activo (invitaciones y suspendidos no cuentan).
+			const [owned, staffLinks] = await Promise.all([
+				supabase.from(TABLES.BUSINESSES).select("*").eq("ownerId", user.id),
+				supabase
+					.from(TABLES.BUSINESS_STAFF)
+					.select("business_id")
+					.eq("user_id", user.id)
+					.eq("status", "active"),
+			]);
+			if (owned.error) throw owned.error;
+			if (staffLinks.error) throw staffLinks.error;
 
-			if (supabaseError) throw supabaseError;
+			const rows = [...(owned.data ?? [])];
+			const staffIds = (staffLinks.data ?? [])
+				.map((l: { business_id: string }) => l.business_id)
+				.filter((id: string) => !rows.some((b) => b.id === id));
+			if (staffIds.length > 0) {
+				const { data: staffBusinesses, error: staffError } = await supabase
+					.from(TABLES.BUSINESSES)
+					.select("*")
+					.in("id", staffIds);
+				if (staffError) throw staffError;
+				rows.push(...(staffBusinesses ?? []));
+			}
 
-			const list = (data ?? []).map(mapBusiness);
+			const list = rows.map(mapBusiness);
 			setBusinesses(list);
 
 			// El negocio activo sigue a la base: refleja cambios (aprobación, imágenes) y toma
@@ -74,6 +92,17 @@ export const useBusiness = () => {
 					schema: "public",
 					table: TABLES.BUSINESSES,
 					filter: `ownerId=eq.${user.id}`,
+				},
+				() => fetchBusinesses(),
+			)
+			// Mi vínculo como trabajador cambió (aceptó, lo suspendieron, lo quitaron): cambia la lista.
+			.on(
+				"postgres_changes",
+				{
+					event: "*",
+					schema: "public",
+					table: TABLES.BUSINESS_STAFF,
+					filter: `user_id=eq.${user.id}`,
 				},
 				() => fetchBusinesses(),
 			)
@@ -154,6 +183,26 @@ export const useBusiness = () => {
 		}
 	};
 
+	// Horario de atención: lo puede cambiar el dueño o un trabajador con permiso (la base valida).
+	const setBusinessHours = async (
+		businessId: string,
+		openingHours: any,
+		autoSchedule: boolean,
+	) => {
+		setFunctionLoading("update", true);
+		try {
+			const { error: supabaseError } = await supabase.rpc("business_set_hours", {
+				p_business_id: businessId,
+				p_opening_hours: openingHours,
+				p_auto_schedule: autoSchedule,
+			});
+			if (supabaseError) throw supabaseError;
+			await fetchBusinesses();
+		} finally {
+			setFunctionLoading("update", false);
+		}
+	};
+
 	const toggleBusinessStatus = async (
 		businessId: string,
 		currentStatus: boolean,
@@ -164,10 +213,11 @@ export const useBusiness = () => {
 		const newStatus = !currentStatus;
 
 		try {
-			const { error: supabaseError } = await supabase
-				.from(TABLES.BUSINESSES)
-				.update({ isOpen: newStatus })
-				.eq("id", businessId);
+			// La base valida el permiso de abrir/cerrar (dueño o trabajador con la casilla) y lo registra.
+			const { error: supabaseError } = await supabase.rpc("business_set_open", {
+				p_business_id: businessId,
+				p_open: newStatus,
+			});
 
 			if (supabaseError) throw supabaseError;
 
@@ -274,6 +324,7 @@ export const useBusiness = () => {
 		registerBusiness,
 		updateBusiness,
 		toggleBusinessStatus,
+		setBusinessHours,
 		onRefresh,
 		setBusinessActive,
 		error,

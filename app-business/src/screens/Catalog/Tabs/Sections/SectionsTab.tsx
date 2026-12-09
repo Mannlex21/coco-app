@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import {
 	FlatList,
 	StyleSheet,
@@ -17,6 +18,7 @@ import {
 } from "@coco/shared/components";
 
 export const SectionsTab = () => {
+	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
 
@@ -90,6 +92,7 @@ export const SectionsTab = () => {
 				}
 			/>
 
+			{canEditCatalog && (
 			<FloatingButton
 				label="Nueva Sección"
 				iconName="add"
@@ -99,6 +102,7 @@ export const SectionsTab = () => {
 					})
 				}
 			/>
+			)}
 		</>
 	);
 };

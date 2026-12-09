@@ -1,3 +1,4 @@
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useState, useEffect } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +30,7 @@ export const ModifierForm = () => {
 
 	const params = (route.params as RouteParams) || {};
 	const { modifier } = params;
+	const canEditPrices = usePermission("prices_edit") || !modifier;
 
 	const { colors } = useTheme();
 
@@ -120,6 +122,7 @@ export const ModifierForm = () => {
 					label="Precio extra (MXN)"
 					placeholder="0.00"
 					value={form.extraPrice}
+					editable={canEditPrices}
 					onChangeText={(val) => {
 						setForm({ ...form, extraPrice: val.replace(/[^0-9.]/g, "") });
 						if (errors.price) setErrors((e) => ({ ...e, price: undefined }));

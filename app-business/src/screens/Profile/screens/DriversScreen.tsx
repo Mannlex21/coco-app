@@ -15,6 +15,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatSchedule } from "@coco/shared/utils/weeklySchedule";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness } from "@coco/shared/hooks/supabase";
+import { useIsOwner, usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useDialog } from "@coco/shared/providers";
 import {
@@ -48,6 +49,9 @@ export const DriversScreen = () => {
 	const { drivers, loading, error, fetchDrivers, removeDriver } =
 		useBusinessDrivers();
 	const { updateBusiness } = useBusiness();
+	// Los ajustes de asignación son del negocio (dueño); invitar, editar y quitar repartidores, de quien tenga el permiso.
+	const isOwner = useIsOwner();
+	const canManage = usePermission("drivers_manage");
 
 	const updateSetting = (changes: Partial<Business>) => {
 		if (!activeBusiness) return;
@@ -92,7 +96,7 @@ export const DriversScreen = () => {
 		const isPending = item.status === "pending";
 		return (
 			<TouchableOpacity
-				disabled={isPending}
+				disabled={isPending || !canManage}
 				activeOpacity={0.7}
 				onPress={() =>
 					navigation.navigate("DriverSettings", { linkId: item.id })
@@ -184,17 +188,19 @@ export const DriversScreen = () => {
 					</View>
 				</View>
 
-				<TouchableOpacity
-					onPress={() => confirmRemove(item)}
-					hitSlop={8}
-					activeOpacity={0.6}
-				>
-					<Ionicons
-						name="trash-outline"
-						size={20}
-						color={colors.error}
-					/>
-				</TouchableOpacity>
+				{canManage && (
+					<TouchableOpacity
+						onPress={() => confirmRemove(item)}
+						hitSlop={8}
+						activeOpacity={0.6}
+					>
+						<Ionicons
+							name="trash-outline"
+							size={20}
+							color={colors.error}
+						/>
+					</TouchableOpacity>
+				)}
 			</TouchableOpacity>
 		);
 	};
@@ -246,7 +252,7 @@ export const DriversScreen = () => {
 					]}
 					ListHeaderComponent={
 						<View style={styles.autoAssign}>
-							{activeBusiness.deliveryMode !== "independent" && (
+							{isOwner && activeBusiness.deliveryMode !== "independent" && (
 							<ToggleField
 								label="Asignar a mis repartidores"
 								value={activeBusiness.autoAssignDrivers}
@@ -257,7 +263,7 @@ export const DriversScreen = () => {
 								inactiveDescription="Tú eliges el repartidor propio de cada pedido."
 							/>
 							)}
-							{activeBusiness.deliveryMode !== "own" && (
+							{isOwner && activeBusiness.deliveryMode !== "own" && (
 							<ToggleField
 								label="Ofrecer a repartidores independientes"
 								value={activeBusiness.autoAssignIndependents}
@@ -283,14 +289,14 @@ export const DriversScreen = () => {
 				/>
 			)}
 
-			{activeBusiness && activeBusiness.status !== "active" && (
+			{canManage && activeBusiness && activeBusiness.status !== "active" && (
 				<Text style={[styles.inactiveNote, { color: colors.textSecondaryLight, backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
 					{activeBusiness.status === "pending_approval"
 						? "Podrás agregar repartidores cuando la plataforma apruebe tu negocio."
 						: "Podrás agregar repartidores cuando tu negocio esté activo."}
 				</Text>
 			)}
-			{activeBusiness?.status === "active" && (
+			{canManage && activeBusiness?.status === "active" && (
 				<FloatingButton
 					label="Agregar repartidor"
 					onPress={() => navigation.navigate("DriverAdd")}
