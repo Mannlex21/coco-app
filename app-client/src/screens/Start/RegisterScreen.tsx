@@ -70,7 +70,16 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 			let errorMessage = "Ocurrió un problema al registrarte.";
 
 			if (error.message === "User already registered") {
-				errorMessage = "Este correo ya está registrado.";
+				showDialog({
+					title: "Correo ya registrado",
+					message: "Este correo ya tiene una cuenta. ¿Quieres iniciar sesión?",
+					type: "options",
+					intent: "info",
+					confirmText: "Iniciar sesión",
+					cancelText: "Cerrar",
+					onConfirm: onBack,
+				});
+				return;
 			} else if (
 				error.message ===
 				"Unable to validate email address: invalid format"
