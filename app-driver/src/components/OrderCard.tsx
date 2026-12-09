@@ -26,6 +26,7 @@ import {
 } from "@/utils/orderUi";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { OfferInfo } from "./OfferInfo";
+import { countOf } from "@coco/shared/utils/plural";
 
 interface Props {
 	order: DriverOrder;
@@ -125,7 +126,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 							: order.subtotal > 0
 								? `Dinero: ${formatMoney(order.subtotal)}`
 								: "Sin dinero de por medio"
-						: `${items} ${items === 1 ? "artículo" : "artículos"}`}
+						: countOf(items, "artículo")}
 				</Text>
 				<Text
 					style={[styles.price, { color: colors.textPrimaryLight }]}

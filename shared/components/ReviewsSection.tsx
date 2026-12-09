@@ -5,6 +5,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "../config/theme";
 import { useBusinessReviews } from "../hooks/supabase/useBusinessReviews";
 import { useTheme } from "../hooks/useTheme";
+import { countOf } from "../utils/plural";
 
 const Stars = ({ value, size = 14 }: { value: number; size?: number }) => {
 	const { colors } = useTheme();
@@ -42,7 +43,7 @@ export const ReviewsSection = ({ businessId }: { businessId: string }) => {
 					<Text style={[styles.avgValue, { color: colors.textPrimaryLight }]}>{summary.average.toFixed(1)}</Text>
 					<Stars value={summary.average} />
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-						{summary.total} {summary.total === 1 ? "calificación" : "calificaciones"}
+						{countOf(summary.total, "calificación", "calificaciones")}
 					</Text>
 				</View>
 				<View style={styles.bars}>

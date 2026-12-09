@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
 	KeyboardAvoidingView,
 	ActivityIndicator,
@@ -22,6 +22,10 @@ import { useDialog } from "@coco/shared/providers";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { CocoLoader } from "@coco/shared/components/CocoLoader";
+import { isNetworkError } from "@coco/shared/utils/friendlyError";
+import { withMinimumTime } from "@coco/shared/utils/minimumTime";
+import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
 import { useClientActions } from "@/hooks/clientOrders";
 import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
@@ -50,6 +54,7 @@ export const ErrandScreen = () => {
 	const [vehicle, setVehicle] = useState<string | null>(null);
 	const [addressOpen, setAddressOpen] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	const requestId = useRef(newRequestId());
 
 	if (!settings) {
 		return (
@@ -81,19 +86,24 @@ export const ErrandScreen = () => {
 		if (problem || !address) return;
 		setSubmitting(true);
 		try {
-			const orderId = await createErrand({
-				type,
-				description,
-				pickupAddress: pickup,
-				deliveryAddress: address.address,
-				payment: advance > 0 ? payment : "driver_advances",
-				advance,
-				fee,
-				minVehicle,
-			});
+			const orderId = await withMinimumTime(
+				createErrand({
+					type,
+					description,
+					pickupAddress: pickup,
+					deliveryAddress: address.address,
+					payment: advance > 0 ? payment : "driver_advances",
+					advance,
+					fee,
+					minVehicle,
+					requestId: requestId.current,
+				}),
+				1600,
+			);
 			navigation.popToTop();
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
+			if (!isNetworkError(err)) requestId.current = newRequestId();
 			showDialog({ title: "No se pudo crear el mandado", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
 		} finally {
 			setSubmitting(false);
@@ -269,6 +279,7 @@ export const ErrandScreen = () => {
 				<PrimaryButton title="Pedir mandado" disabled={!!problem} loading={submitting} onPress={submit} />
 			</View>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
+			{submitting && <CocoLoader overlay color={colors.clientBg} label="Publicando tu mandado…" />}
 		</KeyboardAvoidingView>
 	);
 };

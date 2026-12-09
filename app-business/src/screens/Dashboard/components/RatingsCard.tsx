@@ -15,6 +15,7 @@ import {
 } from "@coco/shared/config/theme";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { countOf } from "@coco/shared/utils/plural";
 
 export const RatingsCard = () => {
 	const { colors } = useTheme();
@@ -73,7 +74,7 @@ export const RatingsCard = () => {
 							{ color: colors.textSecondaryLight },
 						]}
 					>
-						{totalOrders} pedidos en total
+						{countOf(totalOrders, "pedido")} en total
 					</Text>
 				</View>
 			</View>

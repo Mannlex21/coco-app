@@ -27,3 +27,7 @@ export const friendlyMessage = (message?: string | null, fallback = GENERIC_ERRO
 /** Igual que friendlyMessage pero recibe el error tal cual lo lanzó la librería. */
 export const friendlyError = (err: unknown, fallback = GENERIC_ERROR_MESSAGE): string =>
 	friendlyMessage(typeof err === "string" ? err : (err as { message?: string } | null)?.message, fallback);
+
+/** ¿Falló por la red (sin señal, tiempo agotado)? En ese caso la petición pudo haber llegado al servidor. */
+export const isNetworkError = (err: unknown): boolean =>
+	NETWORK_PATTERN.test(typeof err === "string" ? err : ((err as { message?: string } | null)?.message ?? ""));

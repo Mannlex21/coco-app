@@ -19,6 +19,7 @@ import {
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { countOf } from "@coco/shared/utils/plural";
 
 const LEDGER_LABEL: Record<string, string> = {
 	platform_fee: "Cuota por pedido",
@@ -222,8 +223,8 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						)}
 						{(settings.service_unconfirmed_limit ?? 0) > 0 && (
 							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-								Si dejas vencer {settings.service_unconfirmed_limit} citas sin confirmar en{" "}
-								{settings.service_unconfirmed_days ?? 0} días, tu negocio se suspende.
+								Si dejas vencer {countOf(settings.service_unconfirmed_limit, "cita")} sin confirmar en{" "}
+								{countOf(settings.service_unconfirmed_days ?? 0, "día")}, tu negocio se suspende.
 							</Text>
 						)}
 						{Number(deposit) > 0 && (

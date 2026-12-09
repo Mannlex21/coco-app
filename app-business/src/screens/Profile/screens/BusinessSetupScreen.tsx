@@ -24,6 +24,7 @@ import type {
 } from "@coco/shared/core/entities";
 import { AddressFields } from "@coco/shared/components/AddressFields";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
+import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { AddressParts, formatAddress, parseAddressParts, validateAddress } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -837,6 +838,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					marginBottom={Platform.OS === "ios" ? insets.bottom : 12}
 				/>
 			</View>
+			{loading && <CocoLoader overlay color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />}
 		</View>
 	);
 };

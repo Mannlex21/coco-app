@@ -1055,6 +1055,7 @@ export type Database = {
           proposal_expires_at: string | null
           proposal_note: string | null
           proposed_for: string | null
+          request_id: string | null
           refund_evidence_url: string | null
           scheduled_for: string | null
           service_place: string | null
@@ -1114,6 +1115,7 @@ export type Database = {
           proposal_expires_at?: string | null
           proposal_note?: string | null
           proposed_for?: string | null
+          request_id?: string | null
           refund_evidence_url?: string | null
           scheduled_for?: string | null
           service_place?: string | null
@@ -1172,6 +1174,7 @@ export type Database = {
           proposal_expires_at?: string | null
           proposal_note?: string | null
           proposed_for?: string | null
+          request_id?: string | null
           refund_evidence_url?: string | null
           scheduled_for?: string | null
           service_place?: string | null
@@ -2087,6 +2090,7 @@ export type Database = {
           p_location: Json
           p_notes?: string
           p_place: string
+          p_request_id?: string
           p_scheduled_for: string
         }
         Returns: string
@@ -2184,6 +2188,7 @@ export type Database = {
           p_payment: string
           p_pickup_address: string
           p_pickup_location: Json
+          p_request_id?: string
           p_type: string
         }
         Returns: string

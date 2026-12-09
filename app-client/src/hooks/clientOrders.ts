@@ -147,6 +147,8 @@ export interface NewOrderInput {
 	fulfillment: "delivery" | "pickup";
 	address: string;
 	notes: string;
+	/** Marca de la solicitud: se reutiliza en los reintentos para no crear el pedido dos veces. */
+	requestId?: string;
 }
 
 export interface NewBookingInput {
@@ -156,6 +158,7 @@ export interface NewBookingInput {
 	place: "at_business" | "at_client";
 	address: string;
 	notes: string;
+	requestId?: string;
 }
 
 const NO_LOCATION = { lat: 0, lng: 0 };
@@ -225,7 +228,7 @@ export const useClientActions = () => {
 		}
 	};
 
-	const createOrder = async ({ business, cart, fulfillment, address, notes }: NewOrderInput) => {
+	const createOrder = async ({ business, cart, fulfillment, address, notes, requestId }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
 		await assertCartIsCurrent(cart, business.id, fulfillment);
 
@@ -248,14 +251,36 @@ export const useClientActions = () => {
 				payment_status: "pending",
 				fulfillment,
 				notes: notes.trim() || null,
+				request_id: requestId,
 			})
 			.select("id")
 			.single();
-		if (orderError) throw orderError;
 
-		const { error: itemsError } = await supabase.from(TABLES.ORDER_ITEMS).insert(
+		let orderId: string;
+		let alreadyHasItems = false;
+		if (orderError) {
+			// 23505: esta misma solicitud ya se creó (el primer intento llegó aunque la app no vio la respuesta).
+			if (orderError.code !== "23505" || !requestId) throw orderError;
+			const { data: existing, error: lookupError } = await supabase
+				.from(TABLES.ORDERS)
+				.select("id")
+				.eq("client_id", userId)
+				.eq("request_id", requestId)
+				.single();
+			if (lookupError) throw lookupError;
+			orderId = existing.id;
+			const { count } = await supabase
+				.from(TABLES.ORDER_ITEMS)
+				.select("id", { count: "exact", head: true })
+				.eq("order_id", orderId);
+			alreadyHasItems = (count ?? 0) > 0;
+		} else {
+			orderId = order.id;
+		}
+
+		const { error: itemsError } = alreadyHasItems ? { error: null } : await supabase.from(TABLES.ORDER_ITEMS).insert(
 			cart.map((i) => ({
-				order_id: order.id,
+				order_id: orderId,
 				product_id: i.productId,
 				product_name: i.productName,
 				quantity: i.quantity,
@@ -265,17 +290,17 @@ export const useClientActions = () => {
 		);
 		if (itemsError) {
 			// Sin artículos el pedido no sirve: se descarta para que no quede pendiente hasta vencer.
-			await supabase.rpc("discard_empty_order", { p_order_id: order.id });
+			await supabase.rpc("discard_empty_order", { p_order_id: orderId });
 			throw itemsError;
 		}
 
 		clearCart();
-		await reload(order.id);
-		return order.id as string;
+		await reload(orderId);
+		return orderId;
 	};
 
 	// Las citas se crean solo con book_service: la base calcula precio y duración desde los servicios.
-	const bookService = async ({ business, cart, at, place, address, notes }: NewBookingInput) => {
+	const bookService = async ({ business, cart, at, place, address, notes, requestId }: NewBookingInput) => {
 		await assertCartIsCurrent(cart, business.id, "service");
 		const { data, error } = await supabase.rpc("book_service", {
 			p_business: business.id,
@@ -285,6 +310,7 @@ export const useClientActions = () => {
 			p_address: place === "at_client" ? address.trim() : business.address,
 			p_location: NO_LOCATION,
 			p_notes: notes.trim() || undefined,
+			p_request_id: requestId,
 		});
 		if (error) throw error;
 		clearCart();
@@ -349,6 +375,7 @@ export const useClientActions = () => {
 		advance: number;
 		fee: number;
 		minVehicle?: string;
+		requestId?: string;
 	}
 
 	// La base valida tipo, tarifa mínima, tope del dinero y mandados abiertos (create_errand).
@@ -364,6 +391,7 @@ export const useClientActions = () => {
 			p_advance: e.advance,
 			p_fee: e.fee,
 			p_min_vehicle: e.minVehicle,
+			p_request_id: e.requestId,
 		});
 		if (error) throw error;
 		await reload(data as string);

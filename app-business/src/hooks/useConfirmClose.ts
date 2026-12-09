@@ -1,6 +1,7 @@
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import type { Business } from "@coco/shared/core/entities";
+import { countOf } from "@coco/shared/utils/plural";
 
 /**
  * Cerrar el negocio cancela los pedidos de envío y recoger que siguen sin aceptar (la base lo hace;
@@ -26,7 +27,7 @@ export const useConfirmClose = () => {
 		}
 		showDialog({
 			title: "Hay pedidos en cola",
-			message: `Tienes ${queued} ${queued === 1 ? "pedido" : "pedidos"} sin aceptar. Si cierras el negocio se cancelarán y se avisará a los clientes. ¿Quieres cerrar?`,
+			message: `Tienes ${countOf(queued, "pedido")} sin aceptar. Si cierras el negocio se cancelarán y se avisará a los clientes. ¿Quieres cerrar?`,
 			type: "options",
 			confirmText: "Cerrar y cancelar",
 			cancelText: "Seguir abierto",

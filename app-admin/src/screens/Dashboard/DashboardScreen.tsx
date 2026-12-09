@@ -9,6 +9,7 @@ import { Body, Card, ErrorState, Loading, Row, SectionTitle, StatTile, TabScreen
 import { money, num } from "@/utils/format";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { plural } from "@coco/shared/utils/plural";
 
 export const DashboardScreen = () => {
 	const navigation = useNavigation<any>();
@@ -19,8 +20,8 @@ export const DashboardScreen = () => {
 	const firstName = user?.name?.split(" ")[0];
 	const attention = d
 		? [
-				{ n: d.businesses_pending, text: "negocios esperan aprobación", icon: "storefront-outline" as const },
-				{ n: d.reports_open, text: "reportes de citas abiertos", icon: "alert-circle-outline" as const },
+				{ n: d.businesses_pending, one: "negocio espera aprobación", many: "negocios esperan aprobación", icon: "storefront-outline" as const },
+				{ n: d.reports_open, one: "reporte de cita abierto", many: "reportes de citas abiertos", icon: "alert-circle-outline" as const },
 			].filter((a) => a.n > 0)
 		: [];
 
@@ -38,8 +39,8 @@ export const DashboardScreen = () => {
 							<Card style={styles.flush}>
 								{attention.map((a, i) => (
 									<Row
-										key={a.text}
-										title={`${a.n} ${a.text}`}
+										key={a.many}
+										title={`${a.n} ${plural(a.n, a.one, a.many)}`}
 										leading={<Ionicons name={a.icon} size={22} color={colors.warning} />}
 										onPress={() => navigation.navigate("Pendientes")}
 										last={i === attention.length - 1}

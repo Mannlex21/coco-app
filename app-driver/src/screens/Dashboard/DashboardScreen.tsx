@@ -37,6 +37,7 @@ import {
 } from "@/hooks/useDriverStore";
 import { OrderCard } from "@/components/OrderCard";
 import { formatMoney } from "@/utils/orderUi";
+import { countOf } from "@coco/shared/utils/plural";
 
 const PERIODS: { id: StatsPeriod; label: string }[] = [
 	{ id: "today", label: "Hoy" },
@@ -134,8 +135,7 @@ export const DashboardScreen = () => {
 				</Text>
 				{rating && rating.total > 0 && rating.average !== null && (
 					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-						★ {rating.average.toFixed(1)} · {rating.total}{" "}
-						{rating.total === 1 ? "calificación" : "calificaciones"}
+						★ {rating.average.toFixed(1)} · {countOf(rating.total, "calificación", "calificaciones")}
 					</Text>
 				)}
 

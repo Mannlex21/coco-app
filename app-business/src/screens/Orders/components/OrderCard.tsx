@@ -22,6 +22,7 @@ import {
 	formatTimeAgo,
 	shortOrderId,
 } from "@/screens/Orders/orderUi";
+import { countOf } from "@coco/shared/utils/plural";
 
 interface OrderCardProps {
 	order: Order;
@@ -87,7 +88,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 				<Text
 					style={[styles.meta, { color: colors.textSecondaryLight }]}
 				>
-					{itemCount} {itemCount === 1 ? "producto" : "productos"} ·{" "}
+					{countOf(itemCount, "producto")} ·{" "}
 					{formatTimeAgo(order.createdAt, undefined, timezone)}
 				</Text>
 				<Text

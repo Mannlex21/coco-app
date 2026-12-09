@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	KeyboardAvoidingView,
 	ActivityIndicator,
@@ -21,6 +21,10 @@ import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
+import { CocoLoader } from "@coco/shared/components/CocoLoader";
+import { isNetworkError } from "@coco/shared/utils/friendlyError";
+import { withMinimumTime } from "@coco/shared/utils/minimumTime";
+import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
 import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
@@ -59,6 +63,8 @@ export const CheckoutScreen = () => {
 	const [at, setAt] = useState<Date | null>(null);
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	// Misma marca en los reintentos tras una falla de red: si el primer intento sí llegó, la base devuelve ese pedido.
+	const requestId = useRef(newRequestId());
 
 	// El envío lo calcula la base (tarifa del admin o la del negocio, y envío gratis por monto mínimo).
 	const supabase = useSupabaseContext();
@@ -118,13 +124,17 @@ export const CheckoutScreen = () => {
 		if (problem || !fulfillment) return;
 		setSubmitting(true);
 		try {
-			const orderId =
+			const orderId = await withMinimumTime(
 				fulfillment === "service"
-					? await bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes })
-					: await createOrder({ business, cart, fulfillment, address: addressValue, notes });
+					? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
+					: createOrder({ business, cart, fulfillment, address: addressValue, notes, requestId: requestId.current }),
+				1600,
+			);
 			navigation.popToTop();
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
+			// Un rechazo de la base es definitivo: el siguiente intento es una solicitud nueva (quizá con otros datos).
+			if (!isNetworkError(err)) requestId.current = newRequestId();
 			showDialog({ title: "No se pudo crear el pedido", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
 		} finally {
 			setSubmitting(false);
@@ -277,6 +287,7 @@ export const CheckoutScreen = () => {
 					setPickerOpen(false);
 				}}
 			/>
+			{submitting && <CocoLoader overlay color={colors.clientBg} label={fulfillment === "service" ? "Solicitando tu cita…" : "Enviando tu pedido…"} />}
 		</KeyboardAvoidingView>
 	);
 };

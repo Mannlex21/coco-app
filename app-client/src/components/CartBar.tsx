@@ -11,6 +11,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "@/utils/orderUi";
+import { countOf } from "@coco/shared/utils/plural";
 
 interface Props {
 	/** bar: barra ancha al pie de una pantalla. floating: píldora centrada que flota sobre la barra de pestañas. */
@@ -33,7 +34,7 @@ export const CartBar = ({ variant = "bar", bottom = 12 }: Props) => {
 			style={[variant === "floating" ? styles.pill : styles.bar, { backgroundColor: colors.clientBg }]}
 			onPress={() => navigation.navigate("Cart")}
 			activeOpacity={0.85}
-			accessibilityLabel={`Ver carrito, ${count} artículos, ${formatMoney(total)}`}
+			accessibilityLabel={`Ver carrito, ${countOf(count, "artículo")}, ${formatMoney(total)}`}
 		>
 			{variant === "bar" && <Ionicons name="cart" size={22} color={colors.textOnPrimary} />}
 			<Text style={[styles.label, variant === "bar" && { flex: 1 }, { color: colors.textOnPrimary }]}>Ver carrito</Text>

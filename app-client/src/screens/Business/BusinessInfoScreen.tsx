@@ -23,6 +23,7 @@ import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { useUnratedOrder } from "@/hooks/useUnratedOrder";
 import { formatMoney } from "@/utils/orderUi";
+import { countOf } from "@coco/shared/utils/plural";
 
 const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -159,7 +160,7 @@ const Info = ({ business }: { business: Business }) => {
 						{business.depositAmount > 0 && (
 							<Text style={{ color: colors.textSecondaryLight }}>
 								Apartado de {formatMoney(business.depositAmount)} por transferencia; con al menos{" "}
-								{business.depositRefundDays} día(s) de anticipación te lo devuelven si cancelas.
+								{countOf(business.depositRefundDays, "día")} de anticipación te lo devuelven si cancelas.
 							</Text>
 						)}
 					</>

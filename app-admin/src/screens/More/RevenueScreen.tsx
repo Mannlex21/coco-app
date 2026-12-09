@@ -7,6 +7,7 @@ import { getRevenue } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { Body, Card, ErrorState, FilterTabs, InfoLine, Loading, Row, SectionTitle, StackScreen, StatTile } from "@/components/ui";
 import { isoDay, money, num } from "@/utils/format";
+import { countOf } from "@coco/shared/utils/plural";
 
 type Period = "today" | "week" | "month" | "last_month";
 
@@ -52,7 +53,7 @@ export const RevenueScreen = ({ navigation }: any) => {
 						<StatTile label="Cuotas por pedido" value={money(data.fees_total)} icon="receipt-outline" tone="success" />
 						<StatTile label="Comisión de citas" value={money(data.commission_total)} icon="calendar-outline" tone="success" />
 						<StatTile label="Envíos gratis abonados" value={money(data.shipping_credits_total)} icon="gift-outline" tone="warning" hint="Se descuenta del corte de los negocios" />
-						<StatTile label="Ventas entregadas" value={money(data.sales_total)} icon="cash-outline" hint={`${num(data.orders_delivered)} pedidos`} />
+						<StatTile label="Ventas entregadas" value={money(data.sales_total)} icon="cash-outline" hint={countOf(data.orders_delivered, "pedido")} />
 					</View>
 
 					<Card>
@@ -72,7 +73,7 @@ export const RevenueScreen = ({ navigation }: any) => {
 									key={s.business_id}
 									last={i === data.services.length - 1}
 									title={s.business_name}
-									subtitle={`${s.appointments} citas · apartados ${money(s.deposits)}`}
+									subtitle={`${countOf(s.appointments, "cita")} · apartados ${money(s.deposits)}`}
 									onPress={() => navigation.navigate("BusinessDetail", { id: s.business_id })}
 									right={<Text style={[styles.amount, { color: colors.success }]}>{money(s.commission)}</Text>}
 								/>

@@ -10,13 +10,14 @@ import { Body, Card, ErrorState, Loading, Row, SectionTitle, StackScreen } from 
 import { FormModal } from "@/components/FormModal";
 import { money, parseAmount } from "@/utils/format";
 import { SETTING_GROUPS } from "@/utils/labels";
+import { countOf } from "@coco/shared/utils/plural";
 
 /** Muestra el valor con su unidad según el nombre de la clave. */
 const formatValue = (key: string, value: number) => {
 	if (key.endsWith("_percent")) return `${value} %`;
 	if (key.endsWith("_seconds")) return `${value} s`;
 	if (/_(minutes|minute|ttl)$/.test(key) || key.includes("_minutes")) return `${value} min`;
-	if (key.endsWith("_days") || key.includes("_days")) return `${value} días`;
+	if (key.endsWith("_days") || key.includes("_days")) return countOf(value, "día");
 	if (key.endsWith("_hours")) return `${value} h`;
 	if (/(fee|deposit|advance|commission|sanction)/.test(key)) return money(value);
 	return String(value);

@@ -6,6 +6,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { ContextMenuItem } from "@coco/shared/components/CustomContextMenu";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useCrossSells } from "@coco/shared/hooks/supabase";
+import { countOf } from "@coco/shared/utils/plural";
 
 export const useCrossSellsTab = () => {
 	const navigation = useNavigation<any>();
@@ -179,7 +180,7 @@ export const useCrossSellsTab = () => {
 		showContextMenu(
 			group?.name || "",
 			getMenuOptions(group),
-			`Contiene ${group.items?.length || 0} productos vinculados.`,
+			`Contiene ${countOf(group.items?.length || 0, "producto")} ${(group.items?.length || 0) === 1 ? "vinculado" : "vinculados"}.`,
 		);
 	};
 
