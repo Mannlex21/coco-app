@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Switch, View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
@@ -133,7 +133,7 @@ const PendingBusinesses = ({ onChanged }: { onChanged: () => void }) => {
 					<ActionBar>
 						<ActionButton label="Aprobar" icon="checkmark" tone="success" filled disabled={busy} onPress={() => decide(b, true)} />
 						<ActionButton label="Rechazar" icon="close" tone="error" disabled={busy} onPress={() => decide(b, false)} />
-						<ActionButton label="Ver detalle" icon="open-outline" onPress={() => navigation.navigate("BusinessDetail", { id: b.id })} />
+						<ActionButton label="Ver detalle" icon="open-outline" iconOnly onPress={() => navigation.navigate("BusinessDetail", { id: b.id })} />
 					</ActionBar>
 				</Card>
 			)}
@@ -272,14 +272,15 @@ const ClientReports = ({ onChanged }: { onChanged: () => void }) => {
 
 	return (
 		<>
-			<FilterTabs<"open" | "all">
-				value={showAll ? "all" : "open"}
-				onChange={(v) => setShowAll(v === "all")}
-				options={[
-					{ value: "open", label: "Abiertos" },
-					{ value: "all", label: "Todos" },
-				]}
-			/>
+			{/* Un interruptor y no una segunda lista de pestañas: ya hay una arriba (Negocios / Reembolsos / …). */}
+			<View style={styles.switchRow}>
+				<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>Incluir ya resueltos</Text>
+				<Switch
+					value={showAll}
+					onValueChange={setShowAll}
+					trackColor={{ true: colors.textPrimaryLight }}
+				/>
+			</View>
 			<PagedCards
 				list={list}
 				keyOf={(r) => r.report_id}
@@ -349,6 +350,7 @@ const ClientReports = ({ onChanged }: { onChanged: () => void }) => {
 };
 
 const styles = StyleSheet.create({
+	switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs },
 	list: { padding: Spacing.md },
 	gap: { height: Spacing.md },
 	flex: { flex: 1 },

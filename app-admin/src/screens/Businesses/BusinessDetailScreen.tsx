@@ -94,7 +94,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 						)}
 						{b.status === "suspended" && (
 							<ActionButton
-								label="Reactivar (reinicia faltas)"
+								label="Reactivar negocio"
 								icon="play-circle-outline"
 								tone="success"
 								filled
@@ -122,7 +122,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 						<InfoLine label="Fecha límite" value={fmtDate(b.payment_deadline)} />
 						<InfoLine label="Comisiones generadas" value={money(b.fees_total)} />
 						<ActionBar>
-							<ActionButton label="Registrar pago" icon="cash-outline" tone="success" disabled={busy} onPress={() => setPaying(true)} />
+							<ActionButton label="Pago" icon="cash-outline" tone="success" disabled={busy} onPress={() => setPaying(true)} />
 							<ActionButton label="Cargo" icon="add-circle-outline" disabled={busy} onPress={() => setAdjust(1)} />
 							<ActionButton label="Abono" icon="remove-circle-outline" disabled={busy} onPress={() => setAdjust(-1)} />
 						</ActionBar>
@@ -231,8 +231,8 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 												}
 											/>
 										)}
-										<ActionButton label="Advertir por él" icon="warning-outline" disabled={busy} onPress={() => setWarning({ link: m.id })} />
-										<ActionButton label="Ver cuenta" icon="person-outline" onPress={() => navigation.navigate("UserDetail", { id: m.user_id })} />
+										<ActionButton label="Advertir" icon="warning-outline" disabled={busy} onPress={() => setWarning({ link: m.id })} />
+										<ActionButton label="Ver cuenta" icon="person-outline" iconOnly onPress={() => navigation.navigate("UserDetail", { id: m.user_id })} />
 									</ActionBar>
 								</View>
 							))

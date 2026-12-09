@@ -281,8 +281,10 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 						Respóndelo antes de {formatDateTime(order.proposalExpiresAt)}; si no, la cita se cancela
 						{hasDeposit && (order.depositPaidAt || order.depositReportedAt) ? " y el negocio te devuelve tu apartado." : "."}
 					</Text>
-					<PrimaryButton title="Aceptar nuevo horario" onPress={acceptProposal} loading={busy} />
-					<PrimaryButton title="Rechazar y cancelar la cita" onPress={confirmRejectProposal} disabled={busy} style={{ backgroundColor: colors.error }} />
+					<View style={styles.buttonRow}>
+						<PrimaryButton title="Rechazar" onPress={confirmRejectProposal} disabled={busy} style={{ flex: 1, backgroundColor: colors.error }} />
+						<PrimaryButton title="Aceptar" onPress={acceptProposal} loading={busy} style={styles.flex} />
+					</View>
 				</Section>
 			)}
 
@@ -463,12 +465,14 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			</Section>
 			)}
 
-			{canCancelErrand && <PrimaryButton title="Cancelar mandado" onPress={confirmCancelErrand} style={{ backgroundColor: colors.error }} />}
-			{order.status === "delivered" && !rated && (!isErrand || !!order.driverId) && (
-				<PrimaryButton title={isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido"} onPress={() => setModal("rate")} />
-			)}
-			{canCancelService && <PrimaryButton title="Cancelar cita" onPress={confirmCancel} style={{ backgroundColor: colors.error }} />}
-			{canReport && <PrimaryButton title="Reportar problema con mi apartado" onPress={() => setModal("report")} />}
+			<View style={styles.buttonRow}>
+				{canCancelErrand && <PrimaryButton title="Cancelar mandado" onPress={confirmCancelErrand} style={{ flex: 1, backgroundColor: colors.error }} />}
+				{order.status === "delivered" && !rated && (!isErrand || !!order.driverId) && (
+					<PrimaryButton title={isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido"} onPress={() => setModal("rate")} style={styles.flex} />
+				)}
+				{canCancelService && <PrimaryButton title="Cancelar cita" onPress={confirmCancel} style={{ flex: 1, backgroundColor: colors.error }} />}
+				{canReport && <PrimaryButton title="Reportar problema" onPress={() => setModal("report")} style={styles.flex} />}
+			</View>
 
 			<ReasonModal
 				visible={modal === "cancel"}
@@ -557,6 +561,8 @@ const ActionRow = ({ onCall, onWhatsapp, disabled }: { onCall: () => void; onWha
 };
 
 const styles = StyleSheet.create({
+	buttonRow: { flexDirection: "row", gap: Spacing.sm },
+	flex: { flex: 1 },
 	container: { flex: 1 },
 	proofBox: { gap: Spacing.sm, marginTop: Spacing.xs },
 	proof: { width: "100%", height: 180, borderRadius: BorderRadius.md },

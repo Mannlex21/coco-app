@@ -1,4 +1,4 @@
-import React, { ReactNode } from "react";
+import React, { ReactNode, createContext, useContext } from "react";
 import {
 	ActivityIndicator,
 	Image,
@@ -391,6 +391,7 @@ export const ActionButton = ({
 	onPress,
 	disabled,
 	filled,
+	iconOnly,
 }: {
 	label: string;
 	icon?: IconName;
@@ -398,16 +399,22 @@ export const ActionButton = ({
 	onPress: () => void;
 	disabled?: boolean;
 	filled?: boolean;
+	/** Solo el icono (con `label` como etiqueta de accesibilidad): para cuando el texto no cabe junto a otro botón. */
+	iconOnly?: boolean;
 }) => {
 	const { colors } = useTheme();
 	const toneColor = useToneColor();
+	const inBar = useContext(ActionBarContext);
 	const color = tone === "neutral" ? colors.textPrimaryLight : toneColor(tone);
 	return (
 		<Pressable
 			onPress={onPress}
 			disabled={disabled}
+			accessibilityRole="button"
+			accessibilityLabel={label}
 			style={({ pressed }) => [
 				styles.action,
+				inBar && !iconOnly && styles.flex,
 				{
 					borderColor: filled ? color : colors.borderStrong,
 					backgroundColor: filled ? color : colors.surfaceLight,
@@ -415,13 +422,24 @@ export const ActionButton = ({
 				},
 			]}
 		>
-			{!!icon && <Ionicons name={icon} size={16} color={filled ? colors.textOnPrimary : color} />}
-			<Text style={[styles.actionText, { color: filled ? colors.textOnPrimary : color }]}>{label}</Text>
+			{!!icon && <Ionicons name={icon} size={iconOnly ? 20 : 16} color={filled ? colors.textOnPrimary : color} />}
+			{!iconOnly && (
+				<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.actionText, { color: filled ? colors.textOnPrimary : color }]}>
+					{label}
+				</Text>
+			)}
 		</Pressable>
 	);
 };
 
-export const ActionBar = ({ children }: { children: ReactNode }) => <View style={styles.actionBar}>{children}</View>;
+const ActionBarContext = createContext(false);
+
+/** Fila única de acciones: los botones con texto se reparten el ancho; con 3 o más, usa etiquetas cortas o `iconOnly`. */
+export const ActionBar = ({ children }: { children: ReactNode }) => (
+	<ActionBarContext.Provider value>
+		<View style={styles.actionBar}>{children}</View>
+	</ActionBarContext.Provider>
+);
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
@@ -489,5 +507,5 @@ const styles = StyleSheet.create({
 		minHeight: 44,
 	},
 	actionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
-	actionBar: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+	actionBar: { flexDirection: "row", gap: Spacing.sm },
 });

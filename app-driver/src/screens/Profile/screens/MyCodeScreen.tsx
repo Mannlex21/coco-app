@@ -14,7 +14,7 @@ import {
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
-import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { PrimaryButton, ScreenHeader, SecondaryButton } from "@coco/shared/components";
 import { useDriverActions } from "@/hooks/useDriverActions";
 
 export const MyCodeScreen = ({ navigation }: any) => {
@@ -94,18 +94,17 @@ export const MyCodeScreen = ({ navigation }: any) => {
 					uno nuevo, el anterior deja de funcionar.
 				</Text>
 
-				<PrimaryButton
-					title={code ? "Generar otro código" : "Generar código"}
-					onPress={handleGenerate}
-					loading={loading}
-				/>
-				{code && (
+				<View style={[styles.buttons, { marginBottom: insets.bottom }]}>
+					{code && (
+						<SecondaryButton title="Compartir" onPress={handleShare} style={styles.flex} />
+					)}
 					<PrimaryButton
-						title="Compartir"
-						onPress={handleShare}
-						marginBottom={insets.bottom}
+						title={code ? "Generar otro" : "Generar código"}
+						onPress={handleGenerate}
+						loading={loading}
+						style={styles.flex}
 					/>
-				)}
+				</View>
 			</View>
 		</View>
 	);
@@ -113,6 +112,8 @@ export const MyCodeScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.md },
+	buttons: { flexDirection: "row", gap: Spacing.sm },
+	flex: { flex: 1 },
 	codeBox: {
 		borderRadius: BorderRadius.lg,
 		borderWidth: 1,

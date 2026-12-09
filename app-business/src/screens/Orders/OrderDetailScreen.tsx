@@ -806,6 +806,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => acceptOrder(order.id))}
 						/>
 					)}
+					<View style={styles.pairRow}>
 					{canAdvance && order.status === "accepted" && !hasDriver && serviceStarted && (
 						<PrimaryButton
 							title={
@@ -814,6 +815,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									: "Marcar como entregado"
 							}
 							loading={loadings.action}
+							style={styles.pairItem}
 							onPress={() =>
 								isService
 									? order.totalIsEstimate
@@ -827,6 +829,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						<TouchableOpacity
 							style={[
 								styles.cancelButton,
+								styles.pairItem,
 								{ borderColor: colors.error },
 							]}
 							onPress={() => run(() => markNoShow(order.id))}
@@ -839,10 +842,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									fontWeight: FontWeight.semibold,
 								}}
 							>
-								El cliente no asistió
+								No asistió
 							</Text>
 						</TouchableOpacity>
 					)}
+					</View>
 					{isService && !!order.proposedFor && !!order.proposalExpiresAt && (
 						<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
 							{`Esperando que el cliente responda el nuevo horario (${formatAppointment(order.proposedFor, timezone)}) antes de ${formatAppointment(order.proposalExpiresAt, timezone)}. Si no responde, la cita se cancela${order.depositPaidAt || order.depositReportedAt ? " y debes devolver el apartado" : ""}.`}
@@ -914,10 +918,19 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							)}
 						</View>
 					)}
+					{canAssign && order.status === "assigned" && (
+						<PrimaryButton
+							title="Liberar repartidor"
+							loading={loadings.action}
+							onPress={() => run(() => releaseDriver(order.id))}
+						/>
+					)}
+					<View style={styles.pairRow}>
 					{isOwner && canAssign && order.status === "accepted" && hasDriver && !!userId && (
 						<TouchableOpacity
 							style={[
 								styles.cancelButton,
+								styles.pairItem,
 								{ borderColor: colors.businessBg },
 							]}
 							onPress={() => run(() => assignOwnDriver(order.id, userId))}
@@ -934,17 +947,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</Text>
 						</TouchableOpacity>
 					)}
-					{canAssign && order.status === "assigned" && (
-						<PrimaryButton
-							title="Liberar repartidor"
-							loading={loadings.action}
-							onPress={() => run(() => releaseDriver(order.id))}
-						/>
-					)}
 					{!isService && (canCancelOrders || (isPending && canRespond)) && (
 						<TouchableOpacity
 							style={[
 								styles.cancelButton,
+								styles.pairItem,
 								{ borderColor: colors.error },
 							]}
 							onPress={() => setCancelVisible(true)}
@@ -961,6 +968,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</Text>
 						</TouchableOpacity>
 					)}
+					</View>
 				</View>
 			)}
 
@@ -1138,6 +1146,8 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	tileRow: { flexDirection: "row", gap: Spacing.sm },
+	pairRow: { flexDirection: "row", gap: Spacing.sm },
+	pairItem: { flex: 1 },
 	tile: {
 		flex: 1,
 		alignItems: "center",
