@@ -8,6 +8,8 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { useBusiness } from "@coco/shared/hooks/supabase/useBusiness";
 import { useDialog } from "@coco/shared/providers";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
 
@@ -19,6 +21,9 @@ export const MyStaffScreen = () => {
 	const { showDialog } = useDialog();
 	const { memberships, refresh, respond, leave, generateCode } = useMyStaffMemberships();
 	const { refetch } = useBusiness();
+	const setAccessMode = useAppStore((s) => s.setAccessMode);
+	const accessMode = useAppStore((s) => s.accessMode);
+	const ownedCount = useBusinessStore((s) => s.businesses.length);
 	const [code, setCode] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 
@@ -51,7 +56,9 @@ export const MyStaffScreen = () => {
 	const handleRespond = async (m: MyStaffMembership, accept: boolean) => {
 		try {
 			await respond(m.id, accept);
-			await refetch();
+			// Una cuenta sin negocio propio que acepta su primer empleo entra directo como empleado.
+			if (accept && accessMode === "owner" && ownedCount === 0) setAccessMode("staff");
+			else await refetch();
 		} catch (err) {
 			fail("No se pudo responder", err);
 		}

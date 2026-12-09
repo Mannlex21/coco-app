@@ -15,6 +15,8 @@ import { useBusinessStaff } from "@coco/shared/hooks/supabase/useBusinessStaff";
 import { useDialog } from "@coco/shared/providers";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton, ScreenHeader, ToggleField } from "@coco/shared/components";
+import type { WeeklySchedule } from "@coco/shared/core/entities";
+import { WeeklyScheduleField, isScheduleValid } from "@/components/WeeklyScheduleField";
 
 type Perms = Partial<Record<StaffPermission, boolean>>;
 type Notify = Partial<Record<StaffNotifyTopic, boolean>>;
@@ -30,6 +32,7 @@ export const StaffDetailScreen = () => {
 	const member = staff.find((s) => s.id === params.linkId);
 	const [perms, setPerms] = useState<Perms>({});
 	const [notify, setNotify] = useState<Notify>({});
+	const [schedule, setSchedule] = useState<WeeklySchedule | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 
@@ -42,6 +45,7 @@ export const StaffDetailScreen = () => {
 		if (!member || loaded) return;
 		setPerms(member.permissions);
 		setNotify(member.notify);
+		setSchedule(member.schedule);
 		setLoaded(true);
 	}, [member, loaded]);
 
@@ -74,7 +78,7 @@ export const StaffDetailScreen = () => {
 		if (!member) return;
 		setSaving(true);
 		try {
-			await saveAccess(member.id, perms, notify);
+			await saveAccess(member.id, perms, notify, schedule ? { ...schedule, days: [...schedule.days].sort() } : null);
 			navigation.goBack();
 		} catch (err: any) {
 			showDialog({ title: "Error", message: err?.message || "No se pudieron guardar los cambios.", intent: "error" });
@@ -118,6 +122,14 @@ export const StaffDetailScreen = () => {
 					el equipo son solo tuyos.
 				</Text>
 
+				<WeeklyScheduleField
+					label="Horario laboral"
+					value={schedule}
+					onChange={setSchedule}
+					activeDescription="Solo puede entrar con su cuenta de empleado dentro de este horario (zona horaria del negocio). Fuera de él no ve ni hace nada ni recibe avisos."
+					inactiveDescription="Sin horario fijo: puede entrar a cualquier hora."
+				/>
+
 				{PERMISSION_GROUPS.map((group) => (
 					<View key={group.title} style={styles.group}>
 						<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>{group.title}</Text>
@@ -151,7 +163,7 @@ export const StaffDetailScreen = () => {
 					))}
 				</View>
 
-				<PrimaryButton title="Guardar" onPress={handleSave} loading={saving} disabled={!member} style={styles.button} />
+				<PrimaryButton title="Guardar" onPress={handleSave} loading={saving} disabled={!member || !isScheduleValid(schedule)} style={styles.button} />
 				<PrimaryButton title="Quitar del equipo" onPress={handleRemove} disabled={!member} style={styles.button} />
 			</ScrollView>
 		</View>

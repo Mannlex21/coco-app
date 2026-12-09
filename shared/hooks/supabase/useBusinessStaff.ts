@@ -4,6 +4,7 @@ import type {
 	BusinessStaffMember,
 	StaffNotifyTopic,
 	StaffPermission,
+	WeeklySchedule,
 } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -11,7 +12,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 const STAFF_SELECT =
-	"id, user_id, status, permissions, notify, created_at, user:users!business_staff_user_id_fkey(name, phone)";
+	"id, user_id, status, permissions, notify, schedule, created_at, user:users!business_staff_user_id_fkey(name, phone)";
 
 /** Equipo del negocio activo (lo usa el dueño: RLS no deja ver el equipo a un trabajador). */
 export const useBusinessStaff = () => {
@@ -41,6 +42,7 @@ export const useBusinessStaff = () => {
 					status: row.status,
 					permissions: row.permissions ?? {},
 					notify: row.notify ?? {},
+					schedule: row.schedule ?? null,
 					createdAt: new Date(row.created_at),
 				})),
 			);
@@ -72,11 +74,13 @@ export const useBusinessStaff = () => {
 			linkId: string,
 			permissions: Partial<Record<StaffPermission, boolean>>,
 			notify: Partial<Record<StaffNotifyTopic, boolean>>,
+			schedule: WeeklySchedule | null,
 		) => {
 			const { error: rpcError } = await supabase.rpc("business_set_staff_access", {
 				p_link_id: linkId,
 				p_permissions: permissions,
 				p_notify: notify,
+				p_schedule: schedule as any,
 			});
 			if (rpcError) throw rpcError;
 			await fetchStaff();

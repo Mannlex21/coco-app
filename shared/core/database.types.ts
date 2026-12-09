@@ -388,6 +388,7 @@ export type Database = {
           id: string
           notify: NonNullable<Json>
           permissions: NonNullable<Json>
+          schedule: Json | null
           status: string
           suspended_note: string | null
           user_id: string
@@ -400,6 +401,7 @@ export type Database = {
           id?: string
           notify?: NonNullable<Json>
           permissions?: NonNullable<Json>
+          schedule?: Json | null
           status?: string
           suspended_note?: string | null
           user_id: string
@@ -411,6 +413,7 @@ export type Database = {
           id?: string
           notify?: NonNullable<Json>
           permissions?: NonNullable<Json>
+          schedule?: Json | null
           status?: string
           suspended_note?: string | null
           user_id?: string
@@ -2454,7 +2457,12 @@ export type Database = {
         Returns: undefined
       }
       business_set_staff_access: {
-        Args: { p_link_id: string; p_notify: Json; p_permissions: Json }
+        Args: {
+          p_link_id: string
+          p_notify: Json
+          p_permissions: Json
+          p_schedule?: Json
+        }
         Returns: undefined
       }
       can_read_business: { Args: { p_business: string }; Returns: boolean }

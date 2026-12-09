@@ -66,6 +66,9 @@ export interface AppState {
 	clearCart: () => void;
 	cartTotal: () => number;
 	cartCount: () => number;
+	/** app-business: con qué cuenta se trabaja, la de dueño (negocios propios) o la de empleado (negocios donde trabajo). */
+	accessMode: "owner" | "staff";
+	setAccessMode: (mode: "owner" | "staff") => void;
 	themeMode: "light" | "dark";
 	setThemeMode: (mode: "light" | "dark") => void;
 }
@@ -95,6 +98,10 @@ export const useAppStore = create<AppState>()(
 			setAuthError: (authError) => set({ authError }),
 			sessionLoadFailed: false,
 			setSessionLoadFailed: (sessionLoadFailed) => set({ sessionLoadFailed }),
+			accessMode: "owner",
+			// Al cambiar de cuenta se suelta el negocio activo: la lista se vuelve a cargar con el otro filtro.
+			setAccessMode: (accessMode) =>
+				set((state) => (state.accessMode === accessMode ? state : { accessMode, activeBusiness: null })),
 			themeMode: "light",
 			setThemeMode: (mode) => set({ themeMode: mode }),
 			activeOrder: null,
@@ -197,6 +204,7 @@ export const useAppStore = create<AppState>()(
 				cartBusinessId: state.cartBusinessId,
 				cartNote: state.cartNote,
 				themeMode: state.themeMode,
+				accessMode: state.accessMode,
 			}),
 		},
 	),

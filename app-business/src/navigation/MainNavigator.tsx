@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {
 	createStackNavigator,
@@ -37,7 +38,9 @@ import { StaffAddScreen } from "@/screens/Profile/screens/StaffAddScreen";
 import { StaffDetailScreen } from "@/screens/Profile/screens/StaffDetailScreen";
 import { StaffActivityScreen } from "@/screens/Profile/screens/StaffActivityScreen";
 import { MyStaffScreen } from "@/screens/Profile/screens/MyStaffScreen";
-import { usePermission } from "@coco/shared/hooks/useStaffAccess";
+import { usePermission, useShiftClock, useStaffAccessStore, useStaffGate } from "@coco/shared/hooks/useStaffAccess";
+import { OutOfShiftScreen } from "@/screens/Access/OutOfShiftScreen";
+import { ActivityIndicator, View } from "react-native";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -64,8 +67,6 @@ const TAB_ICONS: Record<string, [any, any]> = {
 const TabNavigator = () => {
 	const { colors } = useTheme();
 	useOrdersRealtime();
-	// Mis vínculos como trabajador, en vivo: un cambio de permisos se ve al instante.
-	useMyStaffMemberships({ sync: true });
 	const navigation = useNavigation<any>();
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
 	usePushNotifications((data) =>
@@ -125,7 +126,30 @@ const TabNavigator = () => {
 export const MainNavigator = () => {
 	const { colors } = useTheme();
 	const suspended = useAppStore((state) => state.user?.status === "suspended");
+	// Mis vínculos como trabajador, en vivo (un cambio de permisos u horario se ve al instante) y el reloj de turnos.
+	useMyStaffMemberships({ sync: true });
+	useShiftClock();
+	const { isStaffMode, loaded, blocked, onShiftLinks } = useStaffGate();
+	const activeBusinessId = useAppStore((state) => state.activeBusiness?.id);
+	const businesses = useBusinessStore((state) => state.businesses);
+	const setActiveBusiness = useAppStore((state) => state.setActiveBusiness);
+	const now = useStaffAccessStore((state) => state.now);
+	// Como empleado, si el negocio activo salió de turno pero otro sigue en turno, se pasa a ese.
+	useEffect(() => {
+		if (!isStaffMode || !activeBusinessId || onShiftLinks.length === 0) return;
+		if (onShiftLinks.some((m) => m.businessId === activeBusinessId)) return;
+		const next = businesses.find((b) => onShiftLinks.some((m) => m.businessId === b.id));
+		if (next) setActiveBusiness(next);
+	}, [isStaffMode, activeBusinessId, onShiftLinks, businesses, setActiveBusiness, now]);
 	if (suspended) return <SuspendedScreen />;
+	if (isStaffMode && !loaded) {
+		return (
+			<View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.backgroundLight }}>
+				<ActivityIndicator color={colors.businessBg} />
+			</View>
+		);
+	}
+	if (blocked) return <OutOfShiftScreen />;
 
 	// 🌟 1. Función generadora para abstraer el boilerplate de las opciones
 	const getScreenOptions = (

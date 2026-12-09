@@ -14,16 +14,17 @@ export const useMyStaffMemberships = ({ sync = false }: { sync?: boolean } = {})
 	const userId = useAppStore((s) => s.user?.id);
 	const memberships = useStaffAccessStore((s) => s.memberships);
 	const setMemberships = useStaffAccessStore((s) => s.setMemberships);
+	const resetMemberships = useStaffAccessStore((s) => s.reset);
 	const channelSuffix = useRef(Math.random().toString(36).slice(2, 10));
 
 	const refresh = useCallback(async () => {
 		if (!userId) {
-			setMemberships([]);
+			resetMemberships();
 			return;
 		}
 		const { data, error } = await supabase
 			.from(TABLES.BUSINESS_STAFF)
-			.select("id, business_id, status, permissions, suspended_note, business:businesses(name)")
+			.select("id, business_id, status, permissions, schedule, suspended_note, business:businesses(name, timezone)")
 			.eq("user_id", userId)
 			.order("created_at", { ascending: true });
 		if (error) {
@@ -35,15 +36,21 @@ export const useMyStaffMemberships = ({ sync = false }: { sync?: boolean } = {})
 				id: row.id,
 				businessId: row.business_id,
 				businessName: row.business?.name ?? "Negocio",
+				timezone: row.business?.timezone ?? "America/Mexico_City",
+				schedule: row.schedule ?? null,
 				status: row.status,
 				permissions: row.permissions ?? {},
 				suspendedNote: row.suspended_note ?? null,
 			})),
 		);
-	}, [supabase, userId, setMemberships]);
+	}, [supabase, userId, setMemberships, resetMemberships]);
 
 	useEffect(() => {
-		if (!sync || !userId) return;
+		if (!sync) return;
+		if (!userId) {
+			resetMemberships();
+			return;
+		}
 		refresh();
 		const channel = supabase
 			.channel(`my-staff:${userId}:${channelSuffix.current}`)
@@ -56,7 +63,7 @@ export const useMyStaffMemberships = ({ sync = false }: { sync?: boolean } = {})
 		return () => {
 			supabase.removeChannel(channel);
 		};
-	}, [sync, supabase, userId, refresh]);
+	}, [sync, supabase, userId, refresh, resetMemberships]);
 
 	const respond = useCallback(
 		async (linkId: string, accept: boolean) => {

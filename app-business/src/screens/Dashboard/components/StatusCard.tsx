@@ -1,3 +1,4 @@
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import React from "react";
 import {
 	View,
@@ -27,6 +28,7 @@ export const StatusCard = () => {
 	const { activeBusiness, toggleBusinessStatus, loadings } = useBusiness();
 	const confirmClose = useConfirmClose();
 	const canToggle = usePermission("business_toggle");
+	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
 
 	const cardBg = colors.inputBg;
 	const borderColor = colors.borderLight;
@@ -68,7 +70,7 @@ export const StatusCard = () => {
 						borderColor: colors.businessBg,
 					},
 				]}
-				onPress={() => navigation.navigate("BusinessSetup")}
+				onPress={() => navigation.navigate(isStaffMode ? "MyStaff" : "BusinessSetup")}
 				activeOpacity={0.8}
 			>
 				<View style={{ flex: 1 }}>
@@ -78,7 +80,7 @@ export const StatusCard = () => {
 							{ color: colors.textPrimaryLight },
 						]}
 					>
-						¡Haz crecer tu negocio!
+						{isStaffMode ? "Aún no trabajas en ningún negocio" : "¡Haz crecer tu negocio!"}
 					</Text>
 					<Text
 						style={[
@@ -86,7 +88,9 @@ export const StatusCard = () => {
 							{ color: colors.textSecondaryLight },
 						]}
 					>
-						Registra tu establecimiento para empezar.
+						{isStaffMode
+							? "Genera tu código para que un dueño te agregue a su equipo."
+							: "Registra tu establecimiento para empezar."}
 					</Text>
 				</View>
 				<View
@@ -101,7 +105,7 @@ export const StatusCard = () => {
 							{ color: colors.textOnPrimary },
 						]}
 					>
-						Comenzar
+						{isStaffMode ? "Mi código" : "Comenzar"}
 					</Text>
 				</View>
 			</TouchableOpacity>

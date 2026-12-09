@@ -8,7 +8,7 @@ import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 export const useBusiness = () => {
 	const supabase = useSupabaseContext();
-	const { user, activeBusiness, setActiveBusiness } = useAppStore();
+	const { user, activeBusiness, setActiveBusiness, accessMode } = useAppStore();
 	const businesses = useBusinessStore((state) => state.businesses);
 	const setBusinesses = useBusinessStore((state) => state.setBusinesses);
 	const [loadings, setLoadings] = useState({
@@ -36,22 +36,27 @@ export const useBusiness = () => {
 		setError(null);
 
 		try {
-			// Negocios propios + aquellos donde soy trabajador activo (invitaciones y suspendidos no cuentan).
-			const [owned, staffLinks] = await Promise.all([
-				supabase.from(TABLES.BUSINESSES).select("*").eq("ownerId", user.id),
-				supabase
+			// Con la cuenta de dueño: mis negocios. Con la de empleado: aquellos donde tengo un vínculo activo
+			// (invitaciones y suspendidos no cuentan; el horario lo aplican los permisos y la pantalla de acceso).
+			const rows: any[] = [];
+			if (accessMode === "owner") {
+				const { data: owned, error: ownedError } = await supabase
+					.from(TABLES.BUSINESSES)
+					.select("*")
+					.eq("ownerId", user.id);
+				if (ownedError) throw ownedError;
+				rows.push(...(owned ?? []));
+			}
+			const staffIds: string[] = [];
+			if (accessMode === "staff") {
+				const { data: staffLinks, error: linksError } = await supabase
 					.from(TABLES.BUSINESS_STAFF)
 					.select("business_id")
 					.eq("user_id", user.id)
-					.eq("status", "active"),
-			]);
-			if (owned.error) throw owned.error;
-			if (staffLinks.error) throw staffLinks.error;
-
-			const rows = [...(owned.data ?? [])];
-			const staffIds = (staffLinks.data ?? [])
-				.map((l: { business_id: string }) => l.business_id)
-				.filter((id: string) => !rows.some((b) => b.id === id));
+					.eq("status", "active");
+				if (linksError) throw linksError;
+				staffIds.push(...(staffLinks ?? []).map((l: { business_id: string }) => l.business_id));
+			}
 			if (staffIds.length > 0) {
 				const { data: staffBusinesses, error: staffError } = await supabase
 					.from(TABLES.BUSINESSES)
@@ -76,7 +81,7 @@ export const useBusiness = () => {
 		} finally {
 			setFunctionLoading("fetch", false);
 		}
-	}, [supabase, user?.id, setBusinesses, setActiveBusiness]);
+	}, [supabase, user?.id, accessMode, setBusinesses, setActiveBusiness]);
 
 	useEffect(() => {
 		if (!user?.id || !supabase) return;
@@ -255,11 +260,15 @@ export const useBusiness = () => {
 
 					if (supabaseError) throw supabaseError;
 
-					if (data) {
+					// El negocio guardado como último activo solo vale si corresponde a la cuenta con la que se entró.
+					const owned = data?.ownerId === userId;
+					const mode = useAppStore.getState().accessMode;
+					if (data && (mode === "owner" ? owned : !owned)) {
 						setActiveBusiness(mapBusiness(data));
 						return;
 					}
 				}
+				if (useAppStore.getState().accessMode === "staff") return;
 
 				const { data: userBusinesses, error: listError } =
 					await supabase

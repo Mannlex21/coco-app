@@ -19,6 +19,8 @@ export type StaffPermission =
 /** Avisos del negocio que el trabajador puede recibir (los activa el dueño). */
 export type StaffNotifyTopic = "orders_new" | "orders_updates" | "drivers";
 
+import type { WeeklySchedule } from "@coco/shared/core/entities/WeeklySchedule";
+
 export type StaffStatus = "pending" | "active" | "suspended";
 
 export interface PermissionItem {
@@ -98,6 +100,8 @@ export interface BusinessStaffMember {
 	status: StaffStatus;
 	permissions: Partial<Record<StaffPermission, boolean>>;
 	notify: Partial<Record<StaffNotifyTopic, boolean>>;
+	/** Horario laboral en la zona del negocio; null = sin horario fijo. */
+	schedule: WeeklySchedule | null;
 	createdAt: Date;
 }
 
@@ -106,6 +110,9 @@ export interface MyStaffMembership {
 	id: string;
 	businessId: string;
 	businessName: string;
+	/** Zona horaria del negocio: con ella se lee el horario. */
+	timezone: string;
+	schedule: WeeklySchedule | null;
 	status: StaffStatus;
 	permissions: Partial<Record<StaffPermission, boolean>>;
 	suspendedNote: string | null;

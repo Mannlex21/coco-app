@@ -25,6 +25,7 @@ import { useTheme } from "@coco/shared/hooks";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
+import { AccessModeSelector } from "@/components/AccessModeSelector";
 
 interface LoginProps {
 	onRegister: () => void;
@@ -124,6 +125,9 @@ export const LoginScreen: React.FC<LoginProps> = ({
 				</Text>
 
 				<View style={styles.inputContainer}>
+					<Text style={[styles.modeLabel, { color: colors.textSecondaryLight }]}>Entrar como</Text>
+					<AccessModeSelector />
+					<View style={{ height: Spacing.lg }} />
 					<TextInput
 						style={[styles.input, fieldColors]}
 						placeholder="Correo electrónico"
@@ -229,6 +233,7 @@ const styles = StyleSheet.create({
 		marginBottom: Spacing.xl,
 	},
 	inputContainer: { width: "100%", maxWidth: 420 },
+	modeLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginBottom: Spacing.xs, paddingLeft: Spacing.xs },
 	input: {
 		borderRadius: BorderRadius.md,
 		height: 48,
