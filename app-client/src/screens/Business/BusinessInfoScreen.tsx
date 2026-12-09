@@ -31,7 +31,7 @@ export const BusinessInfoScreen = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const { businessId } = useRoute<any>().params as { businessId: string };
-	const { business, loading, error } = useBusinessById(businessId);
+	const { business, loading, error, refetch } = useBusinessById(businessId);
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
@@ -41,9 +41,28 @@ export const BusinessInfoScreen = () => {
 			) : loading ? (
 				<ActivityIndicator color={colors.clientBg} style={{ marginTop: Spacing.xl }} />
 			) : (
-				<Text style={{ color: colors.textSecondaryLight, textAlign: "center", padding: Spacing.xl }}>
-					{error ?? "Este negocio ya no está disponible."}
-				</Text>
+				<View style={{ alignItems: "center", padding: Spacing.xl, gap: Spacing.md }}>
+					<Text style={{ color: colors.textSecondaryLight, textAlign: "center" }}>
+						{error ?? "Este negocio ya no está disponible."}
+					</Text>
+					{error && (
+						<Text
+							onPress={refetch}
+							accessibilityRole="button"
+							style={{
+								color: colors.textPrimaryLight,
+								fontWeight: FontWeight.bold,
+								borderWidth: 1,
+								borderColor: colors.textSecondaryLight,
+								borderRadius: 999,
+								paddingVertical: Spacing.sm,
+								paddingHorizontal: Spacing.lg,
+							}}
+						>
+							Reintentar
+						</Text>
+					)}
+				</View>
 			)}
 		</View>
 	);

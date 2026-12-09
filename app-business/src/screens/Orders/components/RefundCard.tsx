@@ -6,6 +6,7 @@ import {
 	StyleSheet,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import * as ImagePicker from "expo-image-picker";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -23,6 +24,7 @@ interface Props {
 /** Estado del apartado de una cita cancelada: por devolver (con comprobante), devuelto o perdido. */
 export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 	const { colors } = useTheme();
+	const timezone = useBusinessTimezone();
 	if (!order.depositRefund) return null;
 
 	const pickEvidence = async () => {
@@ -31,6 +33,7 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 	};
 
 	const due = order.depositRefundDueAt?.toLocaleString("es-MX", {
+		timeZone: timezone,
 		day: "numeric",
 		month: "short",
 		hour: "2-digit",

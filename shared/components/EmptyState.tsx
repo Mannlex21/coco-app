@@ -2,6 +2,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { Ionicons } from "@expo/vector-icons";
 import {
 	StyleSheet,
+	TouchableOpacity,
 	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -12,6 +13,8 @@ interface EmptyStateProps {
 	colors: any;
 	title?: string;
 	description?: string;
+	/** Si se da, muestra un botón "Reintentar" (para fallos de red al cargar). */
+	onRetry?: () => void;
 }
 
 export const EmptyState = ({
@@ -19,6 +22,7 @@ export const EmptyState = ({
 	colors,
 	title,
 	description,
+	onRetry,
 }: EmptyStateProps) => {
 	// 2. Resolvemos los textos usando cortocircuitos (si no vienen props, usa el default)
 	const displayTitle =
@@ -52,6 +56,19 @@ export const EmptyState = ({
 			>
 				{displayDescription}
 			</Text>
+			{onRetry && (
+				<TouchableOpacity
+					style={[styles.retry, { borderColor: colors.textSecondaryLight }]}
+					onPress={onRetry}
+					activeOpacity={0.7}
+					accessibilityRole="button"
+				>
+					<Ionicons name="refresh-outline" size={18} color={colors.textPrimaryLight} />
+					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+						Reintentar
+					</Text>
+				</TouchableOpacity>
+			)}
 		</View>
 	);
 };
@@ -71,6 +88,16 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.bold,
 		marginBottom: Spacing.xs,
 		textAlign: "center",
+	},
+	retry: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.xs,
+		marginTop: Spacing.md,
+		paddingVertical: Spacing.sm,
+		paddingHorizontal: Spacing.lg,
+		borderRadius: 999,
+		borderWidth: 1,
 	},
 	emptySubtitle: {
 		fontSize: FontSize.md,

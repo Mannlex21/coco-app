@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@env";
+import { fetchWithTimeout } from "@coco/shared/infrastructure/supabase/fetchWithTimeout";
 
 // El JWT de sesión se guarda cifrado en el teléfono.
 const ExpoSecureStoreAdapter = {
@@ -19,4 +20,5 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 		persistSession: true,
 		detectSessionInUrl: false,
 	},
+	global: { fetch: fetchWithTimeout },
 });

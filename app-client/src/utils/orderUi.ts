@@ -72,8 +72,11 @@ export const getStatusMeta = (order: Order): StatusMeta => {
 		return label ? { ...meta, label } : meta;
 	}
 	if (order.noShow) return { ...meta, label: "No asististe" };
-	if (order.status === "cancelled" && order.cancelledBy === "system")
-		return { ...meta, label: "No fue atendido", fg: "warning", bg: "warningLight" };
+	if (order.status === "cancelled" && order.cancelledBy === "system") {
+		// Cita cancelada porque no se aceptó (o no se contestó) el nuevo horario que propuso el negocio.
+		const label = /nuevo horario/i.test(order.cancellationReason ?? "") ? "Nuevo horario sin aceptar" : "No fue atendido";
+		return { ...meta, label, fg: "warning", bg: "warningLight" };
+	}
 	const label = NO_DRIVER_LABELS[order.status]?.[order.fulfillment];
 	return label ? { ...meta, label } : meta;
 };

@@ -18,7 +18,8 @@ import { useOrders } from "@coco/shared/hooks/supabase/useOrders";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { EmptyState, MonthCalendar, NumberStepper } from "@coco/shared/components";
-import { dayKey, formatLongDate } from "@coco/shared/utils/calendar";
+import { dayKey, dayKeyIn, formatLongDate, todayIn } from "@coco/shared/utils/calendar";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import {
@@ -43,7 +44,9 @@ export const AgendaScreen = () => {
 	const needsDeposit = !!business && business.depositAmount < minDeposit;
 	const [tab, setTab] = useState<AgendaTab>("upcoming");
 	const [days, setDays] = useState(7);
-	const [day, setDay] = useState<Date>(new Date());
+	const timezone = useBusinessTimezone();
+	// El calendario trabaja con el día en la zona del negocio, no en la del teléfono.
+	const [day, setDay] = useState<Date>(() => todayIn(timezone));
 	// Si el negocio también vende o entrega, sus pedidos van en la otra vista.
 	const [view, setView] = useState<"agenda" | "orders">("agenda");
 	const hasOrders = business?.fulfillmentModes.some((m) => m !== "service") ?? false;
@@ -54,22 +57,22 @@ export const AgendaScreen = () => {
 			new Set(
 				appointments
 					.filter((o) => o.status !== "cancelled")
-					.map((o) => dayKey(o.scheduledFor!)),
+					.map((o) => dayKeyIn(o.scheduledFor!, timezone)),
 			),
-		[appointments],
+		[appointments, timezone],
 	);
 
 	const visible = useMemo(() => {
 		const now = new Date();
 		let list = appointments.filter((o) => agendaMatches(tab, o, days, now));
-		if (tab === "calendar") list = list.filter((o) => dayKey(o.scheduledFor!) === dayKey(day));
+		if (tab === "calendar") list = list.filter((o) => dayKeyIn(o.scheduledFor!, timezone) === dayKey(day));
 		const asc = tab === "upcoming" || tab === "calendar";
 		return list.sort((a, b) =>
 			asc
 				? a.scheduledFor!.getTime() - b.scheduledFor!.getTime()
 				: b.scheduledFor!.getTime() - a.scheduledFor!.getTime(),
 		);
-	}, [appointments, tab, days, day]);
+	}, [appointments, tab, days, day, timezone]);
 
 	const pending = appointments.filter((o) => o.status === "pending").length;
 
@@ -216,7 +219,8 @@ export const AgendaScreen = () => {
 
 const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void }) => {
 	const { colors } = useTheme();
-	const deposit = formatDeposit(order);
+	const timezone = useBusinessTimezone();
+	const deposit = formatDeposit(order, timezone);
 	const overdue = order.status === "accepted" && order.scheduledFor! < new Date();
 	return (
 		<TouchableOpacity
@@ -225,7 +229,7 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 			activeOpacity={0.8}
 		>
 			<View style={styles.row}>
-				<Text style={[styles.when, { color: colors.textPrimaryLight }]}>{formatAppointment(order.scheduledFor!)}</Text>
+				<Text style={[styles.when, { color: colors.textPrimaryLight }]}>{formatAppointment(order.scheduledFor!, timezone)}</Text>
 				<OrderStatusBadge order={order} />
 			</View>
 			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }} numberOfLines={1}>
@@ -249,7 +253,7 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 					style={{
 						fontSize: FontSize.xs,
 						fontWeight: FontWeight.semibold,
-						color: order.depositPaidAt ? colors.success : colors.warning,
+						color: order.depositPaidAt ? colors.success : order.depositReportedAt ? colors.businessBg : colors.warning,
 					}}
 				>
 					{deposit}
@@ -293,9 +297,9 @@ const styles = StyleSheet.create({
 	bubbleText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
 	list: { paddingTop: Spacing.md, paddingBottom: 100, flexGrow: 1 },
 	pad: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, gap: Spacing.sm },
-	dayTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, textTransform: "capitalize" },
+	dayTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	card: { marginHorizontal: Spacing.md, marginBottom: Spacing.sm + 2, padding: Spacing.md, borderRadius: BorderRadius.lg, borderWidth: 1, gap: 4 },
 	row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.sm },
 	inline: { flexDirection: "row", alignItems: "center", gap: 4 },
-	when: { fontSize: FontSize.md, fontWeight: FontWeight.bold, textTransform: "capitalize" },
+	when: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 });

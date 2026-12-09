@@ -48,7 +48,7 @@ export const BusinessDetailScreen = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const { businessId } = useRoute<any>().params as { businessId: string };
-	const { business, loading, error } = useBusinessById(businessId);
+	const { business, loading, error, refetch } = useBusinessById(businessId);
 
 	if (!business) {
 		return (
@@ -61,9 +61,29 @@ export const BusinessDetailScreen = () => {
 				{loading ? (
 					<ActivityIndicator color={colors.clientBg} />
 				) : (
-					<Text style={{ color: colors.textSecondaryLight }}>
-						{error ?? "Este negocio ya no está disponible."}
-					</Text>
+					<>
+						<Text style={{ color: colors.textSecondaryLight, textAlign: "center", paddingHorizontal: Spacing.lg }}>
+							{error ?? "Este negocio ya no está disponible."}
+						</Text>
+						{error && (
+							<Text
+								onPress={refetch}
+								accessibilityRole="button"
+								style={{
+									color: colors.textPrimaryLight,
+									marginTop: Spacing.md,
+									fontWeight: FontWeight.bold,
+									borderWidth: 1,
+									borderColor: colors.textSecondaryLight,
+									borderRadius: 999,
+									paddingVertical: Spacing.sm,
+									paddingHorizontal: Spacing.lg,
+								}}
+							>
+								Reintentar
+							</Text>
+						)}
+					</>
 				)}
 				<Text
 					onPress={() => navigation.goBack()}
@@ -666,6 +686,7 @@ const Detail = ({ business }: { business: Business }) => {
 								error ??
 								"Este negocio aún no tiene catálogo disponible."
 							}
+							onRetry={error ? refetch : undefined}
 						/>
 					)
 				}

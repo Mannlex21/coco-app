@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import type { Order } from "@coco/shared/core/entities";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { ORDER_TABS } from "@/screens/Orders/orderUi";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
+import { zonedDayStart, zonedMonthStart, zonedWeekday } from "@coco/shared/utils/calendar";
 
 const TOP_PRODUCTS = 3;
 
@@ -12,25 +14,20 @@ const saleOf = (o: Order) =>
 
 const isActive = ORDER_TABS.find((t) => t.id === "active")!.matches;
 
-const startOfDay = (d: Date) =>
-	new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
 // Calcula las métricas del dashboard a partir de los pedidos del store
 // (últimos 200 del negocio activo, mantenidos al día por useOrdersRealtime).
 // Ventas = pedidos entregados según saleOf.
 export const useDashboardStats = () => {
 	const orders = useOrderStore((state) => state.orders);
+	// Hoy, la semana y el mes cuentan desde la medianoche del negocio, no la del teléfono.
+	const timezone = useBusinessTimezone();
 
 	return useMemo(() => {
 		const now = new Date();
-		const today = startOfDay(now).getTime();
-		const weekStart = today - ((now.getDay() + 6) % 7) * 86_400_000; // lunes
-		const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-		const prevMonthStart = new Date(
-			now.getFullYear(),
-			now.getMonth() - 1,
-			1,
-		);
+		const today = zonedDayStart(now, timezone);
+		const weekStart = today - ((zonedWeekday(now, timezone) + 6) % 7) * 86_400_000; // lunes
+		const monthStart = zonedMonthStart(now, timezone);
+		const prevMonthStart = zonedMonthStart(now, timezone, 1);
 
 		let salesToday = 0;
 		let ordersToday = 0;
@@ -60,7 +57,7 @@ export const useDashboardStats = () => {
 			if (o.status !== "cancelled" && created >= today) ordersToday++;
 
 			if (o.status === "cancelled") {
-				if (created >= monthStart.getTime()) cancelledMonth++;
+				if (created >= monthStart) cancelledMonth++;
 				continue;
 			}
 			if (o.status !== "delivered") continue;
@@ -68,7 +65,7 @@ export const useDashboardStats = () => {
 			const when = (o.deliveredAt ?? o.createdAt).getTime();
 			if (when >= today) salesToday += saleOf(o);
 			if (when >= weekStart) salesWeek += saleOf(o);
-			if (when >= monthStart.getTime()) {
+			if (when >= monthStart) {
 				salesMonth += saleOf(o);
 				deliveredMonth++;
 				for (const item of o.items) {
@@ -79,7 +76,7 @@ export const useDashboardStats = () => {
 					entry.count += item.quantity;
 					productCounts.set(item.productId, entry);
 				}
-			} else if (when >= prevMonthStart.getTime()) {
+			} else if (when >= prevMonthStart) {
 				deliveredPrevMonth++;
 			}
 		}
@@ -114,5 +111,5 @@ export const useDashboardStats = () => {
 			monthChange,
 			topProducts,
 		};
-	}, [orders]);
+	}, [orders, timezone]);
 };

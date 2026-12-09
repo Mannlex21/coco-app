@@ -324,7 +324,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 									? "pendiente de pago"
 									: "no pagado"}
 					</Text>
-					{!order.depositPaidAt && open && order.depositDueAt && (
+					{!order.depositPaidAt && !order.depositReportedAt && open && order.depositDueAt && (
 						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 							Transfiere antes de {formatDateTime(order.depositDueAt)} o el horario se libera. El negocio confirma al recibirlo.
 						</Text>

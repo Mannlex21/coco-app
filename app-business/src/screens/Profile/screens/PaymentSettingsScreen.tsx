@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import {
 	View,
 	Platform,
@@ -30,6 +31,7 @@ const LEDGER_LABEL: Record<string, string> = {
 /** Apartado de las citas (costo si el cliente no asiste) y datos bancarios para transferirlo. */
 export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
+	const timezone = useBusinessTimezone();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const business = useAppStore((s) => s.activeBusiness);
@@ -168,7 +170,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					{ledger.map((r) => (
 						<View key={r.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm }}>
 							<Text style={{ flex: 1, color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={1}>
-								{new Date(r.created_at).toLocaleDateString("es-MX", { day: "2-digit", month: "short" })} ·{" "}
+								{new Date(r.created_at).toLocaleDateString("es-MX", { timeZone: timezone, day: "2-digit", month: "short" })} ·{" "}
 								{r.note ?? LEDGER_LABEL[r.kind] ?? "Movimiento"}
 							</Text>
 							<Text

@@ -4,6 +4,7 @@ import {
 	TouchableOpacity,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { Ionicons } from "@expo/vector-icons";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -28,6 +29,7 @@ interface OrderCardProps {
 }
 
 export const OrderCard = ({ order, onPress }: OrderCardProps) => {
+	const timezone = useBusinessTimezone();
 	const { colors } = useTheme();
 	const isNew = order.status === "pending";
 	const itemCount = countItems(order);
@@ -74,7 +76,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 					numberOfLines={1}
 				>
 					{order.fulfillment === "service" && order.scheduledFor
-						? `Cita: ${formatAppointment(order.scheduledFor)}`
+						? `Cita: ${formatAppointment(order.scheduledFor, timezone)}`
 						: order.fulfillment === "pickup"
 							? "Recoge en el negocio"
 							: order.deliveryAddress}
@@ -86,7 +88,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 					style={[styles.meta, { color: colors.textSecondaryLight }]}
 				>
 					{itemCount} {itemCount === 1 ? "producto" : "productos"} ·{" "}
-					{formatTimeAgo(order.createdAt)}
+					{formatTimeAgo(order.createdAt, undefined, timezone)}
 				</Text>
 				<Text
 					style={[styles.total, { color: colors.textPrimaryLight }]}

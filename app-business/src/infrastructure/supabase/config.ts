@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@coco/shared/core/database.types";
 import * as SecureStore from "expo-secure-store";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@env";
+import { fetchWithTimeout } from "@coco/shared/infrastructure/supabase/fetchWithTimeout";
 // 1. Un adaptador para que Supabase guarde el JWT de sesión en el teléfono de forma segura
 const ExpoSecureStoreAdapter = {
 	getItem: (key: string) => SecureStore.getItemAsync(key),
@@ -20,4 +21,5 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
 		persistSession: true,
 		detectSessionInUrl: false, // Importante para React Native
 	},
+	global: { fetch: fetchWithTimeout },
 });

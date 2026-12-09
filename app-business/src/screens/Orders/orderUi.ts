@@ -2,6 +2,7 @@ import type { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import type { Order, OrderStatus } from "@coco/shared/core/entities";
 import type { ColorPalette } from "@coco/shared/config/theme";
+import { capitalizeFirst } from "@coco/shared/utils/calendar";
 
 export type OrdersTab = "new" | "active" | "missed" | "history";
 
@@ -111,16 +112,18 @@ export const getOrderStatusMeta = (order: Order) => {
 	return label ? { ...meta, label } : meta;
 };
 
-// "sáb 12 dic, 16:00"
+// "Sáb 12 dic, 16:00" (en la zona del negocio)
 export const formatAppointment = (date: Date, timeZone?: string) =>
-	date.toLocaleString("es-MX", {
-		timeZone,
-		weekday: "short",
-		day: "numeric",
-		month: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+	capitalizeFirst(
+		date.toLocaleString("es-MX", {
+			timeZone,
+			weekday: "short",
+			day: "numeric",
+			month: "short",
+			hour: "2-digit",
+			minute: "2-digit",
+		}),
+	);
 
 export const CANCEL_REASONS = [
 	"Producto agotado",
@@ -133,13 +136,14 @@ export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();
 
-export const formatTimeAgo = (date: Date, now: number = Date.now()) => {
+export const formatTimeAgo = (date: Date, now: number = Date.now(), timeZone?: string) => {
 	const minutes = Math.floor((now - date.getTime()) / 60000);
 	if (minutes < 1) return "Ahora";
 	if (minutes < 60) return `Hace ${minutes} min`;
 	const hours = Math.floor(minutes / 60);
 	if (hours < 24) return `Hace ${hours} h`;
 	return date.toLocaleDateString("es-MX", {
+		timeZone,
 		day: "2-digit",
 		month: "short",
 		hour: "2-digit",
@@ -147,9 +151,14 @@ export const formatTimeAgo = (date: Date, now: number = Date.now()) => {
 	});
 };
 
+/** "6:30" (minutos:segundos) por debajo de una hora; "5 h 42 min" cuando falta más (citas). */
 export const formatCountdown = (remainingMs: number) => {
 	const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
 	const minutes = Math.floor(totalSeconds / 60);
+	if (minutes >= 60) {
+		const rest = minutes % 60;
+		return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+	}
 	const seconds = totalSeconds % 60;
 	return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 };

@@ -36,6 +36,8 @@ import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
 import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
 import { RefundCard } from "@/screens/Orders/components/RefundCard";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
+import { formatTimeIn } from "@coco/shared/utils/calendar";
 import { FinalPriceModal } from "@/screens/Orders/components/FinalPriceModal";
 import {
 	formatAppointment,
@@ -88,7 +90,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [proposeVisible, setProposeVisible] = useState(false);
 	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
 	const remaining = useOrderCountdown(order?.expiresAt);
-	const timezone = useAppStore((state) => state.activeBusiness?.timezone ?? "America/Mexico_City");
+	const timezone = useBusinessTimezone();
 	const autoAssign = useAppStore(
 		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
 	);
@@ -217,7 +219,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								fontSize: FontSize.sm,
 							}}
 						>
-							{formatTimeAgo(order.createdAt)}
+							{formatTimeAgo(order.createdAt, undefined, timezone)}
 						</Text>
 					)}
 				</View>
@@ -271,7 +273,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								{ color: colors.textPrimaryLight },
 							]}
 						>
-							{formatAppointment(order.scheduledFor)}
+							{formatAppointment(order.scheduledFor, timezone)}
 						</Text>
 						<Text
 							style={{
@@ -329,23 +331,25 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							}}
 						>
 							{order.depositPaidAt
-								? `Recibido el ${formatAppointment(order.depositPaidAt)}`
+								? `Recibido el ${formatAppointment(order.depositPaidAt, timezone)}`
 								: order.depositReportedAt
 									? "El cliente avisó que ya depositó: revisa tu cuenta y confírmalo"
 									: order.depositDueAt
-									? `Pendiente: si no se paga antes de las ${order.depositDueAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}, el horario se libera`
+									? `Pendiente: si no se paga antes de las ${formatTimeIn(order.depositDueAt, timezone)}, el horario se libera`
 									: "Pendiente: el cliente lo paga por transferencia"}
 						</Text>
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontSize: FontSize.sm,
-							}}
-						>
-							{order.noShow
-								? "El cliente no asistió: el apartado se conserva."
-								: "Si el cliente no asiste a su cita, el apartado se conserva."}
-						</Text>
+						{(order.noShow || order.status !== "cancelled") && (
+							<Text
+								style={{
+									color: colors.textSecondaryLight,
+									fontSize: FontSize.sm,
+								}}
+							>
+								{order.noShow
+									? "El cliente no asistió: el apartado se conserva."
+									: "Si el cliente no asiste a su cita, el apartado se conserva."}
+							</Text>
+						)}
 						{order.platformFee > 0 && (
 							<Text
 								style={{
@@ -814,45 +818,34 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							{`Esperando que el cliente responda el nuevo horario (${formatAppointment(order.proposedFor, timezone)}) antes de ${formatAppointment(order.proposalExpiresAt, timezone)}. Si no responde, la cita se cancela${order.depositPaidAt || order.depositReportedAt ? " y debes devolver el apartado" : ""}.`}
 						</Text>
 					)}
-					{isService && !order.proposedFor && (order.status === "pending" || order.status === "accepted") && (
-						<TouchableOpacity
-							style={[
-								styles.cancelButton,
-								{ borderColor: colors.businessBg },
-							]}
-							onPress={() => setProposeVisible(true)}
-							disabled={loadings.action}
-							activeOpacity={0.8}
-						>
-							<Text
-								style={{
-									color: colors.businessBg,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								Proponer otro horario al cliente
-							</Text>
-						</TouchableOpacity>
-					)}
-					{order.status === "accepted" && isService && (
-						<TouchableOpacity
-							style={[
-								styles.cancelButton,
-								{ borderColor: colors.businessBg },
-							]}
-							onPress={() => setRescheduleVisible(true)}
-							disabled={loadings.action}
-							activeOpacity={0.8}
-						>
-							<Text
-								style={{
-									color: colors.businessBg,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								Reprogramar cita
-							</Text>
-						</TouchableOpacity>
+					{isService && (
+						<View style={styles.tileRow}>
+							{!order.proposedFor && (order.status === "pending" || order.status === "accepted") && (
+								<ActionTile
+									icon="calendar-outline"
+									label="Proponer horario"
+									color={colors.businessBg}
+									disabled={loadings.action}
+									onPress={() => setProposeVisible(true)}
+								/>
+							)}
+							{order.status === "accepted" && (
+								<ActionTile
+									icon="swap-horizontal-outline"
+									label="Reprogramar"
+									color={colors.businessBg}
+									disabled={loadings.action}
+									onPress={() => setRescheduleVisible(true)}
+								/>
+							)}
+							<ActionTile
+								icon="close-circle-outline"
+								label={isPending ? "Rechazar" : "Cancelar"}
+								color={colors.error}
+								disabled={loadings.action}
+								onPress={() => setCancelVisible(true)}
+							/>
+						</View>
 					)}
 					{order.status === "accepted" && hasDriver && (
 						<View style={styles.assignRow}>
@@ -916,24 +909,26 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => releaseDriver(order.id))}
 						/>
 					)}
-					<TouchableOpacity
-						style={[
-							styles.cancelButton,
-							{ borderColor: colors.error },
-						]}
-						onPress={() => setCancelVisible(true)}
-						disabled={loadings.action}
-						activeOpacity={0.8}
-					>
-						<Text
-							style={{
-								color: colors.error,
-								fontWeight: FontWeight.semibold,
-							}}
+					{!isService && (
+						<TouchableOpacity
+							style={[
+								styles.cancelButton,
+								{ borderColor: colors.error },
+							]}
+							onPress={() => setCancelVisible(true)}
+							disabled={loadings.action}
+							activeOpacity={0.8}
 						>
-							{isPending ? "Rechazar pedido" : "Cancelar pedido"}
-						</Text>
-					</TouchableOpacity>
+							<Text
+								style={{
+									color: colors.error,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								{isPending ? "Rechazar pedido" : "Cancelar pedido"}
+							</Text>
+						</TouchableOpacity>
+					)}
 				</View>
 			)}
 
@@ -1110,6 +1105,18 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 	},
+	tileRow: { flexDirection: "row", gap: Spacing.sm },
+	tile: {
+		flex: 1,
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 2,
+		minHeight: 58,
+		paddingVertical: Spacing.sm,
+		paddingHorizontal: Spacing.xs,
+		borderRadius: BorderRadius.md,
+		borderWidth: 1,
+	},
 	cancelButton: {
 		alignItems: "center",
 		paddingVertical: Spacing.sm + 4,
@@ -1117,3 +1124,32 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 	},
 });
+
+/** Acción secundaria compacta: icono y texto corto, para que varias quepan en una sola fila. */
+const ActionTile = ({
+	icon,
+	label,
+	color,
+	onPress,
+	disabled,
+}: {
+	icon: React.ComponentProps<typeof Ionicons>["name"];
+	label: string;
+	color: string;
+	onPress: () => void;
+	disabled?: boolean;
+}) => (
+	<TouchableOpacity
+		style={[styles.tile, { borderColor: color }, disabled && { opacity: 0.6 }]}
+		onPress={onPress}
+		disabled={disabled}
+		activeOpacity={0.8}
+		accessibilityRole="button"
+		accessibilityLabel={label}
+	>
+		<Ionicons name={icon} size={20} color={color} />
+		<Text style={{ color, fontWeight: FontWeight.semibold, fontSize: FontSize.sm, textAlign: "center" }} numberOfLines={2}>
+			{label}
+		</Text>
+	</TouchableOpacity>
+);

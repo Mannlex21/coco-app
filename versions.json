@@ -1,4 +1,4 @@
 {
   "version": "1.0.0",
-  "builds": { "client": 1, "business": 1, "driver": 1, "admin": 1 }
+  "builds": { "client": 2, "business": 2, "driver": 2, "admin": 2 }
 }

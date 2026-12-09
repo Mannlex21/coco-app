@@ -1,5 +1,5 @@
 import type { Order } from "@coco/shared/core/entities";
-import { addDays } from "@coco/shared/utils/calendar";
+import { addDays, formatTimeIn } from "@coco/shared/utils/calendar";
 import { isMissedOrder } from "@/screens/Orders/orderUi";
 
 export type AgendaTab =
@@ -37,10 +37,11 @@ export const EMPTY_AGENDA: Record<AgendaTab, { title: string; description: strin
 export const agendaMatches = (tab: AgendaTab, o: Order, days: number, now = new Date()) => {
 	switch (tab) {
 		case "upcoming":
-			// Incluye las confirmadas cuya hora ya pasó: falta cerrarlas o marcar inasistencia.
+			// Las solicitudes por confirmar salen siempre (son las que requieren respuesta); las
+			// confirmadas, dentro del rango, e incluidas las que ya pasaron: falta cerrarlas o marcar inasistencia.
 			return (
-				(o.status === "pending" || o.status === "accepted") &&
-				o.scheduledFor! <= addDays(now, days)
+				o.status === "pending" ||
+				(o.status === "accepted" && o.scheduledFor! <= addDays(now, days))
 			);
 		case "history":
 			return o.status === "delivered";
@@ -55,13 +56,15 @@ export const agendaMatches = (tab: AgendaTab, o: Order, days: number, now = new 
 	}
 };
 
-export const formatDeposit = (o: Order) =>
+export const formatDeposit = (o: Order, timeZone?: string) =>
 	o.depositAmount <= 0
 		? null
 		: o.depositPaidAt
 			? `Apartado $${o.depositAmount.toFixed(0)} recibido`
-			: `Apartado $${o.depositAmount.toFixed(0)} pendiente${
-					o.depositDueAt && o.status !== "cancelled"
-						? ` · vence ${o.depositDueAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`
-						: ""
-				}`;
+			: o.depositReportedAt
+				? `Apartado $${o.depositAmount.toFixed(0)} · el cliente avisó que ya depositó`
+				: `Apartado $${o.depositAmount.toFixed(0)} pendiente${
+						o.depositDueAt && o.status !== "cancelled"
+							? ` · vence ${formatTimeIn(o.depositDueAt, timeZone)}`
+							: ""
+					}`;

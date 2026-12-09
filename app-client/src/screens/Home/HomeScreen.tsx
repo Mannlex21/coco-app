@@ -326,8 +326,14 @@ export const HomeScreen = () => {
 						<EmptyState
 							isFiltering={!!search || !!category || filters.length > 0}
 							colors={colors}
-							title={error ? "Algo salió mal" : undefined}
-							description={error ?? "Todavía no hay negocios disponibles aquí."}
+							title={error ? "Algo salió mal" : search || category || filters.length > 0 ? "Sin resultados" : undefined}
+							description={
+								error ??
+								(search || category || filters.length > 0
+									? "No encontramos negocios con esa búsqueda. Prueba con otra palabra o quita los filtros."
+									: "Todavía no hay negocios disponibles aquí.")
+							}
+							onRetry={error ? refetch : undefined}
 						/>
 					)
 				}
