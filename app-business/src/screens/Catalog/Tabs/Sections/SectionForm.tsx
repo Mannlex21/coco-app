@@ -181,6 +181,7 @@ export const SectionForm = () => {
 
 				<InputField
 					label="Nombre de la sección"
+					maxLength={60}
 					placeholder="Ejemplo: Hamburguesas, Bebidas o Postres"
 					value={formData.name}
 					onChangeText={(text) => handleInputChange("name", text)}
@@ -190,6 +191,7 @@ export const SectionForm = () => {
 
 				<InputField
 					label="Descripción (Opcional)"
+					maxLength={200}
 					placeholder="Ejemplo: Todos nuestros combos incluyen papas y refresco."
 					value={formData.description}
 					onChangeText={(text) =>

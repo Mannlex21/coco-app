@@ -5,6 +5,7 @@ import { useAppStore } from "../useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { TABLES } from "@coco/shared/constants";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 export const useBusiness = () => {
 	const supabase = useSupabaseContext();
 	const { user, activeBusiness, setActiveBusiness } = useAppStore();
@@ -53,7 +54,7 @@ export const useBusiness = () => {
 			else if (!current && list.length > 0) setActiveBusiness(list[0]);
 		} catch (err: any) {
 			console.error("Error fetching businesses:", err);
-			setError(err.message || "No se pudieron cargar los negocios");
+			setError(friendlyMessage(err.message) || "No se pudieron cargar los negocios");
 		} finally {
 			setFunctionLoading("fetch", false);
 		}

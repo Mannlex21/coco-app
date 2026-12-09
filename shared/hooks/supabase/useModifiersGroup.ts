@@ -4,6 +4,7 @@ import { Modifier } from "@coco/shared/core/entities/Modifier";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useModifierStore } from "@coco/shared/hooks/useModifierStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 export const useModifiersGroup = () => {
 	const supabase = useSupabaseContext();
@@ -79,7 +80,7 @@ export const useModifiersGroup = () => {
 			} catch (err: any) {
 				console.error("Error fetching modifier groups:", err);
 				setError(
-					err.message || "No se pudieron cargar los modificadores",
+					friendlyMessage(err.message) || "No se pudieron cargar los modificadores",
 				);
 			} finally {
 				setFunctionLoading("fetch", false);

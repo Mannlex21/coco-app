@@ -8,6 +8,8 @@ import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { fetchBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
+import { isOnShift } from "@coco/shared/utils/weeklySchedule";
 
 const ORDER_SELECT = "*, order_items(*, products(name)), order_offers(count)";
 const HISTORY_LIMIT = 200;
@@ -21,12 +23,14 @@ export interface OwnDriver {
 	id: string;
 	name: string;
 	phone: string;
+	onShift: boolean; // dentro del horario del vínculo (la base no lo exige: es un aviso para el dueño)
 }
 
 export const useOrders = () => {
 	const supabase = useSupabaseContext();
 	const { activeBusiness } = useAppStore();
 	const businessId = activeBusiness?.id;
+	const timezone = activeBusiness?.timezone ?? "America/Mexico_City";
 	const orders = useOrderStore((state) => state.orders);
 	const setOrders = useOrderStore((state) => state.setOrders);
 	const upsertOrder = useOrderStore((state) => state.upsertOrder);
@@ -98,7 +102,7 @@ export const useOrders = () => {
 			setOrders(await hydrate((data ?? []) as unknown as OrderRow[]));
 		} catch (err: any) {
 			console.error("Error fetching orders:", err);
-			setError(err.message || "No se pudieron cargar los pedidos");
+			setError(friendlyMessage(err.message) || "No se pudieron cargar los pedidos");
 		} finally {
 			setFunctionLoading("fetch", false);
 		}
@@ -311,8 +315,14 @@ export const useOrders = () => {
 		const links = await fetchBusinessDrivers(supabase, businessId);
 		return links
 			.filter((l) => l.status === "active" && !l.paused)
-			.map((l) => ({ id: l.driverId, name: l.name, phone: l.phone }));
-	}, [supabase, businessId]);
+			.map((l) => ({
+				id: l.driverId,
+				name: l.name,
+				phone: l.phone,
+				onShift: isOnShift(l.schedule, timezone),
+			}))
+			.sort((a, b) => Number(b.onShift) - Number(a.onShift));
+	}, [supabase, businessId, timezone]);
 
 	return {
 		orders,

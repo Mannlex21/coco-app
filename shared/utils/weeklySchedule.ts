@@ -21,3 +21,16 @@ export const formatSchedule = (schedule: WeeklySchedule | null) => {
 		.join(", ");
 	return `${days} · ${schedule.start}–${schedule.end}`;
 };
+
+/** Misma regla que public.is_on_shift: ¿el horario cubre este momento en la zona dada? Sin horario = siempre. */
+export const isOnShift = (schedule: WeeklySchedule | null, timeZone: string, now = new Date()) => {
+	if (!schedule) return true;
+	const parts = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+	const get = (type: string) => parts.find((x) => x.type === type)?.value ?? "";
+	const dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+	const prev = (dow + 6) % 7;
+	const time = `${get("hour")}:${get("minute")}`;
+	const { start, end } = schedule;
+	if (start < end) return schedule.days.includes(dow) && time >= start && time < end;
+	return (schedule.days.includes(dow) && time >= start) || (schedule.days.includes(prev) && time < end);
+};

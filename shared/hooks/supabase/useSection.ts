@@ -8,6 +8,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 export const useSection = () => {
 	const supabase = useSupabaseContext();
@@ -107,7 +108,7 @@ export const useSection = () => {
 				setSections(mappedSections);
 			} catch (err: any) {
 				console.error("Error fetching sections:", err);
-				setError(err.message || "No se pudieron cargar las secciones");
+				setError(friendlyMessage(err.message) || "No se pudieron cargar las secciones");
 			} finally {
 				setFunctionLoading("fetch", false);
 			}
@@ -279,7 +280,7 @@ export const useSection = () => {
 			await fetchSections(searchTerm);
 		} catch (err: any) {
 			console.error("Error saving section with products:", err);
-			setError(err.message || "No se pudo guardar la sección");
+			setError(friendlyMessage(err.message) || "No se pudo guardar la sección");
 			throw err;
 		} finally {
 			setFunctionLoading("save", false);

@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode } from "react";
 import { AppDialog } from "@coco/shared/components/AppDialog";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 interface DialogOptions {
 	title: string;
@@ -26,7 +27,8 @@ export const DialogProvider = ({ children }: { children: ReactNode }) => {
 	});
 
 	const showDialog = (newOptions: DialogOptions) => {
-		setOptions(newOptions);
+		// Ningún diálogo muestra texto interno (fallos de red, códigos de la base): ver friendlyError.
+		setOptions({ ...newOptions, message: newOptions.message ? friendlyMessage(newOptions.message) : newOptions.message });
 		setVisible(true);
 	};
 

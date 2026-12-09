@@ -25,6 +25,34 @@ const useInboxStore = create<InboxState>((set) => ({
 	set: (items) => set({ items, loaded: true }),
 }));
 
+/** Cuántos avisos sin leer hay de un pedido: sirve para marcarlos al abrir su detalle. */
+const unreadOfOrder = (orderId: string) => (s: InboxState) =>
+	s.items.filter((i) => !i.read && i.data?.orderId === orderId).length;
+
+/**
+ * Al ver un pedido (desde la bandeja, un aviso push o la lista) sus avisos quedan leídos: así la
+ * campana no sigue contando avisos que la persona ya vio. También cubre los que llegan con el detalle abierto.
+ */
+export const useMarkOrderNotificationsRead = (orderId: string | undefined) => {
+	const supabase = useSupabaseContext();
+	const pending = useInboxStore((s) => (orderId ? s.items.filter((i) => !i.read && i.data?.orderId === orderId).length : 0));
+
+	useEffect(() => {
+		if (!orderId || pending === 0) return;
+		const state = useInboxStore.getState();
+		const ids = state.items.filter((i) => !i.read && i.data?.orderId === orderId).map((i) => i.id);
+		if (ids.length === 0) return;
+		state.set(state.items.map((i) => (ids.includes(i.id) ? { ...i, read: true } : i)));
+		supabase
+			.from("user_notifications")
+			.update({ read_at: new Date().toISOString() })
+			.in("id", ids)
+			.then(({ error }) => {
+				if (error) console.error("Error marcando notificaciones del pedido:", error);
+			});
+	}, [supabase, orderId, pending]);
+};
+
 export const useUnreadCount = () => useInboxStore((s) => s.items.filter((i) => !i.read).length);
 
 /** Mantiene la bandeja (tabla user_notifications) al día con Realtime. Montar una vez en el navegador. */

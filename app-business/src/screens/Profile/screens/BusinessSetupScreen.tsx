@@ -506,6 +506,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 				<InputField
 					label="Nombre comercial"
+					maxLength={80}
 					placeholder="Ej. Tacos El Pastor"
 					value={form.name}
 					onChangeText={(text) => handleInputChange("name", text)}
@@ -515,6 +516,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 				<InputField
 					label="¿Qué vendes? (Breve reseña)"
+					maxLength={500}
 					placeholder="Ej. Antojitos mexicanos y aguas frescas"
 					value={form.description}
 					onChangeText={(text) =>
@@ -733,6 +735,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 											? "Coco te abona el envío gratis (con un tope semanal) y se descuenta de lo que pagas en el corte."
 											: "El envío gratis corre por tu cuenta: el repartidor cobra su parte del efectivo y tú recibes el pedido menos esa parte."}
 								</Text>
+								{deliveryMode !== "own" && deliverySettings?.delivery_free_requires_fee_cover !== 0 && (
+									<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+										{`Con repartidor independiente el envío solo es gratis si el subtotal alcanza la tarifa del repartidor (hoy $${deliverySettings?.delivery_base_fee ?? 20}): con menos, el cliente paga el envío.`}
+									</Text>
+								)}
 							</>
 						)}
 						<View style={styles.chipWrapper}>

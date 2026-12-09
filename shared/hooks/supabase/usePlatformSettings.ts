@@ -38,14 +38,28 @@ export const listedDeliveryFee = (
 	settings: Record<string, number> | null,
 ) => (business.deliveryMode === "own" ? business.deliveryCost : (settings?.delivery_base_fee ?? 0));
 
+/**
+ * Subtotal desde el que el envío es gratis para el cliente. Con repartidor independiente la base exige además que
+ * el subtotal cubra su tarifa (delivery_free_requires_fee_cover = 1), así que el mínimo real no baja de esa tarifa.
+ */
+export const effectiveFreeShippingMin = (
+	business: Pick<Business, "deliveryMode" | "deliveryCost" | "freeShippingMin">,
+	settings: Record<string, number> | null,
+) => {
+	if (business.freeShippingMin === undefined) return undefined;
+	if (business.deliveryMode === "own" || settings?.delivery_free_requires_fee_cover === 0) return business.freeShippingMin;
+	return Math.max(business.freeShippingMin, listedDeliveryFee(business, settings));
+};
+
 /** "Envío $20", "Envío gratis" o "Envío $20 · gratis desde $200". */
 export const shippingSummary = (
 	business: Pick<Business, "deliveryMode" | "deliveryCost" | "freeShippingMin">,
 	settings: Record<string, number> | null,
 ) => {
-	if (business.freeShippingMin === 0) return "Envío gratis";
+	const freeMin = effectiveFreeShippingMin(business, settings);
+	if (freeMin === 0) return "Envío gratis";
 	const fee = `Envío $${listedDeliveryFee(business, settings)}`;
-	return business.freeShippingMin ? `${fee} · gratis desde $${business.freeShippingMin}` : fee;
+	return freeMin ? `${fee} · gratis desde $${freeMin}` : fee;
 };
 
 /** Misma regla que public.service_commission en la base (monto fijo o porcentaje del apartado). */

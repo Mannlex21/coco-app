@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 export interface BusinessReview {
 	id: string;
@@ -37,7 +38,7 @@ export const useBusinessReviews = (businessId: string | undefined) => {
 		]);
 		const failure = list.error ?? sum.error;
 		if (failure) {
-			setError(failure.message);
+			setError(friendlyMessage(failure.message));
 		} else {
 			setError(null);
 			setReviews(

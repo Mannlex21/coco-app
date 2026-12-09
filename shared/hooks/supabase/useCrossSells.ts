@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { TABLES } from "@coco/shared/constants";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useCrossSellStore } from "@coco/shared/hooks/useCrossSellStore";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 import {
 	DBProductCrossSellGroup,
 	mapDBCrossSellToFrontend,
@@ -102,7 +103,7 @@ export const useCrossSells = () => {
 			} catch (err: any) {
 				console.error("Error fetching cross-sell groups:", err);
 				setError(
-					err.message || "No se pudieron cargar las sugerencias",
+					friendlyMessage(err.message) || "No se pudieron cargar las sugerencias",
 				);
 			} finally {
 				setFunctionLoading("fetch", false);

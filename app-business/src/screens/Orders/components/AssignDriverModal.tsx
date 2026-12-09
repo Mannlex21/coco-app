@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AnimatedModal } from "@coco/shared/components";
 import type { OwnDriver } from "@coco/shared/hooks/supabase/useOrders";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 import {
 	BorderRadius,
 	FontSize,
@@ -57,7 +58,7 @@ const DriverSheet = ({
 		let cancelled = false;
 		loadDrivers()
 			.then((result) => !cancelled && setDrivers(result))
-			.catch((err) => !cancelled && setError(err.message))
+			.catch((err) => !cancelled && setError(friendlyMessage(err.message)))
 			.finally(() => !cancelled && setLoading(false));
 		return () => {
 			cancelled = true;
@@ -133,6 +134,16 @@ const DriverSheet = ({
 									>
 										{item.name}
 									</Text>
+									{!item.onShift ? (
+										<Text
+											style={{
+												color: colors.warning,
+												fontSize: FontSize.sm,
+											}}
+										>
+											Fuera de su horario
+										</Text>
+									) : null}
 									{item.phone ? (
 										<Text
 											style={{

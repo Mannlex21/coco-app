@@ -152,9 +152,9 @@ export const CocoSplash: React.FC<Props> = ({ color, label, onFinish }) => {
 	return (
 		<Animated.View style={[styles.screen, screenStyle]}>
 			{/* Dibuja bajo la barra de estado: el splash ocupa toda la pantalla */}
+			{/* translucent/backgroundColor ya no están en los tipos de RN 0.88 pero Android los sigue leyendo */}
 			<StatusBar
-				translucent
-				backgroundColor="transparent"
+				{...({ translucent: true, backgroundColor: "transparent" } as object)}
 				barStyle={isDark ? "light-content" : "dark-content"}
 			/>
 			<View style={box}>

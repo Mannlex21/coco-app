@@ -45,6 +45,8 @@ import {
 	ERRAND_PAYMENT_LABEL,
 	ERRAND_TYPE_LABEL,
 	driverShare,
+	cashToBusiness,
+	businessOwesDriver,
 	formatMoney,
 	formatTimeAgo,
 	isErrand,
@@ -590,9 +592,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									/>
 									<Line
 										label="Entregas al negocio"
-										value={formatMoney(order.total - driverShare(order))}
+										value={formatMoney(cashToBusiness(order))}
 										colors={colors}
 									/>
+									{businessOwesDriver(order) > 0 && (
+										<Line
+											label="El negocio te debe"
+											value={formatMoney(businessOwesDriver(order))}
+											bold
+											colors={colors}
+										/>
+									)}
 								</>
 							)}
 							<Text

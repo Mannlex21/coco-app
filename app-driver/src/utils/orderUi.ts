@@ -101,6 +101,16 @@ export const amountToCollect = (order: DriverOrder) =>
 export const driverShare = (order: DriverOrder) =>
 	!isErrand(order) && order.driverType !== "business" ? order.driverFee : 0;
 
+/**
+ * Lo que el repartidor independiente entrega al negocio: el efectivo menos su parte, nunca negativo.
+ * Hoy la base no deja que el envio gratis deje el efectivo por debajo de la tarifa (delivery_free_requires_fee_cover = 1),
+ * asi que esto sale >= 0. Con ese ajuste en 0 (cobros con tarjeta/deposito) la diferencia es lo que el negocio le debe: ver businessOwesDriver.
+ */
+export const cashToBusiness = (order: DriverOrder) => Math.max(0, order.total - driverShare(order));
+
+/** Lo que el negocio le debe al repartidor cuando el efectivo no alcanza para su tarifa (solo con delivery_free_requires_fee_cover = 0). */
+export const businessOwesDriver = (order: DriverOrder) => Math.max(0, driverShare(order) - order.total);
+
 export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();

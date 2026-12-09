@@ -8,6 +8,7 @@ import type {
 import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 const DRIVER_SELECT =
 	"id, driver_id, status, paused, schedule, max_active_orders, created_at, driver:users!business_drivers_driver_id_fkey(name, phone)";
@@ -62,7 +63,7 @@ export const useBusinessDrivers = () => {
 			setDrivers(await fetchBusinessDrivers(supabase, businessId));
 		} catch (err: any) {
 			console.error("Error fetching drivers:", err);
-			setError(err.message || "No se pudieron cargar los repartidores");
+			setError(friendlyMessage(err.message) || "No se pudieron cargar los repartidores");
 		} finally {
 			setLoading(false);
 		}

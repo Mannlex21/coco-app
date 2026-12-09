@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { PAGE_SIZE } from "@/api/admin";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 const messageOf = (e: unknown) =>
-	e instanceof Error ? e.message : "No se pudo cargar la información.";
+	e instanceof Error ? friendlyMessage(e.message) : "No se pudo cargar la información.";
 
 /**
  * Carga un dato (resumen, detalle, ingresos…). Vuelve a pedirlo cada vez que la pantalla

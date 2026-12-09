@@ -217,6 +217,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 				onSubmit={async (v) => {
 					const amount = parseAmount(String(v.amount));
 					if (!(amount > 0)) return run(async () => { throw new Error("Escribe un monto mayor a 0."); });
+					if (amount > 1000000 || Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6) return run(async () => { throw new Error("El monto debe ser de hasta $1,000,000 con máximo 2 decimales."); });
 					const ok = await run(() => registerBusinessPayment(id, amount), "Pago registrado.");
 					if (ok) {
 						setPaying(false);

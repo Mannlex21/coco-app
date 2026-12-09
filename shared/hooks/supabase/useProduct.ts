@@ -12,6 +12,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useProductStore } from "@coco/shared/hooks/useProductStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { StorageRepository } from "../../infrastructure/supabase/StorageRepository";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 // Agotado por hoy y todavía vigente.
 // También cuenta como agotado un producto con inventario en cero.
@@ -125,7 +126,7 @@ export const useProduct = () => {
 				setProducts(mappedProducts);
 			} catch (err: any) {
 				console.error("Error fetching products:", err);
-				setError(err.message || "No se pudieron cargar los productos");
+				setError(friendlyMessage(err.message) || "No se pudieron cargar los productos");
 			} finally {
 				setFunctionLoading("fetch", false);
 			}

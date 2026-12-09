@@ -241,6 +241,13 @@ export const ProductForm = () => {
 		}
 
 		const price = Number.parseFloat(formData.price) || 0;
+		if (price < 0) {
+			return showDialog({
+				title: "Atención",
+				message: "El precio no puede ser negativo.",
+				intent: "info",
+			});
+		}
 		const compareAtPrice = formData.compareAtPrice.trim()
 			? Number.parseFloat(formData.compareAtPrice)
 			: null;
@@ -457,6 +464,7 @@ export const ProductForm = () => {
 
 				<InputField
 					label="Nombre del artículo"
+					maxLength={100}
 					placeholder="Ej. Hamburguesa Doble Queso"
 					value={formData.name}
 					onChangeText={(val) =>
@@ -545,6 +553,7 @@ export const ProductForm = () => {
 
 				<InputField
 					label="Descripción"
+					maxLength={500}
 					placeholder="Ingredientes, porciones, etc..."
 					value={formData.description}
 					onChangeText={(val) =>

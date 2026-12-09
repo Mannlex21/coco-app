@@ -914,6 +914,25 @@ Todo cobro ocurre **fuera de la app** (efectivo o SPEI que el admin registra a m
 - **Envío gratis:** el negocio fija `free_shipping_min` (null = no ofrece, 0 = siempre). Lo paga el negocio (absorbe) o Coco (`businesses.free_shipping_sponsor`, solo lo cambia el admin; ajustes `coco_sponsor_enabled` y `coco_sponsor_weekly_cap`). Si patrocina Coco y lo llevó un independiente, se abona `orders.shipping_credit` al saldo del negocio, que se descuenta en su corte.
 - **Saldo:** `businesses."weeklyDebt"` (+ debe, − a favor) y su bitácora `business_ledger` (RLS: el dueño la ve). Todo cambio queda registrado por el trigger `businesses_ledger_log`; `ledger_add` es el camino con motivo. El admin registra pagos, cargos y abonos manuales (`app_admin_*`).
 
+### Envío gratis y pedidos chicos (migración `7500`)
+**Regla vigente (opción A, `delivery_free_requires_fee_cover = 1`):** con repartidor independiente el envío solo es gratis si el subtotal alcanza la tarifa del repartidor (`driver_fee`). Si el subtotal es menor, el cliente paga el envío normal aunque el negocio ofrezca "envío gratis" (incluido el mínimo 0). Así el repartidor siempre cobra en efectivo al menos su tarifa y "entregas al negocio" = efectivo − su parte nunca es negativo. Con repartidor propio no aplica (el sueldo lo paga el negocio). Está en `delivery_pricing()`; las apps anuncian el mínimo real (`effectiveFreeShippingMin` en `shared`: nunca menos que la tarifa).
+
+**Opción B (preparada, apagada):** poner `delivery_free_requires_fee_cover = 0` (Ajustes del admin) permite el envío gratis aunque el subtotal no cubra la tarifa. Entonces el repartidor se queda con todo el efectivo y **el negocio le debe la diferencia** (`driver_fee − total`). Ya está listo:
+- La base calcula el pedido igual (`orders.driver_fee`, `total`, `free_shipping`); no hace falta cambiar columnas.
+- app-driver muestra "Entregas al negocio $0.00" y "El negocio te debe $X" (`cashToBusiness` / `businessOwesDriver` en `app-driver/src/utils/orderUi.ts`), sin importes negativos.
+- **Falta (no activar sin esto):** que esa deuda se pague de verdad. Hoy todo cobro es en efectivo fuera de la app y no existe un cobro negocio → repartidor. Al llegar los cobros con tarjeta/depósito: (1) un asiento por pedido en `business_ledger` (tipo nuevo, p. ej. `driver_shortfall`, cargo al negocio) al entregar, en `orders_settle_delivered`; (2) un abono al repartidor desde ese saldo (liquidación semanal o inmediata con el depósito del cliente); (3) mostrar el adeudo en el corte del negocio y en las ganancias del repartidor.
+
+### Zona horaria del negocio (migración `7500`)
+`businesses.timezone` sale del **estado del domicilio** (`address_parts.state`) al crear el negocio o al cambiar de estado (`timezone_for_state`): Sinaloa, Nayarit y Baja California Sur → `America/Mazatlan`; Sonora → `America/Hermosillo`; Baja California → `America/Tijuana`; Quintana Roo → `America/Cancun`; el resto → `America/Mexico_City`. Si el dueño la cambia en Horarios se respeta mientras no cambie de estado. El tope semanal del patrocinio de Coco corta en lunes 00:00 de esa zona.
+
+### Repartidores propios y pedidos en curso (migración `7500`)
+- Un repartidor **no puede salir** del negocio con un pedido asignado o en camino (trigger `business_drivers_guard_delete`): lo suelta con "Soltar pedido" o pide al negocio que lo reasigne.
+- Si **el dueño lo quita**: sus pedidos asignados vuelven a `accepted` sin repartidor (el dueño los reasigna o los manda a independientes); con un pedido **en camino** no se puede quitar hasta que lo entregue.
+- El dueño no puede asignar un pedido a un repartidor en pausa; la lista de repartidores marca "Fuera de su horario" a quien no está en turno.
+
+### Mensajes de error (apps)
+Ningún diálogo muestra texto interno: `DialogProvider.showDialog` pasa el mensaje por `friendlyMessage` (`shared/utils/friendlyError.ts`): fallos de red → "Sin conexión. Revisa tu internet e inténtalo de nuevo."; texto técnico (JS, códigos de Postgres/PostgREST, el host del backend) → "Ocurrió un error inesperado…"; los mensajes en español que lanzan nuestras funciones SQL pasan igual.
+
 ### Hojas inferiores (`AnimatedModal`, variante `sheet`)
 - Usan el `Modal` nativo con `statusBarTranslucent` y `navigationBarTranslucent`, y un relleno del color de la hoja de alto `insets.bottom` para que llegue al borde sin franja bajo ella. Sin `KeyboardAvoidingView`: la hoja sube con la altura real del teclado (`Keyboard`). Se probó una capa propia sobre la app y `expo-system-ui`; no resolvieron la franja y se descartaron.
 - Altura dinámica: cada hoja crece con su contenido y solo hace scroll interno al llegar a su tope (`maxHeight` calculado con `useWindowDimensions`, no en porcentaje: el porcentaje no se resolvía en un contenedor sin alto fijo).

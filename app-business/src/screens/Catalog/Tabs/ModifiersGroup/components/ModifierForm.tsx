@@ -66,6 +66,14 @@ export const ModifierForm = () => {
 		}
 
 		const price = parseFloat(form.extraPrice) || 0;
+		if (price < 0) {
+			showDialog({
+				title: "Atención",
+				message: "El precio extra no puede ser negativo.",
+				intent: "warning",
+			});
+			return;
+		}
 
 		// 1. Estructuramos el objeto Modificador
 		const savedModifier: Modifier = {
@@ -109,6 +117,7 @@ export const ModifierForm = () => {
 
 				<InputField
 					label="Nombre del modificador"
+					maxLength={100}
 					placeholder="Ej. Tocineta Crujiente"
 					value={form.name}
 					onChangeText={(val) => setForm({ ...form, name: val })}

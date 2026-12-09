@@ -205,6 +205,7 @@ export const ModifierGroupForm = () => {
 
 				<InputField
 					label="Nombre visible para el cliente"
+					maxLength={100}
 					placeholder="Ej. Escoge tu refresco o Agrega extras"
 					value={formData.name}
 					onChangeText={(val) =>
@@ -215,6 +216,7 @@ export const ModifierGroupForm = () => {
 
 				<InputField
 					label="Nombre interno (Opcional)"
+					maxLength={100}
 					placeholder="Ej. Modificadores - Alitas combos"
 					value={formData.internalName}
 					onChangeText={(val) =>

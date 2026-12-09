@@ -23,6 +23,7 @@ import { RatingModal, ReasonModal } from "@/components/OrderModals";
 import { useClientActions } from "@/hooks/clientOrders";
 import { ERRAND_LABELS, ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
 import { useCounteroffers } from "@/hooks/useCounteroffers";
+import { useMarkOrderNotificationsRead } from "@/hooks/useInbox";
 import { useClientStore } from "@/hooks/useClientStore";
 import { formatAppointment, formatDateTime, formatMoney, shortOrderId } from "@/utils/orderUi";
 
@@ -31,6 +32,7 @@ export const OrderDetailScreen = () => {
 	const navigation = useNavigation<any>();
 	const { orderId } = useRoute<any>().params as { orderId: string };
 	const order = useOrderStore((s) => s.orders.find((o) => o.id === orderId));
+	useMarkOrderNotificationsRead(orderId);
 	const biz = useClientStore((s) => (order?.businessId ? s.businesses[order.businessId] : undefined));
 	const driver = useClientStore((s) => (order?.driverId ? s.drivers[order.driverId] : undefined));
 	const { reload } = useClientActions();

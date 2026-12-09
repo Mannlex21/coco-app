@@ -186,7 +186,7 @@ export const CocoLoader: React.FC<Props> = ({
 const styles = StyleSheet.create({
 	screen: { flex: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
 	overlay: {
-		...StyleSheet.absoluteFillObject,
+		...StyleSheet.absoluteFill,
 		alignItems: "center",
 		justifyContent: "center",
 		zIndex: 1000,

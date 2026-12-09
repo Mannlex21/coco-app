@@ -40,7 +40,7 @@ export const withInter = (style: StyleProp<TextStyle>): StyleProp<TextStyle> => 
 };
 
 export type Text = RNText;
-export const Text = ({ style, ...props }: TextProps & { ref?: React.Ref<RNText> }) => (
+export const Text = ({ style, ...props }: React.ComponentProps<typeof RNText>) => (
 	<RNText {...props} style={withInter(style)} />
 );
 
@@ -48,6 +48,6 @@ export type TextInput = RNTextInput;
 export const TextInput = ({
 	style,
 	...props
-}: TextInputProps & { ref?: React.Ref<RNTextInput> }) => (
+}: React.ComponentProps<typeof RNTextInput>) => (
 	<RNTextInput {...props} style={withInter(style)} />
 );
