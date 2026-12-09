@@ -666,13 +666,13 @@ Cuentas: dueño `Abarrotes Doña Chuy` (negocio de pruebas), `qa.negocio.tienda`
 
 | ID | Tipo | Caso | Esperado | Nivel | Estado |
 |---|---|---|---|---|---|
-| S17-MOD1 | HAP | Login: selector Dueño/Empleado visible para cualquier cuenta; Perfil sin selector; sin «Entrar como dueño» fuera de horario (solo «Cerrar sesión») | Modo solo se elige al iniciar sesión | UI | ⬜ |
-| S17-MOD2 | HAP | Modo Empleado: «Trabajar en un negocio» visible, «Registrar otro negocio» oculto, título «Donde trabajo»; modo Dueño: sin «Trabajar en un negocio» | Interfaces separadas | UI | ⬜ |
-| S17-MOD3 | NEG | Empleado con negocio propio y fuera de horario: cierra sesión y entra como Dueño | Entra a su negocio con todo | UI | ⬜ |
-| S17-BTN1 | HAP | app-business: Mi código (Compartir/Generar), invitación (Rechazar/Aceptar), trabajador (Quitar/Guardar), pedido (Cita realizada/Marcar entregado + No asistió; Lo entrego yo + Cancelar pedido) | Pares lado a lado, sin texto cortado | UI | ⬜ |
-| S17-BTN2 | HAP | app-client: nuevo horario (Rechazar/Aceptar), pedido (Cancelar cita + Reportar problema), modales (Cancelar/Confirmar, Ahora no/Enviar) | Pares lado a lado | UI | ⬜ |
-| S17-BTN3 | HAP | app-driver: Mi código (Compartir/Generar código) | Lado a lado | UI | ⬜ |
-| S17-BTN4 | HAP | app-admin: detalle de negocio (Pago/Cargo/Abono; Suspender/Advertir/Cuenta; Cambiar límite/Advertir al dueño), Pendientes (Aprobar/Rechazar/icono detalle) | Una sola fila por grupo, icono con etiqueta accesible | UI | ⬜ |
+| S17-MOD1 | HAP | Login: selector Dueño/Empleado visible para cualquier cuenta; Perfil sin selector; sin «Entrar como dueño» fuera de horario (solo «Cerrar sesión») | Modo solo se elige al iniciar sesión | UI | ✅ 09-Dic (business build 7): login con selector Dueño/Empleado; fuera de horario solo «Cerrar sesión» con la nota para entrar como Dueño; Perfil sin selector |
+| S17-MOD2 | HAP | Modo Empleado: «Trabajar en un negocio» visible, «Registrar otro negocio» oculto, título «Donde trabajo»; modo Dueño: sin «Trabajar en un negocio» | Interfaces separadas | UI | ✅ 09-Dic: modo Empleado → «Donde trabajo», «Trabajar en un negocio», sin «Registrar otro negocio»; modo Dueño → «Tus Negocios», Equipo sin «Trabajar en un negocio» |
+| S17-MOD3 | NEG | Empleado con negocio propio y fuera de horario: cierra sesión y entra como Dueño | Entra a su negocio con todo | UI | ✅ 09-Dic: la misma cuenta (qa.negocio.tienda) fuera de horario como Empleado y, tras cerrar sesión, entra como Dueño a `QA_Tienda_Coco` |
+| S17-BTN1 | HAP | app-business: Mi código (Compartir/Generar), invitación (Rechazar/Aceptar), trabajador (Quitar/Guardar), pedido (Cita realizada/Marcar entregado + No asistió; Lo entrego yo + Cancelar pedido) | Pares lado a lado, sin texto cortado | UI | 🟡 09-Dic (build 7): ✅ Compartir | Generar otro, Quitar | Guardar, Cita realizada | No asistió; ⬜ Rechazar | Aceptar de la invitación y Lo entrego yo | Cancelar pedido |
+| S17-BTN2 | HAP | app-client: nuevo horario (Rechazar/Aceptar), pedido (Cancelar cita + Reportar problema), modales (Cancelar/Confirmar, Ahora no/Enviar) | Pares lado a lado | UI | 🟡 09-Dic (build 7): ✅ nuevo horario Rechazar | Aceptar y «Cancelar cita» sola; ⬜ Cancelar cita + Reportar problema y los modales |
+| S17-BTN3 | HAP | app-driver: Mi código (Compartir/Generar código) | Lado a lado | UI | ✅ 09-Dic (driver build 6): Compartir | Generar otro lado a lado |
+| S17-BTN4 | HAP | app-admin: detalle de negocio (Pago/Cargo/Abono; Suspender/Advertir/Cuenta; Cambiar límite/Advertir al dueño), Pendientes (Aprobar/Rechazar/icono detalle) | Una sola fila por grupo, icono con etiqueta accesible | UI | 🟡 09-Dic (admin build 7): ✅ detalle de negocio (Llamar | WhatsApp; Suspender | Advertir | icono Cuenta; Cambiar límite | Advertir al dueño); ⬜ Pago/Cargo/Abono y Pendientes |
 | S17-LST1 | HAP | app-admin Pendientes → Inasistencias: «Incluir ya resueltos» (interruptor) y una sola lista de pestañas | Muestra/oculta resueltos | UI | ⬜ |
 
 ## 7. Matriz de cobertura por tipo de caso
