@@ -25,7 +25,6 @@ import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
-import { withMinimumTime } from "@coco/shared/utils/minimumTime";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
 import { useClientActions } from "@/hooks/clientOrders";
@@ -88,20 +87,17 @@ export const ErrandScreen = () => {
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
-			const orderId = await withMinimumTime(
-				createErrand({
-					type,
-					description,
-					pickupAddress: pickup,
-					deliveryAddress: address.address,
-					payment: advance > 0 ? payment : "driver_advances",
-					advance,
-					fee,
-					minVehicle,
-					requestId: requestId.current,
-				}),
-				1600,
-			);
+			const orderId = await createErrand({
+				type,
+				description,
+				pickupAddress: pickup,
+				deliveryAddress: address.address,
+				payment: advance > 0 ? payment : "driver_advances",
+				advance,
+				fee,
+				minVehicle,
+				requestId: requestId.current,
+			});
 			navigation.popToTop();
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
@@ -281,7 +277,7 @@ export const ErrandScreen = () => {
 				<PrimaryButton title="Pedir mandado" disabled={!!problem} loading={submitting} onPress={submit} />
 			</View>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
-			{submitting && <CocoLoader overlay color={colors.clientBg} label="Publicando tu mandado…" />}
+			<CocoLoader overlay visible={submitting} color={colors.clientBg} label="Publicando tu mandado…" />
 		</KeyboardAvoidingView>
 	);
 };

@@ -157,9 +157,12 @@ const Info = ({ business }: { business: Business }) => {
 						<Text style={{ color: colors.textSecondaryLight }}>
 							Citas: {business.servicePlaces.map((p) => SERVICE_PLACE_LABELS[p]).join(" o ")}
 						</Text>
-						{business.depositAmount > 0 && (
+						{!business.depositRequired && (
+							<Text style={{ color: colors.textSecondaryLight }}>Sin apartado: agenda sin pagar por adelantado.</Text>
+						)}
+						{business.depositRequired && business.depositAmount > 0 && (
 							<Text style={{ color: colors.textSecondaryLight }}>
-								Apartado de {formatMoney(business.depositAmount)} por transferencia; con al menos{" "}
+								Apartado de hasta {formatMoney(business.depositAmount)} por transferencia (nunca más que el precio del servicio); con al menos{" "}
 								{countOf(business.depositRefundDays, "día")} de anticipación te lo devuelven si cancelas.
 							</Text>
 						)}

@@ -71,6 +71,7 @@ export interface Order {
 	durationMinutes?: number; // lo que dura la cita (suma de sus servicios)
 	totalIsEstimate: boolean; // el monto es aproximado: el negocio fija el final al cerrar
 	depositPaidAt?: Date; // el negocio confirmó que lo recibió
+	depositProofUrl?: string; // foto del comprobante de la transferencia que subió el cliente
 	depositReportedAt?: Date; // el cliente avisó que ya transfirió el apartado (el negocio aún no lo confirma)
 	proposedFor?: Date; // nuevo horario que propone el negocio: el cliente lo acepta o rechaza
 	proposalNote?: string;

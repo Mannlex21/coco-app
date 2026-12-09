@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.18"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       admin_audit_log: {
@@ -323,6 +348,7 @@ export type Database = {
           deposit_amount: number
           deposit_hold_minutes: number
           deposit_refund_days: number
+          deposit_required: boolean
           description: string | null
           free_shipping_min: number | null
           free_shipping_sponsor: string
@@ -370,6 +396,7 @@ export type Database = {
           deposit_amount?: number
           deposit_hold_minutes?: number
           deposit_refund_days?: number
+          deposit_required?: boolean
           description?: string | null
           free_shipping_min?: number | null
           free_shipping_sponsor?: string
@@ -416,6 +443,7 @@ export type Database = {
           deposit_amount?: number
           deposit_hold_minutes?: number
           deposit_refund_days?: number
+          deposit_required?: boolean
           description?: string | null
           free_shipping_min?: number | null
           free_shipping_sponsor?: string
@@ -459,6 +487,64 @@ export type Database = {
             columns: ["delivery_min_vehicle"]
             isOneToOne: false
             referencedRelation: "vehicle_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_reports: {
+        Row: {
+          action: string | null
+          admin_note: string | null
+          business_id: string
+          client_id: string
+          created_at: string
+          evidence_urls: string[]
+          id: string
+          order_id: string
+          reason: string
+          resolved_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          action?: string | null
+          admin_note?: string | null
+          business_id: string
+          client_id: string
+          created_at?: string
+          evidence_urls: string[]
+          id?: string
+          order_id: string
+          reason: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Update: {
+          action?: string | null
+          admin_note?: string | null
+          business_id?: string
+          client_id?: string
+          created_at?: string
+          evidence_urls?: string[]
+          id?: string
+          order_id?: string
+          reason?: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_reports_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_reports_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -1027,6 +1113,7 @@ export type Database = {
           deposit_amount: number
           deposit_due_at: string | null
           deposit_paid_at: string | null
+          deposit_proof_url: string | null
           deposit_refund: string | null
           deposit_refund_due_at: string | null
           deposit_refunded_at: string | null
@@ -1055,8 +1142,8 @@ export type Database = {
           proposal_expires_at: string | null
           proposal_note: string | null
           proposed_for: string | null
-          request_id: string | null
           refund_evidence_url: string | null
+          request_id: string | null
           scheduled_for: string | null
           service_place: string | null
           shipping_credit: number
@@ -1087,6 +1174,7 @@ export type Database = {
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
+          deposit_proof_url?: string | null
           deposit_refund?: string | null
           deposit_refund_due_at?: string | null
           deposit_refunded_at?: string | null
@@ -1115,8 +1203,8 @@ export type Database = {
           proposal_expires_at?: string | null
           proposal_note?: string | null
           proposed_for?: string | null
-          request_id?: string | null
           refund_evidence_url?: string | null
+          request_id?: string | null
           scheduled_for?: string | null
           service_place?: string | null
           shipping_credit?: number
@@ -1146,6 +1234,7 @@ export type Database = {
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
+          deposit_proof_url?: string | null
           deposit_refund?: string | null
           deposit_refund_due_at?: string | null
           deposit_refunded_at?: string | null
@@ -1174,8 +1263,8 @@ export type Database = {
           proposal_expires_at?: string | null
           proposal_note?: string | null
           proposed_for?: string | null
-          request_id?: string | null
           refund_evidence_url?: string | null
+          request_id?: string | null
           scheduled_for?: string | null
           service_place?: string | null
           shipping_credit?: number
@@ -1451,6 +1540,25 @@ export type Database = {
           stock?: number | null
           tags?: string[]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      push_receipts_pending: {
+        Row: {
+          created_at: string
+          ticket_id: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ticket_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          ticket_id?: string
+          token?: string
         }
         Relationships: []
       }
@@ -1895,6 +2003,27 @@ export type Database = {
           weekly_debt: number
         }[]
       }
+      app_admin_client_reports: {
+        Args: { p_limit?: number; p_offset?: number; p_status?: string }
+        Returns: {
+          action: string
+          admin_note: string
+          business_id: string
+          business_name: string
+          client_id: string
+          client_name: string
+          client_phone: string
+          created_at: string
+          evidence_urls: string[]
+          order_id: string
+          prior_upheld: number
+          reason: string
+          report_id: string
+          resolved_at: string
+          scheduled_for: string
+          status: string
+        }[]
+      }
       app_admin_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       app_admin_ledger: {
         Args: { p_business: string; p_limit?: number; p_offset?: number }
@@ -1956,6 +2085,15 @@ export type Database = {
           sanction_amount: number
           status: string
         }[]
+      }
+      app_admin_resolve_client_report: {
+        Args: {
+          p_action?: string
+          p_id: string
+          p_note: string
+          p_upheld: boolean
+        }
+        Returns: undefined
       }
       app_admin_resolve_report: {
         Args: {
@@ -2120,6 +2258,14 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      business_report_client: {
+        Args: {
+          p_evidence_urls: string[]
+          p_order_id: string
+          p_reason: string
+        }
+        Returns: string
+      }
       business_reschedule_service: {
         Args: { p_at: string; p_order_id: string }
         Returns: undefined
@@ -2158,7 +2304,7 @@ export type Database = {
         Returns: string
       }
       client_report_deposit: {
-        Args: { p_order_id: string }
+        Args: { p_order_id: string; p_proof_url: string }
         Returns: undefined
       }
       client_report_service: {
@@ -2604,6 +2750,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       section_visualization_type: ["list", "grid"],

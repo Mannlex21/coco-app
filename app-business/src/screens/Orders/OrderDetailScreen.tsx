@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
 	View,
+	Image,
 	StyleSheet,
 	ScrollView,
 	TouchableOpacity,
@@ -36,6 +37,7 @@ import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
 import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
 import { RefundCard } from "@/screens/Orders/components/RefundCard";
+import { ClientReportCard } from "@/screens/Orders/components/ClientReportCard";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { formatTimeIn } from "@coco/shared/utils/calendar";
 import { FinalPriceModal } from "@/screens/Orders/components/FinalPriceModal";
@@ -71,6 +73,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		setDepositPaid,
 		markNoShow,
 		confirmRefund,
+		reportNoShowClient,
 		completeService,
 		releaseDeliveryPin,
 		cancelOrder,
@@ -351,6 +354,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									: "Si el cliente no asiste a su cita, el apartado se conserva."}
 							</Text>
 						)}
+						{!!order.depositProofUrl && !order.depositPaidAt && (
+							<TouchableOpacity onPress={() => Linking.openURL(order.depositProofUrl!)} activeOpacity={0.8}>
+								<Image source={{ uri: order.depositProofUrl }} style={{ width: "100%", height: 180, borderRadius: 8 }} resizeMode="cover" />
+								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs, marginTop: 4 }}>
+									Comprobante del cliente (toca para verlo completo)
+								</Text>
+							</TouchableOpacity>
+						)}
 						{order.platformFee > 0 && (
 							<Text
 								style={{
@@ -392,6 +403,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</TouchableOpacity>
 						)}
 					</Card>
+				)}
+
+				{isService && order.noShow && order.depositAmount === 0 && (
+					<ClientReportCard
+						order={order}
+						loading={loadings.action}
+						onReport={(reason, uris) => reportNoShowClient(order, reason, uris)}
+					/>
 				)}
 
 				{isService && (

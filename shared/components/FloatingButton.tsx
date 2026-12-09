@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import {
 	StyleSheet,
 	TouchableOpacity,
@@ -5,6 +6,9 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { TAB_BAR_CONTENT_HEIGHT } from "@coco/shared/components/FloatingTabBar";
 import {
 	FontSize,
 	FontWeight,
@@ -31,9 +35,15 @@ export const FloatingButton = ({
 }: FloatingButtonProps) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
+	const insets = useSafeAreaInsets();
+	// Dentro de las pestañas la barra flotante tapa el fondo de la pantalla: el botón va encima de ella.
+	const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
+	const bottom = inTabs
+		? TAB_BAR_CONTENT_HEIGHT + Math.max(insets.bottom, 8) + Spacing.sm
+		: Spacing.lg;
 
 	return (
-		<View style={styles.fabFixedWrapper} pointerEvents="box-none">
+		<View style={[styles.fabFixedWrapper, { bottom }]} pointerEvents="box-none">
 			<TouchableOpacity
 				style={[
 					styles.fabUber,

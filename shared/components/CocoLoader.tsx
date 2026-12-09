@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Modal, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import Animated, {
 	Easing,
@@ -29,6 +29,9 @@ const LEAF_BASE = { x: 62.7, y: 32.1 };
 const NUT_PATH = [0, 0, 9.33, 0, 9.33, -14, 0, -14, -9.33, -14, -9.33, 0, 0, 0];
 const LEAF_PATH = [0, 0, -7.2, -6, -6.7, -17.3, 0, -24, 6.7, -17.3, 7.2, -6, 0, 0];
 
+/** Lo que dura una vuelta completa de la animación (C → o → C), en ms. */
+export const COCO_LOADER_CYCLE_MS = 350 + 1100 + 650 + 1100;
+
 const clamp01 = (v: number) => {
 	"worklet";
 	return Math.min(1, Math.max(0, v));
@@ -37,19 +40,21 @@ const clamp01 = (v: number) => {
 interface Props {
 	/** Color del rol: es el del arco que gira. */
 	color: string;
-	/** Texto bajo el anillo (ej. "Entrando…"). */
+	/** Descripción para lectores de pantalla (no se muestra texto bajo el anillo). */
 	label?: string;
 	/** Lado del anillo en px. */
 	size?: number;
 	/** true: cubre toda la pantalla con el fondo del tema; false: solo el anillo (para usarlo en línea). */
 	fullScreen?: boolean;
 	/**
-	 * Versión que bloquea la pantalla sin sustituirla: cubre todo con un velo casi opaco del
-	 * color del tema (el contenido de abajo apenas se insinúa) y absorbe los toques para que
-	 * nada se pueda usar mientras carga.
-	 * Tiene prioridad sobre `fullScreen`. Quien la use debe quitarla al terminar.
+	 * Versión que bloquea la pantalla sin sustituirla: cubre TODA la pantalla (también barra de
+	 * estado y encabezado) con el color del tema, sin transparencia, y absorbe los toques.
+	 * Tiene prioridad sobre `fullScreen`. Se controla con `visible`: al ocultarse espera a que
+	 * termine la vuelta de la animación en curso (mínimo una vuelta completa) para que no se corte.
 	 */
 	overlay?: boolean;
+	/** Solo con `overlay`: si el velo debe mostrarse (por defecto sí). */
+	visible?: boolean;
 }
 
 /**
@@ -58,19 +63,12 @@ interface Props {
  * abrirse y se repite. Se usa mientras se espera algo (por ahora, al iniciar
  * sesión); el splash de arranque es `CocoSplash`.
  */
-export const CocoLoader: React.FC<Props> = ({
-	color,
-	label,
-	size = 112,
-	fullScreen = true,
-	overlay = false,
-}) => {
+const LoaderArt = ({ color, size }: { color: string; size: number }) => {
 	const { colors } = useTheme();
 	const reduced = useReducedMotion();
 
 	// 0 = "C con nuez", 1 = "o con brote"
 	const p = useSharedValue(reduced ? 1 : 0);
-	const pulse = useSharedValue(1);
 
 	useEffect(() => {
 		if (reduced) return;
@@ -81,13 +79,6 @@ export const CocoLoader: React.FC<Props> = ({
 				withTiming(1, { duration: 1100, easing: ease }),
 				withTiming(1, { duration: 650 }),
 				withTiming(0, { duration: 1100, easing: ease }),
-			),
-			-1,
-		);
-		pulse.value = withRepeat(
-			withSequence(
-				withTiming(0.45, { duration: 800 }),
-				withTiming(1, { duration: 800 }),
 			),
 			-1,
 		);
@@ -114,7 +105,6 @@ export const CocoLoader: React.FC<Props> = ({
 		const y = C.y + 7 + (LEAF_BASE.y - C.y - 7) * q;
 		return { d, transform: [{ translateX: x }, { translateY: y }, { rotate: `${28 * q}deg` }] } as any;
 	});
-	const labelStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
 
 	const k = size / 100;
 	const layer = [StyleSheet.absoluteFill];
@@ -150,50 +140,75 @@ export const CocoLoader: React.FC<Props> = ({
 				</Svg>
 			</View>
 
-			{!!label && (
-				<Animated.Text
-					style={[
-						styles.label,
-						{ color: colors.textSecondaryLight },
-						labelStyle,
-					]}
-				>
-					{label}
-				</Animated.Text>
-			)}
 		</View>
 	);
 
+	return loader;
+};
+
+export const CocoLoader: React.FC<Props> = ({
+	color,
+	label,
+	size = 112,
+	fullScreen = true,
+	overlay = false,
+	visible = true,
+}) => {
+	const { colors } = useTheme();
+	// La animación vive en LoaderArt: así arranca justo cuando el velo aparece y su fase coincide con el conteo de LoaderModal.
+	const art = <LoaderArt color={color} size={size} />;
 	if (overlay) {
 		return (
-			<View
-				style={styles.overlay}
-				onStartShouldSetResponder={() => true}
-				accessibilityViewIsModal
-				accessibilityLabel={label ?? "Cargando"}
-			>
-				<View style={[StyleSheet.absoluteFill, { backgroundColor: colors.backgroundLight, opacity: 0.94 }]} />
-				{loader}
-			</View>
+			<LoaderModal visible={visible}>
+				<View
+					style={[styles.overlay, { backgroundColor: colors.backgroundLight }]}
+					accessibilityViewIsModal
+					accessibilityLabel={label ?? "Cargando"}
+				>
+					{art}
+				</View>
+			</LoaderModal>
 		);
 	}
-	if (!fullScreen) return loader;
+	if (!fullScreen) return art;
+	return <View style={[styles.screen, { backgroundColor: colors.backgroundLight }]}>{art}</View>;
+};
+
+/**
+ * Modal a pantalla completa que se mantiene hasta cerrar una vuelta de la animación: si la espera fue
+ * corta se muestra una vuelta entera; si fue larga, se cierra en el siguiente final de vuelta.
+ */
+const LoaderModal = ({ visible, children }: { visible: boolean; children: React.ReactNode }) => {
+	const [shown, setShown] = useState(visible);
+	const shownAt = useRef(visible ? Date.now() : 0);
+	useEffect(() => {
+		if (visible) {
+			if (!shown) shownAt.current = Date.now();
+			setShown(true);
+			return;
+		}
+		if (!shown) return;
+		const elapsed = Date.now() - shownAt.current;
+		const remaining = elapsed < COCO_LOADER_CYCLE_MS
+			? COCO_LOADER_CYCLE_MS - elapsed
+			: (COCO_LOADER_CYCLE_MS - (elapsed % COCO_LOADER_CYCLE_MS)) % COCO_LOADER_CYCLE_MS;
+		const t = setTimeout(() => setShown(false), remaining);
+		return () => clearTimeout(t);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [visible]);
 	return (
-		<View style={[styles.screen, { backgroundColor: colors.backgroundLight }]}>
-			{loader}
-		</View>
+		<Modal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
+			{children}
+		</Modal>
 	);
 };
 
 const styles = StyleSheet.create({
 	screen: { flex: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
 	overlay: {
-		...StyleSheet.absoluteFill,
+		flex: 1,
 		alignItems: "center",
 		justifyContent: "center",
-		zIndex: 1000,
-		elevation: 1000,
 	},
 	center: { alignItems: "center", justifyContent: "center" },
-	label: { marginTop: 16, fontSize: 13, fontWeight: "600", letterSpacing: 0.4 },
 });

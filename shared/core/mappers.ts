@@ -80,6 +80,7 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	serviceSlotMinutes: row.service_slot_minutes ?? 60,
 	serviceCapacity: row.service_capacity ?? 1,
 	depositAmount: Number(row.deposit_amount ?? 0),
+	depositRequired: row.deposit_required ?? true,
 	depositHoldMinutes: row.deposit_hold_minutes ?? 60,
 	depositRefundDays: row.deposit_refund_days ?? 1,
 	deliveryMinVehicle:
@@ -216,6 +217,7 @@ export const mapOrder = (
 	totalIsEstimate: row.total_is_estimate ?? false,
 	depositPaidAt: toOptionalDate(row.deposit_paid_at),
 	depositReportedAt: toOptionalDate(row.deposit_reported_at),
+	depositProofUrl: row.deposit_proof_url ?? undefined,
 	proposedFor: toOptionalDate(row.proposed_for),
 	proposalNote: row.proposal_note ?? undefined,
 	proposalExpiresAt: toOptionalDate(row.proposal_expires_at),

@@ -31,6 +31,8 @@ import { useModifiersGroup } from "@coco/shared/hooks/supabase/useModifiersGroup
 import { Modifier } from "@coco/shared/core/entities";
 import { FormChipSelector } from "@coco/shared/components";
 
+type GroupErrors = Partial<Record<"name" | "range" | "options", string>>;
+
 interface RouteParams {
 	title?: string;
 	groupId?: string;
@@ -50,6 +52,8 @@ export const ModifierGroupForm = () => {
 		useModifiersGroup();
 
 	const borderColor = colors.borderLight;
+	const [errors, setErrors] = useState<GroupErrors>({});
+	const clearError = (key: keyof GroupErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 
 	const [formData, setFormData] = useState({
 		name: "",
@@ -89,31 +93,12 @@ export const ModifierGroupForm = () => {
 		const min = Number.parseInt(formData.minSelectable) || 0;
 		const max = Number.parseInt(formData.maxSelectable) || 1;
 
-		if (!formData.name.trim()) {
-			return showDialog({
-				title: "Atención",
-				message: "El nombre visible para el cliente es obligatorio.",
-				intent: "info",
-			});
-		}
-
-		if (min > max) {
-			return showDialog({
-				title: "Atención",
-				message:
-					"La selección mínima no puede ser mayor que la máxima.",
-				intent: "info",
-			});
-		}
-
-		if (formData.selectedModifier.length === 0) {
-			return showDialog({
-				title: "Atención",
-				message:
-					"Debes vincular al menos un modificador a través del selector.",
-				intent: "info",
-			});
-		}
+		const found: GroupErrors = {};
+		if (!formData.name.trim()) found.name = "El nombre visible para el cliente es obligatorio.";
+		if (min > max) found.range = "La selección mínima no puede ser mayor que la máxima.";
+		if (formData.selectedModifier.length === 0) found.options = "Debes vincular al menos un modificador con el selector.";
+		setErrors(found);
+		if (Object.keys(found).length > 0) return;
 
 		try {
 			await saveModifierGroup(groupId, {
@@ -208,9 +193,11 @@ export const ModifierGroupForm = () => {
 					maxLength={100}
 					placeholder="Ej. Escoge tu refresco o Agrega extras"
 					value={formData.name}
-					onChangeText={(val) =>
-						setFormData({ ...formData, name: val })
-					}
+					onChangeText={(val) => {
+						setFormData({ ...formData, name: val });
+						clearError("name");
+					}}
+					error={errors.name}
 					editable={!loadings.save}
 				/>
 
@@ -231,9 +218,12 @@ export const ModifierGroupForm = () => {
 							label="Mín. permitidos"
 							placeholder="0"
 							value={formData.minSelectable}
-							onChangeText={(val) =>
-								setFormData({ ...formData, minSelectable: val })
-							}
+							onChangeText={(val) => {
+								setFormData({ ...formData, minSelectable: val.replace(/\D/g, "") });
+								clearError("range");
+							}}
+							maxLength={2}
+							error={errors.range}
 							keyboardType="numeric"
 							editable={!loadings.save}
 						/>
@@ -244,9 +234,11 @@ export const ModifierGroupForm = () => {
 							label="Máx. permitidos"
 							placeholder="1"
 							value={formData.maxSelectable}
-							onChangeText={(val) =>
-								setFormData({ ...formData, maxSelectable: val })
-							}
+							onChangeText={(val) => {
+								setFormData({ ...formData, maxSelectable: val.replace(/\D/g, "") });
+								clearError("range");
+							}}
+							maxLength={2}
 							keyboardType="numeric"
 							editable={!loadings.save}
 						/>
@@ -284,6 +276,9 @@ export const ModifierGroupForm = () => {
 						}
 					}}
 				/>
+				{!!errors.options && formData.selectedModifier.length === 0 && (
+					<Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.options}</Text>
+				)}
 
 				<View style={styles.divider}>
 					<ToggleField

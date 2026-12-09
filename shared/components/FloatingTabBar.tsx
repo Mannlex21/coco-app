@@ -12,6 +12,9 @@ import { useTheme } from "../hooks/useTheme";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
+/** Alto de la barra sin el inset inferior (8 de relleno + 60 de cápsula). Lo usan los botones flotantes para ir encima. */
+export const TAB_BAR_CONTENT_HEIGHT = 68;
+
 interface Props extends BottomTabBarProps {
 	/** Color del rol (clientBg / businessBg / driverBg). */
 	accent: string;

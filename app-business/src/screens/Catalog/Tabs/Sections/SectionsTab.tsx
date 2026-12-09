@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
 	},
 	listContent: {
 		paddingTop: Spacing.xs,
-		paddingBottom: 100,
+		paddingBottom: 190, // libra la barra de pestañas y el botón flotante
 		flexGrow: 1,
 	},
 	loaderContainer: {

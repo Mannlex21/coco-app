@@ -6,7 +6,7 @@ import { AddressFields, InputField, PrimaryButton, ScreenHeader } from "@coco/sh
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
-import { AddressParts, emptyAddress, validateAddress } from "@coco/shared/utils/address";
+import { AddressField, AddressParts, emptyAddress, validateAddressFields } from "@coco/shared/utils/address";
 import { useAddresses } from "@/hooks/useAddresses";
 
 const PRESETS = ["Casa", "Trabajo", "Otra"];
@@ -25,10 +25,15 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 	const [saving, setSaving] = useState(false);
 
 	const name = preset === "Otra" ? customName.trim() : preset;
+	const [nameError, setNameError] = useState<string | undefined>();
+	const [fieldErrors, setFieldErrors] = useState<Partial<Record<AddressField, string>>>({});
 
 	const save = async () => {
-		const problem = name.length < 2 ? "Escribe un nombre para la dirección." : validateAddress(parts);
-		if (problem) return showDialog({ title: "Revisa la dirección", message: problem, intent: "error" });
+		const found = validateAddressFields(parts);
+		const nameProblem = name.length < 2 ? "Escribe un nombre para la dirección." : undefined;
+		setNameError(nameProblem);
+		setFieldErrors(found);
+		if (nameProblem || Object.keys(found).length > 0) return;
 		setSaving(true);
 		try {
 			if (editing) await update(editing.id, name, parts);
@@ -71,9 +76,27 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 					))}
 				</View>
 				{preset === "Otra" && (
-					<InputField label="Nombre" value={customName} onChangeText={setCustomName} placeholder="Ej. Casa de mamá" maxLength={30} />
+					<InputField
+						label="Nombre"
+						value={customName}
+						onChangeText={(v) => {
+							setCustomName(v);
+							setNameError(undefined);
+						}}
+						placeholder="Ej. Casa de mamá"
+						maxLength={30}
+						error={nameError}
+					/>
 				)}
-				<AddressFields value={parts} onChange={setParts} editable={!saving} />
+				<AddressFields
+					value={parts}
+					onChange={(v) => {
+						setParts(v);
+						setFieldErrors({});
+					}}
+					errors={fieldErrors}
+					editable={!saving}
+				/>
 			</ScrollView>
 			<View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
 				<PrimaryButton title="Guardar dirección" loading={saving} onPress={save} />

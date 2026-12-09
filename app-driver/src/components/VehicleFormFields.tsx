@@ -73,14 +73,14 @@ export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 					);
 				})}
 			</View>
-			<InputField label="Marca" placeholder="Ej. Nissan" value={form.brand}
+			<InputField label="Marca" placeholder="Ej. Nissan" maxLength={40} value={form.brand}
 				onChangeText={(v) => setForm((f) => ({ ...f, brand: v }))} editable={!busy} showLabel />
-			<InputField label="Modelo" placeholder="Ej. NP300" value={form.model}
+			<InputField label="Modelo" placeholder="Ej. NP300" maxLength={40} value={form.model}
 				onChangeText={(v) => setForm((f) => ({ ...f, model: v }))} editable={!busy} showLabel />
-			<InputField label="Color" placeholder="Ej. Blanca" value={form.color}
+			<InputField label="Color" placeholder="Ej. Blanca" maxLength={30} value={form.color}
 				onChangeText={(v) => setForm((f) => ({ ...f, color: v }))} editable={!busy} showLabel />
 			{(vehicle(form.type)?.requiresPlate ?? true) && (
-				<InputField label="Placa" placeholder="ABC-123" value={form.plate} autoCapitalize="characters"
+				<InputField label="Placa (opcional)" placeholder="ABC-123" maxLength={12} value={form.plate} autoCapitalize="characters"
 					onChangeText={(v) => setForm((f) => ({ ...f, plate: v }))} editable={!busy} showLabel />
 			)}
 		</>

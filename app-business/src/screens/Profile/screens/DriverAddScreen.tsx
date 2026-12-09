@@ -130,6 +130,7 @@ export const DriverAddScreen = () => {
 					placeholder="A1B2-C3D4"
 					autoCapitalize="characters"
 					autoCorrect={false}
+					maxLength={9}
 				/>
 
 				<PrimaryButton

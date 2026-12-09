@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigation } from "@react-navigation/native";
+import React, { useEffect, useState } from "react";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { listUsers, type UserRole, type UserStatus } from "@/api/admin";
 import { useDebounced, usePagedList } from "@/hooks/useAdminData";
 import { SearchList } from "@/components/SearchList";
@@ -19,8 +19,13 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 export const UsersScreen = () => {
 	const navigation = useNavigation<any>();
+	const route = useRoute<any>();
 	const [search, setSearch] = useState("");
 	const [filter, setFilter] = useState<Filter>(null);
+	// Los accesos del Resumen abren la lista ya filtrada.
+	useEffect(() => {
+		if (route.params && "filter" in route.params) setFilter(route.params.filter ?? null);
+	}, [route.params?.filter, route.params?.nonce]);
 	const q = useDebounced(search);
 	const list = usePagedList(
 		(offset) =>

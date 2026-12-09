@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigation } from "@react-navigation/native";
+import React, { useEffect, useState } from "react";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -28,10 +28,17 @@ const SORTS: { value: BusinessSort; label: string }[] = [
 
 export const BusinessesScreen = () => {
 	const navigation = useNavigation<any>();
+	const route = useRoute<any>();
 	const { colors } = useTheme();
 	const [search, setSearch] = useState("");
 	const [status, setStatus] = useState<BusinessStatus | null>(null);
 	const [sort, setSort] = useState<BusinessSort>("recent");
+	// Los accesos del Resumen abren la lista ya filtrada u ordenada.
+	useEffect(() => {
+		if (!route.params) return;
+		if ("status" in route.params) setStatus(route.params.status ?? null);
+		if (route.params.sort) setSort(route.params.sort);
+	}, [route.params?.status, route.params?.sort, route.params?.nonce]);
 	const q = useDebounced(search);
 	const list = usePagedList((offset) => listBusinesses({ search: q, status, sort, offset }), [q, status, sort]);
 

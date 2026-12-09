@@ -10,6 +10,7 @@ import {
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import {
 	CocoWordmark,
+	FieldError,
 	PrimaryButton,
 	PasswordInput,
 } from "@coco/shared/components";
@@ -31,6 +32,7 @@ interface LoginProps {
 export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 	const { colors, isDark } = useTheme();
 	const fieldColors = {
 		backgroundColor: colors.inputBg,
@@ -52,12 +54,12 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 		const cleanEmail = email.trim();
 		setLoading(true);
 
-		if (cleanEmail === "" || password === "") {
-			showDialog({
-				title: "Error",
-				message: "Por favor llena todos los campos.",
-				intent: "error",
-			});
+		const found: { email?: string; password?: string } = {};
+		if (cleanEmail === "") found.email = "Escribe tu correo electrónico.";
+		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) found.email = "Revisa el formato del correo (ej. nombre@correo.com).";
+		if (password === "") found.password = "Escribe tu contraseña.";
+		setErrors(found);
+		if (found.email || found.password) {
 			setLoading(false);
 			return;
 		}
@@ -122,17 +124,27 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 						placeholder="Correo electrónico"
 						placeholderTextColor={colors.textSecondaryLight}
 						value={email}
-						onChangeText={setEmail}
+						onChangeText={(v) => {
+							setEmail(v);
+							if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
+						}}
 						autoCapitalize="none"
 						keyboardType="email-address"
+						maxLength={254}
 					/>
+					<FieldError message={errors.email} />
 					<PasswordInput
 						style={[styles.input, fieldColors]}
 						placeholder="Contraseña"
 						placeholderTextColor={colors.textSecondaryLight}
 						value={password}
-						onChangeText={setPassword}
+						onChangeText={(v) => {
+							setPassword(v);
+							if (errors.password) setErrors((e) => ({ ...e, password: undefined }));
+						}}
+						maxLength={72}
 					/>
+					<FieldError message={errors.password} />
 
 					<TouchableOpacity
 						style={styles.forgotBtn}

@@ -43,6 +43,7 @@ export const SectionForm = () => {
 	const { showDialog } = useDialog();
 	const insets = useSafeAreaInsets();
 	const { getSectionById, saveSection, loadings } = useSection();
+	const [errors, setErrors] = useState<{ name?: string; schedule?: string }>({});
 
 	const subTextColor = colors.textSecondaryLight;
 	const borderColor = colors.borderLight;
@@ -107,25 +108,13 @@ export const SectionForm = () => {
 	};
 
 	const handleSave = async () => {
-		if (!formData.name.trim()) {
-			showDialog({
-				title: "Campo requerido",
-				message: "Por favor, escribe un nombre para la sección.",
-				intent: "error",
-			});
-			return;
-		}
-
+		const found: { name?: string; schedule?: string } = {};
+		if (!formData.name.trim()) found.name = "Escribe un nombre para la sección.";
 		if (!isScheduleValid(formData.schedule)) {
-			showDialog({
-				title: "Horario no válido",
-				message:
-					"Revisa los días y las horas: usa formato 24 horas y que entrada y salida sean distintas.",
-				intent: "error",
-			});
-			return;
+			found.schedule = "Revisa los días y las horas: usa formato 24 horas y que entrada y salida sean distintas.";
 		}
-
+		setErrors(found);
+		if (found.name || found.schedule) return;
 		try {
 			const productIds = formData.selectedProducts.map((p) => p.id);
 			await saveSection(sectionId, {
@@ -184,7 +173,11 @@ export const SectionForm = () => {
 					maxLength={60}
 					placeholder="Ejemplo: Hamburguesas, Bebidas o Postres"
 					value={formData.name}
-					onChangeText={(text) => handleInputChange("name", text)}
+					onChangeText={(text) => {
+						handleInputChange("name", text);
+						if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+					}}
+					error={errors.name}
 					editable={!loadings.save} // Bloqueamos por guardado
 					showLabel={true}
 				/>
@@ -237,12 +230,15 @@ export const SectionForm = () => {
 					<WeeklyScheduleField
 						label="Horario de la sección"
 						value={formData.schedule}
-						onChange={(schedule) =>
-							handleInputChange("schedule", schedule)
-						}
+						onChange={(schedule) => {
+							handleInputChange("schedule", schedule);
+							if (errors.schedule) setErrors((e) => ({ ...e, schedule: undefined }));
+						}}
 						activeDescription="La sección solo se muestra al cliente dentro de este horario (ej. desayunos)."
 						inactiveDescription="Sin horario: se muestra siempre que esté disponible."
 					/>
+
+					{!!errors.schedule && <Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.schedule}</Text>}
 
 					<ToggleField
 						label="Disponibilidad"

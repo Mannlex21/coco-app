@@ -24,12 +24,11 @@ import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
 import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
-import { withMinimumTime } from "@coco/shared/utils/minimumTime";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
 import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
-import { useClientActions } from "@/hooks/clientOrders";
+import { PriceChangedError, useClientActions } from "@/hooks/clientOrders";
 import { formatAppointment, formatMoney } from "@/utils/orderUi";
 
 type Fulfillment = "delivery" | "pickup" | "service";
@@ -42,6 +41,7 @@ export const CheckoutScreen = () => {
 	const { createOrder, bookService } = useClientActions();
 
 	const cart = useAppStore((s) => s.cart);
+	const updateCartPrices = useAppStore((s) => s.updateCartPrices);
 	const businessId = useAppStore((s) => s.cartBusinessId);
 	const user = useAppStore((s) => s.user);
 	const currentAddress = useAddressStore(selectCurrentAddress);
@@ -88,15 +88,20 @@ export const CheckoutScreen = () => {
 		};
 	}, [supabase, business?.id, fulfillment, cartSubtotal]);
 
+	// El velo del loader es hermano estable de la pantalla: al confirmar, el pedido vacía el carrito antes de abrir
+	// el detalle y la pantalla cambia de rama, pero el velo (que cubre todo) sigue siendo el mismo y no reinicia.
+	const loader = <CocoLoader overlay visible={submitting} color={colors.clientBg} label={fulfillment === "service" ? "Solicitando tu cita…" : "Enviando tu pedido…"} />;
+
 	if (!business || cart.length === 0) {
-		// Al confirmar, el pedido vacía el carrito antes de abrir el detalle: se sigue mostrando el loader.
-		if (submitting) return <CocoLoader color={colors.clientBg} label={fulfillment === "service" ? "Solicitando tu cita…" : "Enviando tu pedido…"} />;
 		return (
-			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
-				{loading ? <ActivityIndicator color={colors.clientBg} /> : <Text style={{ color: colors.textSecondaryLight }}>Tu carrito está vacío.</Text>}
-				<Text onPress={() => navigation.goBack()} style={{ color: colors.clientBg, marginTop: Spacing.md, fontWeight: FontWeight.bold }}>
-					Volver
-				</Text>
+			<View style={styles.flex}>
+				<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
+					{loading ? <ActivityIndicator color={colors.clientBg} /> : <Text style={{ color: colors.textSecondaryLight }}>Tu carrito está vacío.</Text>}
+					<Text onPress={() => navigation.goBack()} style={{ color: colors.clientBg, marginTop: Spacing.md, fontWeight: FontWeight.bold }}>
+						Volver
+					</Text>
+				</View>
+				{loader}
 			</View>
 		);
 	}
@@ -106,6 +111,8 @@ export const CheckoutScreen = () => {
 	const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 	const deliveryCost = fulfillment === "delivery" ? (quote?.deliveryCost ?? business.deliveryCost) : 0;
 	const total = subtotal + deliveryCost;
+	// El apartado nunca supera el subtotal (lo mismo que aplica la base al crear la cita).
+	const depositDue = business.depositRequired ? Math.min(business.depositAmount, subtotal) : 0;
 	const needsAddress = fulfillment === "delivery" || (fulfillment === "service" && servicePlace === "at_client");
 	const duration = cart.reduce((sum, i) => sum + (i.durationMinutes ?? business.serviceSlotMinutes) * i.quantity, 0);
 	const estimate = cart.some((i) => i.isEstimate);
@@ -128,15 +135,23 @@ export const CheckoutScreen = () => {
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
-			const orderId = await withMinimumTime(
-				fulfillment === "service"
-					? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
-					: createOrder({ business, cart, fulfillment, address: addressValue, notes, requestId: requestId.current }),
-				1600,
-			);
+			const orderId = await (fulfillment === "service"
+				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
+				: createOrder({ business, cart, fulfillment, address: addressValue, notes, requestId: requestId.current }));
 			navigation.popToTop();
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
+			// El negocio cambió precios justo antes de confirmar: se actualiza el carrito y se pide revisar.
+			if (err instanceof PriceChangedError) {
+				updateCartPrices(err.prices);
+				showDialog({
+					title: "Cambiaron los precios",
+					message: "El negocio actualizó algunos precios mientras confirmabas. Revisa el detalle de tu pedido con los nuevos precios y, si estás de acuerdo, vuelve a confirmar.",
+					intent: "warning",
+					confirmText: "Revisar pedido",
+				});
+				return;
+			}
 			// Un rechazo de la base es definitivo: el siguiente intento es una solicitud nueva (quizá con otros datos).
 			if (!isNetworkError(err)) requestId.current = newRequestId();
 			showDialog({ title: "No se pudo crear el pedido", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
@@ -146,6 +161,7 @@ export const CheckoutScreen = () => {
 	};
 
 	return (
+		<View style={styles.flex}>
 		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
 			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
@@ -251,10 +267,15 @@ export const CheckoutScreen = () => {
 								? "Pagas en efectivo en el negocio."
 								: "El negocio fija el monto final al terminar el servicio."}
 					</Text>
-					{fulfillment === "service" && business.depositAmount > 0 && (
+					{fulfillment === "service" && depositDue > 0 && (
 						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-							Esta cita requiere un apartado de {formatMoney(business.depositAmount)} por transferencia. Tendrás{" "}
+							Esta cita requiere un apartado de {formatMoney(depositDue)} por transferencia. Tendrás{" "}
 							{business.depositHoldMinutes} min para pagarlo o el horario se libera.
+						</Text>
+					)}
+					{fulfillment === "service" && !business.depositRequired && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Este negocio no pide apartado. Si no puedes asistir, cancela con tiempo: las inasistencias sin aviso pueden provocar una advertencia o la suspensión de tu cuenta.
 						</Text>
 					)}
 				</Block>
@@ -291,8 +312,9 @@ export const CheckoutScreen = () => {
 					setPickerOpen(false);
 				}}
 			/>
-			{submitting && <CocoLoader overlay color={colors.clientBg} label={fulfillment === "service" ? "Solicitando tu cita…" : "Enviando tu pedido…"} />}
 		</KeyboardAvoidingView>
+		{loader}
+		</View>
 	);
 };
 
@@ -322,6 +344,7 @@ const Pill = ({ text, active, onPress }: { text: string; active: boolean; onPres
 };
 
 const styles = StyleSheet.create({
+	flex: { flex: 1 },
 	container: { flex: 1 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
 	biz: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },

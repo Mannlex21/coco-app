@@ -12,6 +12,7 @@ export * from "@coco/shared/components/SheetActions";
 export * from "@coco/shared/components/BusinessImage";
 export * from "@coco/shared/components/EmptyState";
 export * from "@coco/shared/components/FloatingButton";
+export { FieldError } from "@coco/shared/components/FieldError";
 export * from "@coco/shared/components/FormChipSelector";
 export * from "@coco/shared/components/InputField";
 export * from "@coco/shared/components/PrimaryButton";

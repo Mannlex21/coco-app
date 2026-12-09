@@ -59,6 +59,8 @@ export interface AppState {
 	setCartNote: (note: string) => void;
 	addToCart: (item: CartItem, businessId: string) => void;
 	removeFromCart: (lineId: string) => void;
+	/** Pone al día el precio de los productos del carrito (por id de producto) cuando el negocio los cambió. */
+	updateCartPrices: (prices: Record<string, number>) => void;
 	incrementItem: (lineId: string) => void;
 	decrementItem: (lineId: string) => void;
 	clearCart: () => void;
@@ -126,6 +128,13 @@ export const useAppStore = create<AppState>()(
 					}
 					return { cart: [...state.cart, item], cartBusinessId: businessId };
 				}),
+
+			updateCartPrices: (prices) =>
+				set((state) => ({
+					cart: state.cart.map((c) =>
+						prices[c.productId] != null ? { ...c, productPrice: prices[c.productId] } : c,
+					),
+				})),
 
 			removeFromCart: (lineId) =>
 				set((state) => {

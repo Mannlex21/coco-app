@@ -41,7 +41,9 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 				placeholder="0.00"
 				value={value}
 				keyboardType="numeric"
-				onChangeText={setValue}
+				maxLength={9}
+				error={value.trim() !== "" && !valid ? "Escribe un monto de 0 o más." : undefined}
+				onChangeText={(v) => setValue(v.replace(/[^0-9.]/g, ""))}
 				editable={!loading}
 				showLabel
 			/>

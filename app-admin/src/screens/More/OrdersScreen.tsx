@@ -22,7 +22,7 @@ const FILTERS: { value: string | null; label: string }[] = [
 export const OrdersScreen = ({ navigation, route }: any) => {
 	const { colors } = useTheme();
 	const [search, setSearch] = useState("");
-	const [status, setStatus] = useState<string | null>(route.params?.status ?? "active");
+	const [status, setStatus] = useState<string | null>(route.params && "status" in route.params ? route.params.status : "active");
 	const [selected, setSelected] = useState<AdminOrder | null>(null);
 	const q = useDebounced(search);
 	const list = usePagedList((offset) => listOrders({ status, search: q, offset }), [status, q]);

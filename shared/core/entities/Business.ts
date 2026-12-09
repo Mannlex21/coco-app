@@ -75,7 +75,8 @@ export interface Business {
 	deliveryMinVehicle?: VehicleType; // vehículo mínimo para sus entregas (ej. muebles)
 	depositHoldMinutes: number; // tiempo para pagar el apartado antes de liberar el horario
 	depositRefundDays: number; // días de anticipación con los que el cliente que cancela recupera su apartado
-	depositAmount: number; // apartado de una cita: se conserva si el cliente no asiste (0 = sin apartado)
+	depositAmount: number; // apartado de una cita: se conserva si el cliente no asiste (nunca mayor al subtotal)
+	depositRequired: boolean; // false = el negocio atiende sin apartado (y reporta las inasistencias al administrador)
 
 	// Configuración de Logística
 	deliveryMode: DeliveryMode; // quién reparte: repartidores propios, independientes o ambos

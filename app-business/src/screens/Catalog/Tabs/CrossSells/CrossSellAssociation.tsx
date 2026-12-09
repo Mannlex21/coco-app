@@ -43,6 +43,7 @@ export const CrossSellAssociation = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { user } = useAppStore();
+	const [errors, setErrors] = useState<{ name?: string; products?: string }>({});
 
 	const { products, loadings: productLoadings } = useProduct();
 	const {
@@ -110,22 +111,11 @@ export const CrossSellAssociation = () => {
 			});
 		}
 
-		if (!formData.name.trim()) {
-			return showDialog({
-				title: "Atención",
-				message: "El nombre del grupo de sugerencias es obligatorio.",
-				intent: "info",
-			});
-		}
-
-		if (formData.selectedCrossSellProducts.length === 0) {
-			return showDialog({
-				title: "Atención",
-				message:
-					"Debes vincular al menos un producto a través del selector.",
-				intent: "info",
-			});
-		}
+		const found: { name?: string; products?: string } = {};
+		if (!formData.name.trim()) found.name = "El nombre del grupo de sugerencias es obligatorio.";
+		if (formData.selectedCrossSellProducts.length === 0) found.products = "Debes vincular al menos un producto con el selector.";
+		setErrors(found);
+		if (found.name || found.products) return;
 
 		try {
 			const itemsToSave = formData.selectedCrossSellProducts.map(
@@ -241,7 +231,12 @@ export const CrossSellAssociation = () => {
 					label="Nombre del grupo de sugerencias"
 					placeholder="Ej. Sugerencias del Chef o Completa tu orden"
 					value={formData.name}
-					onChangeText={(val) => handleInputChange("name", val)}
+					onChangeText={(val) => {
+						handleInputChange("name", val);
+						if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+					}}
+					maxLength={100}
+					error={errors.name}
 					editable={!isSaving}
 				/>
 
@@ -279,6 +274,9 @@ export const CrossSellAssociation = () => {
 					}}
 					onPressItem={(item) => {}}
 				/>
+				{!!errors.products && formData.selectedCrossSellProducts.length === 0 && (
+					<Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.products}</Text>
+				)}
 
 				{/* 3️⃣ Añadimos el VisualizationPicker justo debajo de la selección de productos */}
 				<View style={styles.pickerWrapper}>

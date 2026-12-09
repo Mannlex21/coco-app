@@ -18,7 +18,7 @@ import {
 } from "@coco/shared/hooks/supabase";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { InputField, PrimaryButton, ScreenHeader, ToggleField } from "@coco/shared/components";
 import { countOf } from "@coco/shared/utils/plural";
 
 const LEDGER_LABEL: Record<string, string> = {
@@ -67,7 +67,11 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const [bank, setBank] = useState({ bankName: "", accountHolder: "", clabe: "", notes: "" });
 	const [holdMinutes, setHoldMinutes] = useState(String(business?.depositHoldMinutes ?? 60));
 	const [refundDays, setRefundDays] = useState(String(business?.depositRefundDays ?? 1));
+	const [required, setRequired] = useState(business?.depositRequired ?? true);
 	const [saving, setSaving] = useState(false);
+	// Errores de validación, cada uno bajo su campo (los fallos del servidor sí van en diálogo).
+	const [errors, setErrors] = useState<Partial<Record<"deposit" | "hold" | "refund" | "clabe" | "bank", string>>>({});
+	const clearError = (key: keyof typeof errors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 
 	useEffect(() => {
 		if (info) {
@@ -82,48 +86,30 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 
 	const handleSave = async () => {
 		if (!business) return;
-		const amount = Number(deposit);
-		if (Number.isNaN(amount) || amount < 0) {
-			return showDialog({ title: "Apartado", message: "Escribe un monto de 0 o más.", intent: "error" });
-		}
-		const minDeposit = settings?.service_min_deposit ?? 0;
-		if (amount < minDeposit) {
-			return showDialog({
-				title: "Apartado mínimo",
-				message: `Para recibir citas el apartado debe ser de al menos $${minDeposit.toFixed(0)}.`,
-				intent: "error",
-			});
-		}
+		// Sin apartado el monto no aplica: se guarda en 0 y las inasistencias se reportan a la plataforma.
+		const amount = required ? Number(deposit) : 0;
 		const refund = Number(refundDays);
-		if (!Number.isInteger(refund) || refund < 0 || refund > 30) {
-			return showDialog({
-				title: "Días para devolver",
-				message: "Escribe entre 0 y 30 días.",
-				intent: "error",
-			});
-		}
 		const hold = Number(holdMinutes);
-		if (!Number.isInteger(hold) || hold < 15 || hold > 2880) {
-			return showDialog({
-				title: "Tiempo para pagar",
-				message: "Escribe entre 15 y 2880 minutos (hasta 2 días).",
-				intent: "error",
-			});
-		}
 		const clabe = bank.clabe.replace(/\s/g, "");
-		if (clabe && !/^\d{18}$/.test(clabe)) {
-			return showDialog({ title: "CLABE", message: "La CLABE interbancaria tiene 18 dígitos.", intent: "error" });
+		const minDeposit = settings?.service_min_deposit ?? 0;
+		const found: typeof errors = {};
+		if (required) {
+			if (deposit.trim() === "" || Number.isNaN(amount) || amount <= 0) found.deposit = "Escribe el monto del apartado (mayor a 0).";
+			else if (amount < minDeposit) found.deposit = `El apartado debe ser de al menos $${minDeposit.toFixed(0)} para recibir citas.`;
+			if (!Number.isInteger(hold) || hold < 15 || hold > 2880) found.hold = "Escribe entre 15 y 2880 minutos (hasta 2 días).";
+			if (!Number.isInteger(refund) || refund < 0 || refund > 30) found.refund = "Escribe entre 0 y 30 días.";
+			if (!clabe) found.clabe = "Para cobrar un apartado agrega tu CLABE: así el cliente sabe dónde transferir.";
 		}
-		if (amount > 0 && !clabe) {
-			return showDialog({
-				title: "Datos bancarios",
-				message: "Para cobrar un apartado agrega tu CLABE, así el cliente sabe dónde transferir.",
-				intent: "warning",
-			});
-		}
+		if (clabe && !/^\d{18}$/.test(clabe)) found.clabe = "La CLABE interbancaria tiene 18 dígitos.";
+		setErrors(found);
+		if (Object.keys(found).length > 0) return;
 		setSaving(true);
 		try {
-			await updateBusiness(business.id, { deposit_amount: amount, deposit_hold_minutes: hold, deposit_refund_days: refund });
+			await updateBusiness(business.id, {
+				deposit_required: required,
+				deposit_amount: amount,
+				...(required ? { deposit_hold_minutes: hold, deposit_refund_days: refund } : null),
+			});
 			await save({ ...bank, clabe });
 			showDialog({ title: "Guardado", message: "Tus clientes verán estos datos al agendar.", intent: "success" });
 		} catch (error: any) {
@@ -187,9 +173,20 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 				</View>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 					El apartado es el costo mínimo que se conserva si el cliente no asiste a su cita. Se
-					paga por transferencia, aparte de la app, y tú confirmas cuando lo recibes. Usa 0 si
-					no cobras apartado.
+					paga por transferencia, aparte de la app, y el cliente adjunta su comprobante para que tú
+					confirmes cuando lo recibes. Nunca será mayor al precio del servicio.
 				</Text>
+				<ToggleField
+					label="Pedir apartado"
+					value={required}
+					onValueChange={(v) => {
+						setRequired(v);
+						setErrors({});
+					}}
+					disabled={saving}
+					activeDescription="El cliente transfiere un apartado para confirmar su cita."
+					inactiveDescription="Atiendes sin apartado. Si un cliente no llega, puedes reportarlo con capturas de evidencia y la plataforma le dará una advertencia o suspenderá su cuenta."
+				/>
 				{settings && (
 					<View
 						style={{
@@ -227,7 +224,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 								{countOf(settings.service_unconfirmed_days ?? 0, "día")}, tu negocio se suspende.
 							</Text>
 						)}
-						{Number(deposit) > 0 && (
+						{required && Number(deposit) > 0 && (
 							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>
 								Con un apartado de ${Number(deposit).toFixed(0)}: comisión de $
 								{serviceCommission(settings, Number(deposit)).toFixed(2)}.
@@ -240,12 +237,18 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						)}
 					</View>
 				)}
+				{required && (<>
 				<InputField
-					label="Apartado por cita (MXN)"
-					placeholder="0"
+					label="Apartado máximo por cita (MXN)"
+					placeholder="50"
 					value={deposit}
 					keyboardType="numeric"
-					onChangeText={setDeposit}
+					maxLength={7}
+					error={errors.deposit}
+					onChangeText={(v) => {
+						setDeposit(v.replace(/[^0-9.]/g, ""));
+						clearError("deposit");
+					}}
 					editable={!saving}
 					showLabel
 				/>
@@ -254,7 +257,12 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					placeholder="60"
 					value={holdMinutes}
 					keyboardType="number-pad"
-					onChangeText={(v) => setHoldMinutes(v.replace(/\D/g, ""))}
+					maxLength={4}
+					error={errors.hold}
+					onChangeText={(v) => {
+						setHoldMinutes(v.replace(/\D/g, ""));
+						clearError("hold");
+					}}
 					editable={!saving}
 					showLabel
 				/>
@@ -267,7 +275,12 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					placeholder="1"
 					value={refundDays}
 					keyboardType="number-pad"
-					onChangeText={(v) => setRefundDays(v.replace(/\D/g, ""))}
+					maxLength={2}
+					error={errors.refund}
+					onChangeText={(v) => {
+						setRefundDays(v.replace(/\D/g, ""));
+						clearError("refund");
+					}}
 					editable={!saving}
 					showLabel
 				/>
@@ -278,18 +291,25 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						? ` La plataforma garantiza al cliente la devolución si cancela con ${settings!.service_refund_max_days} día(s) de anticipación; aunque pongas más, se aplican esos.`
 						: ""}
 				</Text>
+				</>)}
+				{required && (<>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold, marginTop: Spacing.sm }}>
 					Datos para la transferencia
 				</Text>
 				<InputField label="Banco" placeholder="Ej. BBVA" value={bank.bankName}
-					onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))} editable={!saving && loaded} showLabel />
+					maxLength={60} onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))} editable={!saving && loaded} showLabel />
 				<InputField label="Titular de la cuenta" placeholder="Nombre completo" value={bank.accountHolder}
-					onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))} editable={!saving && loaded} showLabel />
+					maxLength={100} onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))} editable={!saving && loaded} showLabel />
 				<InputField label="CLABE interbancaria (18 dígitos)" placeholder="000000000000000000" value={bank.clabe}
-					keyboardType="number-pad" onChangeText={(v) => setBank((b) => ({ ...b, clabe: v }))}
+					keyboardType="number-pad" maxLength={18} error={errors.clabe}
+					onChangeText={(v) => {
+						setBank((b) => ({ ...b, clabe: v.replace(/\D/g, "") }));
+						clearError("clabe");
+					}}
 					editable={!saving && loaded} showLabel />
 				<InputField label="Indicaciones (opcional)" placeholder="Ej. Pon tu nombre como concepto" value={bank.notes}
-					onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel />
+					maxLength={200} onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel />
+				</>)}
 				<PrimaryButton
 					title="Guardar"
 					loading={saving}

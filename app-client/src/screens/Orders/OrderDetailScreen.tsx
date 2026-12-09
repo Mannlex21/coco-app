@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+	Image,
 	Linking,
 	ScrollView,
 	StyleSheet,
@@ -9,6 +10,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import * as ImagePicker from "expo-image-picker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import type { Order } from "@coco/shared/core/entities";
@@ -80,6 +82,12 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const [rated, setRated] = useState(true);
 	const [modal, setModal] = useState<"cancel" | "cancelErrand" | "report" | "rate" | null>(null);
 	const [busy, setBusy] = useState(false);
+	// Foto del comprobante que el cliente adjunta antes de avisar que ya depositó.
+	const [proofUri, setProofUri] = useState<string | null>(null);
+	const pickProof = async () => {
+		const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
+		if (!picked.canceled) setProofUri(picked.assets[0].uri);
+	};
 
 	const onTheWay = (isErrand || order.fulfillment === "delivery") && (order.status === "assigned" || order.status === "in_transit");
 	// Sin PIN si el negocio no lo pide o si lo liberó (el cliente no lo recordaba).
@@ -329,9 +337,6 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 							Transfiere antes de {formatDateTime(order.depositDueAt)} o el horario se libera. El negocio confirma al recibirlo.
 						</Text>
 					)}
-					{!order.depositPaidAt && !order.depositReportedAt && open && (
-						<PrimaryButton title="Ya deposité" onPress={() => run(() => reportDeposit(order.id), "No se pudo avisar")} loading={busy} />
-					)}
 					{!order.depositPaidAt && open && payment && (payment.clabe || payment.bankName) && (
 						<View style={[styles.bank, { backgroundColor: colors.inputBg }]}>
 							{!!payment.bankName && <Text style={{ color: colors.textPrimaryLight }}>Banco: {payment.bankName}</Text>}
@@ -342,6 +347,39 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 								</Text>
 							)}
 							{!!payment.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{payment.notes}</Text>}
+						</View>
+					)}
+					{order.depositReportedAt && !order.depositPaidAt && !!order.depositProofUrl && (
+						<Image source={{ uri: order.depositProofUrl }} style={styles.proof} resizeMode="cover" />
+					)}
+					{!order.depositPaidAt && !order.depositReportedAt && open && (
+						<View style={styles.proofBox}>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								Cuando transfieras, adjunta la foto o captura de tu comprobante y avisa al negocio.
+							</Text>
+							{proofUri && <Image source={{ uri: proofUri }} style={styles.proof} resizeMode="cover" />}
+							<TouchableOpacity
+								style={[styles.proofPick, { borderColor: colors.borderLight }]}
+								activeOpacity={0.7}
+								disabled={busy}
+								onPress={pickProof}
+							>
+								<Ionicons name="image-outline" size={18} color={colors.textPrimaryLight} />
+								<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+									{proofUri ? "Cambiar comprobante" : "Adjuntar comprobante"}
+								</Text>
+							</TouchableOpacity>
+							<PrimaryButton
+								title="Ya deposité"
+								disabled={!proofUri}
+								onPress={() =>
+									run(async () => {
+										await reportDeposit(order.id, proofUri!);
+										setProofUri(null);
+									}, "No se pudo avisar")
+								}
+								loading={busy}
+							/>
 						</View>
 					)}
 					{order.depositRefund === "pending" && (
@@ -520,6 +558,9 @@ const ActionRow = ({ onCall, onWhatsapp, disabled }: { onCall: () => void; onWha
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
+	proofBox: { gap: Spacing.sm, marginTop: Spacing.xs },
+	proof: { width: "100%", height: 180, borderRadius: BorderRadius.md },
+	proofPick: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.xs, paddingVertical: Spacing.sm + 2, borderRadius: BorderRadius.md, borderWidth: 1 },
 	biz: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	section: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
 	note: { flexDirection: "row", gap: Spacing.sm, alignItems: "flex-start" },

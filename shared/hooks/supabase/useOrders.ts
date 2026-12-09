@@ -225,6 +225,26 @@ export const useOrders = () => {
 			orderId,
 		);
 
+	// Reporta a un cliente que no asistió a una cita sin apartado: sube las capturas y avisa a la plataforma.
+	const reportNoShowClient = async (order: Order, reason: string, evidenceUris: string[]) => {
+		const storage = new StorageRepository(supabase);
+		const urls: string[] = [];
+		for (let i = 0; i < evidenceUris.length; i++) {
+			const { url, error: uploadError } = await storage.uploadImage(evidenceUris[i], "merchants", order.businessId, [
+				"reports",
+				order.id,
+			], `evidence_${i}_${Date.now()}`);
+			if (uploadError || !url) throw new Error(uploadError ?? "No se pudo subir una de las capturas.");
+			urls.push(url);
+		}
+		const { error } = await supabase.rpc("business_report_client", {
+			p_order_id: order.id,
+			p_reason: reason.trim(),
+			p_evidence_urls: urls,
+		});
+		if (error) throw error;
+	};
+
 	// El cliente no recuerda el PIN de entrega: el dueño lo libera y el repartidor confirma sin código.
 	const releaseDeliveryPin = (orderId: string) =>
 		callOrderRpc("business_release_delivery_pin", { p_order_id: orderId }, orderId);
@@ -353,6 +373,7 @@ export const useOrders = () => {
 		setDepositPaid,
 		markNoShow,
 		confirmRefund,
+		reportNoShowClient,
 		cancelService,
 		reportService,
 		completeService,

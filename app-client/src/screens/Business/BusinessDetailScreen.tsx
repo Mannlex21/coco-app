@@ -375,9 +375,9 @@ const Detail = ({ business }: { business: Business }) => {
 							bg={colors.inputBg}
 						/>
 					)}
-					{sellsServices && business.depositAmount > 0 && (
+					{sellsServices && business.depositRequired && business.depositAmount > 0 && (
 						<Chip
-							text={`Apartado ${formatMoney(business.depositAmount)}`}
+							text={`Apartado hasta ${formatMoney(business.depositAmount)}`}
 							fg={colors.textPrimaryLight}
 							bg={colors.inputBg}
 						/>

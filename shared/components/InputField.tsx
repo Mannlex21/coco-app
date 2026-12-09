@@ -18,6 +18,8 @@ import { memo, useState } from "react";
 interface InputFieldProps extends TextInputProps {
 	label: string;
 	showLabel?: boolean;
+	/** Mensaje de validación: se muestra bajo el campo (con borde de error) en vez de un diálogo. */
+	error?: string | null;
 }
 
 export const InputField = memo(
@@ -29,6 +31,7 @@ export const InputField = memo(
 		multiline = false,
 		editable = true,
 		showLabel = true,
+		error,
 		style,
 		...props
 	}: InputFieldProps) => {
@@ -41,6 +44,7 @@ export const InputField = memo(
 		const textColor = activeColors.textPrimaryLight;
 		const subTextColor = activeColors.textSecondaryLight;
 		const inputBgColor = activeColors.inputBg;
+		const errorColor = activeColors.error;
 
 		const showFakePlaceholder = !multiline && !value;
 
@@ -78,6 +82,7 @@ export const InputField = memo(
 								paddingBottom: multiline ? 12 : 14,
 								minHeight: multiline ? 100 : 48,
 								paddingRight: isSecret ? 48 : 16,
+								...(error ? { borderWidth: 1, borderColor: errorColor } : null),
 							},
 							style,
 						]}
@@ -102,6 +107,11 @@ export const InputField = memo(
 						</Pressable>
 					)}
 				</View>
+				{!!error && (
+					<Text style={[styles.error, { color: errorColor }]} accessibilityLiveRegion="polite">
+						{error}
+					</Text>
+				)}
 			</View>
 		);
 	},
@@ -126,6 +136,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		fontSize: FontSize.md,
 			},
+	error: { fontSize: FontSize.sm, marginTop: 4, marginLeft: 4, lineHeight: FontSize.sm + 5 },
 	eye: { position: "absolute", top: 0, right: 0, width: 48, height: 48, alignItems: "center", justifyContent: "center" },
 	fakePlaceholder: {
 		position: "absolute",

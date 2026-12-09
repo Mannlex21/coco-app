@@ -12,6 +12,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
+import { TAB_BAR_CONTENT_HEIGHT } from "@coco/shared/components/FloatingTabBar";
 
 interface Props {
 	/** bar: barra ancha al pie de una pantalla. floating: píldora centrada que flota sobre la barra de pestañas. */
@@ -19,9 +20,6 @@ interface Props {
 	/** Solo floating: separación entre la píldora y la barra de pestañas. */
 	gap?: number;
 }
-
-// Alto de la FloatingTabBar: 8 (padding superior) + 60 (píldora) + su padding inferior (inset seguro, mínimo 8).
-const TAB_BAR_CONTENT_HEIGHT = 68;
 
 /** Acceso al carrito con el número de artículos y el total; solo aparece con artículos. */
 export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {

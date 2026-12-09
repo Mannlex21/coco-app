@@ -17,11 +17,14 @@ export const DashboardScreen = () => {
 	const user = useAppStore((s) => s.user);
 	const { data: d, loading, refreshing, error, refresh, reload } = useAdminData(getDashboard, []);
 
+	// Cada acceso lleva a su pantalla ya filtrada; `nonce` fuerza a reaplicar el filtro aunque sea el mismo.
+	const go = (screen: string, params: object = {}) => navigation.navigate(screen, { ...params, nonce: Date.now() });
 	const firstName = user?.name?.split(" ")[0];
 	const attention = d
 		? [
-				{ n: d.businesses_pending, one: "negocio espera aprobación", many: "negocios esperan aprobación", icon: "storefront-outline" as const },
-				{ n: d.reports_open, one: "reporte de cita abierto", many: "reportes de citas abiertos", icon: "alert-circle-outline" as const },
+				{ n: d.businesses_pending, one: "negocio espera aprobación", many: "negocios esperan aprobación", icon: "storefront-outline" as const, section: "businesses" },
+				{ n: d.reports_open, one: "reporte de reembolso abierto", many: "reportes de reembolso abiertos", icon: "alert-circle-outline" as const, section: "reports" },
+				{ n: d.client_reports_open, one: "inasistencia de cliente por revisar", many: "inasistencias de clientes por revisar", icon: "person-remove-outline" as const, section: "noshows" },
 			].filter((a) => a.n > 0)
 		: [];
 
@@ -42,7 +45,7 @@ export const DashboardScreen = () => {
 										key={a.many}
 										title={`${a.n} ${plural(a.n, a.one, a.many)}`}
 										leading={<Ionicons name={a.icon} size={22} color={colors.warning} />}
-										onPress={() => navigation.navigate("Pendientes")}
+										onPress={() => navigation.navigate("Pendientes", { section: a.section, nonce: Date.now() })}
 										last={i === attention.length - 1}
 									/>
 								))}
@@ -52,24 +55,24 @@ export const DashboardScreen = () => {
 
 					<SectionTitle>Operación de hoy</SectionTitle>
 					<View style={styles.grid}>
-						<StatTile label="Pedidos hoy" value={num(d.orders_today)} icon="receipt-outline" onPress={() => navigation.navigate("Orders")} />
-						<StatTile label="En curso ahora" value={num(d.orders_active)} icon="bicycle-outline" tone="info" onPress={() => navigation.navigate("Orders", { status: "active" })} />
-						<StatTile label="Repartidores en línea" value={num(d.drivers_online)} icon="radio-outline" tone="success" hint={`de ${num(d.drivers)} registrados`} />
-						<StatTile label="Cuentas suspendidas" value={num(d.users_suspended)} icon="ban-outline" tone={d.users_suspended > 0 ? "error" : undefined} />
+						<StatTile label="Pedidos hoy" value={num(d.orders_today)} icon="receipt-outline" onPress={() => go("Orders", { status: null })} />
+						<StatTile label="En curso ahora" value={num(d.orders_active)} icon="bicycle-outline" tone="info" onPress={() => go("Orders", { status: "active" })} />
+						<StatTile label="Repartidores en línea" value={num(d.drivers_online)} icon="radio-outline" tone="success" hint={`de ${num(d.drivers)} registrados`} onPress={() => go("Usuarios", { filter: "driver" })} />
+						<StatTile label="Cuentas suspendidas" value={num(d.users_suspended)} icon="ban-outline" tone={d.users_suspended > 0 ? "error" : undefined} onPress={() => go("Usuarios", { filter: "suspended" })} />
 					</View>
 
 					<SectionTitle>Últimos 7 días</SectionTitle>
 					<View style={styles.grid}>
-						<StatTile label="Pedidos" value={num(d.orders_7d)} icon="stats-chart-outline" hint={`${num(d.delivered_7d)} entregados`} />
-						<StatTile label="Ventas entregadas" value={money(d.gmv_7d)} icon="cash-outline" />
+						<StatTile label="Pedidos" value={num(d.orders_7d)} icon="stats-chart-outline" hint={`${num(d.delivered_7d)} entregados`} onPress={() => go("Orders", { status: null })} />
+						<StatTile label="Ventas entregadas" value={money(d.gmv_7d)} icon="cash-outline" onPress={() => go("Orders", { status: "delivered" })} />
 						<StatTile label="Comisiones" value={money(d.fees_7d)} icon="wallet-outline" tone="success" onPress={() => navigation.navigate("Revenue")} />
 					</View>
 
 					<SectionTitle>Plataforma</SectionTitle>
 					<View style={styles.grid}>
-						<StatTile label="Negocios activos" value={num(d.businesses_active)} icon="storefront-outline" hint={`${num(d.businesses_suspended)} suspendidos`} onPress={() => navigation.navigate("Negocios")} />
-						<StatTile label="Clientes" value={num(d.clients)} icon="people-outline" onPress={() => navigation.navigate("Usuarios")} />
-						<StatTile label="Adeudo de negocios" value={money(d.debt_total)} icon="alert-circle-outline" tone={d.debt_total > 0 ? "warning" : undefined} hint={`${num(d.businesses_in_debt)} con adeudo`} />
+						<StatTile label="Negocios activos" value={num(d.businesses_active)} icon="storefront-outline" hint={`${num(d.businesses_suspended)} suspendidos`} onPress={() => go("Negocios", { status: "active" })} />
+						<StatTile label="Clientes" value={num(d.clients)} icon="people-outline" onPress={() => go("Usuarios", { filter: "client" })} />
+						<StatTile label="Adeudo de negocios" value={money(d.debt_total)} icon="alert-circle-outline" tone={d.debt_total > 0 ? "warning" : undefined} hint={`${num(d.businesses_in_debt)} con adeudo`} onPress={() => go("Negocios", { status: null, sort: "debt" })} />
 					</View>
 				</Body>
 			)}

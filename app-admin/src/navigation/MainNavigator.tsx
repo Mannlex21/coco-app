@@ -36,7 +36,7 @@ const usePendingCount = () => {
 		let alive = true;
 		const load = () =>
 			getDashboard()
-				.then((d) => alive && setCount(d.businesses_pending + d.reports_open))
+				.then((d) => alive && setCount(d.businesses_pending + d.reports_open + d.client_reports_open))
 				.catch(() => {});
 		load();
 		const id = setInterval(load, 60_000);

@@ -62,15 +62,23 @@ export const formatAddress = (p: AddressParts): string => {
 };
 
 /** Primer problema de la dirección, o null si está completa. */
-export const validateAddress = (p: AddressParts): string | null => {
-	if (!p.state) return "Elige el estado.";
-	if (!municipalitiesOf(p.state).includes(p.municipality)) return "Elige el municipio.";
-	if (p.locality.trim().length < 2) return "Escribe la colonia o localidad.";
-	if (p.street.trim().length < 3) return "Escribe la calle.";
-	if (!p.extNumber.trim()) return 'Escribe el número exterior (o "S/N" si no tiene).';
-	if (!/^\d{5}$/.test(p.postalCode.trim())) return "El código postal debe tener 5 dígitos.";
-	return null;
+export type AddressField = "postalCode" | "state" | "municipality" | "locality" | "street" | "extNumber";
+
+/** Problemas de la dirección por campo, para mostrarlos bajo cada uno. Vacío = dirección válida. */
+export const validateAddressFields = (p: AddressParts): Partial<Record<AddressField, string>> => {
+	const errors: Partial<Record<AddressField, string>> = {};
+	if (!/^\d{5}$/.test(p.postalCode.trim())) errors.postalCode = "El código postal debe tener 5 dígitos.";
+	if (!p.state) errors.state = "Elige el estado.";
+	if (!municipalitiesOf(p.state).includes(p.municipality)) errors.municipality = "Elige el municipio.";
+	if (p.locality.trim().length < 2) errors.locality = "Escribe la colonia o localidad.";
+	if (p.street.trim().length < 3) errors.street = "Escribe la calle.";
+	if (!p.extNumber.trim()) errors.extNumber = 'Escribe el número exterior (o "S/N").';
+	return errors;
 };
+
+/** Primer problema de la dirección (para quien solo necesita un mensaje), o null si es válida. */
+export const validateAddress = (p: AddressParts): string | null =>
+	Object.values(validateAddressFields(p))[0] ?? null;
 
 export interface PostalCodeInfo {
 	state: string;

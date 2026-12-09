@@ -39,6 +39,8 @@ import {
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import * as ImagePicker from "expo-image-picker";
 
+type ProductErrors = Partial<Record<"name" | "sections" | "duration" | "price" | "compareAt", string>>;
+
 interface RouteParams {
 	title?: string;
 	productId?: string;
@@ -65,6 +67,8 @@ export const ProductForm = () => {
 		returnScreen = "",
 	} = (route.params as RouteParams) || {};
 	const [currentProductId] = useState(productId);
+	const [errors, setErrors] = useState<ProductErrors>({});
+	const clearError = (key: keyof ProductErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { saveProduct, getProductById, loadings } = useProduct();
@@ -212,53 +216,24 @@ export const ProductForm = () => {
 	};
 
 	const handleSave = async () => {
-		if (!formData.name.trim()) {
-			return showDialog({
-				title: "Atención",
-				message: "El nombre del producto es obligatorio.",
-				intent: "info",
-			});
-		}
-
-		if (formData.selectedSection.length === 0) {
-			return showDialog({
-				title: "Atención",
-				message:
-					"Debes seleccionar al menos una sección para este producto.",
-				intent: "info",
-			});
-		}
-
 		const isService = formData.kind === "service";
 		const duration = Number.parseInt(formData.durationMinutes, 10);
-		if (isService && !(duration >= 5 && duration <= 1440)) {
-			return showDialog({
-				title: "Atención",
-				message:
-					"Indica el tiempo máximo de ejecución del servicio (entre 5 y 1440 minutos).",
-				intent: "info",
-			});
-		}
-
 		const price = Number.parseFloat(formData.price) || 0;
-		if (price < 0) {
-			return showDialog({
-				title: "Atención",
-				message: "El precio no puede ser negativo.",
-				intent: "info",
-			});
-		}
 		const compareAtPrice = formData.compareAtPrice.trim()
 			? Number.parseFloat(formData.compareAtPrice)
 			: null;
-		if (compareAtPrice !== null && !(compareAtPrice > price)) {
-			return showDialog({
-				title: "Atención",
-				message:
-					"El precio anterior debe ser mayor que el precio actual.",
-				intent: "info",
-			});
+		const found: ProductErrors = {};
+		if (!formData.name.trim()) found.name = "El nombre del producto es obligatorio.";
+		if (formData.selectedSection.length === 0) found.sections = "Debes seleccionar al menos una sección para este producto.";
+		if (isService && !(duration >= 5 && duration <= 1440)) {
+			found.duration = "Indica el tiempo máximo de ejecución del servicio (entre 5 y 1440 minutos).";
 		}
+		if (price < 0) found.price = "El precio no puede ser negativo.";
+		if (compareAtPrice !== null && !(compareAtPrice > price)) {
+			found.compareAt = "El precio anterior debe ser mayor que el precio actual.";
+		}
+		setErrors(found);
+		if (Object.keys(found).length > 0) return;
 
 		try {
 			await saveProduct(currentProductId, {
@@ -467,9 +442,11 @@ export const ProductForm = () => {
 					maxLength={100}
 					placeholder="Ej. Hamburguesa Doble Queso"
 					value={formData.name}
-					onChangeText={(val) =>
-						setFormData({ ...formData, name: val })
-					}
+					onChangeText={(val) => {
+						setFormData({ ...formData, name: val });
+						clearError("name");
+					}}
+					error={errors.name}
 					editable={!loadings.save}
 				/>
 
@@ -517,9 +494,12 @@ export const ProductForm = () => {
 					}
 					placeholder="0.00"
 					value={formData.price}
-					onChangeText={(val) =>
-						setFormData({ ...formData, price: val })
-					}
+					onChangeText={(val) => {
+						setFormData({ ...formData, price: val.replace(/[^0-9.]/g, "") });
+						clearError("price");
+					}}
+					maxLength={9}
+					error={errors.price}
 					keyboardType="numeric"
 					editable={!loadings.save}
 				/>
@@ -529,12 +509,15 @@ export const ProductForm = () => {
 						label="Tiempo máximo de ejecución (minutos)"
 						placeholder="Ej. 60"
 						value={formData.durationMinutes}
-						onChangeText={(val) =>
+						onChangeText={(val) => {
 							setFormData({
 								...formData,
 								durationMinutes: val.replace(/\D/g, ""),
-							})
-						}
+							});
+							clearError("duration");
+						}}
+						maxLength={4}
+						error={errors.duration}
 						keyboardType="number-pad"
 						editable={!loadings.save}
 					/>
@@ -544,9 +527,12 @@ export const ProductForm = () => {
 					label="Precio anterior (opcional)"
 					placeholder="Para mostrar el precio actual como oferta"
 					value={formData.compareAtPrice}
-					onChangeText={(val) =>
-						setFormData({ ...formData, compareAtPrice: val })
-					}
+					onChangeText={(val) => {
+						setFormData({ ...formData, compareAtPrice: val.replace(/[^0-9.]/g, "") });
+						clearError("compareAt");
+					}}
+					maxLength={9}
+					error={errors.compareAt}
 					keyboardType="numeric"
 					editable={!loadings.save}
 				/>
@@ -587,6 +573,8 @@ export const ProductForm = () => {
 						})
 					}
 				/>
+
+				{!!errors.sections && formData.selectedSection.length === 0 && <Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.sections}</Text>}
 
 				<FormChipSelector
 					label="¿Qué grupos de modificadores aplican?"
@@ -676,6 +664,7 @@ export const ProductForm = () => {
 						})
 					}
 					keyboardType="number-pad"
+					maxLength={4}
 					editable={!loadings.save}
 				/>
 
@@ -691,6 +680,7 @@ export const ProductForm = () => {
 							})
 						}
 						keyboardType="number-pad"
+						maxLength={6}
 						editable={!loadings.save}
 					/>
 				)}
@@ -706,6 +696,7 @@ export const ProductForm = () => {
 						})
 					}
 					keyboardType="number-pad"
+					maxLength={5}
 					editable={!loadings.save}
 				/>
 

@@ -1,16 +1,19 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	getDashboard,
 	listBusinesses,
+	listClientReports,
 	listReports,
+	resolveClientReport,
 	resolveReport,
 	setBusinessStatus,
 	type AdminBusiness,
+	type ClientReport,
 	type ServiceReport,
 } from "@/api/admin";
 import { useAdminData, usePagedList } from "@/hooks/useAdminData";
@@ -20,10 +23,15 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "reports" | "history";
+type Section = "businesses" | "reports" | "noshows" | "history";
 
 export const PendingScreen = () => {
+	const route = useRoute<any>();
 	const [section, setSection] = useState<Section>("businesses");
+	// Los accesos del Resumen abren directo la sección que corresponde.
+	useEffect(() => {
+		if (route.params?.section) setSection(route.params.section);
+	}, [route.params?.section, route.params?.nonce]);
 	const { data: counts, reload } = useAdminData(getDashboard, []);
 
 	return (
@@ -33,12 +41,14 @@ export const PendingScreen = () => {
 				onChange={setSection}
 				options={[
 					{ value: "businesses", label: "Negocios", count: counts?.businesses_pending },
-					{ value: "reports", label: "Reportes", count: counts?.reports_open },
+					{ value: "reports", label: "Reembolsos", count: counts?.reports_open },
+					{ value: "noshows", label: "Inasistencias", count: counts?.client_reports_open },
 					{ value: "history", label: "Historial" },
 				]}
 			/>
 			{section === "businesses" && <PendingBusinesses onChanged={reload} />}
-			{section !== "businesses" && <Reports openOnly={section === "reports"} onChanged={reload} />}
+			{(section === "reports" || section === "history") && <Reports openOnly={section === "reports"} onChanged={reload} />}
+			{section === "noshows" && <ClientReports onChanged={reload} />}
 		</TabScreen>
 	);
 };
@@ -217,6 +227,114 @@ const Reports = ({ openOnly, onChanged }: { openOnly: boolean; onChanged: () => 
 							note: String(v.note),
 							sanction: upheld ? sanction : 0,
 							suspend: upheld && !!v.suspend,
+						}),
+					);
+					if (ok) {
+						setResolving(null);
+						list.reload();
+						onChanged();
+					}
+				}}
+			/>
+		</>
+	);
+};
+
+// ------------------------------------------------------------------ inasistencias de clientes
+
+const ClientReports = ({ onChanged }: { onChanged: () => void }) => {
+	const { colors } = useTheme();
+	const { busy, run } = useRunAction();
+	const [resolving, setResolving] = useState<ClientReport | null>(null);
+	const [showAll, setShowAll] = useState(false);
+	const list = usePagedList((offset) => listClientReports(showAll ? null : "open", offset), [showAll]);
+
+	const fields: FormField[] = [
+		{
+			key: "decision",
+			type: "choice",
+			label: "Resolución",
+			initial: "warning",
+			options: [
+				{ value: "warning", label: "Procede: advertencia al cliente" },
+				{ value: "suspend", label: "Procede: suspender su cuenta" },
+				{ value: "dismissed", label: "No procede" },
+			],
+		},
+		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, hint: "Queda en el registro de actividad." },
+	];
+
+	const STATUS = {
+		open: { label: "Abierto", tone: "warning" },
+		upheld: { label: "Procedió", tone: "error" },
+		dismissed: { label: "Desestimado", tone: "neutral" },
+	} as const;
+
+	return (
+		<>
+			<FilterTabs<"open" | "all">
+				value={showAll ? "all" : "open"}
+				onChange={(v) => setShowAll(v === "all")}
+				options={[
+					{ value: "open", label: "Abiertos" },
+					{ value: "all", label: "Todos" },
+				]}
+			/>
+			<PagedCards
+				list={list}
+				keyOf={(r) => r.report_id}
+				emptyTitle={showAll ? "Aún no hay reportes" : "Sin reportes abiertos"}
+				emptyText="Aquí llegan los reportes de negocios contra clientes que no asistieron a una cita sin apartado."
+				render={(r) => (
+					<Card>
+						<View style={styles.head}>
+							<Text style={[styles.title, styles.flex, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+								{r.client_name ?? "Cliente"}
+							</Text>
+							<Badge label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
+						</View>
+						<Text style={[styles.reason, { color: colors.textPrimaryLight }]}>“{r.reason}”</Text>
+						<InfoLine label="Negocio" value={r.business_name} />
+						{!!r.client_phone && <InfoLine label="Teléfono" value={r.client_phone} />}
+						{!!r.scheduled_for && <InfoLine label="Cita" value={fmtDateTime(r.scheduled_for)} />}
+						<InfoLine label="Reportado" value={fmtDateTime(r.created_at)} />
+						{r.prior_upheld > 0 && (
+							<Text style={[styles.note, { color: colors.error }]}>
+								Reincidente: {r.prior_upheld} {r.prior_upheld === 1 ? "reporte anterior procedió" : "reportes anteriores procedieron"}.
+							</Text>
+						)}
+						{r.evidence_urls.map((url, i) => (
+							<ReceiptThumb key={url} url={url} label={`Evidencia ${i + 1} de ${r.evidence_urls.length}`} />
+						))}
+						{r.status !== "open" && (
+							<>
+								{!!r.action && <InfoLine label="Medida" value={r.action === "suspend" ? "Cuenta suspendida" : "Advertencia"} />}
+								{!!r.admin_note && <Text style={[styles.note, { color: colors.textSecondaryLight }]}>Nota: {r.admin_note}</Text>}
+							</>
+						)}
+						<ActionBar>
+							{r.status === "open" && <ActionButton label="Resolver" icon="hammer-outline" tone="warning" filled disabled={busy} onPress={() => setResolving(r)} />}
+						</ActionBar>
+					</Card>
+				)}
+			/>
+			<FormModal
+				visible={!!resolving}
+				title="Resolver reporte"
+				message={resolving?.client_name ?? undefined}
+				fields={fields}
+				confirmText="Resolver"
+				loading={busy}
+				onClose={() => setResolving(null)}
+				onSubmit={async (v: FormValues) => {
+					if (!resolving) return;
+					const upheld = v.decision !== "dismissed";
+					const ok = await run(() =>
+						resolveClientReport({
+							id: resolving.report_id,
+							upheld,
+							note: String(v.note),
+							action: upheld ? (v.decision as "warning" | "suspend") : null,
 						}),
 					);
 					if (ok) {

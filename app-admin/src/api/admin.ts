@@ -22,6 +22,7 @@ export interface DashboardStats {
 	drivers_online: number;
 	users_suspended: number;
 	reports_open: number;
+	client_reports_open: number;
 	orders_today: number;
 	orders_active: number;
 	orders_7d: number;
@@ -127,6 +128,27 @@ export interface ServiceReport {
 	status: ReportStatus;
 	admin_note: string | null;
 	sanction_amount: number;
+	created_at: string;
+	resolved_at: string | null;
+}
+
+/** Reporte de un negocio contra un cliente que no asistió a una cita sin apartado. */
+export interface ClientReport {
+	report_id: string;
+	order_id: string;
+	business_id: string;
+	business_name: string;
+	client_id: string;
+	client_name: string | null;
+	client_phone: string | null;
+	scheduled_for: string | null;
+	reason: string;
+	evidence_urls: string[];
+	status: ReportStatus;
+	action: "warning" | "suspend" | null;
+	admin_note: string | null;
+	/** Reportes anteriores del mismo cliente que ya procedieron (reincidencia). */
+	prior_upheld: number;
 	created_at: string;
 	resolved_at: string | null;
 }
@@ -254,6 +276,21 @@ export const listReports = (status: ReportStatus | null, offset = 0) =>
 		p_status: status,
 		p_limit: PAGE_SIZE,
 		p_offset: offset,
+	});
+
+export const listClientReports = (status: ReportStatus | null, offset = 0) =>
+	call<ClientReport[]>("app_admin_client_reports", {
+		p_status: status,
+		p_limit: PAGE_SIZE,
+		p_offset: offset,
+	});
+
+export const resolveClientReport = (a: { id: string; upheld: boolean; note: string; action: "warning" | "suspend" | null }) =>
+	call<void>("app_admin_resolve_client_report", {
+		p_id: a.id,
+		p_upheld: a.upheld,
+		p_note: a.note.trim(),
+		p_action: a.action,
 	});
 
 export const listOrders = (a: { status?: string | null; search?: string; offset?: number }) =>

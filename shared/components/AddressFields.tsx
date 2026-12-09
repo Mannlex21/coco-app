@@ -5,12 +5,14 @@ import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { InputField } from "@coco/shared/components/InputField";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { AddressParts, STATE_NAMES, lookupPostalCode, municipalitiesOf } from "@coco/shared/utils/address";
+import { AddressField, AddressParts, STATE_NAMES, lookupPostalCode, municipalitiesOf } from "@coco/shared/utils/address";
 
 interface Props {
 	value: AddressParts;
 	onChange: (next: AddressParts) => void;
 	editable?: boolean;
+	/** Errores por campo (de validateAddressFields): se muestran bajo cada campo. */
+	errors?: Partial<Record<AddressField, string>>;
 }
 
 const toOptions = (list: readonly string[]) => list.map((v) => ({ label: v, value: v }));
@@ -21,7 +23,7 @@ const OTHER = "__otra__";
  * Campos de dirección: País → Código postal (rellena Estado y Municipio y ofrece sus colonias) → Estado →
  * Municipio → Colonia → calle. Si el código postal no existe, todo se puede llenar a mano. Lo usan cliente y negocio.
  */
-export const AddressFields = ({ value, onChange, editable = true }: Props) => {
+export const AddressFields = ({ value, onChange, editable = true, errors = {} }: Props) => {
 	const { colors } = useTheme();
 	const set = (patch: Partial<AddressParts>) => onChange({ ...value, ...patch });
 	// El usuario eligió "Otra" para escribir una colonia que no está en la lista de su código postal.
@@ -62,6 +64,7 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 				onChangeText={changePostalCode}
 				keyboardType="number-pad"
 				maxLength={5}
+				error={errors.postalCode}
 				editable={editable}
 			/>
 			{complete && !postal && (
@@ -80,6 +83,7 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 					onChange={(v) => editable && set({ state: v ?? "", municipality: "" })}
 					colors={colors}
 				/>
+				{!!errors.state && <Text style={[styles.error, { color: colors.error }]}>{errors.state}</Text>}
 			</View>
 
 			<View style={styles.field}>
@@ -91,6 +95,7 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 					onChange={(v) => editable && value.state && set({ municipality: v ?? "" })}
 					colors={colors}
 				/>
+				{!!errors.municipality && <Text style={[styles.error, { color: colors.error }]}>{errors.municipality}</Text>}
 			</View>
 
 			{postal && (
@@ -107,6 +112,7 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 						}}
 						colors={colors}
 					/>
+					{!typeLocality && !!errors.locality && <Text style={[styles.error, { color: colors.error }]}>{errors.locality}</Text>}
 				</View>
 			)}
 			{typeLocality && (
@@ -115,6 +121,8 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 					placeholder="Ej. Centro"
 					value={value.locality}
 					onChangeText={(locality) => set({ locality })}
+					maxLength={40}
+					error={errors.locality}
 					editable={editable}
 				/>
 			)}
@@ -123,6 +131,8 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 				placeholder="Ej. Calle Nacional"
 				value={value.street}
 				onChangeText={(street) => set({ street })}
+				maxLength={60}
+				error={errors.street}
 				editable={editable}
 			/>
 			<View style={styles.row}>
@@ -132,6 +142,8 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 						placeholder="12 o S/N"
 						value={value.extNumber}
 						onChangeText={(extNumber) => set({ extNumber })}
+						maxLength={8}
+						error={errors.extNumber}
 						editable={editable}
 					/>
 				</View>
@@ -140,6 +152,7 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 						label="Núm. interior (opcional)"
 						value={value.intNumber}
 						onChangeText={(intNumber) => set({ intNumber })}
+						maxLength={8}
 						editable={editable}
 					/>
 				</View>
@@ -150,7 +163,7 @@ export const AddressFields = ({ value, onChange, editable = true }: Props) => {
 				value={value.notes}
 				onChangeText={(notes) => set({ notes })}
 				multiline
-				maxLength={200}
+				maxLength={100}
 				editable={editable}
 			/>
 		</View>
@@ -163,4 +176,5 @@ const styles = StyleSheet.create({
 	hint: { fontSize: FontSize.sm, marginHorizontal: 5 },
 	row: { flexDirection: "row" },
 	half: { flex: 1 },
+	error: { fontSize: FontSize.sm, marginTop: 4, marginLeft: 4 },
 });

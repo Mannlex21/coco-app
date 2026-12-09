@@ -10,6 +10,7 @@ import {
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import {
 	CocoWordmark,
+	FieldError,
 	PrimaryButton,
 	PasswordInput,
 } from "@coco/shared/components";
@@ -26,6 +27,7 @@ import { StatusBar } from "expo-status-bar";
 export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 	const [loading, setLoading] = useState(false);
 	const supabase = useSupabaseContext();
 	const { colors, isDark } = useTheme();
@@ -38,25 +40,17 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 	const handleRegister = async () => {
 		const cleanEmail = email.trim();
 		setLoading(true);
-		if (cleanEmail === "" || password === "") {
-			showDialog({
-				title: "Error",
-				message: "Por favor llena todos los campos.",
-				intent: "error",
-			});
+		const found: { email?: string; password?: string } = {};
+		if (cleanEmail === "") found.email = "Escribe tu correo electrónico.";
+		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) found.email = "Revisa el formato del correo (ej. nombre@correo.com).";
+		if (password === "") found.password = "Escribe una contraseña.";
+		else if (password.length < 6) found.password = "La contraseña debe tener al menos 6 caracteres.";
+		setErrors(found);
+		if (found.email || found.password) {
 			setLoading(false);
 			return;
 		}
 
-		if (password.length < 6) {
-			showDialog({
-				title: "Error",
-				message: "La contraseña debe tener al menos 6 caracteres.",
-				intent: "error",
-			});
-			setLoading(false);
-			return;
-		}
 
 		try {
 			const { error } = await supabase.auth.signUp({
@@ -121,17 +115,27 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 						placeholder="Correo electrónico"
 						placeholderTextColor={colors.textSecondaryLight}
 						value={email}
-						onChangeText={setEmail}
+						onChangeText={(v) => {
+							setEmail(v);
+							if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
+						}}
 						autoCapitalize="none"
 						keyboardType="email-address"
+						maxLength={254}
 					/>
+					<FieldError message={errors.email} />
 					<PasswordInput
 						style={[styles.input, fieldColors]}
 						placeholder="Contraseña (6+ caracteres)"
 						placeholderTextColor={colors.textSecondaryLight}
 						value={password}
-						onChangeText={setPassword}
+						onChangeText={(v) => {
+							setPassword(v);
+							if (errors.password) setErrors((e) => ({ ...e, password: undefined }));
+						}}
+						maxLength={72}
 					/>
+					<FieldError message={errors.password} />
 
 					<PrimaryButton
 						title="Crear cuenta"

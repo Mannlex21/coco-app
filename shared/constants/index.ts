@@ -104,7 +104,7 @@ export const FULFILLMENT_LABELS = {
 
 export const SERVICE_PLACE_LABELS = {
 	at_business: "En el negocio",
-	at_client: "En casa del cliente",
+	at_client: "Visita a domicilio",
 } as const;
 
 export const VEHICLE_LABELS = {

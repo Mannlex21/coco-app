@@ -10,6 +10,9 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { Spacing, FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { EmptyState } from "@coco/shared/components";
+import { useNavigation } from "@react-navigation/native";
 import { SectionsTab } from "@/screens/Catalog/Tabs/Sections/SectionsTab";
 import { ProductsTab } from "@/screens/Catalog/Tabs/Products/ProductsTab";
 import { ModifiersGroupTab } from "@/screens/Catalog/Tabs/ModifiersGroup/ModifiersGroupTab";
@@ -27,8 +30,20 @@ interface TabItem {
 	>["name"];
 }
 
+// Aviso según el estado del negocio: el catálogo se puede armar antes de la aprobación, pero no se vende.
+const STATUS_NOTE: Record<string, string> = {
+	pending_approval:
+		"Tu negocio está en revisión. Ve armando tu catálogo: los clientes lo verán cuando la plataforma lo apruebe.",
+	inactive:
+		"Tu negocio está desactivado: los clientes no ven tu catálogo. Reactívalo desde Perfil → Información del negocio.",
+	suspended:
+		"Tu negocio está suspendido: los clientes no ven tu catálogo. Contacta a la plataforma.",
+};
+
 export const CatalogScreen = () => {
 	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const [activeTab, setActiveTab] = useState<TabType>("secciones");
 	const scrollViewRef = useRef<ScrollViewInstance>(null);
 	const [scrollViewWidth, setScrollViewWidth] = useState(0);
@@ -78,8 +93,38 @@ export const CatalogScreen = () => {
 		}
 	};
 
+	// Sin negocio no hay catálogo que cargar: sin esto los listados se quedaban cargando para siempre.
+	if (!activeBusiness) {
+		return (
+			<View style={[styles.container, styles.noBusiness]}>
+				<EmptyState
+					isFiltering={false}
+					colors={colors}
+					title="Aún no tienes un negocio"
+					description="Registra tu negocio desde Inicio para empezar a armar tu catálogo."
+				/>
+				<TouchableOpacity
+					style={[styles.registerBtn, { backgroundColor: colors.businessBg }]}
+					onPress={() => navigation.navigate("BusinessSetup", { title: "Registrar Negocio" })}
+					activeOpacity={0.8}
+				>
+					<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold }}>
+						Registrar negocio
+					</Text>
+				</TouchableOpacity>
+			</View>
+		);
+	}
+	const statusNote = STATUS_NOTE[activeBusiness.status];
+
 	return (
 		<View style={styles.container}>
+			{statusNote && (
+				<View style={[styles.statusNote, { backgroundColor: colors.surfaceLight, borderBottomColor: colors.borderLight }]}>
+					<Ionicons name="information-circle-outline" size={18} color={colors.textSecondaryLight} />
+					<Text style={[styles.statusNoteText, { color: colors.textSecondaryLight }]}>{statusNote}</Text>
+				</View>
+			)}
 			<View
 				style={[
 					styles.header,
@@ -161,6 +206,22 @@ export const CatalogScreen = () => {
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
+	noBusiness: { alignItems: "center", justifyContent: "center" },
+	registerBtn: {
+		marginTop: Spacing.md,
+		paddingVertical: Spacing.sm + 2,
+		paddingHorizontal: Spacing.xl,
+		borderRadius: 8,
+	},
+	statusNote: {
+		flexDirection: "row",
+		alignItems: "flex-start",
+		gap: Spacing.sm,
+		paddingHorizontal: Spacing.md,
+		paddingVertical: Spacing.sm,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+	},
+	statusNoteText: { flex: 1, fontSize: FontSize.sm },
 	header: {
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},

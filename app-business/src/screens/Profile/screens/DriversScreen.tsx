@@ -283,7 +283,14 @@ export const DriversScreen = () => {
 				/>
 			)}
 
-			{activeBusiness && (
+			{activeBusiness && activeBusiness.status !== "active" && (
+				<Text style={[styles.inactiveNote, { color: colors.textSecondaryLight, backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+					{activeBusiness.status === "pending_approval"
+						? "Podrás agregar repartidores cuando la plataforma apruebe tu negocio."
+						: "Podrás agregar repartidores cuando tu negocio esté activo."}
+				</Text>
+			)}
+			{activeBusiness?.status === "active" && (
 				<FloatingButton
 					label="Agregar repartidor"
 					onPress={() => navigation.navigate("DriverAdd")}
@@ -295,6 +302,17 @@ export const DriversScreen = () => {
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
+	inactiveNote: {
+		position: "absolute",
+		left: Spacing.md,
+		right: Spacing.md,
+		bottom: Spacing.lg,
+		padding: Spacing.md,
+		borderRadius: 8,
+		borderWidth: StyleSheet.hairlineWidth,
+		fontSize: FontSize.sm,
+		textAlign: "center",
+	},
 	list: {
 		padding: Spacing.md,
 		gap: Spacing.sm,

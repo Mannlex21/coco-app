@@ -24,30 +24,19 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
 	const [loading, setLoading] = useState(false);
+	const [errors, setErrors] = useState<{ current?: string; password?: string; confirm?: string }>({});
+	const edit = (key: keyof typeof errors, set: (v: string) => void) => (v: string) => {
+		set(v);
+		if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+	};
 
 	const handleSave = async () => {
-		if (!current) {
-			return showDialog({
-				title: "Falta la contraseña actual",
-				message:
-					"Escribe tu contraseña actual para confirmar el cambio.",
-				intent: "error",
-			});
-		}
-		if (password.length < 6) {
-			return showDialog({
-				title: "Contraseña muy corta",
-				message: "Debe tener al menos 6 caracteres.",
-				intent: "error",
-			});
-		}
-		if (password !== confirm) {
-			return showDialog({
-				title: "No coinciden",
-				message: "Las dos contraseñas deben ser iguales.",
-				intent: "error",
-			});
-		}
+		const found: typeof errors = {};
+		if (!current) found.current = "Escribe tu contraseña actual para confirmar el cambio.";
+		if (password.length < 6) found.password = "Debe tener al menos 6 caracteres.";
+		if (password !== confirm) found.confirm = "Las dos contraseñas deben ser iguales.";
+		setErrors(found);
+		if (Object.keys(found).length > 0) return;
 		setLoading(true);
 		try {
 			await changePassword(current, password);
@@ -82,7 +71,9 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				<InputField
 					label="Contraseña actual"
 					value={current}
-					onChangeText={setCurrent}
+					onChangeText={edit("current", setCurrent)}
+					error={errors.current}
+					maxLength={72}
 					secureTextEntry
 					autoCapitalize="none"
 					editable={!loading}
@@ -90,7 +81,9 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				<InputField
 					label="Nueva contraseña"
 					value={password}
-					onChangeText={setPassword}
+					onChangeText={edit("password", setPassword)}
+					error={errors.password}
+					maxLength={72}
 					secureTextEntry
 					autoCapitalize="none"
 					editable={!loading}
@@ -98,7 +91,9 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				<InputField
 					label="Repite la contraseña"
 					value={confirm}
-					onChangeText={setConfirm}
+					onChangeText={edit("confirm", setConfirm)}
+					error={errors.confirm}
+					maxLength={72}
 					secureTextEntry
 					autoCapitalize="none"
 					editable={!loading}

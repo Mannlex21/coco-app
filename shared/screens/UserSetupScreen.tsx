@@ -41,6 +41,7 @@ export const UserSetupScreen = () => {
 		avatarUrl: "",
 	});
 
+	const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
 	const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("personal");
 	const [isSaving, setIsSaving] = useState(false);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -92,14 +93,12 @@ export const UserSetupScreen = () => {
 	};
 
 	const handleSave = async () => {
-		if (!form.name.trim()) {
-			showDialog({
-				title: "Campo requerido",
-				message: "El nombre no puede estar vacío.",
-				type: "info",
-			});
-			return;
-		}
+		const phoneDigits = form.phone.replace(/\D/g, "");
+		const found: typeof errors = {};
+		if (!form.name.trim()) found.name = "El nombre no puede estar vacío.";
+		if (phoneDigits.length > 0 && phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos, sin lada del país.";
+		setErrors(found);
+		if (found.name || found.phone) return;
 
 		setIsSaving(true);
 		try {
@@ -195,14 +194,24 @@ export const UserSetupScreen = () => {
 			<InputField
 				label="Nombre completo"
 				value={form.name}
-				onChangeText={(text) => handleChange("name", text)}
+				onChangeText={(text) => {
+					handleChange("name", text);
+					if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+				}}
+				maxLength={100}
+				error={errors.name}
 				placeholder="Tu nombre"
 			/>
 
 			<InputField
 				label="Teléfono (WhatsApp)"
 				value={form.phone}
-				onChangeText={(text) => handleChange("phone", text)}
+				onChangeText={(text) => {
+					handleChange("phone", text);
+					if (errors.phone) setErrors((e) => ({ ...e, phone: undefined }));
+				}}
+				maxLength={14}
+				error={errors.phone}
 				placeholder="Ej: 5512345678"
 				keyboardType="phone-pad"
 			/>

@@ -25,6 +25,7 @@ export const ModifierForm = () => {
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const [errors, setErrors] = useState<{ name?: string; price?: string }>({});
 
 	const params = (route.params as RouteParams) || {};
 	const { modifier } = params;
@@ -56,24 +57,12 @@ export const ModifierForm = () => {
 	}, [modifier]);
 
 	const handleSave = async () => {
-		if (!form.name.trim()) {
-			showDialog({
-				title: "Campo requerido",
-				message: "Por favor, ingresa el nombre del modificador.",
-				intent: "warning",
-			});
-			return;
-		}
-
 		const price = parseFloat(form.extraPrice) || 0;
-		if (price < 0) {
-			showDialog({
-				title: "Atención",
-				message: "El precio extra no puede ser negativo.",
-				intent: "warning",
-			});
-			return;
-		}
+		const found: { name?: string; price?: string } = {};
+		if (!form.name.trim()) found.name = "Escribe el nombre del modificador.";
+		if (price < 0) found.price = "El precio extra no puede ser negativo.";
+		setErrors(found);
+		if (found.name || found.price) return;
 
 		// 1. Estructuramos el objeto Modificador
 		const savedModifier: Modifier = {
@@ -120,16 +109,23 @@ export const ModifierForm = () => {
 					maxLength={100}
 					placeholder="Ej. Tocineta Crujiente"
 					value={form.name}
-					onChangeText={(val) => setForm({ ...form, name: val })}
+					onChangeText={(val) => {
+						setForm({ ...form, name: val });
+						if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+					}}
+					error={errors.name}
 				/>
 
 				<InputField
 					label="Precio extra (MXN)"
 					placeholder="0.00"
 					value={form.extraPrice}
-					onChangeText={(val) =>
-						setForm({ ...form, extraPrice: val })
-					}
+					onChangeText={(val) => {
+						setForm({ ...form, extraPrice: val.replace(/[^0-9.]/g, "") });
+						if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
+					}}
+					maxLength={8}
+					error={errors.price}
 					keyboardType="numeric"
 				/>
 

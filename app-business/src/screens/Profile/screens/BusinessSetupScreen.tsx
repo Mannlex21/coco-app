@@ -25,7 +25,7 @@ import type {
 import { AddressFields } from "@coco/shared/components/AddressFields";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { CocoLoader } from "@coco/shared/components/CocoLoader";
-import { AddressParts, formatAddress, parseAddressParts, validateAddress } from "@coco/shared/utils/address";
+import { AddressField, AddressParts, formatAddress, parseAddressParts, validateAddressFields } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
@@ -37,6 +37,17 @@ import {
 	InputField,
 	NumberStepper,
 } from "@coco/shared/components";
+
+type FormErrors = Partial<
+	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost", string>
+>;
+const FORM_ERROR_KEY: Partial<Record<string, keyof FormErrors>> = {
+	name: "name",
+	phone: "phone",
+	prepTimeMinutes: "prep",
+	minOrder: "minOrder",
+	deliveryCost: "deliveryCost",
+};
 
 export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};
@@ -93,6 +104,12 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const catalogs = useCatalogs();
 	const hasDelivery = modes.includes("delivery");
 	const hasService = modes.includes("service");
+	// Un negocio vende productos (envío / recoger) o da servicios con cita: son flujos distintos y no se mezclan.
+	const kind: "products" | "services" = hasService ? "services" : "products";
+	const chooseKind = (next: "products" | "services") => {
+		if (next === kind) return;
+		setModes(next === "services" ? ["service"] : ["delivery", "pickup"]);
+	};
 
 	const toggle = <T,>(list: T[], item: T) =>
 		list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
@@ -105,6 +122,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const shownLogo = removeLogo ? null : (logoUri ?? business?.logoUrl);
 	const shownCover = removeCover ? null : (coverUri ?? business?.coverUrl);
 	const isInactive = business?.status === "inactive";
+	const [errors, setErrors] = useState<FormErrors>({});
+	const [addressErrors, setAddressErrors] = useState<Partial<Record<AddressField, string>>>({});
+	const clearError = (key: keyof FormErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 
 	const pickImage = async (
 		aspect: [number, number],
@@ -173,83 +193,33 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 	const handleInputChange = (key: keyof typeof form, value: string) => {
 		setForm((prev) => ({ ...prev, [key]: value }));
+		// Al corregir un campo se quita su aviso.
+		const errorKey = FORM_ERROR_KEY[key];
+		if (errorKey) clearError(errorKey);
 	};
 
 	const handleSave = async () => {
-		// Validaciones (igual para ambos casos)
+		// Validaciones (igual para ambos casos): cada error se muestra bajo su campo.
 		const phoneDigits = form.phone.replace(/\D/g, "");
-		if (!form.name.trim() || !form.phone.trim()) {
-			return showDialog({
-				title: "Campos incompletos",
-				message:
-					"Necesitamos el nombre y el WhatsApp de tu negocio.",
-				intent: "error",
-			});
-		}
-		const addressProblem = validateAddress(addressParts);
-		if (addressProblem) {
-			return showDialog({
-				title: "Dirección incompleta",
-				message: addressProblem,
-				intent: "error",
-			});
-		}
-
-		if (phoneDigits.length !== 10) {
-			return showDialog({
-				title: "Teléfono inválido",
-				message: "Escribe tu número a 10 dígitos, sin lada del país.",
-				intent: "error",
-			});
-		}
 		const prepTime = Number(form.prepTimeMinutes);
-		if (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180) {
-			return showDialog({
-				title: "Tiempo de preparación",
-				message: "Escribe un número de minutos entre 5 y 180.",
-				intent: "error",
-			});
-		}
-		if (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0) {
-			return showDialog({
-				title: "Pedido mínimo",
-				message: "El pedido mínimo debe ser 0 o mayor.",
-				intent: "error",
-			});
-		}
-		if (modes.length === 0) {
-			return showDialog({
-				title: "Cómo atiendes",
-				message: "Elige al menos una forma de atender a tus clientes.",
-				intent: "error",
-			});
-		}
-		if (hasService && places.length === 0) {
-			return showDialog({
-				title: "Lugar del servicio",
-				message: "Indica dónde das el servicio: en tu negocio o en casa del cliente.",
-				intent: "error",
-			});
-		}
+		const found: FormErrors = {};
+		if (!form.name.trim()) found.name = "Escribe el nombre de tu negocio.";
+		if (!form.phone.trim()) found.phone = "Escribe el WhatsApp de tu negocio.";
+		else if (phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos, sin lada del país.";
+		const addressProblems = validateAddressFields(addressParts);
+		setAddressErrors(addressProblems);
+		if (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180) found.prep = "Escribe un número de minutos entre 5 y 180.";
+		if (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0) found.minOrder = "El pedido mínimo debe ser 0 o mayor.";
+		if (modes.length === 0) found.modes = "Elige al menos una forma de entregar tus productos.";
+		if (hasService && places.length === 0) found.places = "Indica dónde atiendes: en tu negocio o con visita a domicilio.";
 		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
-			return showDialog({
-				title: "Envío gratis",
-				message: "Escribe desde qué monto el envío es gratis (0 = siempre gratis).",
-				intent: "error",
-			});
+			found.free = "Escribe desde qué monto el envío es gratis (0 = siempre gratis).";
 		}
-		if (
-			hasDelivery &&
-			deliveryMode === "own" &&
-			(Number.isNaN(Number(form.deliveryCost)) ||
-				Number(form.deliveryCost) < 0)
-		) {
-			return showDialog({
-				title: "Error de costo",
-				message: "El costo de envío debe ser un número válido.",
-				intent: "error",
-			});
+		if (hasDelivery && deliveryMode === "own" && (Number.isNaN(Number(form.deliveryCost)) || Number(form.deliveryCost) < 0)) {
+			found.deliveryCost = "El costo de envío debe ser un número válido.";
 		}
+		setErrors(found);
+		if (Object.keys(found).length > 0 || Object.keys(addressProblems).length > 0) return;
 
 		try {
 			setLoading(true);
@@ -511,6 +481,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					placeholder="Ej. Tacos El Pastor"
 					value={form.name}
 					onChangeText={(text) => handleInputChange("name", text)}
+					error={errors.name}
 					editable={!loading}
 					showLabel={true}
 				/>
@@ -533,6 +504,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					placeholder="323 123 4567"
 					value={form.phone}
 					keyboardType="phone-pad"
+					maxLength={14}
+					error={errors.phone}
 					onChangeText={(text) => handleInputChange("phone", text)}
 					editable={!loading}
 					showLabel={true}
@@ -600,16 +573,33 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 				<View style={styles.divider}>
 					<Text style={[styles.label, { color: subTextColor }]}>
-						Cómo atiendes a tus clientes
+						Tipo de negocio
 					</Text>
 					<View style={styles.chipWrapper}>
-						{(Object.keys(FULFILLMENT_LABELS) as FulfillmentMode[]).map(
-							(m) =>
-								chip(FULFILLMENT_LABELS[m], modes.includes(m), () =>
-									setModes((prev) => toggle(prev, m)),
-								),
-						)}
+						{chip("Vendo productos", kind === "products", () => chooseKind("products"))}
+						{chip("Doy servicios con cita", kind === "services", () => chooseKind("services"))}
 					</View>
+					<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+						{kind === "services"
+							? "Tus clientes agendan una cita en el horario que atiendes."
+							: "Tus clientes piden por la app y recogen o reciben su pedido."}
+					</Text>
+					{kind === "products" && (
+						<>
+							<Text style={[styles.label, { color: subTextColor, marginTop: 14 }]}>
+								Cómo entregas tus productos
+							</Text>
+							<View style={styles.chipWrapper}>
+								{(["delivery", "pickup"] as FulfillmentMode[]).map((m) =>
+									chip(FULFILLMENT_LABELS[m], modes.includes(m), () => {
+										setModes((prev) => toggle(prev, m));
+										clearError("modes");
+									}),
+								)}
+							</View>
+							{!!errors.modes && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.modes}</Text>}
+						</>
+					)}
 					{hasService && (
 						<>
 							<Text
@@ -618,7 +608,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									{ color: subTextColor, marginTop: 14 },
 								]}
 							>
-								Dónde das el servicio
+								Dónde atiendes
 							</Text>
 							<View style={styles.chipWrapper}>
 								{(
@@ -629,10 +619,14 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									chip(
 										SERVICE_PLACE_LABELS[pl],
 										places.includes(pl),
-										() => setPlaces((prev) => toggle(prev, pl)),
+										() => {
+											setPlaces((prev) => toggle(prev, pl));
+											clearError("places");
+										},
 									),
 								)}
 							</View>
+							{!!errors.places && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.places}</Text>}
 							<Text style={[styles.label, { color: subTextColor }]}>
 								Cada cuánto puede empezar una cita
 							</Text>
@@ -692,7 +686,15 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						Dirección actual: {business.address}. Complétala con los campos de abajo.
 					</Text>
 				)}
-				<AddressFields value={addressParts} onChange={setAddressParts} editable={!loading} />
+				<AddressFields
+					value={addressParts}
+					onChange={(v) => {
+						setAddressParts(v);
+						setAddressErrors({});
+					}}
+					errors={addressErrors}
+					editable={!loading}
+				/>
 
 				{hasDelivery && (
 					<View style={{ gap: Spacing.sm }}>
@@ -710,6 +712,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								placeholder="0.00"
 								value={form.deliveryCost}
 								keyboardType="numeric"
+								maxLength={7}
+								error={errors.deliveryCost}
 								onChangeText={(text) => handleInputChange("deliveryCost", text)}
 								editable={!loading}
 								showLabel={true}
@@ -734,7 +738,12 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									placeholder="200"
 									value={freeMin}
 									keyboardType="numeric"
-									onChangeText={setFreeMin}
+									maxLength={7}
+									error={errors.free}
+									onChangeText={(v) => {
+										setFreeMin(v);
+										clearError("free");
+									}}
 									editable={!loading}
 									showLabel={true}
 								/>
@@ -769,6 +778,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					placeholder="0"
 					value={form.minOrder}
 					keyboardType="numeric"
+					maxLength={7}
+					error={errors.minOrder}
 					onChangeText={(text) => handleInputChange("minOrder", text)}
 					editable={!loading}
 					showLabel={true}
@@ -779,6 +790,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					placeholder="20"
 					value={form.prepTimeMinutes}
 					keyboardType="number-pad"
+					maxLength={3}
+					error={errors.prep}
 					onChangeText={(text) =>
 						handleInputChange("prepTimeMinutes", text)
 					}
@@ -831,6 +844,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					},
 				]}
 			>
+				{(Object.values(errors).some(Boolean) || Object.keys(addressErrors).length > 0) && (
+					<Text style={[styles.inlineError, { color: colors.error, marginBottom: 8 }]}>
+						Revisa los campos marcados en rojo para continuar.
+					</Text>
+				)}
 				<PrimaryButton
 					title="Guardar Cambios"
 					onPress={handleSave}
@@ -838,12 +856,13 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					marginBottom={Platform.OS === "ios" ? insets.bottom : 12}
 				/>
 			</View>
-			{loading && <CocoLoader overlay color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />}
+			<CocoLoader overlay visible={loading} color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
+	inlineError: { fontSize: FontSize.sm, marginLeft: 4, marginTop: 4 },
 	scrollContent: {
 		paddingHorizontal: 16,
 		paddingBottom: 20,

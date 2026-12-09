@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { mapOrder, type OrderItemRow } from "@coco/shared/core/mappers";
 import type { Business, ErrandPayment, ErrandType, Order } from "@coco/shared/core/entities";
 import type { Tables } from "@coco/shared/core/database.types";
@@ -163,6 +164,14 @@ export interface NewBookingInput {
 
 const NO_LOCATION = { lat: 0, lng: 0 };
 
+/** Los precios del carrito ya no coinciden con el catálogo; trae los vigentes por id de producto. */
+export class PriceChangedError extends Error {
+	constructor(public prices: Record<string, number>) {
+		super("Los precios cambiaron");
+		this.name = "PriceChangedError";
+	}
+}
+
 export const useClientActions = () => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((state) => state.user?.id);
@@ -222,10 +231,14 @@ export const useClientActions = () => {
 			if (p.max_per_order != null && item.quantity > p.max_per_order) {
 				throw new Error(`${item.productName} permite máximo ${p.max_per_order} por pedido.`);
 			}
-			if (Number(p.price) !== item.productPrice) {
-				throw new Error(`El precio de ${item.productName} cambió. Quítalo y agrégalo de nuevo.`);
-			}
 		}
+		// Precios que el negocio cambió desde que se armó el carrito: no se crea nada y se avisa con los nuevos.
+		const changed: Record<string, number> = {};
+		for (const item of cart) {
+			const price = Number(byId.get(item.productId)?.price);
+			if (price !== item.productPrice) changed[item.productId] = price;
+		}
+		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
 
 	const createOrder = async ({ business, cart, fulfillment, address, notes, requestId }: NewOrderInput) => {
@@ -329,9 +342,17 @@ export const useClientActions = () => {
 		return data as "pending" | "forfeited" | "none";
 	};
 
-	// "Ya deposité": avisa al negocio que transferiste el apartado para que lo confirme.
-	const reportDeposit = async (orderId: string) => {
-		const { error } = await supabase.rpc("client_report_deposit", { p_order_id: orderId });
+	// "Ya deposité": sube la foto del comprobante y avisa al negocio para que confirme el apartado.
+	const reportDeposit = async (orderId: string, proofUri: string) => {
+		if (!userId) throw new Error("Sesión no válida");
+		const { url, error: uploadError } = await new StorageRepository(supabase).uploadImage(
+			proofUri,
+			"customers",
+			userId,
+			["deposits", orderId],
+		);
+		if (uploadError || !url) throw new Error(uploadError ?? "No se pudo subir el comprobante.");
+		const { error } = await supabase.rpc("client_report_deposit", { p_order_id: orderId, p_proof_url: url });
 		if (error) throw error;
 		await reload(orderId);
 	};

@@ -243,7 +243,7 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 						color={colors.textSecondaryLight}
 					/>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						{order.servicePlace === "at_client" ? "En casa del cliente" : "En el negocio"}
+						{order.servicePlace === "at_client" ? "Visita a domicilio" : "En el negocio"}
 					</Text>
 				</View>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{formatMoney(order.total)}</Text>
