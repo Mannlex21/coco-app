@@ -324,7 +324,7 @@ Cuentas: `cliente.nuevo`, `cliente.frecuente`, `negocio.pizzeria`, `negocio.abar
 | S04-BVA2 | BVA | `max_per_order` = N: cantidad N−1, N, N+1 | N+1 rechazado por trigger de `order_items` | UI/API | ✅ |
 | S04-BVA3 | BVA | Modificadores: `min_selectable`/`max_selectable` (pizza hasta 4 ingredientes: 0, 1, 4, 5) | Respeta mínimos y máximos; "tamaño obligatorio" | UI | 🟡 |
 | S04-BVA4 | BVA | Cantidad 0, −1, 1.5, 999 | Solo enteros positivos razonables | UI/API | 🟡 |
-| S04-NEG1 | NEG | Confirmar sin teléfono / sin dirección en envío | Bloquea con mensaje | UI | 🟡 09-Dic (UI): alta de dirección bloquea sin calle y sin número exterior con mensaje; falta confirmar pedido sin teléfono |
+| S04-NEG1 | NEG | Confirmar sin teléfono / sin dirección en envío | Bloquea con mensaje | UI | ✅ 09-Dic (UI): sin teléfono, "Hacer pedido" queda desactivado con "Agrega tu teléfono para que el negocio o el repartidor puedan contactarte. Agregar teléfono"; el alta de dirección bloquea sin calle y sin número exterior con mensaje |
 | S04-NEG2 | NEG | Pedir a negocio cerrado, `suspended`, `inactive` o `pending_approval` | Rechazado por app y por `orders_check_business` | UI/API | ✅ |
 | S04-NEG3 | NEG | Producto pausado / agotado por hoy / sección fuera de horario | No se puede agregar; trigger rechaza por API | UI/API | 🟡 |
 | S04-NEG4 | NEG | Formas de entrega no ofrecidas por el negocio (`fulfillment_modes`) | Opción no disponible; API rechaza | UI/API | ✅ |
