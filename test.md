@@ -655,7 +655,14 @@ Cuentas: dueño `Abarrotes Doña Chuy` (negocio de pruebas), `qa.negocio.tienda`
 | S16-SHF4 | HAP | El turno termina (o empieza) con la app abierta | Pantalla de fuera de horario / permisos vuelven en ≤ 30 s | UI | ✅ 09-Dic: al cambiar el horario del vínculo la app pasó a «Fuera de tu horario laboral» en menos de 6 s (realtime) |
 | S16-DUP1 | NEG | Dueño de un negocio y trabajador de otro; trabajador en dos negocios | Permisos por negocio; el modo se elige solo al iniciar sesión (no hay cambio dentro de la app) | SQL / UI | ⬜ |
 
-### S17 · Interfaz: botones sin apilar y modos separados (09-Dic)
+| S16-UI1 | HAP | App-business (dueño): Perfil → Equipo → Trabajadores: agregar por código, casillas sueltas (con sus dependencias), avisos, quitar, Actividad | Guarda y se ve en el detalle | UI | 🟡 09-Dic: alta por código con formato XXXX-XXXX, invitación «Esperando aceptación», casillas con dependencia (aceptar activa ver pedidos), horario laboral y avisos guardan («2 permisos»); falta quitar y Actividad |
+| S16-UI2 | HAP | App-business (trabajador): Perfil → Trabajar en un negocio: genera código, acepta invitación | Aparece el negocio; pestañas y botones según casillas | UI | ✅ 09-Dic: código `B3CA417C`; con «ver + aceptar pedidos» Inicio muestra Por aceptar/En curso, Historial y la pestaña Agenda, sin catálogo ni ventas; el interruptor de abrir/cerrar queda desactivado |
+| S16-UI3 | HAP | Trabajador sin «Ver pedidos»/«Ver catálogo»: sin pestañas; Inicio sin tarjetas de ventas/reseñas; sin «Información del negocio» ni «Apartado y datos bancarios» | Oculto | UI | ⬜ |
+| S16-UI4 | HAP | Dueño cambia permisos con el trabajador dentro | El trabajador lo ve al instante (realtime) | UI | ⬜ |
+| S16-UI5 | HAP | App-admin: detalle del negocio → Equipo: límite, suspender, restablecer, advertir al dueño | Push y mensajes correctos | UI | ⬜ |
+| S16-PSH1 | HAP | Pedido nuevo y cambios llegan al trabajador solo si el dueño activó el aviso | Push recibido / no recibido | UI | ⬜ |
+
+### S17 — Interfaz: botones sin apilar y modos separados (09-Dic)
 
 | ID | Tipo | Caso | Esperado | Nivel | Estado |
 |---|---|---|---|---|---|
@@ -667,13 +674,6 @@ Cuentas: dueño `Abarrotes Doña Chuy` (negocio de pruebas), `qa.negocio.tienda`
 | S17-BTN3 | HAP | app-driver: Mi código (Compartir/Generar código) | Lado a lado | UI | ⬜ |
 | S17-BTN4 | HAP | app-admin: detalle de negocio (Pago/Cargo/Abono; Suspender/Advertir/Cuenta; Cambiar límite/Advertir al dueño), Pendientes (Aprobar/Rechazar/icono detalle) | Una sola fila por grupo, icono con etiqueta accesible | UI | ⬜ |
 | S17-LST1 | HAP | app-admin Pendientes → Inasistencias: «Incluir ya resueltos» (interruptor) y una sola lista de pestañas | Muestra/oculta resueltos | UI | ⬜ |
-
-| S16-UI1 | HAP | App-business (dueño): Perfil → Equipo → Trabajadores: agregar por código, casillas sueltas (con sus dependencias), avisos, quitar, Actividad | Guarda y se ve en el detalle | UI | 🟡 09-Dic: alta por código con formato XXXX-XXXX, invitación «Esperando aceptación», casillas con dependencia (aceptar activa ver pedidos), horario laboral y avisos guardan («2 permisos»); falta quitar y Actividad |
-| S16-UI2 | HAP | App-business (trabajador): Perfil → Trabajar en un negocio: genera código, acepta invitación | Aparece el negocio; pestañas y botones según casillas | UI | ✅ 09-Dic: código `B3CA417C`; con «ver + aceptar pedidos» Inicio muestra Por aceptar/En curso, Historial y la pestaña Agenda, sin catálogo ni ventas; el interruptor de abrir/cerrar queda desactivado |
-| S16-UI3 | HAP | Trabajador sin «Ver pedidos»/«Ver catálogo»: sin pestañas; Inicio sin tarjetas de ventas/reseñas; sin «Información del negocio» ni «Apartado y datos bancarios» | Oculto | UI | ⬜ |
-| S16-UI4 | HAP | Dueño cambia permisos con el trabajador dentro | El trabajador lo ve al instante (realtime) | UI | ⬜ |
-| S16-UI5 | HAP | App-admin: detalle del negocio → Equipo: límite, suspender, restablecer, advertir al dueño | Push y mensajes correctos | UI | ⬜ |
-| S16-PSH1 | HAP | Pedido nuevo y cambios llegan al trabajador solo si el dueño activó el aviso | Push recibido / no recibido | UI | ⬜ |
 
 ## 7. Matriz de cobertura por tipo de caso
 
