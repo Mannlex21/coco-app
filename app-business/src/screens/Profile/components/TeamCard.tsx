@@ -13,6 +13,7 @@ export const TeamCard = () => {
 	const hasService = useAppStore(
 		(s) => s.activeBusiness?.fulfillmentModes.includes("service") ?? false,
 	);
+	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
 	const isOwner = useIsOwner();
 	const canManageDrivers = usePermission("drivers_manage");
 	const canAssign = usePermission("orders_assign");
@@ -39,7 +40,7 @@ export const TeamCard = () => {
 			{(canManageDrivers || canAssign) && row("bicycle", "Mis repartidores", "Drivers")}
 			{isOwner && row("people-outline", "Trabajadores", "Staff")}
 			{isOwner && hasService && row("card-outline", "Apartado y datos bancarios", "PaymentSettings")}
-			{row("briefcase-outline", "Trabajar en un negocio", "MyStaff")}
+			{isStaffMode && row("briefcase-outline", "Trabajar en un negocio", "MyStaff")}
 		</View>
 	);
 };

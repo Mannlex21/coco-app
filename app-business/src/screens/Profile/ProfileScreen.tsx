@@ -17,15 +17,10 @@ import { PreferencesCard } from "@coco/shared/components/profile/PreferencesCard
 import { AboutCard } from "@coco/shared/components/profile/AboutCard";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
-import { AccessModeSelector } from "@/components/AccessModeSelector";
-import { useStaffAccessStore } from "@coco/shared/hooks/useStaffAccess";
 
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
-	const accessMode = useAppStore((state) => state.accessMode);
-	// El selector aparece cuando la cuenta también trabaja en algún negocio.
-	const worksElsewhere = useStaffAccessStore((s) => s.memberships.some((m) => m.status === "active"));
 
 	const headerBgColor = colors.surfaceLight;
 	const backgroundBg = colors.backgroundLight;
@@ -51,7 +46,6 @@ export const ProfileScreen = () => {
 					]}
 					showsVerticalScrollIndicator={false}
 				>
-					{(worksElsewhere || accessMode === "staff") && <AccessModeSelector />}
 					<BusinessSelectorCard />
 					<TeamCard />
 					<PreferencesCard />

@@ -69,15 +69,15 @@ const TabNavigator = () => {
 	useOrdersRealtime();
 	const navigation = useNavigation<any>();
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
+	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
+	// Cada modo abre solo sus pantallas: lo del empleado en modo empleado, lo del dueño en modo dueño.
 	usePushNotifications((data) =>
 		openFromPush(navigation, data, {
 			driver_accepted: "Drivers",
 			driver_left: "Drivers",
-			staff_invitation: "MyStaff",
-			staff_joined: "Staff",
-			staff_left: "Staff",
-			staff_removed: "MyStaff",
-			staff_status: "MyStaff",
+			...(isStaffMode
+				? { staff_invitation: "MyStaff", staff_removed: "MyStaff", staff_status: "MyStaff" }
+				: { staff_joined: "Staff", staff_left: "Staff" }),
 			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
 		}),

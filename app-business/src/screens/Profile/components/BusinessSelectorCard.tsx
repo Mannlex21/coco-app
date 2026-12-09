@@ -26,6 +26,7 @@ export const BusinessSelectorCard = () => {
 	const navigation = useNavigation<any>();
 
 	const { activeBusiness, setActiveBusiness, user } = useAppStore();
+	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
 	const userId = user?.id;
 	const { updateLastActiveBusiness } = useUser();
 	const { businesses, loadings, toggleBusinessStatus } = useBusiness();
@@ -139,7 +140,7 @@ export const BusinessSelectorCard = () => {
 	return (
 		<View style={styles.sectionContainer}>
 			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
-				Tus Negocios
+				{isStaffMode ? "Donde trabajo" : "Tus Negocios"}
 			</Text>
 
 			{loadings.fetch ? (
@@ -218,11 +219,12 @@ export const BusinessSelectorCard = () => {
 						<Text
 							style={[styles.emptyText, { color: subTextColor }]}
 						>
-							Aún no tienes negocios registrados.
+							{isStaffMode ? "Aún no trabajas en ningún negocio." : "Aún no tienes negocios registrados."}
 						</Text>
 					)}
 
-					<TouchableOpacity
+					{!isStaffMode && (
+<TouchableOpacity
 						style={[styles.optionRow, { borderBottomWidth: 0 }]}
 						onPress={handleRegisterBusiness}
 						activeOpacity={0.6}
@@ -250,6 +252,7 @@ export const BusinessSelectorCard = () => {
 							/>
 						</View>
 					</TouchableOpacity>
+)}
 				</>
 			)}
 		</View>

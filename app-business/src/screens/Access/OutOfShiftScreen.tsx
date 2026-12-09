@@ -1,35 +1,20 @@
-import { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useStaffGate } from "@coco/shared/hooks/useStaffAccess";
 import { useSupabaseContext } from "@coco/shared/providers";
 import { formatSchedule } from "@coco/shared/utils/weeklySchedule";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { PrimaryButton, SecondaryButton } from "@coco/shared/components";
+import { PrimaryButton } from "@coco/shared/components";
 
 /** Empleado con vínculos activos pero ninguno en horario: no entra hasta que empiece su turno. */
 export const OutOfShiftScreen = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const supabase = useSupabaseContext();
-	const userId = useAppStore((s) => s.user?.id);
-	const setAccessMode = useAppStore((s) => s.setAccessMode);
 	const { activeLinks } = useStaffGate();
-	const [ownsBusiness, setOwnsBusiness] = useState(false);
-
-	// Con un negocio propio se puede seguir entrando como dueño.
-	useEffect(() => {
-		if (!userId) return;
-		supabase
-			.from("businesses")
-			.select("id", { count: "exact", head: true })
-			.eq("ownerId", userId)
-			.then(({ count }) => setOwnsBusiness((count ?? 0) > 0));
-	}, [supabase, userId]);
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight, paddingTop: insets.top + Spacing.xl, paddingBottom: insets.bottom + Spacing.lg }]}>
@@ -38,7 +23,7 @@ export const OutOfShiftScreen = () => {
 			</View>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Fuera de tu horario laboral</Text>
 			<Text style={[styles.text, { color: colors.textSecondaryLight }]}>
-				Tu cuenta de empleado solo entra dentro del horario que fijó cada negocio. Vuelve cuando empiece tu turno.
+				Tu cuenta de empleado solo entra dentro del horario que fijó cada negocio. Vuelve cuando empiece tu turno. Si tienes un negocio propio, cierra sesión y entra como Dueño.
 			</Text>
 
 			<View style={styles.list}>
@@ -51,8 +36,7 @@ export const OutOfShiftScreen = () => {
 			</View>
 
 			<View style={styles.actions}>
-				{ownsBusiness && <PrimaryButton title="Entrar como dueño" onPress={() => setAccessMode("owner")} />}
-				<SecondaryButton title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
+				<PrimaryButton title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
 			</View>
 		</View>
 	);

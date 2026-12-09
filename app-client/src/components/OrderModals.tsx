@@ -47,8 +47,10 @@ const ReasonCard = ({ title, label, confirmLabel, minLength = 0, loading, onClos
 	return (
 		<Card title={title}>
 			<InputField label={label} value={text} onChangeText={setText} multiline maxLength={200} />
-			<PrimaryButton title={confirmLabel} disabled={text.trim().length < minLength} loading={loading} onPress={() => onConfirm(text.trim())} />
-			<SecondaryButton title="Cancelar" onPress={onClose} />
+			<View style={styles.buttons}>
+				<SecondaryButton title="Cancelar" onPress={onClose} style={styles.flex} />
+				<PrimaryButton title={confirmLabel} disabled={text.trim().length < minLength} loading={loading} onPress={() => onConfirm(text.trim())} style={styles.flex} />
+			</View>
 		</Card>
 	);
 };
@@ -106,13 +108,16 @@ const RatingCard = ({ withDriver, withBusiness = true, loading, onClose, onSubmi
 			)}
 			<InputField label="Título (opcional)" value={title} onChangeText={setTitle} placeholder="Ej. Muy buen servicio" maxLength={80} />
 			<InputField label="Comentario (opcional)" value={comment} onChangeText={setComment} multiline maxLength={300} />
-			<PrimaryButton
-				title="Enviar calificación"
-				disabled={!ready}
-				loading={loading}
-				onPress={() => onSubmit(business, withDriver ? driver : null, title, comment)}
-			/>
-			<SecondaryButton title="Ahora no" onPress={onClose} />
+			<View style={styles.buttons}>
+				<SecondaryButton title="Ahora no" onPress={onClose} style={styles.flex} />
+				<PrimaryButton
+					title="Enviar"
+					disabled={!ready}
+					loading={loading}
+					onPress={() => onSubmit(business, withDriver ? driver : null, title, comment)}
+					style={styles.flex}
+				/>
+			</View>
 		</Card>
 	);
 };
@@ -121,4 +126,6 @@ const styles = StyleSheet.create({
 	card: { margin: Spacing.lg, padding: Spacing.lg, gap: Spacing.sm, borderRadius: BorderRadius.lg },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	stars: { flexDirection: "row", gap: Spacing.sm },
+	buttons: { flexDirection: "row", gap: Spacing.sm },
+	flex: { flex: 1 },
 });

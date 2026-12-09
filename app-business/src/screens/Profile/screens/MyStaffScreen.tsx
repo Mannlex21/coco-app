@@ -8,8 +8,6 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { useBusiness } from "@coco/shared/hooks/supabase/useBusiness";
 import { useDialog } from "@coco/shared/providers";
-import { useAppStore } from "@coco/shared/hooks/useAppStore";
-import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton, ScreenHeader, SecondaryButton } from "@coco/shared/components";
 
@@ -21,9 +19,6 @@ export const MyStaffScreen = () => {
 	const { showDialog } = useDialog();
 	const { memberships, refresh, respond, leave, generateCode } = useMyStaffMemberships();
 	const { refetch } = useBusiness();
-	const setAccessMode = useAppStore((s) => s.setAccessMode);
-	const accessMode = useAppStore((s) => s.accessMode);
-	const ownedCount = useBusinessStore((s) => s.businesses.length);
 	const [code, setCode] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 
@@ -56,9 +51,7 @@ export const MyStaffScreen = () => {
 	const handleRespond = async (m: MyStaffMembership, accept: boolean) => {
 		try {
 			await respond(m.id, accept);
-			// Una cuenta sin negocio propio que acepta su primer empleo entra directo como empleado.
-			if (accept && accessMode === "owner" && ownedCount === 0) setAccessMode("staff");
-			else await refetch();
+			await refetch();
 		} catch (err) {
 			fail("No se pudo responder", err);
 		}
@@ -89,8 +82,10 @@ export const MyStaffScreen = () => {
 							<View key={m.id} style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
 								<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{m.businessName}</Text>
 								<Text style={{ color: colors.textSecondaryLight }}>Te invitó a trabajar en su equipo.</Text>
-								<PrimaryButton title="Aceptar" onPress={() => handleRespond(m, true)} />
-								<SecondaryButton title="Rechazar" onPress={() => handleRespond(m, false)} />
+								<View style={styles.row}>
+									<SecondaryButton title="Rechazar" onPress={() => handleRespond(m, false)} style={styles.rowButton} />
+									<PrimaryButton title="Aceptar" onPress={() => handleRespond(m, true)} style={styles.rowButton} />
+								</View>
 							</View>
 						))}
 					</View>
@@ -130,8 +125,10 @@ export const MyStaffScreen = () => {
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						El código sirve una sola vez y vence en 24 horas. Al generar uno nuevo, el anterior deja de funcionar.
 					</Text>
-					<PrimaryButton title={code ? "Generar otro código" : "Generar código"} onPress={handleGenerate} loading={loading} />
-					{code && <PrimaryButton title="Compartir" onPress={handleShare} />}
+					<View style={styles.row}>
+						{code && <SecondaryButton title="Compartir" onPress={handleShare} style={styles.rowButton} />}
+						<PrimaryButton title={code ? "Generar otro" : "Generar código"} onPress={handleGenerate} loading={loading} style={styles.rowButton} />
+					</View>
 				</View>
 			</ScrollView>
 		</View>
@@ -143,6 +140,8 @@ const styles = StyleSheet.create({
 	section: { gap: Spacing.sm },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	card: { borderRadius: BorderRadius.lg, borderWidth: 1, padding: Spacing.md, gap: Spacing.sm },
+	row: { flexDirection: "row", gap: Spacing.sm },
+	rowButton: { flex: 1 },
 	codeBox: { borderRadius: BorderRadius.lg, borderWidth: 1, alignItems: "center", paddingVertical: Spacing.xl },
 	code: { fontSize: FontSize.hero, fontWeight: FontWeight.black, letterSpacing: 4 },
 });

@@ -163,8 +163,10 @@ export const StaffDetailScreen = () => {
 					))}
 				</View>
 
-				<PrimaryButton title="Guardar" onPress={handleSave} loading={saving} disabled={!member || !isScheduleValid(schedule)} style={styles.button} />
-				<SecondaryButton title="Quitar del equipo" onPress={handleRemove} disabled={!member} style={styles.button} />
+				<View style={styles.buttons}>
+					<SecondaryButton title="Quitar" onPress={handleRemove} disabled={!member} style={styles.buttonItem} />
+					<PrimaryButton title="Guardar" onPress={handleSave} loading={saving} disabled={!member || !isScheduleValid(schedule)} style={styles.buttonItem} />
+				</View>
 			</ScrollView>
 		</View>
 	);
@@ -175,5 +177,6 @@ const styles = StyleSheet.create({
 	content: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, gap: Spacing.sm },
 	group: { marginTop: Spacing.md, gap: Spacing.xs },
 	groupTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	button: { marginTop: Spacing.lg },
+	buttons: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.lg },
+	buttonItem: { flex: 1 },
 });
