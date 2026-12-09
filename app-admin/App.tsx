@@ -12,13 +12,13 @@ import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { useAppFonts, useMinimumDuration, useSessionBootstrap } from "@coco/shared/hooks";
-import { CocoLoader, CocoSplash } from "@coco/shared/components";
+import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
 // Un ciclo del loader, igual que en las otras apps.
 const LOADER_MIN_MS = 3600;
 
 function AppContent() {
-	const { user, themeMode, isLoadingAuth } = useAppStore();
+	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
 	const { isDark } = useTheme();
 	const [splashDone, setSplashDone] = useState(false);
 	const fontsReady = useAppFonts();
@@ -37,7 +37,7 @@ function AppContent() {
 	};
 
 	// La app de administración no tiene negocio activo que cargar.
-	useSessionBootstrap(supabase, { role: "admin", loadBusiness: false });
+	const { retrySession } = useSessionBootstrap(supabase, { role: "admin", loadBusiness: false });
 
 	const showLoader = useMinimumDuration(isLoadingAuth, LOADER_MIN_MS);
 
@@ -55,6 +55,11 @@ function AppContent() {
 
 	if (showLoader) {
 		return <CocoLoader color={currentColors.adminBg} />;
+	}
+
+	// Sesión guardada pero sin poder cargar la cuenta (sin red): reintentar en vez del formulario de acceso.
+	if (sessionLoadFailed && !user) {
+		return <SessionRetryScreen color={currentColors.adminBg} onRetry={retrySession} />;
 	}
 
 	return (

@@ -48,7 +48,7 @@ export const useDashboardStats = () => {
 			const created = o.createdAt.getTime();
 			if (o.status === "pending") {
 				pendingCount++;
-				if (o.expiresAt && (!nextExpiry || o.expiresAt < nextExpiry)) {
+				if (o.expiresAt && !o.proposedFor && (!nextExpiry || o.expiresAt < nextExpiry)) {
 					nextExpiry = o.expiresAt;
 				}
 			} else if (isActive(o)) {

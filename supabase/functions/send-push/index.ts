@@ -13,7 +13,56 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
+const EXPO_RECEIPTS_URL = "https://exp.host/--/api/v2/push/getReceipts";
 const EXPO_BATCH_SIZE = 100;
+// Expo conserva los recibos 24 h; se revisan pasados 15 min y se descartan al día.
+const RECEIPT_MIN_AGE_MS = 15 * 60 * 1000;
+const RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+const expoHeaders = () => ({
+	"Content-Type": "application/json",
+	Accept: "application/json",
+	...(Deno.env.get("EXPO_ACCESS_TOKEN") ? { Authorization: `Bearer ${Deno.env.get("EXPO_ACCESS_TOKEN")}` } : {}),
+});
+
+// Revisa los recibos de envíos anteriores: Expo avisa ahí de `DeviceNotRegistered` (app desinstalada).
+// Los tokens muertos se borran de push_tokens; los recibos ya resueltos o vencidos salen de la cola.
+async function settleReceipts() {
+	const now = Date.now();
+	const { data: pending } = await supabase
+		.from("push_receipts_pending")
+		.select("ticket_id, token, created_at")
+		.lt("created_at", new Date(now - RECEIPT_MIN_AGE_MS).toISOString())
+		.limit(1000);
+	if (!pending || pending.length === 0) return;
+
+	const settled: string[] = [];
+	const dead: string[] = [];
+	for (let i = 0; i < pending.length; i += 300) {
+		const chunk = pending.slice(i, i + 300);
+		const res = await fetch(EXPO_RECEIPTS_URL, {
+			method: "POST",
+			headers: expoHeaders(),
+			body: JSON.stringify({ ids: chunk.map((p) => p.ticket_id) }),
+		});
+		if (!res.ok) {
+			console.error("Expo receipts error", res.status, await res.text());
+			continue;
+		}
+		const { data: receipts } = await res.json();
+		for (const p of chunk) {
+			const receipt = receipts?.[p.ticket_id];
+			if (receipt) {
+				settled.push(p.ticket_id);
+				if (receipt.status === "error" && receipt.details?.error === "DeviceNotRegistered") dead.push(p.token);
+			} else if (now - new Date(p.created_at).getTime() > RECEIPT_MAX_AGE_MS) {
+				settled.push(p.ticket_id); // Expo ya no lo guarda
+			}
+		}
+	}
+	if (dead.length > 0) await supabase.from("push_tokens").delete().in("token", dead);
+	if (settled.length > 0) await supabase.from("push_receipts_pending").delete().in("ticket_id", settled);
+}
 
 interface Payload {
 	user_ids: string[];
@@ -56,13 +105,7 @@ Deno.serve(async (req) => {
 		const batch = tokens.slice(i, i + EXPO_BATCH_SIZE);
 		const res = await fetch(EXPO_PUSH_URL, {
 			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				Accept: "application/json",
-				...(Deno.env.get("EXPO_ACCESS_TOKEN")
-					? { Authorization: `Bearer ${Deno.env.get("EXPO_ACCESS_TOKEN")}` }
-					: {}),
-			},
+			headers: expoHeaders(),
 			body: JSON.stringify(
 				batch.map((to) => ({
 					to,
@@ -84,8 +127,12 @@ Deno.serve(async (req) => {
 			continue;
 		}
 		const { data: tickets } = await res.json();
+		const accepted: { ticket_id: string; token: string }[] = [];
 		(tickets ?? []).forEach((t: any, idx: number) => {
-			if (t.status !== "error") return;
+			if (t.status !== "error") {
+				if (t.id) accepted.push({ ticket_id: t.id, token: batch[idx] });
+				return;
+			}
 			if (t.details?.error === "DeviceNotRegistered") {
 				dead.push(batch[idx]);
 			} else {
@@ -94,10 +141,15 @@ Deno.serve(async (req) => {
 				console.error("Expo push ticket error", t.details?.error ?? "", t.message ?? "");
 			}
 		});
+		// El recibo definitivo llega después: se guarda el ticket para revisarlo en un envío futuro.
+		if (accepted.length > 0) await supabase.from("push_receipts_pending").upsert(accepted, { onConflict: "ticket_id" });
 	}
 
 	// Token invalido (app desinstalada): se elimina para no volver a intentarlo.
 	if (dead.length > 0) await supabase.from("push_tokens").delete().in("token", dead);
+
+	// La base llama a esta función de forma asíncrona (pg_net), así que esperar aquí no retrasa a nadie.
+	await settleReceipts().catch((e) => console.error("settleReceipts", e));
 
 	return Response.json({ sent: tokens.length - dead.length, removed: dead.length });
 });

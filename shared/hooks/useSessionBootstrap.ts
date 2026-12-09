@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import type {
 	AuthChangeEvent,
@@ -33,7 +33,8 @@ export function useSessionBootstrap(
 	supabase: SupabaseClient | null | undefined,
 	{ role, loadBusiness = true }: { role: RolesApp; loadBusiness?: boolean },
 ) {
-	const { setUser, setLoadingAuth, setAuthError, setAppRole } = useAppStore();
+	const { setUser, setLoadingAuth, setAuthError, setAppRole, setSessionLoadFailed } = useAppStore();
+	const retryRef = useRef<() => Promise<void>>(async () => {});
 	const { loadActiveBusiness } = useBusiness();
 
 	useEffect(() => {
@@ -55,6 +56,7 @@ export function useSessionBootstrap(
 		};
 
 		const mapAndSetUser = async (supabaseUser: any) => {
+			setSessionLoadFailed(false);
 			try {
 				const { data: dbUser, error } = await supabase
 					.from("users")
@@ -65,11 +67,7 @@ export function useSessionBootstrap(
 				if (error) {
 					console.error("Error al traer usuario de la BD:", error);
 					// Un fallo de consulta no dice nada del rol: se conserva la sesión.
-					if (!useAppStore.getState().user) {
-						setAuthError(
-							"No se pudo cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo.",
-						);
-					}
+					if (!useAppStore.getState().user) setSessionLoadFailed(true);
 					return;
 				}
 
@@ -133,7 +131,15 @@ export function useSessionBootstrap(
 				}
 			} catch (e) {
 				console.error("Error en mapAndSetUser:", e);
+				if (!useAppStore.getState().user) setSessionLoadFailed(true);
 			}
+		};
+
+		retryRef.current = async () => {
+			const { data } = await supabase.auth.getSession();
+			if (!isMounted || !data.session?.user) return;
+			// Sin loader a pantalla completa: la pantalla de reintento ya muestra su propio indicador.
+			await mapAndSetUser(data.session.user);
 		};
 
 		const { data: authListener } = supabase.auth.onAuthStateChange(
@@ -153,6 +159,7 @@ export function useSessionBootstrap(
 					}, 0);
 				} else {
 					setUser(null);
+					setSessionLoadFailed(false);
 					// Al cerrar sesión no debe quedar nada de la cuenta anterior: la siguiente
 					// cuenta veía sus pedidos, cifras y catálogo hasta que cargaban los suyos.
 					useAppStore.getState().setActiveBusiness(null);
@@ -173,6 +180,9 @@ export function useSessionBootstrap(
 		};
 	}, []);
 
+	/** Vuelve a cargar la cuenta de la sesión guardada (pantalla "No pudimos cargar tu cuenta"). */
+	const retrySession = () => retryRef.current();
+
 	// En React Native supabase-js no renueva el token mientras la app está en segundo
 	// plano ni al volver; sin esto el JWT vence ("PGRST303 JWT expired") y las consultas fallan.
 	useEffect(() => {
@@ -185,4 +195,6 @@ export function useSessionBootstrap(
 		});
 		return () => sub.remove();
 	}, [supabase]);
+
+	return { retrySession };
 }

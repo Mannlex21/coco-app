@@ -89,7 +89,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [rescheduleVisible, setRescheduleVisible] = useState(false);
 	const [proposeVisible, setProposeVisible] = useState(false);
 	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
-	const remaining = useOrderCountdown(order?.expiresAt);
+	// Con una propuesta de horario en espera el plazo original ya no corre: manda el de la propuesta.
+	const remaining = useOrderCountdown(order?.proposedFor ? undefined : order?.expiresAt);
 	const timezone = useBusinessTimezone();
 	const autoAssign = useAppStore(
 		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
@@ -211,7 +212,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				<View style={styles.statusRow}>
 					<OrderStatusBadge order={order} />
 					{isPending ? (
-						<OrderCountdown expiresAt={order.expiresAt} />
+						<OrderCountdown expiresAt={order.proposedFor ? undefined : order.expiresAt} />
 					) : (
 						<Text
 							style={{

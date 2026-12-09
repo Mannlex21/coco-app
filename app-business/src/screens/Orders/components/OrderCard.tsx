@@ -98,7 +98,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 				</Text>
 			</View>
 
-			{isNew && <OrderCountdown expiresAt={order.expiresAt} />}
+			{isNew && <OrderCountdown expiresAt={order.proposedFor ? undefined : order.expiresAt} />}
 		</TouchableOpacity>
 	);
 };

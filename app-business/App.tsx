@@ -12,13 +12,13 @@ import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { useAppFonts, useMinimumDuration, useSessionBootstrap } from "@coco/shared/hooks";
-import { CocoLoader, CocoSplash } from "@coco/shared/components";
+import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
 // Un ciclo del loader: C con nuez → o con brote → de vuelta, más un respiro.
 const LOADER_MIN_MS = 3600;
 
 function AppContent() {
-	const { user, themeMode, isLoadingAuth } = useAppStore();
+	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
 	const { isDark } = useTheme();
 	const [isRegistering, setIsRegistering] = useState(false);
 	const [splashDone, setSplashDone] = useState(false);
@@ -38,7 +38,7 @@ function AppContent() {
 		},
 	};
 
-	useSessionBootstrap(supabase, { role: "business" });
+	const { retrySession } = useSessionBootstrap(supabase, { role: "business" });
 
 	// El loader dura al menos un ciclo completo de su animación (≈3.2 s).
 	const showLoader = useMinimumDuration(isLoadingAuth, LOADER_MIN_MS);
@@ -60,6 +60,11 @@ function AppContent() {
 	// Cargas posteriores (p. ej. al iniciar sesión): loader propio, no el splash.
 	if (showLoader) {
 		return <CocoLoader color={currentColors.businessBg} />;
+	}
+
+	// Sesión guardada pero sin poder cargar la cuenta (sin red): reintentar en vez del formulario de acceso.
+	if (sessionLoadFailed && !user) {
+		return <SessionRetryScreen color={currentColors.businessBg} onRetry={retrySession} />;
 	}
 
 	return (

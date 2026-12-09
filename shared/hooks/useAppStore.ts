@@ -45,6 +45,9 @@ export interface AppState {
 	setAppRole: (role: "business" | "driver" | "client" | "admin") => void;
 	authError: string | null;
 	setAuthError: (error: string | null) => void;
+	/** Hay sesión guardada pero no se pudo cargar la cuenta (sin red): se ofrece reintentar. */
+	sessionLoadFailed: boolean;
+	setSessionLoadFailed: (failed: boolean) => void;
 	activeOrder: Order | null;
 	setActiveOrder: (order: Order | null) => void;
 	activeBusiness: Business | null;
@@ -88,6 +91,8 @@ export const useAppStore = create<AppState>()(
 			setAppRole: (appRole) => set({ appRole }),
 			authError: null,
 			setAuthError: (authError) => set({ authError }),
+			sessionLoadFailed: false,
+			setSessionLoadFailed: (sessionLoadFailed) => set({ sessionLoadFailed }),
 			themeMode: "light",
 			setThemeMode: (mode) => set({ themeMode: mode }),
 			activeOrder: null,

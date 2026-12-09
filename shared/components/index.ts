@@ -27,3 +27,4 @@ export * from "./ServiceSlotPicker";
 export { FloatingTabBar } from "./FloatingTabBar";
 export * from "@coco/shared/components/PasswordInput";
 export * from "@coco/shared/components/ReviewsSection";
+export * from "@coco/shared/components/SessionRetryScreen";
