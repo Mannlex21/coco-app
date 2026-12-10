@@ -725,7 +725,7 @@ Cuentas: `repartidor.independiente`, `qa.driver.moto`, `repartidor.propio` (prop
 
 | ID | Tipo | Caso | Esperado | Capa | Estado |
 |---|---|---|---|---|---|
-| S20-HP1 | HP | app-driver: Perfil → «Municipios donde trabajas»: ver la lista, agregar Tepic (estado + municipio), quitarlo (pide confirmación) | La lista cambia; el municipio de la dirección predeterminada dice «Tu dirección»; al quitar el último avisa que no recibirá ofertas | UI | ⬜ |
+| S20-HP1 | HP | app-driver: Perfil → «Municipios donde trabajas»: ver la lista, agregar Tepic (estado + municipio), quitarlo (pide confirmación) | La lista cambia; el municipio de la dirección predeterminada dice «Tu dirección»; al quitar el último avisa que no recibirá ofertas | UI | ✅ 10-Dic (tester, driver repartidor.independiente): lista OK con «Tu dirección» en Tuxpan; agregar Tepic (Nayarit) y quitarlo con confirmación «Dejar de trabajar aquí» OK. No probado: quitar el último municipio (dejaría sin datos a la cuenta de prueba) |
 | S20-HP2 | HP | Pedido Tuxpan → entrega en Tepic con dos independientes en línea: uno solo con Tuxpan y otro con Tuxpan y Tepic; el negocio lo ofrece | Solo el que cubre ambos recibe oferta y push; el otro no ve nada | UI/SQL | ⬜ |
 | S20-HP3 | HP | Con un pedido abierto Tuxpan → Tepic ofrecido, el independiente que solo tenía Tuxpan agrega Tepic | Le llega la oferta al instante (sin desconectarse) | UI | ⬜ |
 | S20-HP4 | HP | Mandado: el cliente elige «Municipio donde se hace» (por defecto el de la entrega) distinto al de entrega | Solo lo ven repartidores que cubren origen y entrega; sin municipio no deja pedirlo | UI | ⬜ |
