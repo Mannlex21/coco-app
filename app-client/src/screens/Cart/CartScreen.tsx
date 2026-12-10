@@ -32,7 +32,12 @@ export const CartScreen = () => {
 	const businessId = useAppStore((s) => s.cartBusinessId);
 	const total = useAppStore((s) => s.cartTotal());
 	const note = useAppStore((s) => s.cartNote);
-	const { business, loading } = useBusinessById(businessId);
+	const { business, loading, error, refetch } = useBusinessById(businessId);
+	// Sin negocio no se puede continuar: decir por qué (sin red → reintentar; si no, la base no lo deja ver:
+	// suspendido o fuera del alcance de la dirección predeterminada).
+	const unavailable = !business && !loading
+		? error ?? "Este negocio no está disponible para tu dirección actual. Cambia tu dirección o vacía el carrito."
+		: null;
 
 	const belowMinimum = !!business && total < business.minOrder;
 	const isService = cart.length > 0 && cart.every((i) => i.kind === "service");
@@ -100,6 +105,16 @@ export const CartScreen = () => {
 							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
 							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
 						</View>
+						{unavailable && (
+							<View style={styles.totalRow}>
+								<Text style={{ flex: 1, color: colors.warning, fontSize: FontSize.sm }}>{unavailable}</Text>
+								{error && (
+									<Text accessibilityRole="button" onPress={refetch} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+										Reintentar
+									</Text>
+								)}
+							</View>
+						)}
 						{belowMinimum && (
 							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 								El pedido mínimo de este negocio es {formatMoney(business!.minOrder)}.

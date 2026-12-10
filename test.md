@@ -778,6 +778,7 @@ Cuentas: `cliente.frecuente` (Casa en Nayarit|Tuxpan), dueño de `QA_Negocio_Nue
 | S22-SEC1 | SEC | Dueño B actualiza `delivery_cost` de un municipio del negocio A; dueño cambia `municipality_key`/`business_id` de su fila por API | 0 filas (RLS) / sin permiso (solo se puede actualizar la columna `delivery_cost`) | API | ⬜ (10-Dic dev: privilegio UPDATE solo en `delivery_cost`) |
 | S22-SEC2 | SEC | Cliente manda `delivery_cost` manipulado al crear el pedido | El trigger lo sobrescribe con el costo del municipio | API | ⬜ |
 | S22-ERR1 | ERR | Checkout a domicilio sin red (modo avión) o mientras se calcula el envío | La fila Envío dice «Calculando…» (o «Reintentar» si falla) y no se puede confirmar; nunca muestra el costo base del negocio como respaldo; con red, «Reintentar» muestra el costo del municipio de la dirección elegida | UI | ⬜ |
+| S22-ERR2 | ERR | Carrito sin red (modo avión al abrir «Tu carrito») y carrito de un negocio que no atiende el municipio de la dirección predeterminada (p. ej. predeterminada en otro municipio fuera del alcance) | Sin red: «Continuar» deshabilitado con «No se pudo cargar el negocio. Revisa tu conexión.» y «Reintentar» (con red vuelve a habilitar «Continuar»). Fuera de alcance: «Continuar» deshabilitado con «Este negocio no está disponible para tu dirección actual…»; al volver a una dirección atendida, «Continuar» se habilita | UI | ⬜ |
 
 ## 7. Matriz de cobertura por tipo de caso
 
