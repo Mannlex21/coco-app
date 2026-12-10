@@ -567,7 +567,7 @@ Prerrequisito: build con `google-services.json` y `send-push` desplegada; Expo G
 | S12-HP4 | HP | Oferta con sonido propio (canal `offers`) y vida corta (2 min) | Suena; no llega una oferta vencida | UI | ⬜ |
 | S12-HP5 | HP | Bandeja `user_notifications`: llega, marca leída, 60 días de retención | Realtime | UI | 🟡 08-Dic (UI app-client): la bandeja muestra con título, texto, ícono y punto de no leída los avisos generados por mis pruebas (cuenta suspendida/reactivada, contraoferta, cita confirmada/cancelada); falta marcar como leída y la retención de 60 días |
 | S12-NEG1 | NEG | Apagar un tipo de aviso en preferencias | No se envía (`send_push` respeta `notification_prefs`) pero se conserva el resto | UI | 🟡 |
-| S12-NEG2 | NEG | Denegar el permiso del sistema y luego concederlo | Reintenta registrar token al volver a primer plano | UI | ⬜ |
+| S12-NEG2 | NEG | Denegar el permiso del sistema y luego concederlo | Reintenta registrar token al volver a primer plano | UI | ✅ 11-Dic: client, permiso revocado (pm revoke) → al abrir pide permiso; «Allow» → granted=true, sin crash ni "Error registrando push" en logcat; background→foreground OK. Código: `usePushNotifications` reintenta en AppState "active". |
 | S12-EC1 | EC | Cerrar sesión: el token se borra y ya no llegan avisos del usuario anterior | Sin avisos cruzados | UI | ⬜ |
 | S12-COR1 | COR | Cambiar de cuenta en el mismo teléfono | El token pasa al usuario nuevo | UI/API | ⬜ |
 | S12-ERR1 | ERR | Token `DeviceNotRegistered` | Se borra de `push_tokens` | SQL | 🟡 09-Dic (revisión de código): `send-push` borra de `push_tokens` los tokens con `DeviceNotRegistered` del ticket; los recibos diferidos no se consultan (L-23) |
