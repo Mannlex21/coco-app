@@ -13,6 +13,11 @@ Separado de `test.md` el 10-Dic-2026 (decisión del dueño). **No se prueba ahor
 - Redirect URLs de Auth ya incluyen `coco-client://**`, `coco-business://**`, `coco-driver://**`.
 - app-admin no tiene `scheme` en `app.json` (no recibe enlaces).
 
+## Actualización 10-Dic (tarde)
+- SMTP propio con Resend ya funciona (dominio `email.mannlex21.dev`); plantillas en `Coco	emplates\`.
+- Recuperar contraseña (S01-HP3, S01-NEG5) volvió a `test.md`: el código se obtiene con `confirm-link.ps1 ... recovery -Otp`, sin leer el correo.
+- Aquí queda lo que depende de "Confirm email" (S01-NEG2) y L-40 se reprueba dentro de S01-HP3.
+
 ## Cuando se retome
 1. Configurar SMTP propio y subir el límite de correos.
 2. Activar "Confirm email" en Authentication → Providers → Email.
@@ -24,9 +29,7 @@ Separado de `test.md` el 10-Dic-2026 (decisión del dueño). **No se prueba ahor
 
 | ID | Tipo | Caso | Esperado | Capa | Estado |
 |---|---|---|---|---|---|
-| S01-HP3 | HP | Recuperar contraseña con código de 6 dígitos (correo real) | Código llega, cambia la contraseña, entra | UI | ⬜ |
 | S01-NEG2 | NEG | Correo no confirmado | Mensaje en español | UI | 🟡 BLOQUEADO 09-Dic: el registro de cliente entra directo a la app (sin paso de confirmación), así que no se puede crear una cuenta no confirmada desde la app; requiere confirmación de correo activada en Auth. 10-Dic (reintento): `qa-verif1@example.com` y `qa-verif1@coco.test` → Supabase "Email address ... is invalid" (mensaje UI genérico "Ocurrió un problema al registrarte."); `cliente.verif1@coco.test` → "Demasiados intentos" (rate limit de correo de Auth). Pendiente: reintentar registro cuando pase el límite y luego `confirm-link.ps1 client <correo>` |
-| S01-NEG5 | NEG | Código de recuperación incorrecto, vencido y reutilizado | Rechazado cada vez | UI | 🟡 BLOQUEADO 09-Dic: el caso necesita el código de 6 dígitos que llega por correo real; el tester no tiene acceso al buzón de cuentas de prueba (solo SQL/Dashboard). Intento 09-Dic: «Enviar código» con cliente.citas@coco.test → "No pudimos enviar el código. Inténtalo de nuevo." (2 veces); no llega código, así que no se puede probar código correcto/incorrecto/vencido/reutilizado. Ver L-40 |
 
 ## Bug asociado
 
