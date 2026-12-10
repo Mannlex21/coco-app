@@ -193,7 +193,7 @@ Cuentas: `cliente.nuevo`, `negocio.multi`, `repartidor.nuevo`, `cliente.suspendi
 
 | ID | Tipo | Caso | Esperado | Capa | Estado |
 |---|---|---|---|---|---|
-| S01-HP1 | HP | Registrar cuenta nueva en cada una de las 3 apps | Fila en `users` con el rol de la app; entra a su app | UI | 🟡 client ✅ |
+| S01-HP1 | HP | Registrar cuenta nueva en cada una de las 3 apps | Fila en `users` con el rol de la app; entra a su app | UI | ✅ client ✅, business ✅ (bva.hp1@coco.test → "¡Hola, Socio!"), driver ✅ (driver.hp1@coco.test → onboarding de vehículo) · 09-Dic |
 | S01-HP2 | HP | Login → cerrar app → reabrir | Sesión persiste (SecureStore) sin pedir login | UI | 🟡 client ✅ |
 | S01-HP4 | HP | Cambiar contraseña desde Perfil (pide la actual) | Cambia; la anterior ya no sirve | UI | ⬜ |
 | S01-HP5 | HP | Login con Google en cliente | Cuenta sin rol nace y la app le agrega `client` (`ensure_my_role`) | UI | ⬜ |
