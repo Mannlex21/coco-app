@@ -680,7 +680,7 @@ Los comprobantes de depósito (cliente), de devolución (negocio) y las capturas
 
 | ID | Tipo | Caso | Esperado | Nivel | Estado |
 |---|---|---|---|---|---|
-| S18-HP1 | HAP | app-client: cita con apartado → «Ya deposité» con foto → ver el comprobante en el pedido | Se sube; `orders.deposit_proof_url` es una ruta `customers/<uid>/deposits/<pedido>/…` (no `https://`); la miniatura se ve | UI+SQL | ⬜ |
+| S18-HP1 | HAP | app-client: cita con apartado → «Ya deposité» con foto → ver el comprobante en el pedido | Se sube; `orders.deposit_proof_url` es una ruta `customers/<uid>/deposits/<pedido>/…` (no `https://`); la miniatura se ve | UI+SQL | 🟡 10-Dic (tester, UI): cita nueva Barbería #3545BB (vie 11 dic 11:00, apartado $50) → adjunta foto (existente de galería), miniatura visible, «Ya deposité» → «avisaste que ya depositaste». Falta SQL: confirmar que `deposit_proof_url` es ruta `customers/<uid>/deposits/…` (no https). |
 | S18-HP2 | HAP | app-business: la misma cita muestra el comprobante del cliente; tocarlo lo abre completo | Se ve y abre (URL firmada `…/object/sign/coco-private/…?token=`) | UI | ⬜ |
 | S18-HP3 | HAP | app-business: cita cancelada con apartado → «Subir comprobante y confirmar» → la tarjeta muestra el comprobante | `refund_evidence_url` es ruta `merchants/<negocio>/refunds/<pedido>/…`; se ve en business y en app-admin Pendientes → Reembolsos (si hay reporte) | UI+SQL | ⬜ |
 | S18-HP4 | HAP | app-business: reportar inasistencia con 1–5 capturas → app-admin Pendientes → Inasistencias | `client_reports.evidence_urls` con rutas `merchants/<negocio>/reports/<pedido>/…`; el admin ve todas las miniaturas | UI+SQL | ⬜ |
