@@ -280,7 +280,7 @@ Prerrequisito: 4500 aplicada. Cuentas: `negocio.multi`, `negocio.pizzeria`, `cli
 | S03-HP5 | HP | Entrega de recoger en tienda | Misma cuota (una sola) | SQL | ✅ |
 | S03-HP6 | HP | Envío gratis pagado por el negocio | `delivery_cost = 0`, `total = subtotal`, `shipping_sponsor = business`, sin abono | SQL | ✅ |
 | S03-HP7 | HP | Envío gratis patrocinado por Coco, llevado por independiente | `shipping_credit = driver_fee` y fila `free_shipping_credit` negativa en el ledger | SQL | ✅ |
-| S03-HP8 | HP | Admin registra pago del negocio | `weeklyDebt` baja; asiento en ledger; `lastPaymentDate` actualizado | UI/SQL | 🟡 |
+| S03-HP8 | HP | Admin registra pago del negocio | `weeklyDebt` baja; asiento en ledger; `lastPaymentDate` actualizado | UI/SQL | ✅ 12-Dic: Pizzería Don Marco (admin) adeudo $491 → pago $200 → «Saldo por pagar» $291; movimiento «Pago registrado» -$200; «Último pago» 10 dic 2026 |
 | S03-BVA1 | BVA | `free_shipping_min` = M: subtotal M−0.01, M, M+0.01 | Solo M y M+0.01 son gratis (`>=`) | SQL | ✅ |
 | S03-BVA2 | BVA | `free_shipping_min` NULL, 0 y negativo | NULL = no ofrece; 0 = siempre gratis; negativo = rechazar o tratar como 0 | SQL | ✅ |
 | S03-BVA3 | BVA | Km incluidos: distancia = incluidos −0.1, =, +0.1 | Solo cobra km por encima | SQL | ✅ 08-Dic (SQL con ROLLBACK, tarifa/km = 5): 2.9 y 3.0 km → 20.00; 3.1 km → 20.50; 4 km → 25; 10 km → 55 |
@@ -299,7 +299,7 @@ Prerrequisito: 4500 aplicada. Cuentas: `negocio.multi`, `negocio.pizzeria`, `cli
 | S03-NEG3 | NEG | Pago admin de 0, negativo y sin negocio | "El monto debe ser mayor a 0" / "Negocio no encontrado" | API | ✅ |
 | S03-NEG4 | NEG | `app_admin_adjust_balance` sin nota o sin monto | "Indica el monto y el motivo" | API | ✅ |
 | S03-NEG5 | NEG | `free_shipping_sponsor` con valor inválido | "Patrocinador no válido" | API | ✅ |
-| S03-EXC1 | EXC | Pago mayor al adeudo | `weeklyDebt` queda negativo = saldo a favor; la UI lo muestra bien | SQL/UI | 🟡 |
+| S03-EXC1 | EXC | Pago mayor al adeudo | `weeklyDebt` queda negativo = saldo a favor; la UI lo muestra bien | SQL/UI | ✅ 12-Dic: Pizzería Don Marco adeudo $291 → pago $350 → UI «Saldo a favor» $59.00; movimiento -$350 |
 | S03-EXC2 | EXC | Negocio sin `location` o destino `(0,0)` con tarifa por km | `coalesce(km,0)`: tarifa base, sin error | SQL | ✅ 08-Dic (SQL con ROLLBACK): destino `(0,0)` y destino NULL → tarifa base 20.00, sin error |
 | S03-EXC3 | EXC | Pedido pasa a `delivered` dos veces (reintento) | Una sola cuota; no doble asiento | SQL | ✅ |
 | S03-INV1 | INV | **Invariante:** `sum(business_ledger.amount)` por negocio = `weeklyDebt` (± pagos) tras una batería de pedidos y pagos | Siempre cuadra | SQL | ✅ |
