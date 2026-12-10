@@ -365,6 +365,25 @@ export const resolveReport = (a: {
 export const setSetting = (key: string, value: number) =>
 	call<void>("app_admin_set_setting", { p_key: key, p_value: value });
 
+/** Pareja de municipios (claves "Estado|Municipio", a < b) y su recargo de envío; amount null = sin tarifa. */
+export interface MunicipalityFee {
+	municipality_a: string;
+	municipality_b: string;
+	amount: number | null;
+	updated_at: string | null;
+	/** Algún negocio con repartidor de la plataforma está en uno y atiende el otro. */
+	needed: boolean;
+}
+
+/** Mismo tope que valida la base (migración 9000). */
+export const MUNICIPALITY_FEE_MAX = 1000;
+
+export const listMunicipalityFees = () => call<MunicipalityFee[]>("app_admin_municipality_fees");
+
+/** amount null quita la tarifa de la pareja. */
+export const setMunicipalityFee = (a: string, b: string, amount: number | null) =>
+	call<void>("app_admin_set_municipality_fee", { p_a: a, p_b: b, p_amount: amount });
+
 export const saveGroup = (g: CategoryGroup) =>
 	call<void>("app_admin_save_group", {
 		p_id: g.id,

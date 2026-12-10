@@ -70,6 +70,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
 	report_upheld: "Resolvió un reporte (procede)",
 	report_dismissed: "Desestimó un reporte",
 	setting: "Cambió un ajuste",
+	municipality_fee: "Cambió la tarifa entre dos municipios",
 	catalog_group: "Guardó un grupo de giros",
 	catalog_category: "Guardó un giro",
 	catalog_vehicle: "Guardó un tipo de vehículo",
