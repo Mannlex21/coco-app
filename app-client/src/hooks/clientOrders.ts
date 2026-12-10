@@ -345,7 +345,7 @@ export const useClientActions = () => {
 	// "Ya deposité": sube la foto del comprobante y avisa al negocio para que confirme el apartado.
 	const reportDeposit = async (orderId: string, proofUri: string) => {
 		if (!userId) throw new Error("Sesión no válida");
-		const { url, error: uploadError } = await new StorageRepository(supabase).uploadImage(
+		const { url, error: uploadError } = await new StorageRepository(supabase).uploadPrivateImage(
 			proofUri,
 			"customers",
 			userId,

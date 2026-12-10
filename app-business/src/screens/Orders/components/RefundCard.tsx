@@ -10,6 +10,7 @@ import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import * as ImagePicker from "expo-image-picker";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton } from "@coco/shared/components";
 import { formatMoney } from "@/screens/Orders/orderUi";
@@ -25,6 +26,7 @@ interface Props {
 export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 	const { colors } = useTheme();
 	const timezone = useBusinessTimezone();
+	const evidenceUrl = usePrivateMediaUrl(order.refundEvidenceUrl);
 	if (!order.depositRefund) return null;
 
 	const pickEvidence = async () => {
@@ -61,9 +63,9 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 					<Text style={[styles.strong, { color: colors.success }]}>
 						Apartado devuelto ({formatMoney(order.depositAmount)})
 					</Text>
-					{order.refundEvidenceUrl && (
-						<TouchableOpacity onPress={() => Linking.openURL(order.refundEvidenceUrl!)} activeOpacity={0.8}>
-							<Image source={{ uri: order.refundEvidenceUrl }} style={styles.evidence} />
+					{!!evidenceUrl && (
+						<TouchableOpacity onPress={() => Linking.openURL(evidenceUrl)} activeOpacity={0.8}>
+							<Image source={{ uri: evidenceUrl }} style={styles.evidence} />
 						</TouchableOpacity>
 					)}
 				</>

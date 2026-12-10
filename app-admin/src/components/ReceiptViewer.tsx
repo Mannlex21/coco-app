@@ -4,10 +4,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
 
-/** Miniatura de un comprobante; al tocarla se abre a pantalla completa. */
-export const ReceiptThumb = ({ url, label = "Comprobante" }: { url: string; label?: string }) => {
+/**
+ * Miniatura de un comprobante; al tocarla se abre a pantalla completa.
+ * `src` es la ruta en el bucket privado (se firma aquí) o una URL pública antigua.
+ */
+export const ReceiptThumb = ({ src, label = "Comprobante" }: { src: string; label?: string }) => {
 	const { colors } = useTheme();
+	const url = usePrivateMediaUrl(src);
 	const [open, setOpen] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [failed, setFailed] = useState(false);
@@ -22,8 +27,12 @@ export const ReceiptThumb = ({ url, label = "Comprobante" }: { url: string; labe
 					<View style={styles.thumbFallback}>
 						<Ionicons name="image-outline" size={22} color={colors.textSecondaryLight} />
 					</View>
-				) : (
+				) : url ? (
 					<Image source={{ uri: url }} style={styles.thumb} onError={() => setFailed(true)} />
+				) : (
+					<View style={styles.thumbFallback}>
+						<ActivityIndicator color={colors.textSecondaryLight} />
+					</View>
 				)}
 				<View style={styles.thumbText}>
 					<Text style={[styles.label, { color: colors.textPrimaryLight }]}>{label}</Text>
@@ -40,13 +49,15 @@ export const ReceiptThumb = ({ url, label = "Comprobante" }: { url: string; labe
 						<Ionicons name="close" size={28} color={colors.textOnPrimary} />
 					</Pressable>
 					{loading && !failed && <ActivityIndicator color={colors.textOnPrimary} style={styles.spinner} />}
-					<Image
-						source={{ uri: url }}
-						style={styles.full}
-						resizeMode="contain"
-						onLoadEnd={() => setLoading(false)}
-						onError={() => setFailed(true)}
-					/>
+					{!!url && (
+						<Image
+							source={{ uri: url }}
+							style={styles.full}
+							resizeMode="contain"
+							onLoadEnd={() => setLoading(false)}
+							onError={() => setFailed(true)}
+						/>
+					)}
 				</View>
 			</Modal>
 		</>

@@ -8,7 +8,11 @@ export interface UploadResult {
 	error: string | null;
 }
 
+// Público: logos, portadas, fotos de producto, avatares, vehículos.
 const BUCKET = "coco-media";
+// Privado: comprobantes de depósito/devolución y evidencias de inasistencia (se leen con URL firmada).
+const PRIVATE_BUCKET = "coco-private";
+const SIGNED_URL_SECONDS = 300;
 
 export class StorageRepository {
 	constructor(private readonly supabase: SupabaseClient) {}
@@ -44,40 +48,67 @@ export class StorageRepository {
 		customFileName?: string,
 	): Promise<UploadResult> {
 		try {
-			const fileExt = fileUri.split(".").pop()?.toLowerCase() ?? "jpg";
-
-			// Si mandas un nombre fijo, lo usamos. Si no, usamos el timestamp.
-			const nameToUse = customFileName
-				? `${customFileName}.${fileExt}`
-				: `img_${Date.now()}.${fileExt}`;
-
-			const pathSegments = [entity, entityId];
-			if (subPath.length > 0) pathSegments.push(...subPath);
-			pathSegments.push(nameToUse);
-
-			const fullPath = pathSegments.join("/");
-
-			// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
-			// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
-			const contentType = `image/${fileExt === "jpg" ? "jpeg" : fileExt}`;
-			const body = await (await fetch(fileUri)).arrayBuffer();
-
-			const { error: uploadError } = await this.supabase.storage
-				.from(BUCKET)
-				.upload(fullPath, body, { contentType, upsert: true });
-
-			if (uploadError) throw uploadError;
-
-			const { data } = this.supabase.storage
-				.from(BUCKET)
-				.getPublicUrl(fullPath);
-
+			const fullPath = await this.upload(BUCKET, fileUri, [entity, entityId, ...subPath], customFileName);
+			const { data } = this.supabase.storage.from(BUCKET).getPublicUrl(fullPath);
 			return { url: data.publicUrl, error: null };
 		} catch (err: any) {
-			return {
-				url: null,
-				error: err.message ?? "Error en la carga de imagen",
-			};
+			return { url: null, error: err.message ?? "Error en la carga de imagen" };
 		}
+	}
+
+	/**
+	 * Sube un comprobante o evidencia al bucket privado. Devuelve en `url` la RUTA del archivo
+	 * (no una URL pública): se guarda tal cual y se firma al mostrarla con `resolvePrivateUrl`.
+	 */
+	async uploadPrivateImage(
+		fileUri: string,
+		entity: EntityType,
+		entityId: string,
+		subPath: string[],
+		customFileName?: string,
+	): Promise<UploadResult> {
+		try {
+			const fullPath = await this.upload(PRIVATE_BUCKET, fileUri, [entity, entityId, ...subPath], customFileName);
+			return { url: fullPath, error: null };
+		} catch (err: any) {
+			return { url: null, error: err.message ?? "Error en la carga de imagen" };
+		}
+	}
+
+	/**
+	 * URL para mostrar un archivo guardado con `uploadPrivateImage`. Acepta también las URLs públicas
+	 * antiguas (filas anteriores al bucket privado) y las devuelve tal cual. null si no hay permiso.
+	 */
+	async resolvePrivateUrl(ref: string): Promise<string | null> {
+		if (/^https?:\/\//i.test(ref)) return ref;
+		const { data, error } = await this.supabase.storage
+			.from(PRIVATE_BUCKET)
+			.createSignedUrl(ref, SIGNED_URL_SECONDS);
+		return error ? null : data.signedUrl;
+	}
+
+	private async upload(
+		bucket: string,
+		fileUri: string,
+		folder: string[],
+		customFileName?: string,
+	): Promise<string> {
+		const fileExt = fileUri.split(".").pop()?.toLowerCase() ?? "jpg";
+		// Si mandas un nombre fijo, lo usamos. Si no, usamos el timestamp.
+		const nameToUse = customFileName
+			? `${customFileName}.${fileExt}`
+			: `img_${Date.now()}.${fileExt}`;
+		const fullPath = [...folder, nameToUse].join("/");
+
+		// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
+		// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
+		const contentType = `image/${fileExt === "jpg" ? "jpeg" : fileExt}`;
+		const body = await (await fetch(fileUri)).arrayBuffer();
+
+		const { error } = await this.supabase.storage
+			.from(bucket)
+			.upload(fullPath, body, { contentType, upsert: true });
+		if (error) throw error;
+		return fullPath;
 	}
 }

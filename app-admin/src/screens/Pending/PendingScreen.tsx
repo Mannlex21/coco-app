@@ -193,7 +193,7 @@ const Reports = ({ openOnly, onChanged }: { openOnly: boolean; onChanged: () => 
 						<InfoLine label="Apartado" value={money(r.deposit_amount)} />
 						<InfoLine label="Reembolso" value={r.deposit_refund ?? "—"} />
 						<InfoLine label="Reportado" value={fmtDateTime(r.created_at)} />
-						{!!r.refund_evidence_url && <ReceiptThumb url={r.refund_evidence_url} label="Comprobante del negocio" />}
+						{!!r.refund_evidence_url && <ReceiptThumb src={r.refund_evidence_url} label="Comprobante del negocio" />}
 						{r.status !== "open" && (
 							<>
 								{!!r.admin_note && <Text style={[styles.note, { color: colors.textSecondaryLight }]}>Nota: {r.admin_note}</Text>}
@@ -305,7 +305,7 @@ const ClientReports = ({ onChanged }: { onChanged: () => void }) => {
 							</Text>
 						)}
 						{r.evidence_urls.map((url, i) => (
-							<ReceiptThumb key={url} url={url} label={`Evidencia ${i + 1} de ${r.evidence_urls.length}`} />
+							<ReceiptThumb key={url} src={url} label={`Evidencia ${i + 1} de ${r.evidence_urls.length}`} />
 						))}
 						{r.status !== "open" && (
 							<>

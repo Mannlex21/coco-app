@@ -14,6 +14,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { CASH_PAYMENT_NOTES } from "@coco/shared/constants";
+import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import {
 	useOrders,
@@ -96,6 +98,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	// Con una propuesta de horario en espera el plazo original ya no corre: manda el de la propuesta.
 	const remaining = useOrderCountdown(order?.proposedFor ? undefined : order?.expiresAt);
 	const timezone = useBusinessTimezone();
+	// Comprobante del cliente: ruta del bucket privado (o URL pública antigua) → URL firmada.
+	const depositProofUrl = usePrivateMediaUrl(order?.depositPaidAt ? undefined : order?.depositProofUrl);
 	const autoAssign = useAppStore(
 		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
 	);
@@ -364,9 +368,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									: "Si el cliente no asiste a su cita, el apartado se conserva."}
 							</Text>
 						)}
-						{!!order.depositProofUrl && !order.depositPaidAt && (
-							<TouchableOpacity onPress={() => Linking.openURL(order.depositProofUrl!)} activeOpacity={0.8}>
-								<Image source={{ uri: order.depositProofUrl }} style={{ width: "100%", height: 180, borderRadius: 8 }} resizeMode="cover" />
+						{!!depositProofUrl && (
+							<TouchableOpacity onPress={() => Linking.openURL(depositProofUrl)} activeOpacity={0.8}>
+								<Image source={{ uri: depositProofUrl }} style={{ width: "100%", height: 180, borderRadius: 8 }} resizeMode="cover" />
 								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs, marginTop: 4 }}>
 									Comprobante del cliente (toca para verlo completo)
 								</Text>
@@ -616,7 +620,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					>
 						{order.paymentStatus === "paid"
 							? "Pagado"
-							: "Se cobra en efectivo al entregar"}
+							: CASH_PAYMENT_NOTES[order.fulfillment]}
 					</Text>
 				</Card>
 

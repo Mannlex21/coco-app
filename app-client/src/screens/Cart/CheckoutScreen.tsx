@@ -13,7 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
+import { CASH_PAYMENT_NOTES, FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -228,7 +228,7 @@ export const CheckoutScreen = () => {
 					<Block title="Recoges en">
 						<Text style={{ color: colors.textPrimaryLight }}>{business.address}</Text>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Listo en unos {business.prepTimeMinutes} min tras confirmarlo. Pagas en el negocio.
+							Listo en unos {business.prepTimeMinutes} min tras confirmarlo.
 						</Text>
 					</Block>
 				)}
@@ -264,7 +264,7 @@ export const CheckoutScreen = () => {
 						{fulfillment === "delivery"
 							? "Pagas en efectivo al repartidor al recibir tu pedido."
 							: fulfillment === "pickup"
-								? "Pagas en efectivo en el negocio."
+								? `${CASH_PAYMENT_NOTES.pickup}.`
 								: "El negocio fija el monto final al terminar el servicio."}
 					</Text>
 					{fulfillment === "service" && depositDue > 0 && (

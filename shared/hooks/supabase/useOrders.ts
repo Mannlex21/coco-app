@@ -230,7 +230,7 @@ export const useOrders = () => {
 		const storage = new StorageRepository(supabase);
 		const urls: string[] = [];
 		for (let i = 0; i < evidenceUris.length; i++) {
-			const { url, error: uploadError } = await storage.uploadImage(evidenceUris[i], "merchants", order.businessId, [
+			const { url, error: uploadError } = await storage.uploadPrivateImage(evidenceUris[i], "merchants", order.businessId, [
 				"reports",
 				order.id,
 			], `evidence_${i}_${Date.now()}`);
@@ -255,7 +255,7 @@ export const useOrders = () => {
 
 	// El negocio devolvió el apartado por transferencia: sube el comprobante y lo marca devuelto.
 	const confirmRefund = async (order: Order, evidenceUri: string) => {
-		const { url, error: uploadError } = await new StorageRepository(supabase).uploadImage(
+		const { url, error: uploadError } = await new StorageRepository(supabase).uploadPrivateImage(
 			evidenceUri,
 			"merchants",
 			order.businessId,

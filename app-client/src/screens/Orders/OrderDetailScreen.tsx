@@ -12,7 +12,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { SERVICE_PLACE_LABELS } from "@coco/shared/constants";
+import { CASH_PAYMENT_NOTES, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
+import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
 import type { Order } from "@coco/shared/core/entities";
 import { useBusinessPaymentInfo } from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
@@ -84,6 +85,8 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const [busy, setBusy] = useState(false);
 	// Foto del comprobante que el cliente adjunta antes de avisar que ya depositó.
 	const [proofUri, setProofUri] = useState<string | null>(null);
+	// Comprobante ya enviado: ruta del bucket privado (o URL pública antigua) → URL firmada.
+	const sentProofUrl = usePrivateMediaUrl(order.depositReportedAt && !order.depositPaidAt ? order.depositProofUrl : undefined);
 	const pickProof = async () => {
 		const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
 		if (!picked.canceled) setProofUri(picked.assets[0].uri);
@@ -351,8 +354,8 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 							{!!payment.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{payment.notes}</Text>}
 						</View>
 					)}
-					{order.depositReportedAt && !order.depositPaidAt && !!order.depositProofUrl && (
-						<Image source={{ uri: order.depositProofUrl }} style={styles.proof} resizeMode="cover" />
+					{!!sentProofUrl && (
+						<Image source={{ uri: sentProofUrl }} style={styles.proof} resizeMode="cover" />
 					)}
 					{!order.depositPaidAt && !order.depositReportedAt && open && (
 						<View style={styles.proofBox}>
@@ -446,7 +449,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(order.total)}</Text>
 				</View>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-					{order.paymentStatus === "paid" ? "Pagado" : "Pago en efectivo al recibir"}
+					{order.paymentStatus === "paid" ? "Pagado" : CASH_PAYMENT_NOTES[order.fulfillment]}
 				</Text>
 				{!!order.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Notas: {order.notes}</Text>}
 			</Section>

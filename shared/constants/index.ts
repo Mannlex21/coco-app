@@ -102,6 +102,13 @@ export const FULFILLMENT_LABELS = {
 	service: "Servicio con cita",
 } as const;
 
+// Cómo se paga un pedido aún no pagado, según cómo se entrega. Mismo texto en cliente y negocio.
+export const CASH_PAYMENT_NOTES = {
+	delivery: "Pago en efectivo al recibir el pedido",
+	pickup: "Pago en efectivo en el negocio al recoger",
+	service: "Pago en efectivo al terminar el servicio",
+} as const;
+
 export const SERVICE_PLACE_LABELS = {
 	at_business: "En el negocio",
 	at_client: "Visita a domicilio",

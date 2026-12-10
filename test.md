@@ -674,6 +674,24 @@ Cuentas: dueño `Abarrotes Doña Chuy` (negocio de pruebas), `qa.negocio.tienda`
 | S17-BTN4 | HAP | app-admin: detalle de negocio (Pago/Cargo/Abono; Suspender/Advertir/Cuenta; Cambiar límite/Advertir al dueño), Pendientes (Aprobar/Rechazar/icono detalle) | Una sola fila por grupo, icono con etiqueta accesible | UI | ✅ 09-Dic (admin build 7): Pago | Cargo | Abono en una sola fila; Suspender | Advertir | icono Cuenta; Cambiar límite | Advertir al dueño; Pendientes → Negocios: Aprobar | Rechazar | icono con etiqueta accesible «Ver detalle» en una fila; Reembolsos: Resolver | Ver negocio lado a lado |
 | S17-LST1 | HAP | app-admin Pendientes → Inasistencias: «Incluir ya resueltos» (interruptor) y una sola lista de pestañas | Muestra/oculta resueltos | UI | ✅ 09-Dic (admin build 7): una sola barra de pestañas (`Negocios 1`, `Reembolsos 1`, `Inasistencias`, `Historial`) e interruptor «Incluir ya resueltos» funcional (alterna el estado vacío entre "Sin reportes abiertos" y "Aún no hay reportes") |
 
+### S18 — Comprobantes en bucket privado `coco-private` (migración 8600, 09-Dic)
+
+Los comprobantes de depósito (cliente), de devolución (negocio) y las capturas de inasistencia ya no van al bucket público `coco-media`: se suben a `coco-private` y la columna guarda la RUTA (`customers/<cliente>/deposits/<pedido>/…`, `merchants/<negocio>/refunds/<pedido>/…`, `merchants/<negocio>/reports/<pedido>/…`). La app firma una URL de 5 min al mostrarla.
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S18-HP1 | HAP | app-client: cita con apartado → «Ya deposité» con foto → ver el comprobante en el pedido | Se sube; `orders.deposit_proof_url` es una ruta `customers/<uid>/deposits/<pedido>/…` (no `https://`); la miniatura se ve | UI+SQL | ⬜ |
+| S18-HP2 | HAP | app-business: la misma cita muestra el comprobante del cliente; tocarlo lo abre completo | Se ve y abre (URL firmada `…/object/sign/coco-private/…?token=`) | UI | ⬜ |
+| S18-HP3 | HAP | app-business: cita cancelada con apartado → «Subir comprobante y confirmar» → la tarjeta muestra el comprobante | `refund_evidence_url` es ruta `merchants/<negocio>/refunds/<pedido>/…`; se ve en business y en app-admin Pendientes → Reembolsos (si hay reporte) | UI+SQL | ⬜ |
+| S18-HP4 | HAP | app-business: reportar inasistencia con 1–5 capturas → app-admin Pendientes → Inasistencias | `client_reports.evidence_urls` con rutas `merchants/<negocio>/reports/<pedido>/…`; el admin ve todas las miniaturas | UI+SQL | ⬜ |
+| S18-COR1 | COR | Filas antiguas con URL pública de `coco-media` (comprobantes previos a la 8600) | Siguen viéndose en client, business y admin | UI | ⬜ |
+| S18-SEC1 | SEC | Abrir `https://<proyecto>.supabase.co/storage/v1/object/public/coco-private/<ruta>` sin sesión | 400/404: el bucket no es público | API | ⬜ |
+| S18-SEC2 | SEC | Con sesión de OTRO cliente / otro negocio / un repartidor: `storage.from('coco-private').createSignedUrl(<ruta ajena>)` y `download(<ruta ajena>)` | Error (objeto no encontrado); no se obtiene el archivo | API | ⬜ |
+| S18-SEC3 | SEC | Evidencia de inasistencia pedida por el CLIENTE reportado | Rechazada: solo el negocio (dueño/trabajadores) y el admin la leen | API | ⬜ |
+| S18-SEC4 | SEC | Subir a `coco-private` fuera de la carpeta propia o fuera de deposits/refunds/reports (p. ej. `customers/<otro>/deposits/…`, `customers/<uid>/avatar/x.jpg`) | Rechazado por la política | API | ⬜ |
+| S18-NEG1 | NEG | RPC con una URL pública o una ruta de otro pedido: `client_report_deposit`, `business_confirm_refund`, `business_report_client` | «Sube la foto de tu comprobante…» / «Sube el comprobante…» / «Evidencia no válida» | API | ⬜ |
+| S18-BVA1 | BVA | URL firmada guardada y abierta después de 5 min | Ya no abre (token vencido); al volver a entrar al pedido se firma una nueva y se ve | API/UI | ⬜ |
+
 ## 7. Matriz de cobertura por tipo de caso
 
 Dónde se ejerce cada tipo (para detectar huecos entre sesiones):
