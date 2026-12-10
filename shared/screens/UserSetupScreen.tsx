@@ -94,8 +94,10 @@ export const UserSetupScreen = () => {
 
 	const handleSave = async () => {
 		const phoneDigits = form.phone.replace(/\D/g, "");
+		// Colapsa espacios, tabs y saltos de línea (p. ej. pegados) en un solo espacio.
+		const name = form.name.replace(/\s+/g, " ").trim();
 		const found: typeof errors = {};
-		if (!form.name.trim()) found.name = "El nombre no puede estar vacío.";
+		if (!name) found.name = "El nombre no puede estar vacío.";
 		if (phoneDigits.length > 0 && phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos, sin lada del país.";
 		setErrors(found);
 		if (found.name || found.phone) return;
@@ -103,7 +105,7 @@ export const UserSetupScreen = () => {
 		setIsSaving(true);
 		try {
 			const dataToUpdate: Partial<User> = {
-				name: form.name.trim(),
+				name,
 				phone: form.phone.trim(),
 				avatarUrl: imageToUpload || user?.avatarUrl || "",
 			};
