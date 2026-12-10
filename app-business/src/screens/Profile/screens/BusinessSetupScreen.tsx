@@ -707,17 +707,35 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							{chip("Ambos", deliveryMode === "both", () => setDeliveryMode("both"))}
 						</View>
 						{deliveryMode === "own" ? (
-							<InputField
-								label="Costo de envío (MXN)"
-								placeholder="0.00"
-								value={form.deliveryCost}
-								keyboardType="numeric"
-								maxLength={7}
-								error={errors.deliveryCost}
-								onChangeText={(text) => handleInputChange("deliveryCost", text)}
-								editable={!loading}
-								showLabel={true}
-							/>
+							<>
+								<InputField
+									label="Costo de envío en tu municipio (MXN)"
+									placeholder="0.00"
+									value={form.deliveryCost}
+									keyboardType="numeric"
+									maxLength={7}
+									error={errors.deliveryCost}
+									onChangeText={(text) => handleInputChange("deliveryCost", text)}
+									editable={!loading}
+									showLabel={true}
+								/>
+								<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+									Cada municipio adicional que atiendes tiene su propio costo; sin costo no recibe pedidos a
+									domicilio.
+								</Text>
+								{isEditing && (
+									<TouchableOpacity
+										onPress={() => navigation.navigate("BusinessCoverage", { business })}
+										accessibilityRole="button"
+										style={{ flexDirection: "row", alignItems: "center", gap: Spacing.xs }}
+									>
+										<Ionicons name="map-outline" size={18} color={colors.businessBg} />
+										<Text style={{ color: colors.businessBg, fontWeight: FontWeight.semibold }}>
+											Costo de envío por municipio
+										</Text>
+									</TouchableOpacity>
+								)}
+							</>
 						) : (
 							<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
 								El cliente paga la tarifa de Coco (desde ${(deliverySettings?.delivery_base_fee ?? 0).toFixed(0)}, según
