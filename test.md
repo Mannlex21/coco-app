@@ -248,7 +248,7 @@ Cuentas: `cliente.frecuente`, `negocio.multi` (Taquería), `repartidor.independi
 | S02-BVA3 | BVA | Notas del pedido y de artículo de 199, 200 y 201 caracteres | Artículo máx. 200 | UI/API | ✅ |
 | S02-NEG1 | NEG | Transiciones prohibidas por API con el token de cada actor: `pending→delivered`, `accepted→in_transit` por el negocio, `delivered→cancelled`, `cancelled→accepted`, cliente cambia `status`, driver pone `accepted` | Todas rechazadas por `orders_guard_update` | API | ✅ |
 | S02-NEG2 | NEG | Cancelar sin motivo | Rechazado (motivo obligatorio) | UI/API | ✅ |
-| S02-NEG3 | NEG | Asignar a un repartidor sin vínculo `active`, pausado, o de otro negocio | Rechazado | API | 🟡 |
+| S02-NEG3 | NEG | Asignar a un repartidor sin vínculo `active`, pausado, o de otro negocio | Rechazado | API | 🟡 13-Dic: BLOQUEADO (datos): en business (dueño negocio.multi, Taquería) no hay pedido de envío aceptado sin repartidor; el único «En curso» (#113249) ya tiene repartidor (Miguel) y liberarlo rompería S02-EXC1. Cambio a Café Brote desde Perfil no aplicó. Falta: pedido aceptado sin repartidor en Taquería o Café Brote. |
 | S02-NEG4 | NEG | Entregar con PIN incorrecto | Mensaje claro; cuenta el intento | UI | ✅ |
 | S02-COR1 | COR | Negocio cierra (`isOpen=false`) o se suspende con pedidos `pending` | Define comportamiento; no deja pedidos huérfanos | SQL | ✅ |
 | S02-COR2 | COR | Cliente elimina su cuenta con pedido en curso | Rechazado (`delete_my_account`) | UI | ⬜ |
