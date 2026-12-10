@@ -311,10 +311,10 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 			<FormModal
 				visible={paying}
 				title="Registrar pago"
-				message={b ? `Adeudo actual: ${money(b.weekly_debt)}` : undefined}
+				message={b ? (b.weekly_debt < 0 ? `Saldo a favor: ${money(-b.weekly_debt)}` : `Adeudo actual: ${money(b.weekly_debt)}`) : undefined}
 				confirmText="Registrar"
 				loading={busy}
-				fields={[{ key: "amount", type: "number", label: "Monto recibido (MXN)", required: true, initial: b ? String(b.weekly_debt) : "", hint: "Se descuenta del adeudo y queda la fecha del pago." }]}
+				fields={[{ key: "amount", type: "number", label: "Monto recibido (MXN)", required: true, initial: b && b.weekly_debt > 0 ? String(b.weekly_debt) : "", hint: "Se descuenta del adeudo y queda la fecha del pago." }]}
 				onClose={() => setPaying(false)}
 				onSubmit={async (v) => {
 					const amount = parseAmount(String(v.amount));

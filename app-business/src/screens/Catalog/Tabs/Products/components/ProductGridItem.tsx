@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
 	StyleSheet,
 	View,
@@ -34,7 +34,10 @@ export const ProductGridItem = ({
 	onAdd = () => {},
 	role,
 }: ProductGridItemProps) => {
-	const hasImage = item.imageUrl && item.imageUrl.trim() !== "";
+	const [imageFailed, setImageFailed] = useState(false);
+	// Si cambia la foto, vuelve a intentar cargarla.
+	useEffect(() => setImageFailed(false), [item.imageUrl]);
+	const hasImage = !imageFailed && item.imageUrl && item.imageUrl.trim() !== "";
 
 	return (
 		<TouchableOpacity
@@ -47,8 +50,9 @@ export const ProductGridItem = ({
 				{hasImage ? (
 					<Image
 						source={{ uri: item.imageUrl }}
-						style={styles.gridProductImage}
+						style={[styles.gridProductImage, { backgroundColor: colors.borderLight }]}
 						resizeMode="cover"
+						onError={() => setImageFailed(true)}
 					/>
 				) : (
 					<View

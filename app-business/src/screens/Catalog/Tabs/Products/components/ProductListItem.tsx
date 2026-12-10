@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
 	StyleSheet,
 	View,
@@ -38,6 +38,9 @@ export const ProductListItem = React.memo(
 		onAdd = () => {},
 		role,
 	}: ProductListItemProps) => {
+		const [imageFailed, setImageFailed] = useState(false);
+		// Si cambia la foto, vuelve a intentar cargarla.
+		useEffect(() => setImageFailed(false), [item.imageUrl]);
 		const hasImage = item.imageUrl && item.imageUrl.trim() !== "";
 
 		return (
@@ -118,12 +121,24 @@ export const ProductListItem = React.memo(
 				<View style={styles.listActionColumn}>
 					{showImage && (
 						<View style={styles.listImageContainer}>
-							{hasImage && (
+							{hasImage && !imageFailed && (
 								<Image
 									source={{ uri: item.imageUrl }}
-									style={styles.listProductImage}
+									style={[styles.listProductImage, { backgroundColor: colors.borderLight }]}
 									resizeMode="cover"
+									onError={() => setImageFailed(true)}
 								/>
+							)}
+							{hasImage && imageFailed && (
+								<View
+									style={[
+										styles.listProductImage,
+										styles.fallbackPlaceholder,
+										{ backgroundColor: colors.borderLight },
+									]}
+								>
+									<Ionicons name="fast-food-outline" size={32} color={colors.textSecondaryLight} />
+								</View>
 							)}
 
 							{/* Badge de edición encima de la imagen (Estilo Uber) */}
