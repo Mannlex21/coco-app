@@ -78,7 +78,7 @@ export const CartScreen = () => {
 										{isService ? "Servicios por agendar" : "Productos"}
 									</Text>
 								</View>
-								<Text onPress={confirmClear} style={{ color: colors.error, fontWeight: FontWeight.semibold }}>
+								<Text accessibilityRole="button" onPress={confirmClear} style={{ color: colors.error, fontWeight: FontWeight.semibold }}>
 									Vaciar
 								</Text>
 							</View>
