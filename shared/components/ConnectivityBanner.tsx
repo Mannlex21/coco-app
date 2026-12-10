@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import {
-	StyleSheet,
-} from "react-native";
+import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import NetInfo from "@react-native-community/netinfo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
-/** Franja que avisa cuando no hay internet; al volver, la sincronización recarga sola. */
-export const ConnectivityBanner = () => {
+/**
+ * Franja que avisa cuando no hay internet; al volver, cada app recarga sola.
+ * No se exporta desde `components/index`: usa el módulo nativo de NetInfo y solo lo
+ * enlazan las apps que lo tienen en su package.json (driver y client).
+ */
+export const ConnectivityBanner = ({ message }: { message: string }) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const [offline, setOffline] = useState(false);
@@ -25,6 +27,7 @@ export const ConnectivityBanner = () => {
 	if (!offline) return null;
 	return (
 		<Text
+			accessibilityRole="alert"
 			style={[
 				styles.banner,
 				{
@@ -34,7 +37,7 @@ export const ConnectivityBanner = () => {
 				},
 			]}
 		>
-			Sin conexión: no recibirás pedidos hasta que vuelva el internet.
+			{message}
 		</Text>
 	);
 };

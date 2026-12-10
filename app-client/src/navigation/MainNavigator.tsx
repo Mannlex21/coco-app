@@ -5,6 +5,7 @@ import {
 	StackNavigationOptions,
 } from "@react-navigation/stack";
 import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
+import { ConnectivityBanner } from "@coco/shared/components/ConnectivityBanner";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
@@ -54,6 +55,8 @@ const TabNavigator = () => {
 	const { colors } = useTheme();
 
 	return (
+		<>
+		<ConnectivityBanner message="Sin conexión: lo que ves puede no estar actualizado." />
 		<Tab.Navigator
 			tabBar={(props) => (
 				<FloatingTabBar
@@ -72,6 +75,7 @@ const TabNavigator = () => {
 			<Tab.Screen name="Pedidos" component={OrdersScreen} />
 			<Tab.Screen name="Perfil" component={ProfileScreen} />
 		</Tab.Navigator>
+		</>
 	);
 };
 

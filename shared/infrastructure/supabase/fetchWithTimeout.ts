@@ -23,6 +23,7 @@ export const fetchWithTimeout: typeof fetch = (input, init) => {
 	}
 
 	return fetch(input, { ...init, signal: controller.signal })
+		.then((res) => (url.includes("/auth/v1/") ? withDeviceClockExpiry(res) : res))
 		.catch((err) => {
 			if (controller.signal.aborted && !outer?.aborted) {
 				throw new TypeError("Network request timed out");
@@ -31,3 +32,27 @@ export const fetchWithTimeout: typeof fetch = (input, init) => {
 		})
 		.finally(() => clearTimeout(timer));
 };
+
+/**
+ * Auth devuelve `expires_at` con el reloj del servidor y supabase-js lo compara con el del teléfono.
+ * Si el reloj del teléfono va adelantado más que la vida del token (1 h), cada token renovado ya
+ * "nació vencido": supabase-js lo renueva sin parar hasta que Auth detecta reuso del refresh token,
+ * revoca la sesión y la app vuelve al login (L-49). Sin `expires_at`, supabase-js lo calcula como
+ * ahora + `expires_in` con el reloj del teléfono. El servidor sigue validando el JWT con su propio reloj.
+ */
+async function withDeviceClockExpiry(res: Response): Promise<Response> {
+	if (!res.ok || !res.headers.get("content-type")?.includes("json")) return res;
+	const text = await res.text();
+	let body: unknown;
+	try {
+		body = JSON.parse(text);
+	} catch {
+		body = null;
+	}
+	const session = body as { access_token?: unknown; expires_in?: unknown; expires_at?: unknown } | null;
+	if (session?.access_token && typeof session.expires_in === "number" && "expires_at" in session) {
+		delete session.expires_at;
+		return new Response(JSON.stringify(session), { status: res.status, statusText: res.statusText, headers: res.headers });
+	}
+	return new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers });
+}

@@ -31,7 +31,7 @@ import { useVehicles } from "@/hooks/useVehicles";
 import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
 import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
-import { ConnectivityBanner } from "@/components/ConnectivityBanner";
+import { ConnectivityBanner } from "@coco/shared/components/ConnectivityBanner";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 
 const RootStack = createStackNavigator();
@@ -76,7 +76,7 @@ const TabNavigator = () => {
 
 	return (
 		<>
-		<ConnectivityBanner />
+		<ConnectivityBanner message="Sin conexión: no recibirás pedidos hasta que vuelva el internet." />
 		<Tab.Navigator
 			tabBar={(props) => (
 				<FloatingTabBar
