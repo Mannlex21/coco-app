@@ -715,7 +715,7 @@ La unidad es el municipio (clave `Estado|Municipio` del catálogo `mx_municipali
 | S19-NEG7 | NEG | Guardar una dirección con estado/municipio que no existen en el catálogo (API con `address_parts` inventado) | «Elige el estado y el municipio de la dirección» | API | ⬜ |
 | S19-SEC1 | SEC | Insertar en `business_coverage` de un negocio ajeno, o una clave inventada (`Nayarit|Inventado`) | Rechazado (RLS / clave inexistente) | API | ⬜ |
 | S19-SEC2 | SEC | `update user_addresses set is_default = true` directo; pedido a domicilio con `delivery_address_text` distinto al de la dirección | Rechazado «usa «Usar como predeterminada»»; el pedido guarda el texto de la dirección guardada, no el enviado | API | ⬜ |
-| S19-EC1 | EC | Empleado (modo Empleado) y admin sin dirección | No ven «Registra tu dirección»; el admin en app-client ve todos los negocios activos | UI | ⬜ |
+| S19-EC1 | EC | Empleado (modo Empleado) y admin sin dirección | No ven «Registra tu dirección»; el admin en app-client ve todos los negocios activos | UI | 🟡 11-Dic: Empleado (qa.negocio.tienda, Taquería El Trompo Loco) ✅ sin «Registra tu dirección». Falta admin en client: admin@coco.test está rechazado en app-client por diseño (S01-AUTH5); usar un cliente sin dirección (client.hp1.retest10, sin contraseña conocida) |
 | S19-COR1 | COR | Eliminar la cuenta (Perfil → Eliminar cuenta) teniendo direcciones | No se bloquea por la protección de direcciones | UI | ⬜ |
 | S19-EC2 | EC | Dueño cambia la dirección del negocio a otro municipio | El municipio nuevo entra solo a su alcance; el anterior queda y ya se puede quitar | UI | ⬜ |
 
