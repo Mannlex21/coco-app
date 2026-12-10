@@ -82,7 +82,6 @@ export const useDriverSync = () => {
 					loadLinks(),
 					loadStats(),
 				]);
-				heartbeat();
 				if (availability) {
 					store
 						.getState()
@@ -94,6 +93,9 @@ export const useDriverSync = () => {
 						.getState()
 						.setIndependentMaxOrders(availability.independentMaxOrders);
 				}
+				// Después de leer la disponibilidad: al abrir la app ya En línea, el latido sale al momento
+				// (y si la presencia había vencido, la base le ofrece lo que esté esperando).
+				heartbeat();
 			} finally {
 				syncing.current = false;
 				store.getState().markLoaded();
