@@ -15,6 +15,7 @@ import { useProductStore } from "@coco/shared/hooks/useProductStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { useModifierStore } from "@coco/shared/hooks/useModifierStore";
 import { useCrossSellStore } from "@coco/shared/hooks/useCrossSellStore";
+import { useAddressStore } from "@coco/shared/hooks/useAddresses";
 
 const ROLE_LABELS: Record<RolesApp, string> = {
 	business: "negocios",
@@ -187,6 +188,8 @@ export function useSessionBootstrap(
 					useSectionStore.getState().clearSections();
 					useModifierStore.getState().clearModifiers();
 					useCrossSellStore.getState().clearCrossSellStore();
+					// Sin esto la siguiente cuenta arrancaba con la libreta de la anterior y entraba a Inicio sin dirección.
+					useAddressStore.getState().reset();
 					setLoadingAuth(false);
 				}
 			},
