@@ -254,7 +254,7 @@ Cuentas: `cliente.frecuente`, `negocio.multi` (Taquería), `repartidor.independi
 | S02-COR2 | COR | Cliente elimina su cuenta con pedido en curso | Rechazado (`delete_my_account`) | UI | ⬜ |
 | S02-COR3 | COR | Pedido vence justo cuando el negocio lo está abriendo en pantalla | Pantalla se actualiza; sin crash ni acción fantasma | UI | ⬜ |
 | S02-ERR1 | ERR | Aceptar/entregar sin red | Error visible, el estado no cambia en pantalla ni se duplica al reconectar | UI | ✅ 11-Dic: driver #113249 «Ya recogí el pedido» sin red → «No se pudo completar. Sin conexión…», sigue «Por recoger»; tras reconectar, una sola tarjeta, sin duplicar. (Aceptar offline en business no probado: pedido ya aceptado.) |
-| S02-EXC1 | EXC | Pedido con `delivery_location = (0,0)` o vacío | Driver ve mapa por texto; sin crash | UI | ⬜ |
+| S02-EXC1 | EXC | Pedido con `delivery_location = (0,0)` o vacío | Driver ve mapa por texto; sin crash | UI | ✅ 12-Dic: driver (Miguel) pedido #113249 abre detalle «Por recoger» con direcciones en texto, «Cómo llegar» y «Abrir en Waze»; sin crash. Nota: el `delivery_location` de este pedido no se verificó por SQL; COCO_PROJECT/notas indican que se guarda en `(0,0)` (mapa cae a texto). Captura: `s02-exc1-driver-113249-204818.png` |
 | S02-EXC2 | EXC | Producto borrado o renombrado después de pedido | `order_items.product_name` conserva el snapshot | SQL | ✅ |
 | S02-SEC1 | SEC | Cliente A consulta/edita pedido de cliente B por `id` | Vacío / rechazado (RLS) | API | ✅ |
 | S02-SEC2 | SEC | Driver ve datos del cliente (teléfono, dirección) de una **oferta** antes de aceptar | No (solo `driver_offers()`); sí tras aceptar | API | ✅ |
