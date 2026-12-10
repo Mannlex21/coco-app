@@ -253,7 +253,7 @@ Cuentas: `cliente.frecuente`, `negocio.multi` (Taquería), `repartidor.independi
 | S02-COR1 | COR | Negocio cierra (`isOpen=false`) o se suspende con pedidos `pending` | Define comportamiento; no deja pedidos huérfanos | SQL | ✅ |
 | S02-COR2 | COR | Cliente elimina su cuenta con pedido en curso | Rechazado (`delete_my_account`) | UI | ⬜ |
 | S02-COR3 | COR | Pedido vence justo cuando el negocio lo está abriendo en pantalla | Pantalla se actualiza; sin crash ni acción fantasma | UI | ⬜ |
-| S02-ERR1 | ERR | Aceptar/entregar sin red | Error visible, el estado no cambia en pantalla ni se duplica al reconectar | UI | ⬜ |
+| S02-ERR1 | ERR | Aceptar/entregar sin red | Error visible, el estado no cambia en pantalla ni se duplica al reconectar | UI | ✅ 11-Dic: driver #113249 «Ya recogí el pedido» sin red → «No se pudo completar. Sin conexión…», sigue «Por recoger»; tras reconectar, una sola tarjeta, sin duplicar. (Aceptar offline en business no probado: pedido ya aceptado.) |
 | S02-EXC1 | EXC | Pedido con `delivery_location = (0,0)` o vacío | Driver ve mapa por texto; sin crash | UI | ⬜ |
 | S02-EXC2 | EXC | Producto borrado o renombrado después de pedido | `order_items.product_name` conserva el snapshot | SQL | ✅ |
 | S02-SEC1 | SEC | Cliente A consulta/edita pedido de cliente B por `id` | Vacío / rechazado (RLS) | API | ✅ |
