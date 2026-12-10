@@ -194,7 +194,7 @@ Cuentas: `cliente.nuevo`, `negocio.multi`, `repartidor.nuevo`, `cliente.suspendi
 | ID | Tipo | Caso | Esperado | Capa | Estado |
 |---|---|---|---|---|---|
 | S01-HP1 | HP | Registrar cuenta nueva en cada una de las 3 apps | Fila en `users` con el rol de la app; entra a su app | UI | ✅ client ✅, business ✅ (bva.hp1@coco.test → "¡Hola, Socio!"), driver ✅ (driver.hp1@coco.test → onboarding de vehículo) · 09-Dic |
-| S01-HP2 | HP | Login → cerrar app → reabrir | Sesión persiste (SecureStore) sin pedir login | UI | 🟡 client ✅ |
+| S01-HP2 | HP | Login → cerrar app → reabrir | Sesión persiste (SecureStore) sin pedir login | UI | ✅ client ✅ + business ✅ (09-Dic, force-stop + relanzar → dashboard directo) |
 | S01-HP4 | HP | Cambiar contraseña desde Perfil (pide la actual) | Cambia; la anterior ya no sirve | UI | ⬜ |
 | S01-HP5 | HP | Login con Google en cliente | Cuenta sin rol nace y la app le agrega `client` (`ensure_my_role`) | UI | ⬜ |
 | S01-AUTH1 | AUTH | Misma cuenta (correo) usada en cliente, repartidor y negocio | Cada app ve lo suyo; `user_roles` tiene los 3; `users.role` = el primero | UI/SQL | 🟡 09-Dic (SQL): la cuenta real del dueño tiene `user_roles` = client, business y driver con `users.role` = client (el primero); cuentas de seed con dos roles también. Falta recorrer las tres apps con una misma cuenta. BLOQUEADO (10-Dic, tester): `cliente.frecuente` y `repartidor.nuevo` (multi-rol) dan «El correo o la contraseña son incorrectos» con `login.ps1` en app-client; `cliente.citas` tampoco entra desde ciclo 26. Sin contraseña válida no se puede recorrer client/driver/business con la misma cuenta. Pendiente: restablecer la contraseña de prueba de esas cuentas (fuera del tester) o confirmar la vigente |
