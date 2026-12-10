@@ -56,8 +56,9 @@ export function useSessionBootstrap(
 			setUser(null);
 		};
 
+		// `sessionLoadFailed` se apaga solo cuando hay un resultado (cuenta cargada o rechazada): apagarlo al
+		// empezar desmontaba la pantalla de reintento en cada intento automático (parpadeo hacia el acceso).
 		const mapAndSetUser = async (supabaseUser: any) => {
-			setSessionLoadFailed(false);
 			try {
 				const { data: dbUser, error } = await supabase
 					.from("users")
@@ -96,6 +97,7 @@ export function useSessionBootstrap(
 					}
 				}
 
+				setSessionLoadFailed(false);
 				if (dbUser && !hasRole) {
 					await rejectWrongRole();
 				} else if (dbUser) {
