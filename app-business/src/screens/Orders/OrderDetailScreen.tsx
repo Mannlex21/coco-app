@@ -181,7 +181,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			? null
 			: offered > 0
 				? `Ofrecido a ${offered} repartidor${offered === 1 ? "" : "es"} independiente${offered === 1 ? "" : "s"}; el primero que acepte se queda el pedido.`
-				: "Visible para repartidores independientes.",
+				: "Aún no se ofrece a ningún repartidor independiente: solo lo reciben los que trabajan en tu municipio y en el de entrega.",
 		// La autoasignación solo corre al aceptar: si no había nadie, el dueño lo asigna a mano.
 		"Puedes asignarlo a uno de tus repartidores cuando esté disponible.",
 	]

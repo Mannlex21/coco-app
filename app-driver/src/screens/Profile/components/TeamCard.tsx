@@ -41,6 +41,12 @@ export const TeamCard = () => {
 			route: "Vehicles",
 			badge: 0,
 		},
+		{
+			icon: "map-outline" as const,
+			label: "Municipios donde trabajas",
+			route: "Coverage",
+			badge: 0,
+		},
 	];
 
 	return (
