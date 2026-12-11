@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { Text } from "@coco/shared/components/Typography";
 import { AddressFields, InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -23,7 +23,7 @@ interface EditorProps {
 export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
-	const insets = useSafeAreaInsets();
+	const bottomInset = useTabBarBottom();
 	const { showDialog } = useDialog();
 	const { add, update } = useAddresses();
 
@@ -99,7 +99,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 					editable={!saving}
 				/>
 			</ScrollView>
-			<View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
+			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
 				<PrimaryButton title="Guardar dirección" loading={saving} onPress={save} />
 			</View>
 		</KeyboardAvoidingView>

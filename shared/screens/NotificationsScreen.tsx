@@ -1,20 +1,15 @@
-import { useState } from "react";
 import {
 	View,
-	Switch,
 	StyleSheet,
 	ScrollView,
-	TouchableOpacity,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { ScreenHeader } from "@coco/shared/components";
+import { FontSize, Spacing } from "@coco/shared/config/theme";
+import { ScreenHeader, ToggleField } from "@coco/shared/components";
 import { useUser } from "@coco/shared/hooks";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog } from "@coco/shared/providers";
-import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 
 interface NotificationOption {
 	key: string;
@@ -25,7 +20,7 @@ interface NotificationOption {
 // Claves = tipo de aviso que manda el servidor (data.type); cada tipo que el servidor manda a un rol
 // tiene aquí su interruptor. Siempre activos A PROPÓSITO (sin interruptor): avisos de cuenta, seguridad
 // y equipo que no se deben poder silenciar — account_status, client_warning, business_warning,
-// staff_invitation, staff_joined, staff_left, staff_removed, staff_status — y el aviso de prueba (test).
+// staff_invitation, staff_joined, staff_left, staff_removed, staff_status —.
 const BUSINESS_OPTIONS: NotificationOption[] = [
 	{
 		key: "new_order",
@@ -247,7 +242,7 @@ const DRIVER_OPTIONS: NotificationOption[] = [
 
 export const NotificationsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
-	const accent = useRoleColor();
+	const bottomInset = useTabBarBottom();
 	const { showDialog } = useDialog();
 	const { userData, updateNotificationPrefs } = useUser();
 	const appRole = useAppStore((s) => s.appRole);
@@ -258,41 +253,6 @@ export const NotificationsScreen = ({ navigation }: any) => {
 			: appRole === "client"
 				? CLIENT_OPTIONS
 				: BUSINESS_OPTIONS;
-	const supabase = useSupabaseContext();
-	const [testing, setTesting] = useState(false);
-
-	// Manda un aviso de prueba a este mismo usuario para comprobar que todo está configurado.
-	const sendTest = async () => {
-		setTesting(true);
-		try {
-			const { data, error } = await supabase.rpc("send_test_push");
-			if (error) throw error;
-			showDialog(
-				data === 0
-					? {
-							title: "Este dispositivo no está registrado",
-							message:
-								"Acepta el permiso de notificaciones y usa una versión instalada de la app (no Expo Go). Vuelve a abrir la app e inténtalo de nuevo.",
-							intent: "warning",
-						}
-					: {
-							title: "Aviso enviado",
-							message:
-								"En unos segundos debería llegarte una notificación. Si no llega, falta configurar Firebase o el servidor de avisos.",
-							intent: "success",
-						},
-			);
-		} catch (error: any) {
-			showDialog({
-				title: "No se pudo enviar",
-				message: error?.message ?? "Inténtalo de nuevo.",
-				intent: "error",
-			});
-		} finally {
-			setTesting(false);
-		}
-	};
-
 	const toggle = async (key: string, value: boolean) => {
 		try {
 			await updateNotificationPrefs({ ...prefs, [key]: value });
@@ -312,53 +272,17 @@ export const NotificationsScreen = ({ navigation }: any) => {
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
-			<ScrollView contentContainerStyle={styles.content}>
+			<ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomInset + Spacing.md }]}>
 				{options.map((o) => (
-					<View
+					<ToggleField
 						key={o.key}
-						style={[
-							styles.row,
-							{ borderBottomColor: colors.borderLight },
-						]}
-					>
-						<View style={{ flex: 1 }}>
-							<Text
-								style={[
-									styles.label,
-									{ color: colors.textPrimaryLight },
-								]}
-							>
-								{o.label}
-							</Text>
-							<Text
-								style={[
-									styles.hint,
-									{ color: colors.textSecondaryLight },
-								]}
-							>
-								{o.hint}
-							</Text>
-						</View>
-						<Switch
-							value={prefs[o.key] ?? true}
-							onValueChange={(v) => toggle(o.key, v)}
-							trackColor={{
-								false: colors.borderLight,
-								true: accent,
-							}}
-						/>
-					</View>
+						label={o.label}
+						activeDescription={o.hint}
+						inactiveDescription={o.hint}
+						value={prefs[o.key] ?? true}
+						onValueChange={(v) => toggle(o.key, v)}
+					/>
 				))}
-				<TouchableOpacity
-					style={[styles.testButton, { borderColor: accent }]}
-					onPress={sendTest}
-					disabled={testing}
-					activeOpacity={0.7}
-				>
-					<Text style={{ color: accent, fontWeight: FontWeight.semibold }}>
-						{testing ? "Enviando…" : "Enviar notificación de prueba"}
-					</Text>
-				</TouchableOpacity>
 			</ScrollView>
 		</View>
 	);
@@ -366,20 +290,4 @@ export const NotificationsScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md },
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: Spacing.md,
-		paddingVertical: Spacing.md,
-		borderBottomWidth: StyleSheet.hairlineWidth,
-	},
-	label: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
-	hint: { fontSize: FontSize.sm, marginTop: 2 },
-	testButton: {
-		marginTop: Spacing.lg,
-		alignItems: "center",
-		paddingVertical: Spacing.md,
-		borderRadius: 12,
-		borderWidth: 1.5,
-	},
 });

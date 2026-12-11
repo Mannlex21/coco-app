@@ -216,10 +216,12 @@ export const StatTile = ({
 			disabled={!onPress}
 			style={[styles.tile, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}
 		>
-			<Ionicons name={icon} size={18} color={tone ? toneColor(tone) : colors.textSecondaryLight} />
-			<Text style={[styles.tileValue, { color: colors.textPrimaryLight }]} numberOfLines={1} adjustsFontSizeToFit>
-				{value}
-			</Text>
+			<View style={styles.tileHead}>
+				<Ionicons name={icon} size={22} color={tone ? toneColor(tone) : colors.textSecondaryLight} />
+				<Text style={[styles.tileValue, { color: colors.textPrimaryLight }]} numberOfLines={1} adjustsFontSizeToFit>
+					{value}
+				</Text>
+			</View>
 			<Text style={[styles.tileLabel, { color: colors.textSecondaryLight }]} numberOfLines={1}>
 				{label}
 			</Text>
@@ -477,8 +479,10 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 		padding: Spacing.md,
 		gap: 2,
+		justifyContent: "center",
 	},
-	tileValue: { fontSize: FontSize.hero, fontWeight: FontWeight.black, marginTop: Spacing.xs },
+	tileHead: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.xs },
+	tileValue: { flexShrink: 1, fontSize: FontSize.hero, fontWeight: FontWeight.black },
 	tileLabel: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
 	tileHint: { fontSize: FontSize.sm },
 	avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },

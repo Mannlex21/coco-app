@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { InputField } from "@coco/shared/components/InputField";
+import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
@@ -72,7 +73,7 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 	);
 
 	return (
-		<View>
+		<FormColumns>
 			<InputField label="País" value={value.country} editable={false} />
 			<InputField
 				label="Código postal"
@@ -117,6 +118,7 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 				{!!errors.municipality && <Text style={[styles.error, { color: colors.error }]}>{errors.municipality}</Text>}
 			</View>
 
+			<ColumnBreak />
 			{postal && (
 				<View style={styles.field}>
 					{label("Colonia o localidad")}
@@ -214,7 +216,7 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 				maxLength={100}
 				editable={editable}
 			/>
-		</View>
+		</FormColumns>
 	);
 };
 

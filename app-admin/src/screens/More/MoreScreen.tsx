@@ -1,10 +1,11 @@
 import React from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
+import { MenuCard, MenuRow } from "@coco/shared/components/MenuKit";
 import { ProfileHeader } from "@coco/shared/components/profile/ProfileHeader";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { APP_VERSION_LABEL } from "@coco/shared/config/version";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -52,7 +53,8 @@ export const MoreScreen = () => {
 				<SectionTitle>Operación</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Pedidos" subtitle="Consulta todos los pedidos de la plataforma" leading={icon("receipt-outline")} onPress={() => navigation.navigate("Orders")} />
-					<Row last title="Ingresos" subtitle="Cuotas de negocios y citas por periodo" leading={icon("wallet-outline")} onPress={() => navigation.navigate("Revenue")} />
+					<Row title="Ingresos" subtitle="Cuotas de negocios y citas por periodo" leading={icon("wallet-outline")} onPress={() => navigation.navigate("Revenue")} />
+					<Row last title="Enviar avisos" subtitle="Notificaciones push a todos, por rol o a un usuario" leading={icon("notifications-outline")} onPress={() => navigation.navigate("Push")} />
 				</Card>
 
 				<SectionTitle>Configuración</SectionTitle>
@@ -81,13 +83,15 @@ export const MoreScreen = () => {
 					/>
 				</Card>
 
-				<Pressable
-					onPress={logout}
-					style={[styles.logout, { backgroundColor: colors.errorLight, borderColor: colors.error }]}
-				>
-					<Ionicons name="log-out-outline" size={22} color={colors.error} />
-					<Text style={[styles.logoutText, { color: colors.error }]}>Cerrar sesión</Text>
-				</Pressable>
+				<MenuCard>
+					<MenuRow
+						title="Cerrar sesión"
+						titleColor={colors.error}
+						leading={<Ionicons name="log-out-outline" size={22} color={colors.error} />}
+						onPress={logout}
+						last
+					/>
+				</MenuCard>
 
 				<Text style={[styles.version, { color: colors.textSecondaryLight }]}>
 					{APP_VERSION_LABEL}
@@ -100,15 +104,5 @@ export const MoreScreen = () => {
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	flush: { paddingVertical: 0, gap: 0 },
-	logout: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: Spacing.sm,
-		borderWidth: StyleSheet.hairlineWidth,
-		borderRadius: BorderRadius.md,
-		paddingVertical: Spacing.md,
-	},
-	logoutText: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	version: { textAlign: "center", fontSize: FontSize.xs, fontWeight: FontWeight.medium },
 });

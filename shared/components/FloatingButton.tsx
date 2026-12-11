@@ -39,7 +39,7 @@ export const FloatingButton = ({
 	const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
 	const bottom = inTabs
 		? TAB_BAR_CONTENT_HEIGHT + tabBarBottom + Spacing.sm
-		: Spacing.lg;
+		: tabBarBottom + Spacing.sm; // fuera de pestañas: sobre la barra del sistema (más alta en tablet)
 
 	return (
 		<View style={[styles.fabFixedWrapper, { bottom }]} pointerEvents="box-none">

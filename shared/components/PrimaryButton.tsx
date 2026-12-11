@@ -72,6 +72,10 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		minHeight: 48,
+		// En tablet no se estira a todo el ancho: ocupa lo que haya hasta el tope y queda centrado.
+		width: "100%",
+		maxWidth: 420,
+		alignSelf: "center",
 	},
 	disabled: {
 		opacity: 0.6,

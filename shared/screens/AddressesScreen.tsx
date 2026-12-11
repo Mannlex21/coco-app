@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { Text } from "@coco/shared/components/Typography";
 import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
 import { AddressRow } from "@coco/shared/components/AddressRow";
@@ -13,7 +13,7 @@ import { useAddresses } from "@coco/shared/hooks/useAddresses";
  */
 export const AddressesScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
+	const bottomInset = useTabBarBottom();
 	const { addresses, select, confirmRemove } = useAddresses();
 
 	return (
@@ -35,7 +35,7 @@ export const AddressesScreen = ({ navigation }: any) => {
 					/>
 				))}
 			</ScrollView>
-			<View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
+			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
 				<PrimaryButton title="Agregar dirección" onPress={() => navigation.navigate("AddressForm", {})} />
 			</View>
 		</View>

@@ -466,3 +466,26 @@ export const setStaffStatus = (link: string, suspend: boolean, note?: string) =>
 /** Aviso (push) al dueño del negocio; `link` indica de qué trabajador trata (queda en la auditoría). */
 export const warnBusiness = (business: string, message: string, link?: string) =>
 	call<void>("app_admin_warn_business", { p_business: business, p_message: message, p_link: link ?? null });
+
+export type PushAudience = "all" | "roles" | "users";
+
+/** Aviso push del administrador. Devuelve cuántos usuarios con dispositivo registrado lo recibirán. */
+export const sendPush = (a: { audience: PushAudience; roles?: string[]; userIds?: string[]; title: string; body: string }) =>
+	call<number>("app_admin_send_push", {
+		p_audience: a.audience,
+		p_roles: a.audience === "roles" ? a.roles ?? [] : null,
+		p_users: a.audience === "users" ? a.userIds ?? [] : null,
+		p_title: a.title,
+		p_body: a.body,
+	});
+
+/** Todas las cuentas (para elegir destinatarios), pidiendo páginas hasta agotarlas. */
+export const listAllUsers = async () => {
+	const all: AdminUser[] = [];
+	for (let offset = 0; offset < 3000; offset += PAGE_SIZE) {
+		const page = await listUsers({ offset });
+		all.push(...page);
+		if (page.length < PAGE_SIZE) break;
+	}
+	return all;
+};

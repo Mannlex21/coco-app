@@ -750,6 +750,7 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 - `send-push` envía por lotes y, si un lote mezcla tokens de varias apps, Expo lo rechaza con `PUSH_TOO_MANY_EXPERIENCE_IDS`: la función lo reparte por proyecto y reintenta cada grupo (`sendToExpo`). Los tokens `DeviceNotRegistered` se borran. Un usuario con la sesión cerrada o sin abrir la app tras reinstalar no tiene token válido hasta que abra su app.
 - **A quién se avisa** (migración `9400`): nunca a quien ejecuta la acción; el cliente recibe aceptado / en camino / entregado / cancelado / vencido en todos los modos de entrega. Detalle y toggles de `NotificationsScreen` en `COCO_PROJECT.md` (sección «A quién llega cada aviso de pedido»).
 - Expo Go no soporta push remotas en Android: usar build de desarrollo de EAS (`expo-dev-client`). La compilación local en Windows falla en `react-native-worklets` por el límite de 260 caracteres de rutas del CMake del SDK.
+- **Avisos del admin** (migraciones `10200`/`10300`): app-admin → Más → «Enviar avisos» (`PushScreen`) llama a `app_admin_send_push` para todos / por rol / por usuario (selección múltiple); queda en `admin_log`. Detalle en `COCO_PROJECT.md`. app-admin no registra token propio.
 - Estado (10-Dic-2026): desplegado en Supabase (proyecto `app-coco`, de pruebas) y EAS; verificado en dispositivo con recibos `ok` para business y driver. Pendiente: probar app-admin, y todo lo de iOS.
 
 ## Evolución posterior (migraciones 2900–4100)
@@ -758,7 +759,7 @@ Detalle de reglas, ajustes del administrador y ejemplos SQL en `COCO_PROJECT.md`
 
 - `2900`/`3000` mandados con tarifa propuesta, contraoferta y tope de adelanto (`platform_settings`, `admin_set_setting`). `3100` vehículos del repartidor (uno en uso a la vez) y fletes. `3200`/`3300` modos de atención del negocio (envío, recoger, cita).
 - `3400`–`3500` citas: agenda, apartado por transferencia, inasistencia, datos bancarios, catálogo con precio fijo/aproximado y duración, liberación automática si no se paga el apartado (`book_service`, `expire_unpaid_deposits`).
-- `3600` `send_test_push`. `3700` comisión de la plataforma por apartado (fija o %), mínimo y apartado mínimo. `3800` cargo por cancelación tardía y suspensión por citas sin confirmar. `3900` cancelación del cliente, devolución del apartado con comprobante, reportes y sanciones del administrador.
+- `3600` `send_test_push` (ya sin botón en las apps). `3700` comisión de la plataforma por apartado (fija o %), mínimo y apartado mínimo. `3800` cargo por cancelación tardía y suspensión por citas sin confirmar. `3900` cancelación del cliente, devolución del apartado con comprobante, reportes y sanciones del administrador.
 - `4000`/`4100` giros de negocio, grupos y tipos de vehículo **administrables desde tablas** (`business_categories`, `business_category_groups`, `vehicle_types`); las apps los leen con `useCatalogs` (`shared/constants` queda solo como respaldo).
 - Push listo para activarse con `google-services.json` (ver `COCO_PROJECT.md`). `4200` `business_favorites`; `4300` `user_notifications` (bandeja, alimentada por `send_push`).
 
