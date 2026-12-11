@@ -55,7 +55,7 @@ export const UsersScreen = () => {
 				renderRow={(u) => (
 					<Row
 						title={u.name || u.email || "Sin nombre"}
-						subtitle={`${USER_ROLE[u.role] ?? u.role}${u.email ? ` · ${u.email}` : ""}`}
+						subtitle={`${(u.roles?.length ? u.roles : [u.role]).map((r) => USER_ROLE[r] ?? r).join(" · ")}${u.email ? ` · ${u.email}` : ""}`}
 						leading={<Avatar name={u.name ?? u.email} uri={u.avatar_url} />}
 						onPress={() => navigation.navigate("UserDetail", { id: u.id })}
 						meta={
@@ -63,7 +63,11 @@ export const UsersScreen = () => {
 								<Badge label={USER_STATUS.suspended.label} tone="error" />
 							) : u.status === "partial" ? (
 								<Badge label={USER_STATUS.partial.label} tone="warning" />
-							) : u.role === "driver" && u.is_online ? (
+							) : u.driver_approval === "pending" ? (
+								<Badge label="Repartidor por revisar" tone="warning" />
+							) : u.driver_approval === "rejected" ? (
+								<Badge label="Repartidor rechazado" tone="error" />
+							) : u.is_online ? (
 								<Badge label="En línea" tone="success" />
 							) : undefined
 						}

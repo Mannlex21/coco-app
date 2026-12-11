@@ -110,6 +110,10 @@ export interface AdminUser {
 	created_at: string | null;
 	is_online: boolean;
 	orders_count: number;
+	/** Todos los roles de la cuenta (una misma cuenta puede ser cliente, negocio y repartidor). Solo en el listado. */
+	roles?: UserRole[];
+	/** Aprobación como repartidor (null si no lo es). Solo en el listado. */
+	driver_approval?: "pending" | "approved" | "rejected" | null;
 }
 
 export type ReportStatus = "open" | "upheld" | "dismissed";
@@ -343,6 +347,8 @@ export const setUserStatus = (id: string, status: UserStatus, role?: Exclude<Use
 export interface AccountRole {
 	role: Exclude<UserRole, "admin">;
 	status: UserStatus;
+	/** Solo para el rol de repartidor. */
+	approval: "pending" | "approved" | "rejected" | null;
 }
 
 export const getUserRoles = (id: string) => call<AccountRole[]>("app_admin_user_roles", { p_id: id });

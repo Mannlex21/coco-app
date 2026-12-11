@@ -4,7 +4,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { getUser, getUserRoles, setUserStatus, type AccountRole } from "@/api/admin";
+import { getUser, getUserRoles, reviewDriver, setUserStatus, type AccountRole } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Avatar, Badge, Body, Card, ErrorState, InfoLine, Loading, SectionTitle, StackScreen } from "@/components/ui";
@@ -18,6 +18,25 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 	const { busy, confirm } = useRunAction();
 	const { data: u, loading, error, reload } = useAdminData(() => getUser(id), [id]);
 	const { data: roles, reload: reloadRoles } = useAdminData(() => getUserRoles(id), [id]);
+
+	const roleList = roles?.map((r) => r.role) ?? [];
+	const isDriver = roleList.includes("driver") || u?.role === "driver";
+	const isClient = roleList.includes("client") || u?.role === "client";
+	const driverApproval = roles?.find((r) => r.role === "driver")?.approval ?? null;
+
+	const reviewAsDriver = (approve: boolean) => {
+		if (!u) return;
+		confirm({
+			title: approve ? "Aprobar repartidor" : "Rechazar repartidor",
+			message: approve
+				? `${u.name ?? "La cuenta"} podrá ponerse En línea y recibir pedidos. Se le avisará.`
+				: `${u.name ?? "La cuenta"} no podrá ponerse En línea como repartidor. Se le avisará.`,
+			intent: approve ? "primary" : "error",
+			confirmText: approve ? "Aprobar" : "Rechazar",
+			action: () => reviewDriver(id, approve),
+			onDone: reloadRoles,
+		});
+	};
 
 	const toggle = () => {
 		if (!u) return;
@@ -66,7 +85,7 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 						<Avatar name={u.name ?? u.email} uri={u.avatar_url} size={64} />
 						<View style={styles.headText}>
 							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{u.name || "Sin nombre"}</Text>
-							<Text style={[styles.sub, { color: colors.textSecondaryLight }]}>{USER_ROLE[u.role] ?? u.role}</Text>
+							<Text style={[styles.sub, { color: colors.textSecondaryLight }]}>{(roleList.length ? roleList : [u.role]).map((r) => USER_ROLE[r] ?? r).join(" · ")}</Text>
 							<Badge label={USER_STATUS[u.status]?.label ?? u.status} tone={USER_STATUS[u.status]?.tone} />
 						</View>
 					</View>
@@ -76,13 +95,29 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 						<InfoLine label="Correo" value={u.email ?? "—"} />
 						<InfoLine label="Teléfono" value={u.phone || "—"} />
 						<InfoLine label="Registrado" value={fmtDate(u.created_at)} />
-						{u.role === "driver" && (
+						{isDriver && (
 							<>
 								<InfoLine label="Conexión" value={u.is_online ? "En línea" : "Fuera de línea"} />
-								<InfoLine label="Entregas" value={String(u.orders_count)} />
+								{!!driverApproval && (
+									<InfoLine
+										label="Repartidor"
+										value={driverApproval === "approved" ? "Aprobado" : driverApproval === "pending" ? "Por revisar" : "Rechazado"}
+									/>
+								)}
 							</>
 						)}
-						{u.role === "client" && <InfoLine label="Pedidos" value={String(u.orders_count)} />}
+						{(isDriver || isClient) && (
+							<InfoLine
+								label={isDriver && isClient ? "Entregas y pedidos" : isDriver ? "Entregas" : "Pedidos"}
+								value={String(u.orders_count)}
+							/>
+						)}
+						{isDriver && !!driverApproval && driverApproval !== "approved" && (
+							<ActionBar>
+								<ActionButton label="Aprobar repartidor" icon="checkmark" tone="success" filled disabled={busy} onPress={() => reviewAsDriver(true)} />
+								{driverApproval === "pending" && <ActionButton label="Rechazar" icon="close" tone="error" disabled={busy} onPress={() => reviewAsDriver(false)} />}
+							</ActionBar>
+						)}
 						{!!u.phone && (
 							<ActionBar>
 								<ActionButton label="Llamar" icon="call-outline" onPress={() => Linking.openURL(`tel:${u.phone}`).catch(() => {})} />
