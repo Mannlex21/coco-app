@@ -8,12 +8,15 @@ import {
 	getDashboard,
 	listBusinesses,
 	listClientReports,
+	listDriverRequests,
 	listReports,
 	resolveClientReport,
 	resolveReport,
+	reviewDriver,
 	setBusinessStatus,
 	type AdminBusiness,
 	type ClientReport,
+	type DriverRequest,
 	type ServiceReport,
 } from "@/api/admin";
 import { useAdminData, usePagedList } from "@/hooks/useAdminData";
@@ -24,7 +27,7 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "reports" | "noshows" | "history";
+type Section = "businesses" | "drivers" | "reports" | "noshows" | "history";
 
 export const PendingScreen = () => {
 	const route = useRoute<any>();
@@ -34,6 +37,8 @@ export const PendingScreen = () => {
 		if (route.params?.section) setSection(route.params.section);
 	}, [route.params?.section, route.params?.nonce]);
 	const { data: counts, reload } = useAdminData(getDashboard, []);
+	const { data: driverRequests, reload: reloadDrivers } = useAdminData(() => listDriverRequests(), []);
+	const driversPending = driverRequests?.filter((d) => d.approval === "pending").length;
 
 	return (
 		<TabScreen title="Pendientes">
@@ -42,12 +47,14 @@ export const PendingScreen = () => {
 				onChange={setSection}
 				options={[
 					{ value: "businesses", label: "Negocios", count: counts?.businesses_pending },
+					{ value: "drivers", label: "Repartidores", count: driversPending },
 					{ value: "reports", label: "Reembolsos", count: counts?.reports_open },
 					{ value: "noshows", label: "Inasistencias", count: counts?.client_reports_open },
 					{ value: "history", label: "Historial" },
 				]}
 			/>
 			{section === "businesses" && <PendingBusinesses onChanged={reload} />}
+			{section === "drivers" && <DriverRequests onChanged={reloadDrivers} />}
 			{(section === "reports" || section === "history") && <Reports openOnly={section === "reports"} onChanged={reload} />}
 			{section === "noshows" && <ClientReports onChanged={reload} />}
 		</TabScreen>
@@ -140,6 +147,89 @@ const PendingBusinesses = ({ onChanged }: { onChanged: () => void }) => {
 				</Card>
 			)}
 		/>
+	);
+};
+
+// ------------------------------------------------------------------ repartidores por aprobar
+
+const VEHICLE_LABEL: Record<string, string> = {
+	bicycle: "Bicicleta",
+	motorcycle: "Moto",
+	car: "Auto",
+	pickup: "Camioneta",
+	van: "Van",
+	truck: "Camión",
+};
+
+const DriverRequests = ({ onChanged }: { onChanged: () => void }) => {
+	const navigation = useNavigation<any>();
+	const { colors } = useTheme();
+	const { busy, run, confirm } = useRunAction();
+	const [rejecting, setRejecting] = useState<DriverRequest | null>(null);
+	const list = usePagedList((offset) => listDriverRequests(offset), []);
+	const done = () => {
+		list.reload();
+		onChanged();
+	};
+
+	const approve = (d: DriverRequest) =>
+		confirm({
+			title: "Aprobar repartidor",
+			message: `${d.name ?? d.email ?? "El repartidor"} podrá ponerse En línea y recibir pedidos. Se le avisará.`,
+			confirmText: "Aprobar",
+			action: () => reviewDriver(d.user_id, true),
+			onDone: done,
+		});
+
+	return (
+		<>
+			<PagedCards
+				list={list}
+				keyOf={(d) => d.user_id}
+				emptyTitle="Sin solicitudes de repartidores"
+				emptyText="Los repartidores nuevos aparecerán aquí para que los apruebes."
+				render={(d) => (
+					<Card>
+						<View style={styles.head}>
+							<Text style={[styles.title, styles.flex, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+								{d.name || d.email || "Sin nombre"}
+							</Text>
+							<Badge label={d.approval === "pending" ? "Por revisar" : "Rechazado"} tone={d.approval === "pending" ? "warning" : "error"} />
+						</View>
+						<InfoLine label="Correo" value={d.email ?? "—"} />
+						<InfoLine label="Teléfono" value={d.phone ?? "—"} />
+						<InfoLine
+							label="Vehículos"
+							value={d.vehicles ? d.vehicles.split(", ").map((t) => VEHICLE_LABEL[t] ?? t).join(", ") : "Ninguno aún"}
+						/>
+						<InfoLine label="Registrado" value={fmtDate(d.created_at)} />
+						{!!d.reject_reason && <Text style={[styles.note, { color: colors.textSecondaryLight }]}>Motivo del rechazo: {d.reject_reason}</Text>}
+						<ActionBar>
+							<ActionButton label="Aprobar" icon="checkmark" tone="success" filled disabled={busy} onPress={() => approve(d)} />
+							{d.approval === "pending" && <ActionButton label="Rechazar" icon="close" tone="error" disabled={busy} onPress={() => setRejecting(d)} />}
+							<ActionButton label="Ver cuenta" icon="open-outline" iconOnly onPress={() => navigation.navigate("UserDetail", { id: d.user_id })} />
+						</ActionBar>
+					</Card>
+				)}
+			/>
+			<FormModal
+				visible={!!rejecting}
+				title="Rechazar repartidor"
+				message={rejecting?.name ?? rejecting?.email ?? undefined}
+				confirmText="Rechazar"
+				loading={busy}
+				fields={[{ key: "reason", type: "multiline", label: "Motivo", required: true, maxLength: 200, hint: "Se le envía al repartidor." }]}
+				onClose={() => setRejecting(null)}
+				onSubmit={async (v: FormValues) => {
+					if (!rejecting) return;
+					const ok = await run(() => reviewDriver(rejecting.user_id, false, String(v.reason)));
+					if (ok) {
+						setRejecting(null);
+						done();
+					}
+				}}
+			/>
+		</>
 	);
 };
 

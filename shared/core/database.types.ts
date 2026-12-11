@@ -2102,20 +2102,29 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          approval: string
           created_at: string
+          reject_reason: string | null
+          reviewed_at: string | null
           role: string
           status: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          approval?: string
           created_at?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
           role: string
           status?: string
           user_id: string
         }
         Update: {
+          approval?: string
           created_at?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
           role?: string
           status?: string
           user_id?: string

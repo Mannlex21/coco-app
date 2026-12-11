@@ -56,40 +56,44 @@ function AppContent() {
 		);
 	}
 
-	// Cargas posteriores (p. ej. al iniciar sesión): loader propio, no el splash.
-	if (isLoadingAuth) {
-		return <CocoLoader color={currentColors.driverBg} />;
-	}
+	// Un solo loader durante toda la espera (sesión y carga de la primera pantalla): siempre es el mismo elemento, en la
+	// misma posición, así que no se desmonta ni se reinicia al pasar de una fase a otra (eso producía un microcorte).
+	const loader = <CocoLoader overlay root visible={holdLoader} color={currentColors.driverBg} />;
+
+	// Cargas posteriores (p. ej. al iniciar sesión): solo el loader.
+	if (isLoadingAuth) return <>{null}{loader}</>;
 
 	// Sesión guardada pero sin poder cargar la cuenta (sin red): reintentar en vez del formulario de acceso.
 	if (sessionLoadFailed && !user) {
-		return <SessionRetryScreen color={currentColors.driverBg} onRetry={retrySession} />;
+		return <>{<SessionRetryScreen color={currentColors.driverBg} onRetry={retrySession} />}{loader}</>;
 	}
 
 	return (
-		<SafeAreaProvider>
-			<SafeAreaView
-				style={[styles.container, { backgroundColor: headerBgColor }]}
-				edges={["top"]}
-			>
-				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
-				<ContextMenuProvider>
-					<DialogProvider>
-						<NavigationContainer theme={CocoAppTheme}>
-							{user ? (
-								<MainNavigator />
-							) : (
-								<AuthStack
-									isRegistering={isRegistering}
-									setIsRegistering={setIsRegistering}
-								/>
-							)}
-						</NavigationContainer>
-						<CocoLoader overlay visible={holdLoader} color={currentColors.driverBg} />
-					</DialogProvider>
-				</ContextMenuProvider>
-			</SafeAreaView>
-		</SafeAreaProvider>
+		<>
+			<SafeAreaProvider>
+				<SafeAreaView
+					style={[styles.container, { backgroundColor: headerBgColor }]}
+					edges={["top"]}
+				>
+					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+					<ContextMenuProvider>
+						<DialogProvider>
+							<NavigationContainer theme={CocoAppTheme}>
+								{user ? (
+									<MainNavigator />
+								) : (
+									<AuthStack
+										isRegistering={isRegistering}
+										setIsRegistering={setIsRegistering}
+									/>
+								)}
+							</NavigationContainer>
+						</DialogProvider>
+					</ContextMenuProvider>
+				</SafeAreaView>
+			</SafeAreaProvider>
+			{loader}
+		</>
 	);
 }
 

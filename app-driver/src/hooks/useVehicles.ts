@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import type { VehicleType } from "@coco/shared/core/entities";
 
 export interface Vehicle {
@@ -23,13 +24,18 @@ export interface VehicleForm {
 /** Vehículos del repartidor. Puede tener varios activos; la base garantiza que siempre quede al menos uno. */
 export const useVehicles = () => {
 	const supabase = useSupabaseContext();
+	const userId = useAppStore((s) => s.user?.id);
 	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
 	const [loaded, setLoaded] = useState(false);
 
 	const load = useCallback(async () => {
+		if (!userId) return;
+		// La política de lectura también deja ver vehículos de repartidores que entregaron pedidos de esta cuenta
+		// (como cliente o dueño): aquí solo van los propios.
 		const { data, error } = await supabase
 			.from("driver_vehicles")
 			.select("id, type, brand, model, color, plate, is_active")
+			.eq("driver_id", userId)
 			.order("created_at");
 		if (error) throw error;
 		setVehicles(
@@ -44,7 +50,7 @@ export const useVehicles = () => {
 			})),
 		);
 		setLoaded(true);
-	}, [supabase]);
+	}, [supabase, userId]);
 
 	useEffect(() => {
 		load().catch((err) => console.error("Error cargando vehículos:", err));
@@ -71,5 +77,5 @@ export const useVehicles = () => {
 		rpc("driver_set_vehicle_active", { p_id: id, p_active: active });
 	const remove = (id: string) => rpc("driver_delete_vehicle", { p_id: id });
 
-	return { vehicles, loaded, save, setActive, remove };
+	return { vehicles, loaded, save, setActive, remove, reload: load };
 };

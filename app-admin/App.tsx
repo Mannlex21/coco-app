@@ -53,32 +53,37 @@ function AppContent() {
 		);
 	}
 
-	if (isLoadingAuth) {
-		return <CocoLoader color={currentColors.adminBg} />;
-	}
+	// Un solo loader durante toda la espera (sesión y carga de la primera pantalla): siempre es el mismo elemento, en la
+	// misma posición, así que no se desmonta ni se reinicia al pasar de una fase a otra (eso producía un microcorte).
+	const loader = <CocoLoader overlay root visible={holdLoader} color={currentColors.adminBg} />;
+
+	// Cargas posteriores (p. ej. al iniciar sesión): solo el loader.
+	if (isLoadingAuth) return <>{null}{loader}</>;
 
 	// Sesión guardada pero sin poder cargar la cuenta (sin red): reintentar en vez del formulario de acceso.
 	if (sessionLoadFailed && !user) {
-		return <SessionRetryScreen color={currentColors.adminBg} onRetry={retrySession} />;
+		return <>{<SessionRetryScreen color={currentColors.adminBg} onRetry={retrySession} />}{loader}</>;
 	}
 
 	return (
-		<SafeAreaProvider>
-			<SafeAreaView
-				style={[styles.container, { backgroundColor: currentColors.surfaceLight }]}
-				edges={["top"]}
-			>
-				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
-				<ContextMenuProvider>
-					<DialogProvider>
-						<NavigationContainer theme={CocoAppTheme}>
-							{user ? <MainNavigator /> : <AuthStack />}
-						</NavigationContainer>
-						<CocoLoader overlay visible={holdLoader} color={currentColors.adminBg} />
-					</DialogProvider>
-				</ContextMenuProvider>
-			</SafeAreaView>
-		</SafeAreaProvider>
+		<>
+			<SafeAreaProvider>
+				<SafeAreaView
+					style={[styles.container, { backgroundColor: currentColors.surfaceLight }]}
+					edges={["top"]}
+				>
+					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+					<ContextMenuProvider>
+						<DialogProvider>
+							<NavigationContainer theme={CocoAppTheme}>
+								{user ? <MainNavigator /> : <AuthStack />}
+							</NavigationContainer>
+						</DialogProvider>
+					</ContextMenuProvider>
+				</SafeAreaView>
+			</SafeAreaProvider>
+			{loader}
+		</>
 	);
 }
 

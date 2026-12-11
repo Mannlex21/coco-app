@@ -71,6 +71,12 @@ interface Props {
 	overlay?: boolean;
 	/** Solo con `overlay`: si el velo debe mostrarse (por defecto sí). */
 	visible?: boolean;
+	/**
+	 * Solo con `overlay`: en vez de un Modal nativo, un velo normal sobre toda la pantalla. Úsalo en la raíz de la app
+	 * (fuera de cualquier navegador): aparece en el mismo cuadro en que desaparece lo anterior (el splash), sin el
+	 * retraso de abrir una ventana nativa, que se veía como un microcorte.
+	 */
+	root?: boolean;
 }
 
 /**
@@ -179,13 +185,14 @@ export const CocoLoader: React.FC<Props> = ({
 	fullScreen = true,
 	overlay = false,
 	visible = true,
+	root = false,
 }) => {
 	const { colors } = useTheme();
 	// La animación vive en LoaderArt: así arranca justo cuando el velo aparece y su fase coincide con el conteo de LoaderModal.
 	const art = <LoaderArt color={color} size={size} />;
 	if (overlay) {
 		return (
-			<LoaderModal visible={visible}>
+			<LoaderModal visible={visible} root={root}>
 				<View
 					style={[styles.overlay, { backgroundColor: colors.backgroundLight }]}
 					accessibilityViewIsModal
@@ -204,7 +211,7 @@ export const CocoLoader: React.FC<Props> = ({
  * Modal a pantalla completa que se mantiene hasta cerrar una vuelta de la animación: dura lo que tarde la carga real
  * (sin máximo), pero si fue corta se muestra una vuelta entera y, si fue larga, se cierra al final de la vuelta en curso.
  */
-const LoaderModal = ({ visible, children }: { visible: boolean; children: React.ReactNode }) => {
+const LoaderModal = ({ visible, root, children }: { visible: boolean; root: boolean; children: React.ReactNode }) => {
 	const [shown, setShown] = useState(visible);
 	useEffect(() => {
 		if (visible) {
@@ -221,6 +228,7 @@ const LoaderModal = ({ visible, children }: { visible: boolean; children: React.
 		return () => clearTimeout(t);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [visible]);
+	if (root) return shown ? <View style={styles.rootVeil}>{children}</View> : null;
 	return (
 		<Modal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
 			{children}
@@ -236,4 +244,5 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	center: { alignItems: "center", justifyContent: "center" },
+	rootVeil: { ...StyleSheet.absoluteFill as object, zIndex: 1000, elevation: 1000 },
 });

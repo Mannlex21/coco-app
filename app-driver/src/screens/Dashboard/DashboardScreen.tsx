@@ -1,6 +1,6 @@
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
 	View,
 	ScrollView,
@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -28,6 +28,8 @@ import {
 	fetchDriverStats,
 } from "@/hooks/driverData";
 import { useDailyGoal } from "@/hooks/useDailyGoal";
+import { useDriverApproval } from "@/hooks/useDriverApproval";
+import { useVehicles } from "@/hooks/useVehicles";
 import { goalProgress, MAX_DAILY_GOAL } from "@/utils/goals";
 import { NumberStepper } from "@coco/shared/components";
 import { useDriverActions } from "@/hooks/useDriverActions";
@@ -66,6 +68,24 @@ export const DashboardScreen = () => {
 	const stats = useDriverStore((state) => state.stats);
 	const rating = useDriverStore((state) => state.rating);
 	const { goal, setGoal } = useDailyGoal();
+	const { approval, reason, reload: reloadApproval } = useDriverApproval();
+	const { vehicles, loaded: vehiclesLoaded, reload: reloadVehicles } = useVehicles();
+	// El administrador aprueba la cuenta y el repartidor registra un vehículo: sin ambas cosas no puede ir En línea.
+	const noVehicles = vehiclesLoaded && vehicles.length === 0;
+	const blockedReason =
+		approval === "rejected"
+			? `Tu solicitud de repartidor fue rechazada${reason ? `: ${reason}` : "."}`
+			: approval === "pending"
+				? "Tu cuenta está en revisión. Podrás ponerte En línea cuando el administrador la apruebe."
+				: noVehicles
+					? "Registra un vehículo en Perfil → Mis vehículos para ponerte En línea."
+					: null;
+	useFocusEffect(
+		useCallback(() => {
+			reloadApproval();
+			reloadVehicles().catch(() => null);
+		}, [reloadApproval, reloadVehicles]),
+	);
 
 	const [period, setPeriod] = useState<StatsPeriod>("today");
 	const [saving, setSaving] = useState(false);
@@ -142,6 +162,11 @@ export const DashboardScreen = () => {
 							? "Recibes pedidos de tus negocios y ofertas disponibles."
 							: "Conéctate para que te asignen pedidos y recibir ofertas."}
 					</Text>
+					{!!blockedReason && (
+						<Text style={[styles.hint, { color: colors.warning, fontWeight: FontWeight.semibold }]}>
+							{blockedReason}
+						</Text>
+					)}
 					{shiftLinks.length > 0 && (
 						<Text
 							style={[
@@ -160,7 +185,7 @@ export const DashboardScreen = () => {
 				</View>
 				<Switch
 					value={isOnline}
-					disabled={saving}
+					disabled={saving || (!isOnline && !!blockedReason)}
 					onValueChange={(v) => toggle(() => setOnline(v))}
 					trackColor={{ false: colors.borderLight, true: colors.success }}
 				/>

@@ -467,6 +467,25 @@ export const setStaffStatus = (link: string, suspend: boolean, note?: string) =>
 export const warnBusiness = (business: string, message: string, link?: string) =>
 	call<void>("app_admin_warn_business", { p_business: business, p_message: message, p_link: link ?? null });
 
+export interface DriverRequest {
+	user_id: string;
+	name: string | null;
+	email: string | null;
+	phone: string | null;
+	approval: "pending" | "rejected";
+	reject_reason: string | null;
+	/** Tipos de vehículo registrados, separados por coma. */
+	vehicles: string | null;
+	created_at: string | null;
+}
+
+/** Solicitudes de repartidor: por revisar primero y luego las rechazadas. */
+export const listDriverRequests = (offset = 0) =>
+	call<DriverRequest[]>("app_admin_driver_requests", { p_limit: PAGE_SIZE, p_offset: offset });
+
+export const reviewDriver = (userId: string, approve: boolean, reason?: string) =>
+	call<void>("app_admin_review_driver", { p_user: userId, p_approve: approve, p_reason: reason ?? null });
+
 export type PushAudience = "all" | "roles" | "users";
 
 /** Aviso push del administrador. Devuelve cuántos usuarios con dispositivo registrado lo recibirán. */
