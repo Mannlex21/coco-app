@@ -22,6 +22,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 	order_delivered: "checkmark-done-outline",
 	order_cancelled_by_business: "close-circle-outline",
 	order_expired: "time-outline",
+	order_expired_client: "time-outline",
 	errand_counteroffer: "pricetag-outline",
 	errand_expired: "time-outline",
 	no_driver: "alert-circle-outline",

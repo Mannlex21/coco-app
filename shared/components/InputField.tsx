@@ -20,7 +20,15 @@ interface InputFieldProps extends TextInputProps {
 	showLabel?: boolean;
 	/** Mensaje de validación: se muestra bajo el campo (con borde de error) en vez de un diálogo. */
 	error?: string | null;
+	/** Solo multilínea: alto para este número de líneas visibles (sin él, el alto fijo de 100 px). */
+	lines?: number;
 }
+
+const LINE_HEIGHT = 22;
+const MULTILINE_PADDING = 12;
+
+/** Alto de un campo multilínea con `lines` líneas visibles (mismo cálculo que `InputField lines`). */
+export const multilineHeight = (lines: number) => lines * LINE_HEIGHT + MULTILINE_PADDING * 2;
 
 export const InputField = memo(
 	({
@@ -32,6 +40,7 @@ export const InputField = memo(
 		editable = true,
 		showLabel = true,
 		error,
+		lines,
 		style,
 		...props
 	}: InputFieldProps) => {
@@ -47,6 +56,7 @@ export const InputField = memo(
 		const errorColor = activeColors.error;
 
 		const showFakePlaceholder = !multiline && !value;
+		const height = multiline ? (lines ? multilineHeight(lines) : 100) : 48;
 
 		return (
 			<View style={styles.container}>
@@ -76,11 +86,12 @@ export const InputField = memo(
 							{
 								color: textColor,
 								backgroundColor: inputBgColor,
-								height: multiline ? 100 : 48,
+								height,
 								textAlignVertical: multiline ? "top" : "center",
-								paddingTop: multiline ? 12 : 14,
-								paddingBottom: multiline ? 12 : 14,
-								minHeight: multiline ? 100 : 48,
+								paddingTop: multiline ? MULTILINE_PADDING : 14,
+								paddingBottom: multiline ? MULTILINE_PADDING : 14,
+								minHeight: height,
+								...(multiline && lines ? { lineHeight: LINE_HEIGHT } : null),
 								paddingRight: isSecret ? 48 : 16,
 								...(error ? { borderWidth: 1, borderColor: errorColor } : null),
 							},

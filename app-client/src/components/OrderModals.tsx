@@ -1,24 +1,27 @@
 import { useState } from "react";
-import {
-	StyleSheet,
-	TouchableOpacity,
-	View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { InputField } from "@coco/shared/components/InputField";
-import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
-import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
+import { SheetActions } from "@coco/shared/components/SheetActions";
 
-const Card = ({ title, children }: { title: string; children: React.ReactNode }) => {
+/**
+ * Hoja inferior con título, campos desplazables y botones siempre visibles al pie
+ * (mismo patrón que FilterSheet/CounterOfferSheet). Con el teclado abierto, la hoja se
+ * encoge al espacio libre (AnimatedModal) y los campos se desplazan por dentro.
+ */
+const Sheet = ({ title, children, actions }: { title: string; children: React.ReactNode; actions: React.ReactNode }) => {
 	const { colors } = useTheme();
 	return (
-		<View style={[styles.card, { backgroundColor: colors.surfaceLight }]}>
+		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title}</Text>
-			{children}
+			<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
+				{children}
+			</ScrollView>
+			{actions}
 		</View>
 	);
 };
@@ -36,32 +39,46 @@ interface ReasonProps {
 
 /** Pide un texto (motivo de cancelación o de un reporte). */
 export const ReasonModal = (props: ReasonProps) => (
-	<AnimatedModal visible={props.visible} onRequestClose={props.onClose}>
-		<ReasonCard {...props} />
+	<AnimatedModal visible={props.visible} onRequestClose={props.onClose} variant="sheet">
+		<ReasonSheet {...props} />
 	</AnimatedModal>
 );
 
-const ReasonCard = ({ title, label, confirmLabel, minLength = 0, loading, onClose, onConfirm }: ReasonProps) => {
-	const { colors } = useTheme();
+const ReasonSheet = ({ title, label, confirmLabel, minLength = 0, loading, onClose, onConfirm }: ReasonProps) => {
 	const [text, setText] = useState("");
 	return (
-		<Card title={title}>
-			<InputField label={label} value={text} onChangeText={setText} multiline maxLength={200} />
-			<View style={styles.buttons}>
-				<SecondaryButton title="Cancelar" onPress={onClose} style={styles.flex} />
-				<PrimaryButton title={confirmLabel} disabled={text.trim().length < minLength} loading={loading} onPress={() => onConfirm(text.trim())} style={styles.flex} />
-			</View>
-		</Card>
+		<Sheet
+			title={title}
+			actions={
+				<SheetActions
+					onCancel={onClose}
+					confirmTitle={confirmLabel}
+					disabled={text.trim().length < minLength}
+					loading={loading}
+					onConfirm={() => onConfirm(text.trim())}
+				/>
+			}
+		>
+			<InputField label={label} value={text} onChangeText={setText} multiline lines={4} maxLength={200} />
+		</Sheet>
 	);
 };
 
-const Stars = ({ value, onChange }: { value: number; onChange: (v: number) => void }) => {
+const Stars = ({ value, onChange, testID }: { value: number; onChange: (v: number) => void; testID: string }) => {
 	const { colors } = useTheme();
 	return (
 		<View style={styles.stars}>
 			{[1, 2, 3, 4, 5].map((n) => (
-				<TouchableOpacity key={n} onPress={() => onChange(n)} hitSlop={6}>
-					<Ionicons name={n <= value ? "star" : "star-outline"} size={32} color={n <= value ? colors.warning : colors.textSecondaryLight} />
+				<TouchableOpacity
+					key={n}
+					onPress={() => onChange(n)}
+					style={styles.star}
+					accessibilityRole="button"
+					accessibilityLabel={`${n} de 5 estrellas`}
+					accessibilityState={{ selected: n === value }}
+					testID={`${testID}-${n}`}
+				>
+					<Ionicons name={n <= value ? "star" : "star-outline"} size={36} color={n <= value ? colors.warning : colors.textSecondaryLight} />
 				</TouchableOpacity>
 			))}
 		</View>
@@ -80,12 +97,12 @@ interface RatingProps {
 }
 
 export const RatingModal = (props: RatingProps) => (
-	<AnimatedModal visible={props.visible} onRequestClose={props.onClose}>
-		<RatingCard {...props} />
+	<AnimatedModal visible={props.visible} onRequestClose={props.onClose} variant="sheet">
+		<RatingSheet {...props} />
 	</AnimatedModal>
 );
 
-const RatingCard = ({ withDriver, withBusiness = true, loading, onClose, onSubmit }: RatingProps) => {
+const RatingSheet = ({ withDriver, withBusiness = true, loading, onClose, onSubmit }: RatingProps) => {
 	const { colors } = useTheme();
 	const [business, setBusiness] = useState(0);
 	const [driver, setDriver] = useState(0);
@@ -93,39 +110,49 @@ const RatingCard = ({ withDriver, withBusiness = true, loading, onClose, onSubmi
 	const [comment, setComment] = useState("");
 	const ready = (!withBusiness || business > 0) && (!withDriver || driver > 0);
 	return (
-		<Card title={withBusiness ? "Califica tu pedido" : "Califica a tu repartidor"}>
+		<Sheet
+			title={withBusiness ? "Califica tu pedido" : "Califica a tu repartidor"}
+			actions={
+				<SheetActions
+					cancelTitle="Ahora no"
+					onCancel={onClose}
+					confirmTitle="Enviar"
+					disabled={!ready}
+					loading={loading}
+					onConfirm={() => onSubmit(business, withDriver ? driver : null, title, comment)}
+				/>
+			}
+		>
 			{withBusiness && (
 				<>
-					<Text style={{ color: colors.textSecondaryLight }}>Negocio</Text>
-					<Stars value={business} onChange={setBusiness} />
+					<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Negocio</Text>
+					<Stars value={business} onChange={setBusiness} testID="stars-negocio" />
 				</>
 			)}
 			{withDriver && (
 				<>
-					<Text style={{ color: colors.textSecondaryLight }}>Repartidor</Text>
-					<Stars value={driver} onChange={setDriver} />
+					<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Repartidor</Text>
+					<Stars value={driver} onChange={setDriver} testID="stars-repartidor" />
 				</>
 			)}
 			<InputField label="Título (opcional)" value={title} onChangeText={setTitle} placeholder="Ej. Muy buen servicio" maxLength={80} />
-			<InputField label="Comentario (opcional)" value={comment} onChangeText={setComment} multiline maxLength={300} />
-			<View style={styles.buttons}>
-				<SecondaryButton title="Ahora no" onPress={onClose} style={styles.flex} />
-				<PrimaryButton
-					title="Enviar"
-					disabled={!ready}
-					loading={loading}
-					onPress={() => onSubmit(business, withDriver ? driver : null, title, comment)}
-					style={styles.flex}
-				/>
-			</View>
-		</Card>
+			<InputField label="Comentario (opcional)" value={comment} onChangeText={setComment} multiline lines={4} maxLength={300} />
+		</Sheet>
 	);
 };
 
 const styles = StyleSheet.create({
-	card: { margin: Spacing.lg, padding: Spacing.lg, gap: Spacing.sm, borderRadius: BorderRadius.lg },
+	sheet: {
+		flexShrink: 1,
+		padding: Spacing.lg,
+		gap: Spacing.sm,
+		borderTopLeftRadius: BorderRadius.xl,
+		borderTopRightRadius: BorderRadius.xl,
+	},
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	stars: { flexDirection: "row", gap: Spacing.sm },
-	buttons: { flexDirection: "row", gap: Spacing.sm },
-	flex: { flex: 1 },
+	body: { flexGrow: 0, flexShrink: 1 },
+	bodyContent: { paddingBottom: Spacing.xs },
+	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginTop: Spacing.xs },
+	stars: { flexDirection: "row", gap: Spacing.xs },
+	star: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

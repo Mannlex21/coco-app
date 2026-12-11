@@ -117,7 +117,7 @@ export const AnimatedModal = ({
 			<View
 				style={[
 					styles.container,
-					variant === "sheet" ? styles.sheet : styles.center,
+					variant === "sheet" ? [styles.sheet, { paddingTop: insets.top }] : styles.center,
 					{ paddingBottom: keyboard },
 				]}
 				pointerEvents="box-none"
@@ -168,5 +168,7 @@ const styles = StyleSheet.create({
 	},
 	sheet: { justifyContent: "flex-end" },
 	centerContent: { width: "100%", alignItems: "center" },
-	sheetContent: { width: "100%" },
+	// Una hoja más alta que el espacio libre (p. ej. con el teclado abierto) se encoge hasta él;
+	// la hoja que tenga un ScrollView dentro se desplaza en vez de salirse por arriba.
+	sheetContent: { width: "100%", flexShrink: 1 },
 });

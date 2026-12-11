@@ -22,7 +22,10 @@ interface NotificationOption {
 	hint: string;
 }
 
-// Claves = tipo de aviso que manda el servidor (data.type).
+// Claves = tipo de aviso que manda el servidor (data.type); cada tipo que el servidor manda a un rol
+// tiene aquí su interruptor. Siempre activos A PROPÓSITO (sin interruptor): avisos de cuenta, seguridad
+// y equipo que no se deben poder silenciar — account_status, client_warning, business_warning,
+// staff_invitation, staff_joined, staff_left, staff_removed, staff_status — y el aviso de prueba (test).
 const BUSINESS_OPTIONS: NotificationOption[] = [
 	{
 		key: "new_order",
@@ -115,6 +118,11 @@ const BUSINESS_OPTIONS: NotificationOption[] = [
 		hint: "Cuando un cliente reporta una devolución y cuando el administrador lo resuelve.",
 	},
 	{
+		key: "client_report",
+		label: "Reportes de inasistencia revisados",
+		hint: "Cuando el administrador revisa un reporte tuyo de un cliente que no asistió.",
+	},
+	{
 		key: "business_status",
 		label: "Estado de tu negocio",
 		hint: "Cuando aprobamos, suspendemos o desactivamos tu negocio.",
@@ -141,6 +149,21 @@ const CLIENT_OPTIONS: NotificationOption[] = [
 		key: "order_cancelled_by_business",
 		label: "Cancelaciones del negocio",
 		hint: "Cuando el negocio cancela tu pedido o tu cita.",
+	},
+	{
+		key: "order_expired_client",
+		label: "Pedidos sin respuesta",
+		hint: "Cuando el negocio no responde a tiempo y tu pedido o tu cita se cancela.",
+	},
+	{
+		key: "pin_released",
+		label: "Entrega sin código",
+		hint: "Cuando el negocio libera el código de entrega de tu pedido.",
+	},
+	{
+		key: "order_taken",
+		label: "Mandado tomado",
+		hint: "Cuando un repartidor toma tu mandado.",
 	},
 	{
 		key: "order_rescheduled",
@@ -199,6 +222,11 @@ const DRIVER_OPTIONS: NotificationOption[] = [
 		key: "order_unassigned",
 		label: "Pedidos quitados o cancelados",
 		hint: "Cuando el negocio te quita o cancela un pedido asignado.",
+	},
+	{
+		key: "pin_released",
+		label: "Código de entrega liberado",
+		hint: "Cuando el negocio libera el código: ya puedes confirmar la entrega sin pedirlo.",
 	},
 	{
 		key: "driver_invitation",

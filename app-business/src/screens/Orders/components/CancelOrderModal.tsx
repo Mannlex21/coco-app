@@ -1,10 +1,11 @@
 import { useState } from "react";
 import {
+	ScrollView,
 	View,
 	StyleSheet,
 	TouchableOpacity,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	BorderRadius,
@@ -12,7 +13,7 @@ import {
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
-import { AnimatedModal, SheetActions } from "@coco/shared/components";
+import { AnimatedModal, InputField, SheetActions } from "@coco/shared/components";
 import { CANCEL_REASONS } from "@/screens/Orders/orderUi";
 
 interface CancelOrderModalProps {
@@ -66,6 +67,8 @@ const CancelSheet = ({
 					El cliente verá el motivo. Elige uno o escríbelo.
 				</Text>
 
+				{/* Con el teclado abierto la hoja se encoge y esto se desplaza; los botones siguen visibles. */}
+				<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
 				<View style={styles.chips}>
 					{CANCEL_REASONS.map((item) => {
 						const selected = reason === item;
@@ -98,20 +101,17 @@ const CancelSheet = ({
 					})}
 				</View>
 
-				<TextInput
+				<InputField
+					label="Motivo"
+					showLabel={false}
 					value={reason}
 					onChangeText={setReason}
 					placeholder="Motivo"
-					placeholderTextColor={colors.textSecondaryLight}
 					maxLength={200}
-					style={[
-						styles.input,
-						{
-							backgroundColor: colors.inputBg,
-							color: colors.textPrimaryLight,
-						},
-					]}
+					multiline
+					lines={4}
 				/>
+				</ScrollView>
 
 				<SheetActions
 					cancelTitle="Volver"
@@ -129,6 +129,7 @@ const CancelSheet = ({
 
 const styles = StyleSheet.create({
 	sheet: {
+		flexShrink: 1,
 		padding: Spacing.lg,
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
@@ -142,10 +143,6 @@ const styles = StyleSheet.create({
 		paddingVertical: Spacing.sm,
 		borderRadius: BorderRadius.md,
 	},
-	input: {
-		borderRadius: BorderRadius.md,
-		paddingHorizontal: Spacing.md,
-		paddingVertical: Spacing.sm + 4,
-		fontSize: FontSize.md,
-	},
+	body: { flexGrow: 0, flexShrink: 1 },
+	bodyContent: { gap: Spacing.sm + 2 },
 });

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { ScrollView, View, TouchableOpacity, StyleSheet } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { multilineHeight } from "@coco/shared/components/InputField";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
@@ -64,6 +65,8 @@ export const ChoiceSheet = ({
 				>
 					{title}
 				</Text>
+				{/* Con el teclado abierto la hoja se encoge y esto se desplaza; los botones siguen visibles. */}
+				<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
 				{choices.map((c) => {
 					const selected = c.id === choice;
 					return (
@@ -110,6 +113,7 @@ export const ChoiceSheet = ({
 						]}
 					/>
 				)}
+				</ScrollView>
 				<View style={styles.actions}>
 					<TouchableOpacity style={styles.action} onPress={close}>
 						<Text
@@ -156,11 +160,14 @@ export const ChoiceSheet = ({
 
 const styles = StyleSheet.create({
 	sheet: {
+		flexShrink: 1,
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
 		padding: Spacing.lg,
 		gap: Spacing.sm,
 	},
+	body: { flexGrow: 0, flexShrink: 1 },
+	bodyContent: { gap: Spacing.sm },
 	title: {
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,
@@ -175,7 +182,7 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 		borderRadius: BorderRadius.md,
 		padding: Spacing.sm,
-		minHeight: 60,
+		minHeight: multilineHeight(4),
 		textAlignVertical: "top",
 	},
 	actions: {
