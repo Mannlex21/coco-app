@@ -19,6 +19,7 @@ La invoca la base de datos (`public.send_push`), no las apps.
 ## Requisitos para que lleguen a Android
 
 - `google-services.json` en cada app (la compilación lo lee) **y** la clave de cuenta de servicio de FCM v1 cargada en EAS (`eas credentials`). Sin la segunda, Expo responde `InvalidCredentials` y se registra en los logs de esta función (`MismatchSenderId` = el token viene de otro proyecto de Firebase).
+- Cada app (cada `projectId` de EAS) necesita su propia clave FCM v1. Si un envío junta tokens de varias apps, Expo responde `PUSH_TOO_MANY_EXPERIENCE_IDS`; la función lo parte por proyecto y reintenta cada grupo, así que no hay que hacer nada. `DeviceNotRegistered` = token viejo (se borra solo): el usuario debe abrir su app una vez para registrar uno nuevo.
 - No funcionan en Expo Go para Android: hace falta un build de desarrollo.
 - Opcional: `npx supabase secrets set EXPO_ACCESS_TOKEN=<token>` si la cuenta de Expo tiene la seguridad mejorada de push. Las ofertas (`channelId "offers"`) caducan a los 2 min (`ttl`); el resto, a las 24 h.
 - Desde la app: Perfil → Notificaciones → "Enviar notificación de prueba" (`send_test_push()`).

@@ -743,12 +743,14 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 
 ## Notificaciones push (06-Dic-2026)
 
-- Solo `app-business`. Flujo: trigger/cron en Postgres → `public.send_push()` (pg_net) → Edge Function `supabase/functions/send-push` → Expo Push → FCM/APNs. Migración `20260101000600_push_notifications.sql`; cliente en `shared/hooks/usePushNotifications.ts` (montado en `MainNavigator`; `unregisterPushToken` en `LogoutCard`).
+- Las 4 apps (client, business, driver, admin) registran su token y reciben push (actualizado 10-Dic-2026; la primera versión era solo `app-business`). Flujo: trigger/cron en Postgres → `public.send_push()` (pg_net) → Edge Function `supabase/functions/send-push` → Expo Push → FCM/APNs. Migración `20260101000600_push_notifications.sql`; cliente en `shared/hooks/usePushNotifications.ts` (montado en `MainNavigator`; `unregisterPushToken` en `LogoutCard`).
 - Tokens en `push_tokens`, escritos solo vía RPC `register_push_token`. URL/secreto de la función en Vault (`push_function_url`, `push_function_secret`) y secreto `PUSH_FUNCTION_SECRET` en la función. El canal Android se llama `orders` y debe coincidir entre la app y la función.
 - Firebase aquí es **solo credencial de FCM** (`google-services.json` + clave de servicio FCM V1 en EAS); no es backend ni auth. No confundir con el código Firebase legado.
-- Paquete Android de business: `com.coco_app.business`. `google-services.json` está ignorado por git; `app.config.js` lo lee de la variable de archivo EAS `GOOGLE_SERVICES_JSON`.
+- Paquetes Android: client `com.mannlex21.coco_app.client`, business `com.coco_app.business`, driver `com.coco_app.driver`, admin `com.mannlex21.coco_app.admin`. Cada app tiene su propio `projectId` de EAS y **su propia clave FCM v1** en EAS (`eas credentials` → Android → Google Service Account → FCM V1); es independiente del perfil de build y de compilar en local. Sin ella Expo responde `InvalidCredentials` y no llega nada. `google-services.json` está ignorado por git; `app.config.js` lo lee de la variable de archivo EAS `GOOGLE_SERVICES_JSON`.
+- `send-push` envía por lotes y, si un lote mezcla tokens de varias apps, Expo lo rechaza con `PUSH_TOO_MANY_EXPERIENCE_IDS`: la función lo reparte por proyecto y reintenta cada grupo (`sendToExpo`). Los tokens `DeviceNotRegistered` se borran. Un usuario con la sesión cerrada o sin abrir la app tras reinstalar no tiene token válido hasta que abra su app.
+- **A quién se avisa** (migración `9400`): nunca a quien ejecuta la acción; el cliente recibe aceptado / en camino / entregado / cancelado / vencido en todos los modos de entrega. Detalle y toggles de `NotificationsScreen` en `COCO_PROJECT.md` (sección «A quién llega cada aviso de pedido»).
 - Expo Go no soporta push remotas en Android: usar build de desarrollo de EAS (`expo-dev-client`). La compilación local en Windows falla en `react-native-worklets` por el límite de 260 caracteres de rutas del CMake del SDK.
-- Estado: desplegado en Supabase (producción) y EAS; **falta probar en dispositivo** y todo lo de iOS.
+- Estado (10-Dic-2026): desplegado en Supabase (proyecto `app-coco`, de pruebas) y EAS; verificado en dispositivo con recibos `ok` para business y driver. Pendiente: probar app-admin, y todo lo de iOS.
 
 ## Evolución posterior (migraciones 2900–4100)
 
