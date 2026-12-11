@@ -210,9 +210,10 @@ export const useUser = () => {
 		return data as unknown as DeletionSummary;
 	};
 
-	// Pide la contraseña, elimina la cuenta en el servidor y cierra la sesión local.
-	const deleteAccount = async (password: string) => {
-		await confirmPassword(password);
+	// Elimina la cuenta en el servidor y cierra la sesión local. `password` = null para cuentas sin
+	// contraseña de Coco (solo Google): la pantalla ya pidió escribir ELIMINAR (ver useHasPassword).
+	const deleteAccount = async (password: string | null) => {
+		if (password !== null) await confirmPassword(password);
 		const { error } = await supabase.rpc("delete_my_account");
 		if (error) throw error;
 		await unregisterPushToken(supabase);
@@ -233,6 +234,10 @@ export const useUser = () => {
 			password: newPassword,
 		});
 		if (error) throw error;
+		// El token de renovación no depende de la contraseña: sin esto las sesiones de otros teléfonos
+		// seguían abiertas. Esta sesión se conserva. Si falla, la contraseña ya cambió: no es un error del cambio.
+		const { error: othersError } = await supabase.auth.signOut({ scope: "others" });
+		if (othersError) console.warn("No se pudieron cerrar las otras sesiones:", othersError);
 	};
 
 	return {

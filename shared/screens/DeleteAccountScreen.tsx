@@ -21,9 +21,11 @@ import {
 	InputField,
 	PrimaryButton,
 } from "@coco/shared/components";
-import { useUser } from "@coco/shared/hooks";
+import { useUser, useHasPassword } from "@coco/shared/hooks";
 import type { DeletionSummary } from "@coco/shared/hooks/supabase/useUser";
 import { useDialog } from "@coco/shared/providers";
+
+const CONFIRM_WORD = "ELIMINAR";
 
 const plural = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
@@ -34,6 +36,8 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { getDeletionSummary, deleteAccount } = useUser();
+	// Cuenta solo de Google: no tiene contraseña de Coco; se confirma escribiendo ELIMINAR.
+	const hasPassword = useHasPassword();
 	const [summary, setSummary] = useState<DeletionSummary | null>(null);
 	const [loadError, setLoadError] = useState(false);
 	const [password, setPassword] = useState("");
@@ -57,16 +61,23 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 		);
 
 	const handleDelete = async () => {
-		if (!password) {
+		if (hasPassword && !password) {
 			return showDialog({
 				title: "Falta la contraseña",
 				message: "Escribe tu contraseña para confirmar.",
 				intent: "error",
 			});
 		}
+		if (!hasPassword && password.trim().toUpperCase() !== CONFIRM_WORD) {
+			return showDialog({
+				title: "Falta la confirmación",
+				message: `Escribe ${CONFIRM_WORD} para confirmar.`,
+				intent: "error",
+			});
+		}
 		setDeleting(true);
 		try {
-			await deleteAccount(password);
+			await deleteAccount(hasPassword ? password : null);
 			// La sesión se cierra y la app vuelve al inicio sola.
 		} catch (error: any) {
 			setDeleting(false);
@@ -125,7 +136,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 					</Text>
 				</View>
 
-				{!summary && !loadError && (
+				{(!summary || hasPassword === null) && !loadError && (
 					<ActivityIndicator color={accent} />
 				)}
 				{loadError && (
@@ -135,7 +146,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 					</Text>
 				)}
 
-				{summary && (
+				{summary && hasPassword !== null && (
 					<>
 						<Text
 							style={[
@@ -221,14 +232,16 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 										{ color: accent },
 									]}
 								>
-									Confirma con tu contraseña
+									{hasPassword
+										? "Confirma con tu contraseña"
+										: `Escribe ${CONFIRM_WORD} para confirmar`}
 								</Text>
 								<InputField
-									label="Contraseña"
+									label={hasPassword ? "Contraseña" : CONFIRM_WORD}
 									value={password}
 									onChangeText={setPassword}
-									secureTextEntry
-									autoCapitalize="none"
+									secureTextEntry={!!hasPassword}
+									autoCapitalize={hasPassword ? "none" : "characters"}
 									editable={!deleting}
 								/>
 								<PrimaryButton

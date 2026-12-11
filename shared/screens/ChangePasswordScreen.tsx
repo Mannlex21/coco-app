@@ -12,7 +12,7 @@ import {
 	InputField,
 	PrimaryButton,
 } from "@coco/shared/components";
-import { useUser } from "@coco/shared/hooks";
+import { useUser, useHasPassword } from "@coco/shared/hooks";
 import { useDialog } from "@coco/shared/providers";
 
 export const ChangePasswordScreen = ({ navigation }: any) => {
@@ -20,6 +20,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { changePassword } = useUser();
+	const hasPassword = useHasPassword();
 	const [current, setCurrent] = useState("");
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
@@ -65,6 +66,13 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				fontSizeTitle={FontSize.xl}
 			/>
 			<View style={styles.content}>
+				{hasPassword === false ? (
+					// Las entradas se ocultan para cuentas solo de Google; esto cubre un acceso directo a la ruta.
+					<Text style={{ color: colors.textSecondaryLight }}>
+						Tu cuenta entra con Google y no tiene contraseña de Coco.
+					</Text>
+				) : (
+				<>
 				<Text style={{ color: colors.textSecondaryLight }}>
 					Elige una contraseña nueva de al menos 6 caracteres.
 				</Text>
@@ -104,6 +112,8 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					loading={loading}
 					marginBottom={insets.bottom}
 				/>
+				</>
+				)}
 			</View>
 		</View>
 	);

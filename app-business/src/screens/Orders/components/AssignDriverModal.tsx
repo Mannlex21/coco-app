@@ -110,11 +110,14 @@ const DriverSheet = ({
 						renderItem={({ item }) => (
 							<TouchableOpacity
 								onPress={() => onSelect(item)}
+								// Fuera de su horario no se le puede asignar: la base también lo rechaza (L-69).
+								disabled={!item.onShift}
 								activeOpacity={0.7}
 								style={[
 									styles.row,
 									{
 										borderBottomColor: colors.borderLight,
+										opacity: item.onShift ? 1 : 0.5,
 									},
 								]}
 							>
@@ -141,7 +144,7 @@ const DriverSheet = ({
 												fontSize: FontSize.sm,
 											}}
 										>
-											Fuera de su horario
+											Fuera de su horario: no se le puede asignar
 										</Text>
 									) : null}
 									{item.phone ? (

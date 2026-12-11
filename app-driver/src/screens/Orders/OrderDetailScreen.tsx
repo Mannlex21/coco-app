@@ -735,7 +735,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								)
 							}
 						/>
-						{!advanceDone && (
+						{/* Mandado «pasa por el dinero»: no se suelta ni antes de recoger el adelanto ni después
+						    (driver_release_order lo rechaza); un problema se reporta. */}
+						{!needsAdvance && !advanceDone && (
 							<TouchableOpacity
 								style={styles.secondary}
 								disabled={busy}

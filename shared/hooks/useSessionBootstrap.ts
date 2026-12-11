@@ -161,8 +161,18 @@ export function useSessionBootstrap(
 		};
 
 		const { data: authListener } = supabase.auth.onAuthStateChange(
-			(_event: AuthChangeEvent, session: Session | null) => {
+			(event: AuthChangeEvent, session: Session | null) => {
 				if (!isMounted || isProcessingAuth) return;
+
+				// Confirmar la contraseña (signInWithPassword), renovar el token o cambiar la contraseña emiten
+				// eventos de la MISMA cuenta ya cargada: no hay nada que recargar. Al eliminar la cuenta esa recarga
+				// corría después del borrado, no encontraba la fila `users` y mostraba «no pertenece a la app» (L-68).
+				if (
+					session?.user &&
+					event !== "INITIAL_SESSION" &&
+					useAppStore.getState().user?.id === session.user.id
+				)
+					return;
 
 				if (session?.user) {
 					isProcessingAuth = true;

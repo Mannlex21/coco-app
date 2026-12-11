@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAppStore, useUser } from "@coco/shared/hooks";
+import { useAppStore, useUser, useHasPassword } from "@coco/shared/hooks";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import {
@@ -33,6 +33,9 @@ export const UserSetupScreen = () => {
 	const navigation = useNavigation();
 	const { showDialog } = useDialog();
 	const { updateProfile } = useUser();
+	// Cuenta solo de Google: sin contraseña de Coco, la pestaña Seguridad (solo «Contraseña») no se muestra.
+	const hasPassword = useHasPassword();
+	const tabs = TABS.filter((t) => t.id !== "security" || hasPassword);
 	const navigation_ = useNavigation<any>();
 
 	const [form, setForm] = useState({
@@ -299,7 +302,7 @@ export const UserSetupScreen = () => {
 					{ borderBottomColor: colors.borderLight },
 				]}
 			>
-				{TABS.map((t) => {
+				{tabs.map((t) => {
 					const active = tab === t.id;
 					return (
 						<TouchableOpacity
@@ -341,7 +344,7 @@ export const UserSetupScreen = () => {
 				keyboardShouldPersistTaps="handled"
 			>
 				{tab === "personal" && renderPersonal()}
-				{tab === "security" && renderSecurity()}
+				{tab === "security" && hasPassword && renderSecurity()}
 				{tab === "privacy" && renderPrivacy()}
 			</ScrollView>
 		</View>

@@ -9,3 +9,4 @@ export * from "@coco/shared/hooks/useOrderStore";
 export * from "@coco/shared/hooks/useMinimumDuration";
 export * from "@coco/shared/hooks/useAppFonts";
 export * from "@coco/shared/hooks/useStaffAccess";
+export * from "@coco/shared/hooks/useHasPassword";

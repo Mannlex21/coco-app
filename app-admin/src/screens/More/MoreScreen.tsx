@@ -8,6 +8,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { APP_VERSION_LABEL } from "@coco/shared/config/version";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useHasPassword } from "@coco/shared/hooks/useHasPassword";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { Body, Card, Row, SectionTitle, TAB_BAR_SPACE } from "@/components/ui";
 
@@ -19,6 +20,7 @@ export const MoreScreen = () => {
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
 	const setUser = useAppStore((s) => s.setUser);
+	const hasPassword = useHasPassword();
 
 	const icon = (name: IconName) => <Ionicons name={name} size={22} color={colors.textSecondaryLight} />;
 
@@ -61,7 +63,7 @@ export const MoreScreen = () => {
 				<SectionTitle>Cuenta</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Registro de actividad" subtitle="Quién cambió qué y cuándo" leading={icon("time-outline")} onPress={() => navigation.navigate("Audit")} />
-					<Row title="Cambiar contraseña" leading={icon("key-outline")} onPress={() => navigation.navigate("ChangePassword")} />
+					{hasPassword && <Row title="Cambiar contraseña" leading={icon("key-outline")} onPress={() => navigation.navigate("ChangePassword")} />}
 					<Row
 						last
 						title="Modo oscuro"
