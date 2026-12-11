@@ -126,7 +126,7 @@ export const SectionForm = () => {
 				visualizationType: formData.visualizationType,
 				schedule: formData.schedule,
 				productIds,
-			});
+			}, setCurrentSectionId);
 			if (savedId) setCurrentSectionId(savedId);
 			showDialog({
 				title: "¡Éxito!",

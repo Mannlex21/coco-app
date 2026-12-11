@@ -119,6 +119,8 @@ export const useCrossSells = () => {
 		originProductId: string,
 		groupId?: string,
 		dataToSave?: SaveGroupPayload,
+		// Se avisa en cuanto el grupo existe, aunque un paso posterior falle (ver useProduct).
+		onCreated?: (id: string) => void,
 	) => {
 		if (!dataToSave || !originProductId) return;
 
@@ -169,6 +171,7 @@ export const useCrossSells = () => {
 
 				if (supabaseError) throw supabaseError;
 				finalGroupId = newGroup.id;
+				onCreated?.(newGroup.id);
 			}
 
 			// --- PASO B: GUARDAR LOS ITEMS ---

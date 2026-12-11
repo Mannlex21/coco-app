@@ -110,7 +110,7 @@ export const ModifierGroupForm = () => {
 				maxSelectable: max,
 				isAvailable: formData.isAvailable,
 				choices: formData.selectedModifier,
-			});
+			}, setCurrentGroupId);
 			setCurrentGroupId(savedId);
 			showDialog({
 				title: "¡Éxito!",

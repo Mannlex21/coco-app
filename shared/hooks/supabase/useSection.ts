@@ -194,6 +194,8 @@ export const useSection = () => {
 			schedule: WeeklySchedule | null;
 			productIds?: string[];
 		},
+		// Se avisa en cuanto la fila existe, aunque un paso posterior falle (ver useProduct).
+		onCreated?: (id: string) => void,
 	) => {
 		if (!activeBusiness?.id || !dataToSave) return;
 
@@ -262,6 +264,7 @@ export const useSection = () => {
 				if (supabaseError) throw supabaseError;
 
 				targetSectionId = newSectionData.id;
+				onCreated?.(newSectionData.id);
 			}
 
 			if (productIds.length > 0 && targetSectionId) {

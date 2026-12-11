@@ -167,7 +167,7 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 - Pueden registrar repartidores propios (empleados) sin costo adicional
 - Definen el costo de envío que se muestra al cliente
 - No pueden ofrecer a repartidores independientes menos del mínimo establecido por la plataforma
-- Catálogo: en los formularios de alta que se quedan abiertos tras guardar (Producto, Sección, Grupo de modificadores), **guardar = actualizar tras el alta**: el primer «Guardar» crea y el formulario conserva el id creado, así que los siguientes «Guardar» actualizan la misma fila (nunca duplican); la foto ya subida se conserva sin volver a subirse
+- Catálogo: en los formularios de alta que se quedan abiertos tras guardar (Producto, Sección, Grupo de modificadores), **guardar = actualizar tras el alta**: el primer «Guardar» crea y el formulario conserva el id creado, así que los siguientes «Guardar» actualizan la misma fila (nunca duplican); la foto ya subida se conserva sin volver a subirse; **tampoco si el guardado falla a medias**: `saveProduct`, `saveSection`, `saveModifierGroup` y `saveCrossSellGroup` reciben un tercer parámetro opcional `onCreated(id)` que llaman apenas existe la fila (antes de los pasos de relaciones u opciones), y el formulario le pasa el setter de su id (en Venta cruzada, un `useState` local inicializado con el `groupId` de la ruta). Así el reintento tras un error actualiza esa fila en vez de crear otra; el registro a medias se completa al reintentar
 
 ### 6.2 Repartidores independientes
 

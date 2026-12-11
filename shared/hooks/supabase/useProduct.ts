@@ -192,6 +192,9 @@ export const useProduct = () => {
 			priceType: PriceType;
 			durationMinutes: number | null;
 		},
+		// Se avisa en cuanto la fila existe, aunque un paso posterior falle: así el formulario
+		// reintenta ACTUALIZANDO ese producto en vez de crear otro.
+		onCreated?: (id: string) => void,
 	) => {
 		if (!user?.lastActiveBusinessId || !dataToSave)
 			throw new Error(
@@ -273,6 +276,7 @@ export const useProduct = () => {
 
 				if (supabaseError) throw supabaseError;
 				currentProductId = data.id;
+				onCreated?.(data.id);
 			}
 
 			if (!currentProductId)

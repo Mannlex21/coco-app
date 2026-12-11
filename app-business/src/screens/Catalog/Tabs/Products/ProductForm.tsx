@@ -257,7 +257,7 @@ export const ProductForm = () => {
 				tags: formData.tags,
 				sectionIds: formData.selectedSection,
 				modifierGroupIds: formData.selectedModifierGroups,
-			});
+			}, setCurrentProductId);
 			setCurrentProductId(saved.id);
 			// La foto local ya subió: se sustituye por la URL guardada para no subirla otra vez.
 			setFormData((prev) =>

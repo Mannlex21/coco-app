@@ -146,6 +146,8 @@ export const useModifiersGroup = () => {
 			isAvailable: boolean;
 			choices: Omit<Modifier, "id">[];
 		},
+		// Se avisa en cuanto la fila existe, aunque un paso posterior falle (ver useProduct).
+		onCreated?: (id: string) => void,
 	) => {
 		if (!user?.lastActiveBusinessId || !dataToSave)
 			throw new Error(
@@ -182,6 +184,7 @@ export const useModifiersGroup = () => {
 
 				if (supabaseError) throw supabaseError;
 				currentGroupId = data.id;
+				onCreated?.(data.id);
 			}
 
 			if (!currentGroupId)

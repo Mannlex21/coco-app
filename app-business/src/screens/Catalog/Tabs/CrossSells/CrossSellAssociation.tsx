@@ -44,6 +44,8 @@ export const CrossSellAssociation = () => {
 	const { showDialog } = useDialog();
 	const { user } = useAppStore();
 	const [errors, setErrors] = useState<{ name?: string; products?: string }>({});
+	// Si el guardado falla a medias, el grupo ya existe: el reintento debe actualizarlo, no crear otro.
+	const [currentGroupId, setCurrentGroupId] = useState(groupId);
 
 	const { products, loadings: productLoadings } = useProduct();
 	const {
@@ -127,12 +129,12 @@ export const CrossSellAssociation = () => {
 				}),
 			);
 
-			await saveCrossSellGroup(originProductId, groupId, {
+			await saveCrossSellGroup(originProductId, currentGroupId, {
 				name: formData.name.trim(),
 				is_available: formData.isAvailable,
 				visualization_type: formData.visualizationType,
 				items: itemsToSave,
-			});
+			}, setCurrentGroupId);
 
 			showDialog({
 				title: "¡Éxito!",
