@@ -48,6 +48,17 @@ export const wazeUrl = ({ location, text }: MapTarget) =>
 		? `https://waze.com/ul?ll=${location.lat},${location.lng}&navigate=yes`
 		: `https://waze.com/ul?q=${encodeURIComponent(text ?? "")}&navigate=yes`;
 
+export const appleMapsUrl = ({ location, text }: MapTarget) =>
+	isValidGeo(location)
+		? `https://maps.apple.com/?daddr=${location.lat},${location.lng}`
+		: `https://maps.apple.com/?q=${encodeURIComponent(text ?? "")}`;
+
+/** Esquema `geo:` de Android: el sistema deja elegir entre todas las apps de mapas instaladas. */
+export const geoUrl = ({ location, text }: MapTarget) =>
+	isValidGeo(location)
+		? `geo:0,0?q=${location.lat},${location.lng}`
+		: `geo:0,0?q=${encodeURIComponent(text ?? "")}`;
+
 /** WhatsApp para un teléfono de México a 10 dígitos (acepta espacios o guiones). */
 export const whatsappUrl = (phone: string) => {
 	const digits = phone.replace(/\D/g, "");

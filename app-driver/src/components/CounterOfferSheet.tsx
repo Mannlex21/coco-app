@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
@@ -88,32 +89,12 @@ export const CounterOfferSheet = ({
 				>
 					{hint}
 				</Text>
-				<View style={styles.actions}>
-					<TouchableOpacity style={styles.action} onPress={onCancel}>
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontWeight: FontWeight.semibold,
-							}}
-						>
-							Cancelar
-						</Text>
-					</TouchableOpacity>
-					<TouchableOpacity
-						style={[styles.action, { opacity: valid ? 1 : 0.4 }]}
-						disabled={!valid}
-						onPress={() => onSubmit(amount)}
-					>
-						<Text
-							style={{
-								color: colors.driverBg,
-								fontWeight: FontWeight.bold,
-							}}
-						>
-							Enviar propuesta
-						</Text>
-					</TouchableOpacity>
-				</View>
+				<SheetActions
+					onCancel={onCancel}
+					confirmTitle="Enviar propuesta"
+					disabled={!valid}
+					onConfirm={() => onSubmit(amount)}
+				/>
 			</View>
 		</AnimatedModal>
 	);
@@ -133,11 +114,4 @@ const styles = StyleSheet.create({
 		padding: Spacing.sm,
 		fontSize: FontSize.lg,
 	},
-	actions: {
-		flexDirection: "row",
-		justifyContent: "flex-end",
-		gap: Spacing.lg,
-		paddingTop: Spacing.sm,
-	},
-	action: { padding: Spacing.sm },
 });

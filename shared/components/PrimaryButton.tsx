@@ -1,4 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
 import {
+	View,
 	TouchableOpacity,
 	StyleSheet,
 	ActivityIndicator,
@@ -12,6 +14,12 @@ import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 
 interface PrimaryButtonProps {
 	title: string;
+	/** Texto fijo en el borde izquierdo (ej. una cuenta regresiva); el título sigue centrado. */
+	leftLabel?: string;
+	/** Texto fijo en el borde derecho (ej. un monto). */
+	rightLabel?: string;
+	/** Ícono que acompaña a `leftLabel`. */
+	leftIcon?: React.ComponentProps<typeof Ionicons>["name"];
 	onPress: () => void;
 	loading?: boolean;
 	disabled?: boolean;
@@ -22,6 +30,9 @@ interface PrimaryButtonProps {
 
 export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 	title,
+	leftLabel,
+	leftIcon,
+	rightLabel,
 	onPress,
 	loading = false,
 	disabled = false,
@@ -60,6 +71,27 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 					]}
 				>{title}</Text>
 			)}
+			{leftLabel && !loading ? (
+				<View style={styles.left}>
+					{leftIcon ? (
+						<Ionicons name={leftIcon} size={16} color={colors.textOnPrimary} />
+					) : null}
+					<Text style={[styles.btnText, { color: colors.textOnPrimary }]}>
+						{leftLabel}
+					</Text>
+				</View>
+			) : null}
+			{rightLabel && !loading ? (
+				<Text
+					style={[
+						styles.btnText,
+						styles.right,
+						{ color: colors.textOnPrimary },
+					]}
+				>
+					{rightLabel}
+				</Text>
+			) : null}
 		</TouchableOpacity>
 	);
 };
@@ -79,6 +111,14 @@ const styles = StyleSheet.create({
 	},
 	disabled: {
 		opacity: 0.6,
+	},
+	right: { position: "absolute", right: 16 },
+	left: {
+		position: "absolute",
+		left: 16,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 4,
 	},
 	btnText: {
 		textAlign: "center", // si el título se parte en dos líneas, ambas quedan centradas

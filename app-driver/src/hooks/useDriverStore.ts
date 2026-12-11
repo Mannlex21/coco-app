@@ -15,6 +15,8 @@ export interface DriverOrder extends Order {
 	// Solo en ofertas: km del negocio al cliente (la base lo calcula sin revelar la dirección)
 	// y cuándo vence la oferta para este repartidor.
 	deliveryDistanceKm?: number;
+	pickupArea?: string; // oferta: dirección completa donde recoge
+	deliveryArea?: string; // oferta: colonia/localidad, municipio y estado donde entrega (sin calle)
 	offerExpiresAt?: Date;
 	// Solo en ofertas de mandado: la contraoferta de tarifa que este repartidor tiene pendiente.
 	myCounteroffer?: number;

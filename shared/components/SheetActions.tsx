@@ -36,7 +36,7 @@ export const SheetActions = ({
 					onPress={onConfirm}
 					loading={loading}
 					disabled={disabled}
-					style={danger ? { backgroundColor: colors.error } : undefined}
+					style={danger ? { ...styles.tight, backgroundColor: colors.error } : styles.tight}
 				/>
 			</View>
 		</View>
@@ -46,4 +46,6 @@ export const SheetActions = ({
 const styles = StyleSheet.create({
 	row: { flexDirection: "row", gap: Spacing.sm },
 	half: { flex: 1 },
+	// Menos relleno a los lados para que quepan textos largos («Avisar al negocio») sin partirse.
+	tight: { paddingHorizontal: 8 },
 });

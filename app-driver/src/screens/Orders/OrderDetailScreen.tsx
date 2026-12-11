@@ -10,6 +10,7 @@ import { Text, TextInput } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import {
@@ -31,11 +32,12 @@ import { ChoiceSheet } from "@/components/ChoiceSheet";
 import { CounterOfferSheet } from "@/components/CounterOfferSheet";
 import { fetchErrandSettings, type ErrandSettings } from "@/hooks/driverData";
 import { useMyLocation } from "@/hooks/useMyLocation";
+import { useCountdown } from "@/hooks/useCountdown";
+import { formatCountdown } from "@/utils/countdown";
+import { MapPickerSheet } from "@/components/MapPickerSheet";
 import {
-	googleMapsUrl,
 	haversineKm,
 	isValidGeo,
-	wazeUrl,
 	whatsappUrl,
 	type MapTarget,
 } from "@/utils/geo";
@@ -82,6 +84,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const isTablet = useIsTablet();
 	const order = useDriverStore((state) =>
 		state.orders.find((o) => o.id === orderId),
 	);
@@ -98,11 +101,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const supabase = useSupabaseContext();
 	const { location: here, locate } = useMyLocation();
 	const [busy, setBusy] = useState(false);
+	const [footerHeight, setFooterHeight] = useState(0);
+	const remaining = useCountdown(order?.offerExpiresAt);
 	const [releasing, setReleasing] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const [paid, setPaid] = useState("");
 	const [pin, setPin] = useState("");
 	const [countering, setCountering] = useState(false);
+	const [routeTo, setRouteTo] = useState<MapTarget | null>(null);
 	const [errandSettings, setErrandSettings] = useState<ErrandSettings | null>(null);
 
 	// Mínimos de tarifa que fija el administrador; solo hacen falta para contraofertar.
@@ -188,6 +194,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			? haversineKm(here, order.businessLocation)
 			: null;
 	const errand = isErrand(order);
+	const hasFooter =
+		offer || order.status === "assigned" || order.status === "in_transit";
+	// Una oferta sin nada que mostrar en la tarjeta de montos no la dibuja (quedaría vacía).
+	const showMoneyCard =
+		!offer ||
+		order.deliveryDistanceKm !== undefined ||
+		!!order.minVehicle ||
+		(errand ? order.subtotal > 0 : order.freeShipping);
 	const toCollect = amountToCollect(order);
 	const needsAdvance =
 		errand && order.errandPayment === "driver_picks_up" && order.subtotal > 0;
@@ -208,11 +222,45 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				title={`Pedido #${shortOrderId(order.id)}`}
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
+				rightActions={
+					order.status === "assigned" || order.status === "in_transit" ? (
+						<TouchableOpacity
+							style={[
+								styles.headerButton,
+								{ backgroundColor: colors.inputBg },
+								isTablet && styles.headerButtonWide,
+							]}
+							disabled={busy}
+							onPress={() => setReporting(true)}
+							accessibilityRole="button"
+							accessibilityLabel="Reportar un problema"
+							hitSlop={8}
+						>
+							<Ionicons
+								name="flag-outline"
+								size={20}
+								color={colors.textPrimaryLight}
+							/>
+							{isTablet && (
+								<Text
+									style={{
+										color: colors.textPrimaryLight,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									Reportar un problema
+								</Text>
+							)}
+						</TouchableOpacity>
+					) : undefined
+				}
 			/>
 			<ScrollView
 				contentContainerStyle={[
 					styles.content,
-					{ paddingBottom: insets.bottom + Spacing.xl },
+					{ paddingBottom: hasFooter
+						? footerHeight + Spacing.md
+						: insets.bottom + Spacing.xl },
 				]}
 			>
 				<View style={styles.rowBetween}>
@@ -268,30 +316,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									text={order.pickupAddress}
 									color={colors.textPrimaryLight}
 									onPress={() =>
-										open(
-											googleMapsUrl({
-												location: order.pickupLocation,
-												text: order.pickupAddress,
-											}),
-										)
+										setRouteTo({
+											location: order.pickupLocation,
+											text: order.pickupAddress,
+										})
 									}
 									action="Cómo llegar"
 									actionColor={colors.driverBg}
 								/>
-								<LinkRow
-									icon="car-outline"
-									text="Abrir en Waze"
-									color={colors.textSecondaryLight}
-									onPress={() =>
-										open(
-											wazeUrl({
-												location: order.pickupLocation,
-												text: order.pickupAddress,
-											}),
-										)
-									}
-								/>
 							</>
+						) : offer && order.pickupArea ? (
+							<LinkRow
+								icon="flag-outline"
+								text={order.pickupArea}
+								color={colors.textPrimaryLight}
+							/>
 						) : null}
 					</Card>
 				)}
@@ -311,6 +350,18 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					>
 						{order.businessName}
 					</Text>
+					<LinkRow
+						icon="storefront-outline"
+						text={order.businessAddress || "Sin dirección"}
+						color={colors.textPrimaryLight}
+						onPress={
+							order.businessAddress || order.businessLocation
+								? () => setRouteTo(businessTarget)
+								: undefined
+						}
+						action="Cómo llegar"
+						actionColor={colors.driverBg}
+					/>
 					{order.businessPhone ? (
 						<LinkRow
 							icon="call-outline"
@@ -322,26 +373,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onAction={() => chat(order.businessPhone)}
 						/>
 					) : null}
-					<LinkRow
-						icon="storefront-outline"
-						text={order.businessAddress || "Sin dirección"}
-						color={colors.textPrimaryLight}
-						onPress={
-							order.businessAddress || order.businessLocation
-								? () => open(googleMapsUrl(businessTarget))
-								: undefined
-						}
-						action="Cómo llegar"
-						actionColor={colors.driverBg}
-					/>
-					{(order.businessAddress || order.businessLocation) && (
-						<LinkRow
-							icon="car-outline"
-							text="Abrir en Waze"
-							color={colors.textSecondaryLight}
-							onPress={() => open(wazeUrl(businessTarget))}
-						/>
-					)}
 					{order.businessLocation && (
 						<TouchableOpacity onPress={locate}>
 							<Text
@@ -360,16 +391,16 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</Card>
 				)}
 
-				{mine ? (
-					<Card colors={colors}>
-						<Text
-							style={[
-								styles.cardTitle,
-								{ color: colors.textSecondaryLight },
-							]}
-						>
-							ENTREGAR A
-						</Text>
+				<Card colors={colors}>
+					<Text
+						style={[
+							styles.cardTitle,
+							{ color: colors.textSecondaryLight },
+						]}
+					>
+						ENTREGAR A
+					</Text>
+					{mine && (
 						<Text
 							style={[
 								styles.strong,
@@ -378,42 +409,42 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						>
 							{order.clientName}
 						</Text>
-						{order.clientPhone ? (
-							<LinkRow
-								icon="call-outline"
-								text={order.clientPhone}
-								color={colors.driverBg}
-								onPress={() => call(order.clientPhone)}
-								action="WhatsApp"
-								actionColor={colors.success}
-								onAction={() => chat(order.clientPhone)}
-							/>
-						) : null}
+					)}
+					{/* Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa. */}
+					<LinkRow
+						icon="location-outline"
+						text={mine ? order.deliveryAddress : order.deliveryArea || "—"}
+						color={colors.textPrimaryLight}
+						onPress={mine ? () => setRouteTo(clientTarget) : undefined}
+						action="Cómo llegar"
+						actionColor={colors.driverBg}
+					/>
+					{mine && order.clientPhone ? (
 						<LinkRow
-							icon="location-outline"
-							text={order.deliveryAddress}
-							color={colors.textPrimaryLight}
-							onPress={() => open(googleMapsUrl(clientTarget))}
-							action="Cómo llegar"
-							actionColor={colors.driverBg}
+							icon="call-outline"
+							text={order.clientPhone}
+							color={colors.driverBg}
+							onPress={() => call(order.clientPhone)}
+							action="WhatsApp"
+							actionColor={colors.success}
+							onAction={() => chat(order.clientPhone)}
 						/>
-						<LinkRow
-							icon="car-outline"
-							text="Abrir en Waze"
-							color={colors.textSecondaryLight}
-							onPress={() => open(wazeUrl(clientTarget))}
-						/>
-					</Card>
-				) : (
-					<Card colors={colors}>
-						<Text style={{ color: colors.textSecondaryLight }}>
-							Los datos del cliente se muestran cuando aceptas el
-							pedido.
+					) : null}
+					{!mine && (
+						<Text
+							style={{
+								color: colors.textSecondaryLight,
+								fontSize: FontSize.xs,
+							}}
+						>
+							La dirección exacta y los datos del cliente se muestran
+							cuando aceptas el pedido.
 						</Text>
-					</Card>
-				)}
+					)}
+				</Card>
 
-				{!errand && (
+				{/* Los productos se ven solo después de aceptar. */}
+				{!errand && mine && (
 				<Card colors={colors}>
 					<Text
 						style={[
@@ -497,15 +528,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</Card>
 				)}
 
+				{showMoneyCard && (
 				<Card colors={colors}>
 					{errand ? (
 						<>
-							<Line
-								label={offer ? "Tarifa propuesta" : "Tarifa"}
-								value={formatMoney(order.deliveryCost)}
-								bold={offer}
-								colors={colors}
-							/>
+							{!offer && (
+								<Line
+									label="Tarifa"
+									value={formatMoney(order.deliveryCost)}
+									colors={colors}
+								/>
+							)}
 							{order.subtotal > 0 && (
 								<Line
 									label={
@@ -518,7 +551,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								/>
 							)}
 							{offer ? (
-								<OfferInfo order={order} />
+								<OfferInfo order={order} showTimer={false} />
 							) : (
 								<>
 									<Line
@@ -546,12 +579,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						</>
 					) : offer ? (
 						<>
-							<Line
-								label="Tu parte del envío"
-								value={formatMoney(driverShare(order))}
-								bold
-								colors={colors}
-							/>
 							{order.freeShipping && (
 								<Text
 									style={{
@@ -563,7 +590,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									efectivo que cobres.
 								</Text>
 							)}
-							<OfferInfo order={order} />
+							<OfferInfo order={order} showTimer={false} />
 						</>
 					) : (
 						<>
@@ -618,142 +645,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						</>
 					)}
 				</Card>
-
-				{offer && (
-					<PrimaryButton
-						title={errand ? "Aceptar mandado" : "Aceptar pedido"}
-						loading={busy}
-						onPress={() =>
-							confirm(
-								errand ? "Aceptar mandado" : "Aceptar pedido",
-								errand
-									? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
-											order.subtotal > 0
-												? order.errandPayment === "driver_picks_up"
-													? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
-													: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
-												: ""
-										}.`
-									: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
-								() => acceptOffer(order.id),
-							)
-						}
-					/>
-				)}
-
-				{offer && errand && (
-					<View style={{ gap: Spacing.xs }}>
-						{order.myCounteroffer !== undefined ? (
-							<>
-								<Text
-									style={{
-										color: colors.textSecondaryLight,
-										textAlign: "center",
-										fontSize: FontSize.sm,
-									}}
-								>
-									Tu propuesta de {formatMoney(order.myCounteroffer)} espera la
-									respuesta del cliente.
-								</Text>
-								<TouchableOpacity
-									style={styles.secondary}
-									disabled={busy}
-									onPress={() =>
-										run(() => withdrawCounterOffer(order.id))
-									}
-								>
-									<Text
-										style={{
-											color: colors.error,
-											fontWeight: FontWeight.semibold,
-										}}
-									>
-										Retirar propuesta
-									</Text>
-								</TouchableOpacity>
-							</>
-						) : (
-							<TouchableOpacity
-								style={styles.secondary}
-								disabled={busy || !errandSettings}
-								onPress={() => setCountering(true)}
-							>
-								<Text
-									style={{
-										color: colors.driverBg,
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									Contraofertar tarifa
-								</Text>
-							</TouchableOpacity>
-						)}
-					</View>
-				)}
-
-				{order.status === "assigned" && (
-					<>
-						{needsAdvance && !advanceDone && (
-							<PrimaryButton
-								title={`Ya recogí el dinero (${formatMoney(order.subtotal)})`}
-								loading={busy}
-								onPress={() =>
-									confirm(
-										"Recoger el dinero",
-										`Pasa con el cliente y recibe ${formatMoney(order.subtotal)} en efectivo para el mandado. Confirma cuando lo tengas.`,
-										() => collectAdvance(order.id),
-									)
-								}
-							/>
-						)}
-						{needsAdvance && advanceDone && (
-							<Text
-								style={{
-									color: colors.success,
-									textAlign: "center",
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								Dinero recogido ✓
-							</Text>
-						)}
-						<PrimaryButton
-							title={
-								errand
-									? "Ya hice el mandado · Salir a entregar"
-									: "Ya recogí el pedido · Salir a entregar"
-							}
-							loading={busy}
-							disabled={needsAdvance && !advanceDone}
-							onPress={() =>
-								confirm(
-									"Salir a entregar",
-									errand
-										? "El cliente verá que ya vas de regreso con su mandado."
-										: "El negocio y el cliente verán que el pedido va en camino.",
-									() => startDelivery(order.id),
-								)
-							}
-						/>
-						{/* Mandado «pasa por el dinero»: no se suelta ni antes de recoger el adelanto ni después
-						    (driver_release_order lo rechaza); un problema se reporta. */}
-						{!needsAdvance && !advanceDone && (
-							<TouchableOpacity
-								style={styles.secondary}
-								disabled={busy}
-								onPress={() => setReleasing(true)}
-							>
-								<Text
-									style={{
-										color: colors.error,
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									Soltar pedido
-								</Text>
-							</TouchableOpacity>
-						)}
-					</>
 				)}
 
 				{order.status === "in_transit" && (
@@ -861,6 +752,93 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								</Text>
 							</Card>
 						)}
+					</>
+				)}
+			</ScrollView>
+
+			{/* Los botones de acción quedan flotando abajo; el scroll termina justo encima. */}
+			{hasFooter && (
+				<View
+					style={[styles.footer, { paddingBottom: insets.bottom + Spacing.sm }]}
+					onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+				>
+					{order.status === "assigned" && (
+						<>
+							{needsAdvance && !advanceDone && (
+								<PrimaryButton
+									title={`Ya recogí el dinero (${formatMoney(order.subtotal)})`}
+									loading={busy}
+									onPress={() =>
+										confirm(
+											"Recoger el dinero",
+											`Pasa con el cliente y recibe ${formatMoney(order.subtotal)} en efectivo para el mandado. Confirma cuando lo tengas.`,
+											() => collectAdvance(order.id),
+										)
+									}
+								/>
+							)}
+							{needsAdvance && advanceDone && (
+								<Text
+									style={{
+										color: colors.success,
+										textAlign: "center",
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									Dinero recogido ✓
+								</Text>
+							)}
+							{/* Mandado «pasa por el dinero»: no se suelta ni antes de recoger el adelanto ni después
+							    (driver_release_order lo rechaza); un problema se reporta. */}
+							<View style={styles.buttonRow}>
+								{!needsAdvance && !advanceDone && (
+									<TouchableOpacity
+										style={[
+										styles.outlined,
+										isTablet && styles.outlinedWide,
+										{
+											borderColor: colors.error,
+											backgroundColor: colors.surfaceLight,
+										},
+									]}
+										disabled={busy}
+										onPress={() => setReleasing(true)}
+										accessibilityRole="button"
+										accessibilityLabel="Soltar pedido"
+									>
+										{isTablet ? (
+										<Text
+											style={{
+												color: colors.error,
+												fontWeight: FontWeight.semibold,
+											}}
+										>
+											Soltar pedido
+										</Text>
+									) : (
+										<Ionicons name="close" size={24} color={colors.error} />
+									)}
+									</TouchableOpacity>
+								)}
+								<PrimaryButton
+									style={styles.rowButton}
+									title={errand ? "Confirmar mandado" : "Confirmar recolección"}
+									loading={busy}
+									disabled={needsAdvance && !advanceDone}
+									onPress={() =>
+										confirm(
+											"Salir a entregar",
+											errand
+												? "El cliente verá que ya vas de regreso con su mandado."
+												: "El negocio y el cliente verán que el pedido va en camino.",
+											() => startDelivery(order.id),
+										)
+									}
+								/>
+							</View>
+						</>
+					)}
+					{order.status === "in_transit" && (
 						<PrimaryButton
 							title="Confirmar entrega"
 							loading={busy}
@@ -884,28 +862,93 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								)
 							}
 						/>
-					</>
-				)}
+					)}
+					{offer && (
+						<PrimaryButton
+							title={errand ? "Aceptar mandado" : "Aceptar pedido"}
+							rightLabel={formatMoney(
+								errand ? order.deliveryCost : driverShare(order),
+							)}
+							leftIcon="timer-outline"
+							leftLabel={
+								remaining !== null ? formatCountdown(remaining) : undefined
+							}
+							loading={busy}
+							onPress={() =>
+								confirm(
+									errand ? "Aceptar mandado" : "Aceptar pedido",
+									errand
+										? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
+												order.subtotal > 0
+													? order.errandPayment === "driver_picks_up"
+														? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
+														: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
+													: ""
+											}.`
+										: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
+									() => acceptOffer(order.id),
+								)
+							}
+						/>
+					)}
 
-				{(order.status === "assigned" ||
-					order.status === "in_transit") && (
-					<TouchableOpacity
-						style={styles.secondary}
-						disabled={busy}
-						onPress={() => setReporting(true)}
-					>
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontWeight: FontWeight.semibold,
-							}}
-						>
-							Reportar un problema
-						</Text>
-					</TouchableOpacity>
-				)}
-			</ScrollView>
+					{offer && errand && (
+						<View style={{ gap: Spacing.xs }}>
+							{order.myCounteroffer !== undefined ? (
+								<>
+									<Text
+										style={{
+											color: colors.textSecondaryLight,
+											textAlign: "center",
+											fontSize: FontSize.sm,
+										}}
+									>
+										Tu propuesta de {formatMoney(order.myCounteroffer)} espera la
+										respuesta del cliente.
+									</Text>
+									<TouchableOpacity
+										style={styles.secondary}
+										disabled={busy}
+										onPress={() =>
+											run(() => withdrawCounterOffer(order.id))
+										}
+									>
+										<Text
+											style={{
+												color: colors.error,
+												fontWeight: FontWeight.semibold,
+											}}
+										>
+											Retirar propuesta
+										</Text>
+									</TouchableOpacity>
+								</>
+							) : (
+								<TouchableOpacity
+									style={styles.secondary}
+									disabled={busy || !errandSettings}
+									onPress={() => setCountering(true)}
+								>
+									<Text
+										style={{
+											color: colors.driverBg,
+											fontWeight: FontWeight.semibold,
+										}}
+									>
+										Contraofertar tarifa
+									</Text>
+								</TouchableOpacity>
+							)}
+						</View>
+					)}
+				</View>
+			)}
 
+			<MapPickerSheet
+				target={routeTo}
+				onClose={() => setRouteTo(null)}
+				onOpen={open}
+			/>
 			<CounterOfferSheet
 				visible={countering}
 				proposedFee={order.deliveryCost}
@@ -1008,9 +1051,9 @@ const LinkRow = ({
 	// Si se indica, la acción es un botón aparte (ej. WhatsApp junto a la llamada).
 	onAction?: () => void;
 }) => (
-	<View style={styles.linkRow}>
+	<View style={{ gap: 4 }}>
 		<TouchableOpacity
-			style={[styles.linkRow, { flex: 1 }]}
+			style={styles.linkRow}
 			onPress={onPress}
 			disabled={!onPress}
 			activeOpacity={0.6}
@@ -1018,19 +1061,28 @@ const LinkRow = ({
 			<Ionicons name={icon} size={16} color={color} />
 			<Text style={{ color, fontSize: FontSize.md, flex: 1 }}>{text}</Text>
 			{action && onPress && !onAction ? (
-				<Text
-					style={{
-						color: actionColor,
-						fontSize: FontSize.sm,
-						fontWeight: FontWeight.semibold,
-					}}
-				>
-					{action}
-				</Text>
+				<>
+					<Ionicons name="navigate" size={14} color={actionColor} />
+					<Text
+						style={{
+							color: actionColor,
+							fontSize: FontSize.sm,
+							fontWeight: FontWeight.semibold,
+						}}
+					>
+						{action}
+					</Text>
+				</>
 			) : null}
 		</TouchableOpacity>
+		{/* El botón aparte (WhatsApp) va debajo del número. */}
 		{action && onAction ? (
-			<TouchableOpacity onPress={onAction} hitSlop={8}>
+			<TouchableOpacity
+				style={styles.linkRow}
+				onPress={onAction}
+				hitSlop={8}
+			>
+				<Ionicons name="logo-whatsapp" size={16} color={actionColor} />
 				<Text
 					style={{
 						color: actionColor,
@@ -1106,6 +1158,42 @@ const styles = StyleSheet.create({
 		gap: 2,
 	},
 	secondary: { alignItems: "center", padding: Spacing.md },
+	headerButton: {
+		height: 44,
+		width: 44,
+		borderRadius: BorderRadius.md,
+		alignItems: "center",
+		justifyContent: "center",
+		flexDirection: "row",
+		gap: 8,
+	},
+	headerButtonWide: { width: "auto", paddingHorizontal: Spacing.md },
+	outlinedWide: { width: "auto", paddingHorizontal: Spacing.md },
+	buttonRow: {
+		flexDirection: "row",
+		gap: Spacing.sm,
+		width: "100%",
+		maxWidth: 420,
+	},
+	rowButton: { flex: 1, width: "auto" },
+	outlined: {
+		width: 48,
+		alignItems: "center",
+		justifyContent: "center",
+		minHeight: 48,
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+	},
+	// Botones flotando sobre el contenido, centrados abajo.
+	footer: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		bottom: 0,
+		alignItems: "center",
+		paddingHorizontal: Spacing.md,
+		gap: Spacing.xs,
+	},
 	input: {
 		borderWidth: 1,
 		borderRadius: BorderRadius.md,

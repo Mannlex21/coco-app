@@ -92,8 +92,8 @@ export const OrderCard = ({ order, onPress }: Props) => {
 						: order.businessAddress || "Sin dirección"}
 				</Text>
 			</View>
-			{/* Los datos del cliente se muestran solo cuando el pedido ya es del repartidor. */}
-			{!offer && (
+			{/* Antes de aceptar del cliente solo se ve la zona; la dirección exacta, al aceptar. */}
+			{(!offer || order.deliveryArea) && (
 				<View style={styles.row}>
 					<Ionicons
 						name="location-outline"
@@ -107,7 +107,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 						]}
 						numberOfLines={1}
 					>
-						{order.deliveryAddress}
+						{offer ? order.deliveryArea : order.deliveryAddress}
 					</Text>
 				</View>
 			)}

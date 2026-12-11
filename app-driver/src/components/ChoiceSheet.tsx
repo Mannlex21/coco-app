@@ -3,6 +3,7 @@ import { ScrollView, View, TouchableOpacity, StyleSheet } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { multilineHeight } from "@coco/shared/components/InputField";
 import { Text, TextInput } from "@coco/shared/components/Typography";
+import { SheetActions } from "@coco/shared/components/SheetActions";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	BorderRadius,
@@ -114,45 +115,18 @@ export const ChoiceSheet = ({
 					/>
 				)}
 				</ScrollView>
-				<View style={styles.actions}>
-					<TouchableOpacity style={styles.action} onPress={close}>
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontWeight: FontWeight.semibold,
-							}}
-						>
-							Cancelar
-						</Text>
-					</TouchableOpacity>
-					<TouchableOpacity
-						style={[
-							styles.action,
-							{ opacity: canConfirm ? 1 : 0.4 },
-						]}
-						disabled={!canConfirm}
-						onPress={() => {
-							const result = [
-								choice as string,
-								note.trim(),
-							] as const;
-							setChoice(null);
-							setNote("");
-							onConfirm(...result);
-						}}
-					>
-						<Text
-							style={{
-								color: destructive
-									? colors.error
-									: colors.driverBg,
-								fontWeight: FontWeight.bold,
-							}}
-						>
-							{confirmLabel}
-						</Text>
-					</TouchableOpacity>
-				</View>
+				<SheetActions
+					onCancel={close}
+					confirmTitle={confirmLabel}
+					disabled={!canConfirm}
+					danger={destructive}
+					onConfirm={() => {
+						const result = [choice as string, note.trim()] as const;
+						setChoice(null);
+						setNote("");
+						onConfirm(...result);
+					}}
+				/>
 			</View>
 		</AnimatedModal>
 	);
@@ -185,11 +159,4 @@ const styles = StyleSheet.create({
 		minHeight: multilineHeight(4),
 		textAlignVertical: "top",
 	},
-	actions: {
-		flexDirection: "row",
-		justifyContent: "flex-end",
-		gap: Spacing.lg,
-		paddingTop: Spacing.sm,
-	},
-	action: { padding: Spacing.sm },
 });

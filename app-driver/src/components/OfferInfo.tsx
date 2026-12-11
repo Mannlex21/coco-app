@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
 	View,
 	StyleSheet,
@@ -9,24 +8,24 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useCatalogs } from "@coco/shared/hooks/supabase";
 import type { DriverOrder } from "@/hooks/useDriverStore";
+import { useCountdown } from "@/hooks/useCountdown";
 import { formatCountdown } from "@/utils/countdown";
 import { etaMinutes } from "@/utils/geo";
 
 /** Distancia/tiempo estimado del trayecto y cuenta regresiva de una oferta. */
-export const OfferInfo = ({ order }: { order: DriverOrder }) => {
+export const OfferInfo = ({
+	order,
+	showTimer = true,
+}: {
+	order: DriverOrder;
+	/** En el detalle la cuenta regresiva va en el botón de aceptar. */
+	showTimer?: boolean;
+}) => {
 	const { vehicleLabel } = useCatalogs();
 	const { colors } = useTheme();
-	const expiresAt = order.offerExpiresAt?.getTime();
-	const [now, setNow] = useState(Date.now());
-
-	useEffect(() => {
-		if (!expiresAt) return;
-		const id = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(id);
-	}, [expiresAt]);
-
+	const countdown = useCountdown(order.offerExpiresAt);
 	const km = order.deliveryDistanceKm;
-	const remaining = expiresAt ? expiresAt - now : null;
+	const remaining = showTimer ? countdown : null;
 	if (km === undefined && remaining === null && !order.minVehicle) return null;
 
 	return (

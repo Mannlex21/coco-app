@@ -72,9 +72,10 @@ interface OfferRow {
 	min_vehicle: VehicleType | null;
 	driver_fee: number;
 	free_shipping: boolean;
+	delivery_area: string;
 }
 
-// Una oferta no trae cliente, dirección de entrega ni notas: eso se ve al aceptarla.
+// Una oferta trae la dirección del negocio y solo la zona del cliente (colonia, municipio, estado); calle, cliente y notas se ven al aceptar.
 const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	id: row.id,
 	kind: row.kind,
@@ -107,6 +108,8 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	businessLogoUrl: row.business_logo_url ?? undefined,
 	businessLocation: toGeo(row.business_location),
 	deliveryDistanceKm: row.delivery_distance_km ?? undefined,
+	pickupArea: row.business_address || undefined,
+	deliveryArea: row.delivery_area || undefined,
 	offerExpiresAt: new Date(row.offer_expires_at),
 	errandType: row.errand_type ?? undefined,
 	errandDescription: row.errand_description ?? undefined,
