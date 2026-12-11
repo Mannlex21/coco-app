@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import { VersionText } from "@coco/shared/components/profile/VersionText";
 import {
 	View,
@@ -13,14 +15,23 @@ import { PreferencesCard } from "@coco/shared/components/profile/PreferencesCard
 import { AboutCard } from "@coco/shared/components/profile/AboutCard";
 import { TeamCard } from "@/screens/Profile/components/TeamCard";
 import { LogoutCard } from "@/screens/Profile/components/LogoutCard";
+import { useDriverApproval } from "@/hooks/useDriverApproval";
+import { DRIVER_APPROVAL_BADGE } from "@/utils/driverApproval";
 
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const { approval, reload } = useDriverApproval();
+	// Si el administrador resuelve la solicitud mientras la app está abierta, la insignia se actualiza al volver aquí.
+	useFocusEffect(
+		useCallback(() => {
+			reload();
+		}, [reload]),
+	);
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
-			<ProfileHeader />
+			<ProfileHeader badge={approval ? DRIVER_APPROVAL_BADGE[approval] : null} />
 
 			<View style={[styles.body, { backgroundColor: colors.backgroundLight }]}>
 				<ScrollView
