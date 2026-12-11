@@ -10,15 +10,18 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
-import { useAddresses } from "@/hooks/useAddresses";
-import { AddressRow } from "@/components/AddressRow";
+import { useAddresses } from "@coco/shared/hooks/useAddresses";
+import { AddressRow } from "@coco/shared/components/AddressRow";
 
 interface Props {
 	visible: boolean;
 	onClose: () => void;
 }
 
-/** Elige la dirección de entrega. Agregar o editar abre la pantalla de formulario (la misma del Perfil). */
+/**
+ * Elige la dirección de entrega: la elegida pasa a ser la predeterminada y cambia el municipio (y con él los
+ * negocios que se ven). Agregar o editar abre la pantalla de formulario (la misma del Perfil).
+ */
 export const AddressSheet = ({ visible, onClose }: Props) => (
 	<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
 		<Sheet onClose={onClose} />
@@ -30,7 +33,7 @@ const Sheet = ({ onClose }: { onClose: () => void }) => {
 	const navigation = useNavigation<any>();
 	// Crece con su contenido hasta este alto; solo entonces se desplaza por dentro.
 	const maxSheetHeight = useWindowDimensions().height * 0.85;
-	const { addresses, current, select, confirmRemove } = useAddresses();
+	const { addresses, select, confirmRemove } = useAddresses();
 
 	const openForm = (id?: string) => {
 		onClose();
@@ -52,7 +55,6 @@ const Sheet = ({ onClose }: { onClose: () => void }) => {
 						<AddressRow
 							key={a.id}
 							address={a}
-							active={a.id === current?.id}
 							onPress={() => {
 								select(a.id);
 								onClose();

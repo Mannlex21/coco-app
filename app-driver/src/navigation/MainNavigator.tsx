@@ -30,9 +30,14 @@ import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
 import { useVehicles } from "@/hooks/useVehicles";
 import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
+import { CoverageScreen } from "@/screens/Profile/screens/CoverageScreen";
 import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
 import { ConnectivityBanner } from "@coco/shared/components/ConnectivityBanner";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useAddressGate } from "@coco/shared/hooks/useAddresses";
+import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/AddressRequiredScreen";
+import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
+import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -110,7 +115,11 @@ export const MainNavigator = () => {
 	// Primer paso del repartidor: con qué vehículo trabaja (se puede omitir).
 	const { vehicles, loaded: vehiclesLoaded, save: saveVehicle } = useVehicles();
 	const [skippedVehicle, setSkippedVehicle] = useState(false);
+	// Dirección con estado y municipio obligatoria (su municipio entra a «Municipios donde trabajas»).
+	const { missing: missingAddress, pending: addressPending } = useAddressGate();
 	if (suspended) return <SuspendedScreen />;
+	if (addressPending) return <AddressGatePending />;
+	if (missingAddress) return <AddressRequiredScreen />;
 
 	const getScreenOptions = (
 		defaultTitle: string,
@@ -157,6 +166,11 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Mis vehículos")}
 			/>
 			<RootStack.Screen
+				name="Coverage"
+				component={CoverageScreen}
+				options={getScreenOptions("Municipios donde trabajas")}
+			/>
+			<RootStack.Screen
 				name="UserSetup"
 				component={UserSetupScreen}
 				options={getScreenOptions("Editar Perfil", "modal")}
@@ -181,6 +195,8 @@ export const MainNavigator = () => {
 				component={ChangePasswordScreen}
 				options={getScreenOptions("Cambiar contraseña")}
 			/>
+			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 		</RootStack.Navigator>
 	);
 };

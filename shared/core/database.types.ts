@@ -180,6 +180,43 @@ export type Database = {
         }
         Relationships: []
       }
+      business_coverage: {
+        Row: {
+          business_id: string
+          created_at: string
+          delivery_cost: number | null
+          municipality_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          delivery_cost?: number | null
+          municipality_key: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          delivery_cost?: number | null
+          municipality_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_coverage_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_coverage_municipality_key_fkey"
+            columns: ["municipality_key"]
+            isOneToOne: false
+            referencedRelation: "mx_municipalities"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       business_drivers: {
         Row: {
           accepted_at: string | null
@@ -464,6 +501,7 @@ export type Database = {
           logoUrl: string | null
           max_staff: number
           minOrder: number
+          municipality_key: string | null
           name: string
           openingHours: NonNullable<Json>
           ownerId: string
@@ -513,6 +551,7 @@ export type Database = {
           logoUrl?: string | null
           max_staff?: number
           minOrder?: number
+          municipality_key?: string | null
           name: string
           openingHours?: NonNullable<Json>
           ownerId: string
@@ -561,6 +600,7 @@ export type Database = {
           logoUrl?: string | null
           max_staff?: number
           minOrder?: number
+          municipality_key?: string | null
           name?: string
           openingHours?: NonNullable<Json>
           ownerId?: string
@@ -595,6 +635,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "vehicle_types"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "businesses_municipality_key_fkey"
+            columns: ["municipality_key"]
+            isOneToOne: false
+            referencedRelation: "mx_municipalities"
+            referencedColumns: ["key"]
           },
         ]
       }
@@ -713,6 +760,40 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_coverage: {
+        Row: {
+          created_at: string
+          driver_id: string
+          municipality_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          driver_id: string
+          municipality_key: string
+        }
+        Update: {
+          created_at?: string
+          driver_id?: string
+          municipality_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_coverage_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_coverage_municipality_key_fkey"
+            columns: ["municipality_key"]
+            isOneToOne: false
+            referencedRelation: "mx_municipalities"
+            referencedColumns: ["key"]
           },
         ]
       }
@@ -899,6 +980,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mx_municipalities: {
+        Row: {
+          key: string | null
+          municipality: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          key?: never
+          municipality: string
+          state: string
+        }
+        Update: {
+          key?: never
+          municipality?: string
+          state?: string
+        }
+        Relationships: []
       }
       order_counteroffers: {
         Row: {
@@ -1217,6 +1317,7 @@ export type Database = {
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
+          delivery_municipality_key: string | null
           deposit_amount: number
           deposit_due_at: string | null
           deposit_paid_at: string | null
@@ -1243,6 +1344,7 @@ export type Database = {
           payment_status: string
           pickup_address: string | null
           pickup_location: Json | null
+          pickup_municipality_key: string | null
           pin_released_at: string | null
           pin_required: boolean
           platform_fee: number
@@ -1278,6 +1380,7 @@ export type Database = {
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
+          delivery_municipality_key?: string | null
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
@@ -1304,6 +1407,7 @@ export type Database = {
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
+          pickup_municipality_key?: string | null
           pin_released_at?: string | null
           pin_required?: boolean
           platform_fee: number
@@ -1338,6 +1442,7 @@ export type Database = {
           delivery_address_text?: string
           delivery_cost?: number
           delivery_location?: NonNullable<Json>
+          delivery_municipality_key?: string | null
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
@@ -1364,6 +1469,7 @@ export type Database = {
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
+          pickup_municipality_key?: string | null
           pin_released_at?: string | null
           pin_required?: boolean
           platform_fee?: number
@@ -1399,11 +1505,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "orders_delivery_municipality_key_fkey"
+            columns: ["delivery_municipality_key"]
+            isOneToOne: false
+            referencedRelation: "mx_municipalities"
+            referencedColumns: ["key"]
+          },
+          {
             foreignKeyName: "orders_min_vehicle_fkey"
             columns: ["min_vehicle"]
             isOneToOne: false
             referencedRelation: "vehicle_types"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_pickup_municipality_key_fkey"
+            columns: ["pickup_municipality_key"]
+            isOneToOne: false
+            referencedRelation: "mx_municipalities"
+            referencedColumns: ["key"]
           },
           {
             foreignKeyName: "orders_vehicle_id_fkey"
@@ -1830,6 +1950,7 @@ export type Database = {
           id: string
           is_default: boolean
           location: NonNullable<Json>
+          municipality_key: string | null
           name: string
           user_id: string
         }
@@ -1841,6 +1962,7 @@ export type Database = {
           id?: string
           is_default?: boolean
           location: NonNullable<Json>
+          municipality_key?: string | null
           name: string
           user_id: string
         }
@@ -1851,10 +1973,19 @@ export type Database = {
           id?: string
           is_default?: boolean
           location?: NonNullable<Json>
+          municipality_key?: string | null
           name?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_addresses_municipality_key_fkey"
+            columns: ["municipality_key"]
+            isOneToOne: false
+            referencedRelation: "mx_municipalities"
+            referencedColumns: ["key"]
+          },
+        ]
       }
       user_notifications: {
         Row: {
@@ -2440,6 +2571,10 @@ export type Database = {
           title: string
         }[]
       }
+      business_serves: {
+        Args: { p_business: string; p_key: string }
+        Returns: boolean
+      }
       business_set_deposit_paid: {
         Args: { p_order_id: string; p_paid: boolean }
         Returns: undefined
@@ -2466,6 +2601,7 @@ export type Database = {
         Returns: undefined
       }
       can_read_business: { Args: { p_business: string }; Returns: boolean }
+      can_read_private_media: { Args: { p_name: string }; Returns: boolean }
       can_write_media: { Args: { p_name: string }; Returns: boolean }
       cancel_errand: {
         Args: { p_order_id: string; p_reason: string }
@@ -2474,6 +2610,64 @@ export type Database = {
       client_cancel_service: {
         Args: { p_order_id: string; p_reason?: string }
         Returns: string
+      }
+      client_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          address_parts: Json | null
+          autoAssignDrivers: boolean
+          autoAssignIndependents: boolean
+          autoSchedule: boolean
+          category: string | null
+          coverUrl: string | null
+          createdAt: string | null
+          deactivatedFrom: string | null
+          delivery_min_vehicle: string | null
+          delivery_mode: string
+          deliveryCost: number | null
+          deposit_amount: number
+          deposit_hold_minutes: number
+          deposit_refund_days: number
+          deposit_required: boolean
+          description: string | null
+          free_shipping_min: number | null
+          free_shipping_sponsor: string
+          fulfillment_modes: string[]
+          id: string
+          isOpen: boolean | null
+          lastPaymentDate: string | null
+          location: Json | null
+          logoUrl: string | null
+          max_staff: number
+          minOrder: number
+          municipality_key: string | null
+          name: string
+          openingHours: NonNullable<Json>
+          ownerId: string
+          paymentDeadline: string | null
+          phone: string
+          plan: string | null
+          platformFee: number | null
+          prepTimeMinutes: number
+          rating: number | null
+          require_delivery_pin: boolean
+          service_capacity: number
+          service_places: string[]
+          service_slot_minutes: number
+          service_strikes_from: string | null
+          status: string | null
+          timezone: string
+          totalOrders: number | null
+          updatedAt: string | null
+          weeklyDebt: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "businesses"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       client_report_deposit: {
         Args: { p_order_id: string; p_proof_url: string }
@@ -2499,6 +2693,7 @@ export type Database = {
         Args: {
           p_advance: number
           p_delivery_address: string
+          p_delivery_address_id?: string
           p_delivery_location: Json
           p_description: string
           p_fee: number
@@ -2506,6 +2701,7 @@ export type Database = {
           p_payment: string
           p_pickup_address: string
           p_pickup_location: Json
+          p_pickup_municipality?: string
           p_request_id?: string
           p_type: string
         }
@@ -2523,6 +2719,7 @@ export type Database = {
         Args: {
           p_business: string
           p_dest: Json
+          p_dest_key?: string
           p_fulfillment: string
           p_subtotal: number
         }
@@ -2531,18 +2728,22 @@ export type Database = {
           driver_fee: number
           free_shipping: boolean
           sponsor: string
+          surcharge: number
         }[]
       }
       delivery_quote: {
         Args: {
+          p_address_id?: string
           p_business: string
           p_dest?: Json
           p_fulfillment: string
           p_subtotal: number
         }
         Returns: {
-          delivery_cost: number
+          delivery_cost: number | null
           free_shipping: boolean
+          surcharge: number | null
+          unavailable: string | null
         }[]
       }
       discard_empty_order: { Args: { p_order_id: string }; Returns: undefined }
@@ -2557,6 +2758,10 @@ export type Database = {
       driver_counteroffer: {
         Args: { p_amount: number; p_order_id: string }
         Returns: undefined
+      }
+      driver_covers_order: {
+        Args: { p_driver: string; p_order: string }
+        Returns: boolean
       }
       driver_delete_vehicle: { Args: { p_id: string }; Returns: undefined }
       driver_heartbeat: { Args: Record<PropertyKey, never>; Returns: undefined }
@@ -2648,6 +2853,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      expire_uncovered_offers: {
+        Args: { p_driver: string }
+        Returns: undefined
+      }
       expire_unpaid_deposits: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2702,7 +2911,9 @@ export type Database = {
         }
         Returns: undefined
       }
+      municipality_key: { Args: { p_parts: Json }; Returns: string }
       my_order_pin: { Args: { p_order_id: string }; Returns: string }
+      my_scope_key: { Args: Record<PropertyKey, never>; Returns: string }
       my_shift_status: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2710,6 +2921,7 @@ export type Database = {
           on_shift: boolean
         }[]
       }
+      no_independent_reason: { Args: { p_order: string }; Returns: string }
       offer_open_orders_to_driver: {
         Args: { p_driver_id: string }
         Returns: undefined
@@ -2725,8 +2937,10 @@ export type Database = {
         Returns: string
       }
       order_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string }
+      order_route_text: { Args: { p_order: string }; Returns: string }
       pick_auto_driver: { Args: { p_business_id: string }; Returns: string }
       platform_setting: { Args: { p_key: string }; Returns: number }
+      private_media_kind: { Args: { p_name: string }; Returns: string }
       rate_order: {
         Args: {
           p_business_rating: number
@@ -2786,6 +3000,7 @@ export type Database = {
         Args: { p_active: boolean; p_business_id: string }
         Returns: undefined
       }
+      set_default_address: { Args: { p_id: string }; Returns: undefined }
       set_product_sold_out: {
         Args: { p_product_id: string; p_sold_out: boolean }
         Returns: undefined
@@ -2809,6 +3024,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      user_scope_key: { Args: { p_user: string }; Returns: string }
       valid_opening_hours: { Args: { p: Json }; Returns: boolean }
       valid_schedule: { Args: { p: Json }; Returns: boolean }
       vehicle_rank: { Args: { p_type: string }; Returns: number }

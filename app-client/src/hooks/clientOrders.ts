@@ -147,6 +147,8 @@ export interface NewOrderInput {
 	cart: CartItem[];
 	fulfillment: "delivery" | "pickup";
 	address: string;
+	/** Dirección guardada de entrega (obligatoria a domicilio: la base valida su municipio con el alcance). */
+	addressId: string | null;
 	notes: string;
 	/** Marca de la solicitud: se reutiliza en los reintentos para no crear el pedido dos veces. */
 	requestId?: string;
@@ -241,7 +243,7 @@ export const useClientActions = () => {
 		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
 
-	const createOrder = async ({ business, cart, fulfillment, address, notes, requestId }: NewOrderInput) => {
+	const createOrder = async ({ business, cart, fulfillment, address, addressId, notes, requestId }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
 		await assertCartIsCurrent(cart, business.id, fulfillment);
 
@@ -255,6 +257,7 @@ export const useClientActions = () => {
 				client_id: userId,
 				// En recoger en tienda la base pone la dirección del negocio.
 				delivery_address_text: fulfillment === "delivery" ? address.trim() : business.address,
+				address_id: fulfillment === "delivery" ? addressId : null,
 				delivery_location: NO_LOCATION,
 				subtotal,
 				delivery_cost: 0,
@@ -391,7 +394,11 @@ export const useClientActions = () => {
 		type: ErrandType;
 		description: string;
 		pickupAddress: string;
+		/** "Estado|Municipio" donde se hace (la base ofrece el mandado solo a quien cubre origen y entrega). */
+		pickupMunicipality: string;
 		deliveryAddress: string;
+		/** Dirección guardada donde se entrega (la base exige que tenga municipio). */
+		deliveryAddressId: string;
 		payment: ErrandPayment;
 		advance: number;
 		fee: number;
@@ -413,6 +420,8 @@ export const useClientActions = () => {
 			p_fee: e.fee,
 			p_min_vehicle: e.minVehicle,
 			p_request_id: e.requestId,
+			p_delivery_address_id: e.deliveryAddressId,
+			p_pickup_municipality: e.pickupMunicipality,
 		});
 		if (error) throw error;
 		await reload(data as string);

@@ -21,7 +21,8 @@ import { useClientSync } from "@/hooks/clientOrders";
 import { useInboxSync } from "@/hooks/useInbox";
 import { InboxScreen } from "@/screens/Inbox/InboxScreen";
 import { useFavoritesSync } from "@/hooks/useFavorites";
-import { useAddressesSync } from "@/hooks/useAddresses";
+import { useAddressGate } from "@coco/shared/hooks/useAddresses";
+import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/AddressRequiredScreen";
 import { ErrandScreen } from "@/screens/Errand/ErrandScreen";
 import { isActiveOrder } from "@/utils/orderUi";
 import { HomeScreen } from "@/screens/Home/HomeScreen";
@@ -32,8 +33,8 @@ import { CheckoutScreen } from "@/screens/Cart/CheckoutScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
-import { AddressesScreen } from "@/screens/Addresses/AddressesScreen";
-import { AddressFormScreen } from "@/screens/Addresses/AddressFormScreen";
+import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
+import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -48,7 +49,6 @@ const TabNavigator = () => {
 	useClientSync();
 	useFavoritesSync();
 	useInboxSync();
-	useAddressesSync();
 	// Registra el token y abre el pedido al tocar un aviso (todos los avisos del cliente traen orderId).
 	usePushNotifications((data) => openFromPush(navigation, data, {}));
 	const activeOrders = useOrderStore((s) => s.orders.filter(isActiveOrder).length);
@@ -82,7 +82,11 @@ const TabNavigator = () => {
 export const MainNavigator = () => {
 	const { colors } = useTheme();
 	const suspended = useAppStore((state) => state.user?.status === "suspended");
+	// Sin dirección con estado y municipio no ve negocios ni pide (la base también lo impide).
+	const { missing: missingAddress, pending: addressPending } = useAddressGate();
 	if (suspended) return <SuspendedScreen />;
+	if (addressPending) return <AddressGatePending />;
+	if (missingAddress) return <AddressRequiredScreen />;
 
 	const getScreenOptions = (
 		defaultTitle: string,

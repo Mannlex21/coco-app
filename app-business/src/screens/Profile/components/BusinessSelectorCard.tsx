@@ -119,6 +119,11 @@ export const BusinessSelectorCard = () => {
 						icon: <Ionicons name="pencil" size={20} color={colors.textPrimaryLight} />,
 						onPress: () => navigation.navigate("BusinessSetup", { business }),
 					},
+					{
+						label: "Municipios que atiendes",
+						icon: <Ionicons name="map-outline" size={20} color={colors.textPrimaryLight} />,
+						onPress: () => navigation.navigate("BusinessCoverage", { business }),
+					},
 				]
 			: [];
 		const hoursOption: ContextMenuItem[] = can(business, "hours_edit")

@@ -23,7 +23,7 @@ import { CartBar } from "@/components/CartBar";
 import { AddressSheet } from "@/components/AddressSheet";
 import { FilterSheet } from "@/components/FilterSheet";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
-import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
+import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
 import { useUnreadCount } from "@/hooks/useInbox";
 import { useFavorite, useFavoritesStore } from "@/hooks/useFavorites";

@@ -1,23 +1,31 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
 import { AddressFields, InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useDialog } from "@coco/shared/providers";
 import { AddressField, AddressParts, emptyAddress, validateAddressFields } from "@coco/shared/utils/address";
-import { useAddresses } from "@/hooks/useAddresses";
+import { SavedAddress, useAddresses } from "@coco/shared/hooks/useAddresses";
 
 const PRESETS = ["Casa", "Trabajo", "Otra"];
 
-/** Formulario de dirección (alta y edición). Lo abren Perfil → Direcciones y el encabezado/hoja de entrega. */
-export const AddressFormScreen = ({ navigation, route }: any) => {
+interface EditorProps {
+	editing?: SavedAddress;
+	/** Contenido arriba del formulario (p. ej. la explicación de la pantalla de dirección obligatoria). */
+	intro?: ReactNode;
+	onSaved: () => void;
+}
+
+/** Nombre + campos de la dirección + Guardar. Lo usan el formulario de dirección y la dirección obligatoria. */
+export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
-	const { addresses, add, update } = useAddresses();
-	const editing = addresses.find((a) => a.id === route.params?.id);
+	const { add, update } = useAddresses();
 
 	const [preset, setPreset] = useState(() => (!editing || PRESETS.includes(editing.name) ? editing?.name ?? "Casa" : "Otra"));
 	const [customName, setCustomName] = useState(editing && !PRESETS.includes(editing.name) ? editing.name : "");
@@ -38,7 +46,7 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 		try {
 			if (editing) await update(editing.id, name, parts);
 			else await add(name, parts);
-			navigation.goBack();
+			onSaved();
 		} catch (err: any) {
 			showDialog({ title: "No se pudo guardar", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
 		} finally {
@@ -47,22 +55,15 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 	};
 
 	return (
-		<KeyboardAvoidingView
-			style={{ flex: 1, backgroundColor: colors.backgroundLight }}
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
-		>
-			<ScreenHeader
-				title={editing ? "Editar dirección" : "Nueva dirección"}
-				onBack={() => navigation.goBack()}
-				fontSizeTitle={FontSize.xl}
-			/>
+		<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+				{intro}
 				<View style={styles.chips}>
 					{PRESETS.map((p) => (
 						<TouchableOpacity
 							key={p}
 							onPress={() => setPreset(p)}
-							style={[styles.chip, { backgroundColor: p === preset ? colors.clientBg : colors.inputBg }]}
+							style={[styles.chip, { backgroundColor: p === preset ? accent : colors.inputBg }]}
 						>
 							<Text
 								style={{
@@ -102,6 +103,24 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 				<PrimaryButton title="Guardar dirección" loading={saving} onPress={save} />
 			</View>
 		</KeyboardAvoidingView>
+	);
+};
+
+/** Formulario de dirección (alta y edición). Lo abren Perfil → Direcciones y, en el cliente, la hoja de entrega. */
+export const AddressFormScreen = ({ navigation, route }: any) => {
+	const { colors } = useTheme();
+	const { addresses } = useAddresses();
+	const editing = addresses.find((a) => a.id === route.params?.id);
+
+	return (
+		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<ScreenHeader
+				title={editing ? "Editar dirección" : "Nueva dirección"}
+				onBack={() => navigation.goBack()}
+				fontSizeTitle={FontSize.xl}
+			/>
+			<AddressEditor editing={editing} onSaved={() => navigation.goBack()} />
+		</View>
 	);
 };
 

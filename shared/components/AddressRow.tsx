@@ -3,33 +3,41 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import type { SavedAddress } from "@/hooks/useAddresses";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
+import type { SavedAddress } from "@coco/shared/hooks/useAddresses";
 
 interface Props {
 	address: SavedAddress;
-	/** Es la dirección elegida para las entregas. */
-	active: boolean;
 	onPress: () => void;
 	onEdit?: () => void;
 	onRemove: () => void;
 }
 
-/** Una dirección guardada: sirve para elegirla (hoja de entrega) y para administrarla (Perfil → Direcciones). */
-export const AddressRow = ({ address, active, onPress, onEdit, onRemove }: Props) => {
+/**
+ * Una dirección guardada. Tocarla la vuelve la predeterminada (la de las entregas y el municipio de la cuenta).
+ * La usan la hoja de entrega del cliente y Perfil → Direcciones en las tres apps.
+ */
+export const AddressRow = ({ address, onPress, onEdit, onRemove }: Props) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
+	const active = address.isDefault;
 	return (
 		<TouchableOpacity
-			style={[styles.row, { borderColor: active ? colors.clientBg : colors.borderLight }]}
+			style={[styles.row, { borderColor: active ? accent : colors.borderLight }]}
 			onPress={onPress}
 			activeOpacity={0.8}
+			accessibilityLabel={active ? `${address.name}, predeterminada` : `Usar ${address.name} como predeterminada`}
 		>
 			<Ionicons
 				name={active ? "radio-button-on" : "radio-button-off"}
 				size={22}
-				color={active ? colors.clientBg : colors.textSecondaryLight}
+				color={active ? accent : colors.textSecondaryLight}
 			/>
 			<View style={{ flex: 1 }}>
-				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{address.name}</Text>
+				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
+					{address.name}
+					{active && <Text style={{ color: accent, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}> · Predeterminada</Text>}
+				</Text>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
 					{address.address}
 				</Text>

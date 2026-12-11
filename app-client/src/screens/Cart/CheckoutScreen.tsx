@@ -26,7 +26,7 @@ import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
-import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
+import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { PriceChangedError, useClientActions } from "@/hooks/clientOrders";
 import { formatAppointment, formatMoney } from "@/utils/orderUi";
@@ -69,24 +69,34 @@ export const CheckoutScreen = () => {
 
 	// El envío lo calcula la base (tarifa del admin o la del negocio, y envío gratis por monto mínimo).
 	const supabase = useSupabaseContext();
-	const [quote, setQuote] = useState<{ deliveryCost: number; freeShipping: boolean } | null>(null);
+	// Incluye el recargo entre el municipio del negocio y el de la dirección elegida; `unavailable` = sin envío ahí.
+	// Es la ÚNICA fuente del envío en pantalla (sin respaldo local: el costo depende del municipio de entrega).
+	const [quote, setQuote] = useState<{ deliveryCost: number; freeShipping: boolean; surcharge: number; unavailable: string | null } | null>(null);
+	const [quoteFailed, setQuoteFailed] = useState(false);
+	const [quoteAttempt, setQuoteAttempt] = useState(0);
 	const cartSubtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
+	const addressId = currentAddress?.id ?? null;
 	useEffect(() => {
-		if (!business || fulfillment !== "delivery") {
-			setQuote(null);
-			return;
-		}
+		setQuote(null);
+		setQuoteFailed(false);
+		if (!business || fulfillment !== "delivery" || !addressId) return;
 		let cancelled = false;
 		supabase
-			.rpc("delivery_quote", { p_business: business.id, p_fulfillment: "delivery", p_subtotal: cartSubtotal })
-			.then(({ data }) => {
+			.rpc("delivery_quote", { p_business: business.id, p_fulfillment: "delivery", p_subtotal: cartSubtotal, p_address_id: addressId })
+			.then(({ data, error }) => {
+				if (cancelled) return;
 				const row = data?.[0];
-				if (!cancelled) setQuote(row ? { deliveryCost: Number(row.delivery_cost), freeShipping: row.free_shipping } : null);
+				if (error || !row) {
+					if (error) console.error("Error cotizando el envío:", error);
+					setQuoteFailed(true);
+					return;
+				}
+				setQuote({ deliveryCost: Number(row.delivery_cost ?? 0), freeShipping: row.free_shipping, surcharge: Number(row.surcharge ?? 0), unavailable: row.unavailable });
 			});
 		return () => {
 			cancelled = true;
 		};
-	}, [supabase, business?.id, fulfillment, cartSubtotal]);
+	}, [supabase, business?.id, fulfillment, cartSubtotal, addressId, quoteAttempt]);
 
 	// El velo del loader es hermano estable de la pantalla: al confirmar, el pedido vacía el carrito antes de abrir
 	// el detalle y la pantalla cambia de rama, pero el velo (que cubre todo) sigue siendo el mismo y no reinicia.
@@ -97,7 +107,7 @@ export const CheckoutScreen = () => {
 			<View style={styles.flex}>
 				<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
 					{loading ? <ActivityIndicator color={colors.clientBg} /> : <Text style={{ color: colors.textSecondaryLight }}>Tu carrito está vacío.</Text>}
-					<Text onPress={() => navigation.goBack()} style={{ color: colors.clientBg, marginTop: Spacing.md, fontWeight: FontWeight.bold }}>
+					<Text accessibilityRole="button" onPress={() => navigation.goBack()} style={{ color: colors.clientBg, marginTop: Spacing.md, fontWeight: FontWeight.bold }}>
 						Volver
 					</Text>
 				</View>
@@ -109,7 +119,7 @@ export const CheckoutScreen = () => {
 	const addressValue = currentAddress?.address ?? "";
 	const servicePlace = place && business.servicePlaces.includes(place) ? place : business.servicePlaces[0];
 	const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
-	const deliveryCost = fulfillment === "delivery" ? (quote?.deliveryCost ?? business.deliveryCost) : 0;
+	const deliveryCost = fulfillment === "delivery" && quote && !quote.unavailable ? quote.deliveryCost : 0;
 	const total = subtotal + deliveryCost;
 	// El apartado nunca supera el subtotal (lo mismo que aplica la base al crear la cita).
 	const depositDue = business.depositRequired ? Math.min(business.depositAmount, subtotal) : 0;
@@ -126,6 +136,9 @@ export const CheckoutScreen = () => {
 		if (subtotal < business.minOrder) return `El pedido mínimo es ${formatMoney(business.minOrder)}.`;
 		if (!hasPhone) return "Agrega tu teléfono para que el negocio o el repartidor puedan contactarte.";
 		if (needsAddress && !currentAddress) return "Elige o agrega tu dirección.";
+		if (fulfillment === "delivery" && quoteFailed) return "No se pudo calcular el envío. Revisa tu conexión y toca «Reintentar».";
+		if (fulfillment === "delivery" && !quote) return "Calculando el costo de envío…";
+		if (fulfillment === "delivery" && quote?.unavailable) return `${quote.unavailable}.`;
 		if (fulfillment === "service" && !at) return "Elige la fecha y hora de tu cita.";
 		return null;
 	})();
@@ -137,7 +150,7 @@ export const CheckoutScreen = () => {
 		try {
 			const orderId = await (fulfillment === "service"
 				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
-				: createOrder({ business, cart, fulfillment, address: addressValue, notes, requestId: requestId.current }));
+				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, notes, requestId: requestId.current }));
 			navigation.popToTop();
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
@@ -253,8 +266,21 @@ export const CheckoutScreen = () => {
 					{fulfillment === "delivery" && (
 						<View style={styles.sumRow}>
 							<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>{quote?.freeShipping ? "Gratis" : formatMoney(deliveryCost)}</Text>
+							{quoteFailed ? (
+								<Text accessibilityRole="button" onPress={() => setQuoteAttempt((n) => n + 1)} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+									Reintentar
+								</Text>
+							) : (
+								<Text style={{ color: colors.textPrimaryLight }}>
+									{!quote ? "Calculando…" : quote.unavailable ? "No disponible" : quote.freeShipping ? "Gratis" : formatMoney(deliveryCost)}
+								</Text>
+							)}
 						</View>
+					)}
+					{fulfillment === "delivery" && !quote?.unavailable && !quote?.freeShipping && (quote?.surcharge ?? 0) > 0 && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Incluye {formatMoney(quote!.surcharge)} por envío entre municipios.
+						</Text>
 					)}
 					<View style={styles.sumRow}>
 						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>
@@ -286,7 +312,7 @@ export const CheckoutScreen = () => {
 					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 						{problem}
 						{!hasPhone && (
-							<Text onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
 								{" "}Agregar teléfono
 							</Text>
 						)}

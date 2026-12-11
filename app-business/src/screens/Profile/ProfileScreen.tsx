@@ -21,6 +21,7 @@ import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
+	const isStaffMode = useAppStore((state) => state.accessMode === "staff");
 
 	const headerBgColor = colors.surfaceLight;
 	const backgroundBg = colors.backgroundLight;
@@ -48,7 +49,7 @@ export const ProfileScreen = () => {
 				>
 					<BusinessSelectorCard />
 					<TeamCard />
-					<PreferencesCard />
+					<PreferencesCard addressesRoute={isStaffMode ? undefined : "Addresses"} />
 					<AboutCard />
 					<LogoutCard />
 

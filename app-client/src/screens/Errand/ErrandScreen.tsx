@@ -24,11 +24,12 @@ import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { CocoLoader } from "@coco/shared/components/CocoLoader";
+import { MunicipalityPicker } from "@coco/shared/components/MunicipalityPicker";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
 import { useClientActions } from "@/hooks/clientOrders";
-import { selectCurrentAddress, useAddressStore } from "@/hooks/useAddresses";
+import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { ERRAND_PAYMENT_LABELS, ERRAND_TYPES } from "@/utils/errandUi";
 import { formatMoney } from "@/utils/orderUi";
 
@@ -48,6 +49,9 @@ export const ErrandScreen = () => {
 	const [type, setType] = useState<ErrandType>((useRoute<any>().params?.type as ErrandType) ?? "simple");
 	const [description, setDescription] = useState("");
 	const [pickup, setPickup] = useState("");
+	// Municipio donde se hace: por defecto el de la entrega hasta que el cliente elija otro.
+	const [pickupKeyChoice, setPickupKeyChoice] = useState<string | null | undefined>(undefined);
+	const pickupKey = pickupKeyChoice === undefined ? (address?.municipalityKey ?? null) : pickupKeyChoice;
 	const [advanceText, setAdvanceText] = useState("");
 	const [payment, setPayment] = useState<ErrandPayment>("driver_advances");
 	const [feeDelta, setFeeDelta] = useState(0);
@@ -75,6 +79,7 @@ export const ErrandScreen = () => {
 	const problem = (() => {
 		if (description.trim().length < 3) return "Describe lo que necesitas (mínimo 3 caracteres).";
 		if (pickup.trim().length < 3) return "Indica dónde se hace el mandado.";
+		if (!pickupKey) return "Elige el estado y el municipio donde se hace el mandado.";
 		if (!address) return "Elige o agrega tu dirección de entrega.";
 		if (advance < 0 || advance > maxAdvance) return `El dinero a adelantar no puede pasar de ${formatMoney(maxAdvance)}.`;
 		if (type === "freight" && !minVehicle) return "Elige el vehículo para el flete.";
@@ -83,7 +88,7 @@ export const ErrandScreen = () => {
 	})();
 
 	const submit = async () => {
-		if (problem || !address) return;
+		if (problem || !address || !pickupKey) return;
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
@@ -91,7 +96,9 @@ export const ErrandScreen = () => {
 				type,
 				description,
 				pickupAddress: pickup,
+				pickupMunicipality: pickupKey,
 				deliveryAddress: address.address,
+				deliveryAddressId: address.id,
 				payment: advance > 0 ? payment : "driver_advances",
 				advance,
 				fee,
@@ -138,6 +145,12 @@ export const ErrandScreen = () => {
 					placeholder="Negocio, banco, oficina o dirección"
 					maxLength={200}
 				/>
+				<Block title={type === "document" ? "Municipio donde se recoge" : "Municipio donde se hace"}>
+					<MunicipalityPicker value={pickupKey} onChange={setPickupKeyChoice} />
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						Solo lo verán repartidores que trabajan en este municipio y en el de entrega.
+					</Text>
+				</Block>
 
 				<Block title="Se entrega en">
 					<TouchableOpacity
@@ -268,7 +281,7 @@ export const ErrandScreen = () => {
 					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 						{problem}
 						{!hasPhone && (
-							<Text onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
 								{" "}Agregar teléfono
 							</Text>
 						)}

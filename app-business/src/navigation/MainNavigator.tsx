@@ -43,6 +43,11 @@ import { OutOfShiftScreen } from "@/screens/Access/OutOfShiftScreen";
 import { ActivityIndicator, View } from "react-native";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
+import { BusinessCoverageScreen } from "@/screens/Profile/screens/BusinessCoverageScreen";
+import { useAddressGate } from "@coco/shared/hooks/useAddresses";
+import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/AddressRequiredScreen";
+import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
+import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { AgendaScreen } from "@/screens/Orders/AgendaScreen";
@@ -130,6 +135,8 @@ export const MainNavigator = () => {
 	useMyStaffMemberships({ sync: true });
 	useShiftClock();
 	const { isStaffMode, loaded, blocked, onShiftLinks } = useStaffGate();
+	// El dueño necesita su dirección con estado y municipio; el empleado no (depende del negocio).
+	const { missing: missingAddress, pending: addressPending } = useAddressGate(!isStaffMode);
 	const activeBusinessId = useAppStore((state) => state.activeBusiness?.id);
 	const businesses = useBusinessStore((state) => state.businesses);
 	const setActiveBusiness = useAppStore((state) => state.setActiveBusiness);
@@ -150,6 +157,8 @@ export const MainNavigator = () => {
 		);
 	}
 	if (blocked) return <OutOfShiftScreen />;
+	if (addressPending) return <AddressGatePending />;
+	if (missingAddress) return <AddressRequiredScreen />;
 
 	// 🌟 1. Función generadora para abstraer el boilerplate de las opciones
 	const getScreenOptions = (
@@ -323,6 +332,9 @@ export const MainNavigator = () => {
 				component={BusinessScheduleScreen}
 				options={getScreenOptions("Editar Perfil", "modal")}
 			/>
+			<RootStack.Screen name="BusinessCoverage" component={BusinessCoverageScreen} options={getScreenOptions("Municipios que atiendes")} />
+			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 		</RootStack.Navigator>
 	);
 };
