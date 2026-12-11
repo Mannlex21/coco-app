@@ -1,10 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-	StyleSheet,
-	View,
-	TouchableOpacity,
-	Image,
-} from "react-native";
+import { StyleSheet, View, TouchableOpacity, Image } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -16,28 +11,36 @@ import {
 import { Product } from "@coco/shared/core/entities";
 import { RolesApp } from "@coco/shared/constants";
 import { isSoldOut } from "@coco/shared/hooks/supabase/useProduct";
-import { CompareAtPrice, ProductTagsLine } from "./ProductBadges";
+import {
+	CompareAtPrice,
+	DIMMED_OPACITY,
+	isDimmed,
+	ProductStatus,
+	ProductTagsLine,
+} from "./ProductBadges";
 
 interface ProductListItemProps {
 	item: Product;
 	colors: any;
 	onPress: () => void;
+	onLongPress?: () => void;
 	role?: RolesApp;
 }
 
 export const ProductListItem = React.memo(
-	({
-		item,
-		colors,
-		onPress,
-		role,
-	}: ProductListItemProps) => {
+	({ item, colors, onPress, onLongPress, role }: ProductListItemProps) => {
 		const [imageFailed, setImageFailed] = useState(false);
 		// Si cambia la foto, vuelve a intentar cargarla.
 		useEffect(() => setImageFailed(false), [item.imageUrl]);
 		const hasImage = !!item.imageUrl?.trim();
+		const dimmed = isDimmed(item, role)
+			? { opacity: DIMMED_OPACITY }
+			: null;
 
 		return (
+			// La opacidad va en un View aparte: TouchableOpacity solo lee la de su style al montarse
+			// y no se entera si cambia después (p. ej. al pausar el producto).
+			<View style={dimmed}>
 			<TouchableOpacity
 				style={[
 					styles.listProductCard,
@@ -49,6 +52,7 @@ export const ProductListItem = React.memo(
 				]}
 				activeOpacity={0.7}
 				onPress={onPress}
+				onLongPress={onLongPress}
 			>
 				{/* Información del Producto (Izquierda) */}
 				<View style={styles.listProductInfo}>
@@ -84,18 +88,11 @@ export const ProductListItem = React.memo(
 								• Agotado hoy
 							</Text>
 						)}
-						{!item.isAvailable && (
-							<Text
-								style={{
-									color: colors.error,
-									fontSize: FontSize.sm,
-									fontWeight: FontWeight.medium,
-								}}
-							>
-								{role === "client" && "• Agotado"}
-								{role === "business" && "• Pausado"}
-							</Text>
-						)}
+						<ProductStatus
+							item={item}
+							colors={colors}
+							role={role}
+						/>
 					</View>
 
 					<Text
@@ -113,9 +110,18 @@ export const ProductListItem = React.memo(
 
 				{/* Imagen a la derecha, estirada al alto de la fila; sin imagen el texto usa todo el ancho. */}
 				{hasImage && (
-					<View style={[styles.listImage, { backgroundColor: colors.borderLight }]}>
+					<View
+						style={[
+							styles.listImage,
+							{ backgroundColor: colors.borderLight },
+						]}
+					>
 						{imageFailed ? (
-							<Ionicons name="fast-food-outline" size={32} color={colors.textSecondaryLight} />
+							<Ionicons
+								name="fast-food-outline"
+								size={32}
+								color={colors.textSecondaryLight}
+							/>
 						) : (
 							<Image
 								source={{ uri: item.imageUrl }}
@@ -127,6 +133,7 @@ export const ProductListItem = React.memo(
 					</View>
 				)}
 			</TouchableOpacity>
+			</View>
 		);
 	},
 );

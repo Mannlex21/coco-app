@@ -29,3 +29,8 @@ export { FloatingTabBar } from "./FloatingTabBar";
 export * from "@coco/shared/components/PasswordInput";
 export * from "@coco/shared/components/ReviewsSection";
 export * from "@coco/shared/components/SessionRetryScreen";
+export * from "@coco/shared/components/FormColumns";
+export * from "@coco/shared/components/TabHeader";
+export * from "@coco/shared/components/NotificationBell";
+export * from "@coco/shared/components/MenuKit";
+export * from "@coco/shared/components/SegmentedChoice";

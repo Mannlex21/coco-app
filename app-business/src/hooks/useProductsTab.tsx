@@ -15,9 +15,7 @@ export const useProductsTab = () => {
 	const { showContextMenu } = useContextMenu();
 	const canEditCatalog = usePermission("catalog_edit");
 	const [viewType, setViewType] = useState<"list" | "grid">("list");
-	const [isFirst, setIsFirst] = useState(false);
-	const [isLast, setIsLast] = useState(false);
-	const [movingProductId, setMovingProductId] = useState<string | null>(null);
+
 
 	const {
 		products,
@@ -28,7 +26,6 @@ export const useProductsTab = () => {
 		toggleProductAvailability,
 		toggleSoldOut,
 		duplicateProduct,
-		moveProduct,
 		fetchProducts,
 		loadings,
 	} = useProduct();
@@ -40,30 +37,6 @@ export const useProductsTab = () => {
 	const handleClearSearch = () => {
 		setSearchTerm("");
 		fetchProducts("");
-	};
-
-	const handleMoveProduct = async (
-		currentProduct: Product,
-		direction: "up" | "down",
-	) => {
-		setMovingProductId(currentProduct.id);
-		const result = await moveProduct(currentProduct, direction);
-		setMovingProductId(null);
-
-		if (!result.success) {
-			showDialog({
-				title: "¡Atención!",
-				message: result.message || "Ocurrió un error inesperado.",
-				intent: "info",
-			});
-			return;
-		}
-
-		showDialog({
-			title: "¡Éxito!",
-			message: "Posición actualizada correctamente.",
-			intent: "success",
-		});
 	};
 
 	const handleDelete = (productId: string, productName: string) => {
@@ -94,41 +67,7 @@ export const useProductsTab = () => {
 
 	const getMenuOptions = (product: Product): ContextMenuItem[] => {
 		if (!product || !colors) return [];
-		const options: ContextMenuItem[] = [];
-		const isFiltering = searchTerm.trim().length > 0;
-
-		if (!isFiltering) {
-			if (!isFirst) {
-				options.push({
-					label: "Subir Posición",
-					icon: (
-						<MaterialIcons
-							name="arrow-upward"
-							size={20}
-							color={colors.textPrimaryLight}
-						/>
-					),
-					onPress: () => handleMoveProduct(product, "up"),
-				});
-			}
-
-			if (!isLast) {
-				options.push({
-					label: "Bajar Posición",
-					icon: (
-						<MaterialIcons
-							name="arrow-downward"
-							size={20}
-							color={colors.textPrimaryLight}
-						/>
-					),
-					onPress: () => handleMoveProduct(product, "down"),
-				});
-			}
-		}
-
 		return [
-			...options,
 			{
 				label: product.isAvailable
 					? "Pausar Producto"
@@ -221,9 +160,6 @@ export const useProductsTab = () => {
 
 	const handleOpenMenu = (product: Product) => {
 		if (!canEditCatalog) return;
-		const index = products.findIndex((p) => p.id === product.id);
-		setIsFirst(index === 0);
-		setIsLast(index === products.length - 1);
 
 		showContextMenu(
 			product?.name || "",
@@ -242,7 +178,6 @@ export const useProductsTab = () => {
 		handleOpenMenu,
 		viewType,
 		setViewType,
-		movingProductId,
 		loadings,
 	};
 };

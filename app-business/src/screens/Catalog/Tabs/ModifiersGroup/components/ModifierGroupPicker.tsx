@@ -1,3 +1,4 @@
+import { countOf } from "@coco/shared/utils/plural";
 import { useState, useEffect } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -6,7 +7,6 @@ import {
 	View,
 	StyleSheet,
 	TouchableOpacity,
-	Platform,
 	ActivityIndicator,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -23,7 +23,7 @@ import { useModifiersGroup } from "@coco/shared/hooks/supabase"; // Usamos tu ho
 
 interface RouteParams {
 	alreadySelectedGroups?: string[];
-	returnScreen?: string;
+	onSelect?: (ids: string[]) => void;
 }
 
 export const ModifierGroupPicker = () => {
@@ -33,7 +33,7 @@ export const ModifierGroupPicker = () => {
 	const insets = useSafeAreaInsets();
 	const { modifierGroups, loadings, refetch } = useModifiersGroup();
 
-	const { alreadySelectedGroups = [], returnScreen = "ProductForm" } =
+	const { alreadySelectedGroups = [], onSelect } =
 		(route.params as RouteParams) || {};
 
 	const textColor = colors.textPrimaryLight;
@@ -60,10 +60,8 @@ export const ModifierGroupPicker = () => {
 	};
 
 	const handleConfirmSelection = () => {
-		// Devolvemos los parámetros a la pantalla que nos llamó (por defecto ProductForm)
-		navigation.popTo(returnScreen, {
-			selectedModifierGroups: selectedIds,
-		});
+		onSelect?.(selectedIds);
+		navigation.goBack();
 	};
 
 	return (
@@ -72,26 +70,11 @@ export const ModifierGroupPicker = () => {
 				title="Vincular Grupos"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
-				rightActions={
-					<TouchableOpacity
-						onPress={() =>
-							navigation.navigate("ModifierGroupForm", {
-								title: "Nuevo Grupo de Modificadores",
-							})
-						}
-					>
-						<Ionicons
-							name="add-circle-sharp"
-							size={28}
-							color={colors.businessBg}
-						/>
-					</TouchableOpacity>
-				}
 			/>
 
 			<Text style={[styles.headerSub, { color: subTextColor }]}>
-				Selecciona los grupos de modificadores que aplican para este
-				producto.
+				Selecciona los grupos de modificadores que ya existen y aplican
+				para este producto.
 			</Text>
 
 			{loadings.fetch ? (
@@ -138,7 +121,7 @@ export const ModifierGroupPicker = () => {
 												fontSize: 13,
 											}}
 										>
-											{item.choices.length} opciones •{" "}
+											{countOf(item.choices.length, "opción", "opciones")} •{" "}
 											{item.minSelectable === 0
 												? "Opcional"
 												: `Mínimo ${item.minSelectable}`}
@@ -188,7 +171,7 @@ export const ModifierGroupPicker = () => {
 					title={`Guardar cambios (${selectedIds.length})`}
 					onPress={handleConfirmSelection}
 					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
+						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
 			</View>

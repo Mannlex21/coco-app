@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import {
 	View,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -314,7 +313,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					title="Guardar"
 					loading={saving}
 					onPress={handleSave}
-					marginBottom={Platform.OS === "ios" ? insets.bottom : 12}
+					marginBottom={Math.max(insets.bottom, 12)}
 				/>
 			</KeyboardAwareScrollView>
 		</View>

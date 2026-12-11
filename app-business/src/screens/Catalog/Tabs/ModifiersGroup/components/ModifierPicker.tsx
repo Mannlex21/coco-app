@@ -1,196 +1,116 @@
-import { useState, useEffect } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
-	View,
+	ActivityIndicator,
+	FlatList,
 	StyleSheet,
 	TouchableOpacity,
-	Platform,
+	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import {
-	FontSize,
-	BorderRadius,
-	FontWeight,
-	Spacing,
-} from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Ionicons } from "@expo/vector-icons";
 import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
 import { Modifier } from "@coco/shared/core/entities/Modifier";
-import { useDialog } from "@coco/shared/providers";
+import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
 
 interface RouteParams {
-	groupId?: string;
 	currentMemoryModifiers?: Modifier[];
 	onSelect?: (selected: Modifier[]) => void;
 }
 
+// Elegir modificadores que ya existen en el catálogo del negocio.
 export const ModifierPicker = () => {
 	const navigation = useNavigation<any>();
 	const route = useRoute();
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
-
 	const { currentMemoryModifiers = [], onSelect } =
 		(route.params as RouteParams) || {};
-
-	const textColor = colors.textPrimaryLight;
-	const subTextColor = colors.textSecondaryLight;
-	const borderColor = colors.borderLight;
-	const bgApp = colors.backgroundLight;
-
-	const [activeModifiers, setActiveModifiers] = useState<Modifier[]>(
-		currentMemoryModifiers,
+	const { modifiers, loading } = useModifiers();
+	// Se conserva el orden en que ya estaban y los nuevos van al final.
+	const [selectedIds, setSelectedIds] = useState<string[]>(
+		currentMemoryModifiers.map((m) => m.id),
 	);
 
-	const [hasNewUnsavedItems, setHasNewUnsavedItems] = useState(false);
-	const [isConfirming, setIsConfirming] = useState(false);
+	const toggle = (id: string) =>
+		setSelectedIds((prev) =>
+			prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+		);
 
-	useEffect(() => {
-		const unsubscribe = navigation.addListener("beforeRemove", (e: any) => {
-			if (!hasNewUnsavedItems || isConfirming) {
-				return;
-			}
-			e.preventDefault();
-
-			showDialog({
-				title: "Cambios sin guardar",
-				message:
-					"Has creado nuevos modificadores en esta pantalla. Si regresas ahora, se perderán. ¿Estás seguro?",
-				intent: "warning",
-				onConfirm: () => {
-					navigation.dispatch(e.data.action);
-				},
-			});
-		});
-
-		return unsubscribe;
-	}, [navigation, hasNewUnsavedItems, isConfirming, showDialog]);
-
-	const handleRemoveModifier = (id: string) => {
-		setActiveModifiers((prev) => prev.filter((mod) => mod.id !== id));
-	};
-
-	const handleConfirmSelection = () => {
-		setIsConfirming(true);
-		if (onSelect) {
-			onSelect(activeModifiers);
-		}
-		setTimeout(() => {
-			navigation.goBack();
-		}, 0);
+	const confirm = () => {
+		const byId = new Map(modifiers.map((m) => [m.id, m]));
+		const selected = selectedIds
+			.map((id) => byId.get(id))
+			.filter((m): m is NonNullable<typeof m> => !!m)
+			.map(({ id, name, extraPrice, isAvailable }) => ({ id, name, extraPrice, isAvailable }));
+		onSelect?.(selected);
+		navigation.goBack();
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: bgApp }}>
+		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
-				title="Vincular Modificadores"
+				title="Agregar existentes"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
-				rightActions={
-					<TouchableOpacity
-						onPress={() =>
-							navigation.navigate("ModifierForm", {
-								onModifierSaved: (newMod: Modifier) => {
-									setActiveModifiers((prev) => [
-										newMod,
-										...prev,
-									]);
-									setHasNewUnsavedItems(true);
-								},
-							})
-						}
-					>
-						<Ionicons
-							name="add-circle-sharp"
-							size={28}
-							color={colors.businessBg}
-						/>
-					</TouchableOpacity>
-				}
 			/>
-
-			<Text style={[styles.headerSub, { color: subTextColor }]}>
-				Revisa la lista de modificadores. Quita los que no necesites
-				para este grupo.
+			<Text style={[styles.headerSub, { color: colors.textSecondaryLight }]}>
+				Selecciona los modificadores que ya creaste para este grupo.
 			</Text>
-
-			<KeyboardAwareScrollView
-				style={{ flex: 1 }}
-				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				showsVerticalScrollIndicator={false}
-			>
-				<View style={styles.listContainer}>
-					{activeModifiers.map((item) => (
-						<View
-							key={item.id}
-							style={[
-								styles.card,
-								{
-									borderBottomColor: borderColor,
-									opacity: item.isAvailable ? 1 : 0.6,
-								},
-							]}
-						>
-							<View style={{ flex: 1 }}>
-								<Text
-									style={[styles.name, { color: textColor }]}
-								>
-									{item.name}
-								</Text>
-								<Text
-									style={{
-										color: subTextColor,
-										fontSize: 13,
-									}}
-								>
-									{item.extraPrice
-										? `+$${item.extraPrice.toFixed(2)}`
-										: "Gratis"}
-								</Text>
-							</View>
-
+			{loading ? (
+				<View style={styles.centered}>
+					<ActivityIndicator size="large" color={colors.businessBg} />
+				</View>
+			) : (
+				<FlatList
+					data={modifiers}
+					keyExtractor={(m) => m.id}
+					contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
+					ListEmptyComponent={
+						<Text style={[styles.empty, { color: colors.textSecondaryLight }]}>
+							Todavía no tienes modificadores creados.
+						</Text>
+					}
+					renderItem={({ item }) => {
+						const on = selectedIds.includes(item.id);
+						return (
 							<TouchableOpacity
-								onPress={() => handleRemoveModifier(item.id)}
-								style={styles.deleteButton}
-								activeOpacity={0.6}
+								style={[styles.card, { borderBottomColor: colors.borderLight }]}
+								onPress={() => toggle(item.id)}
+								activeOpacity={0.7}
 							>
+								<View style={{ flex: 1 }}>
+									<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
+										{item.name}
+									</Text>
+									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+										{item.extraPrice ? `+MXN$${item.extraPrice.toFixed(2)}` : "Sin costo extra"}
+										{item.isAvailable ? "" : " · Pausado"}
+									</Text>
+								</View>
 								<Ionicons
-									name="trash-outline"
-									size={24}
-									color={colors.error}
+									name={on ? "checkbox" : "square-outline"}
+									size={26}
+									color={on ? colors.businessBg : colors.textSecondaryLight}
 								/>
 							</TouchableOpacity>
-						</View>
-					))}
-
-					{activeModifiers.length === 0 && (
-						<Text
-							style={[styles.emptyText, { color: subTextColor }]}
-						>
-							No hay modificadores en la lista. Crea uno nuevo
-							arriba o regresa.
-						</Text>
-					)}
-				</View>
-			</KeyboardAwareScrollView>
-
+						);
+					}}
+				/>
+			)}
 			<View
 				style={[
-					styles.bottomContainer,
-					{ borderTopColor: borderColor, backgroundColor: bgApp },
+					styles.bottom,
+					{ borderTopColor: colors.borderLight, backgroundColor: colors.backgroundLight },
 				]}
 			>
 				<PrimaryButton
-					title={`Guardar cambios (${activeModifiers.length})`}
-					onPress={handleConfirmSelection}
-					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
-					}
+					title={`Listo (${selectedIds.length})`}
+					onPress={confirm}
+					marginBottom={Math.max(insets.bottom, Spacing.md)}
 				/>
 			</View>
 		</View>
@@ -198,46 +118,15 @@ export const ModifierPicker = () => {
 };
 
 const styles = StyleSheet.create({
-	scrollContent: { paddingHorizontal: 16, paddingBottom: 20 },
-	headerSub: {
-		fontSize: FontSize.md,
-		marginBottom: 10,
-		marginTop: 4,
-		paddingHorizontal: Spacing.md,
-		paddingTop: Spacing.xs,
-	},
-	subHeaderContainer: {
-		paddingHorizontal: Spacing.md,
-		paddingVertical: Spacing.sm,
-		borderBottomWidth: StyleSheet.hairlineWidth,
-	},
-	createBtn: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		paddingVertical: 12,
-		borderRadius: BorderRadius.md,
-		gap: 6,
-	},
-	listContainer: { marginTop: 10 },
+	centered: { flex: 1, justifyContent: "center", alignItems: "center" },
+	headerSub: { fontSize: FontSize.md, paddingHorizontal: 16, paddingVertical: Spacing.sm },
 	card: {
 		flexDirection: "row",
 		alignItems: "center",
-		paddingVertical: 16,
-		paddingHorizontal: 4,
+		paddingVertical: 14,
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
-	name: { fontSize: 16, fontWeight: FontWeight.bold, marginBottom: 2 },
-	deleteButton: {
-		padding: 8,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	emptyText: { textAlign: "center", marginTop: 40, fontSize: 16 },
-	bottomContainer: { padding: 16, borderTopWidth: 1 },
-	saveBtn: {
-		padding: 16,
-		borderRadius: BorderRadius.md,
-		alignItems: "center",
-	},
+	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold, marginBottom: 2 },
+	empty: { textAlign: "center", marginTop: 40, fontSize: FontSize.md },
+	bottom: { padding: 16, borderTopWidth: 1 },
 });

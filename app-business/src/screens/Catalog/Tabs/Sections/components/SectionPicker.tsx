@@ -8,7 +8,6 @@ import {
 	FlatList,
 	TouchableOpacity,
 	ActivityIndicator,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 
@@ -165,7 +164,7 @@ export const SectionPicker = () => {
 					title={`Guardar cambios (${selectedSectionIds.length})`}
 					onPress={handleFinish}
 					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
+						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
 			</View>

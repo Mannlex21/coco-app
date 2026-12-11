@@ -13,7 +13,9 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
-import { useInbox, type InboxItem } from "@/hooks/useInbox";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
+import { useInbox, type InboxItem } from "@coco/shared/hooks/useInbox";
 
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 	order_confirmed: "checkmark-circle-outline",
@@ -43,6 +45,9 @@ const timeAgo = (date: Date) => {
 
 export const InboxScreen = () => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
+	// Admin no tiene preferencias de aviso: sus avisos no se pueden silenciar por tipo.
+	const canConfigure = useAppStore((s) => (s.appRole ?? s.user?.role) !== "admin");
 	const navigation = useNavigation<any>();
 	const { showDialog } = useDialog();
 	const { items, loaded, markRead, markAllRead, clear } = useInbox();
@@ -65,19 +70,19 @@ export const InboxScreen = () => {
 
 	const renderItem = ({ item }: { item: InboxItem }) => (
 		<TouchableOpacity
-			style={[styles.row, { backgroundColor: item.read ? colors.surfaceLight : colors.clientLight, borderColor: colors.borderLight }]}
+			style={[styles.row, { backgroundColor: item.read ? colors.surfaceLight : colors.inputBg, borderColor: colors.borderLight }]}
 			onPress={() => open(item)}
 			activeOpacity={0.8}
 		>
 			<View style={[styles.icon, { backgroundColor: colors.surfaceLight }]}>
-				<Ionicons name={ICONS[item.type ?? ""] ?? "notifications-outline"} size={22} color={colors.clientBg} />
+				<Ionicons name={ICONS[item.type ?? ""] ?? "notifications-outline"} size={22} color={accent} />
 			</View>
 			<View style={{ flex: 1, gap: 2 }}>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: item.read ? FontWeight.semibold : FontWeight.bold }}>{item.title}</Text>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{item.body}</Text>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{timeAgo(item.createdAt)}</Text>
 			</View>
-			{!item.read && <View style={[styles.dot, { backgroundColor: colors.clientBg }]} />}
+			{!item.read && <View style={[styles.dot, { backgroundColor: accent }]} />}
 		</TouchableOpacity>
 	);
 
@@ -86,7 +91,7 @@ export const InboxScreen = () => {
 			<ScreenHeader title="Notificaciones" onBack={() => navigation.goBack()} />
 			<View style={styles.toolbar}>
 				<TouchableOpacity onPress={markAllRead} disabled={!hasUnread} hitSlop={8}>
-					<Text style={{ color: hasUnread ? colors.clientBg : colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>Marcar como leídas</Text>
+					<Text style={{ color: hasUnread ? accent : colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>Marcar como leídas</Text>
 				</TouchableOpacity>
 				<View style={styles.toolbarRight}>
 					{items.length > 0 && (
@@ -94,9 +99,11 @@ export const InboxScreen = () => {
 							<Ionicons name="trash-outline" size={22} color={colors.textSecondaryLight} />
 						</TouchableOpacity>
 					)}
-					<TouchableOpacity onPress={() => navigation.navigate("NotificationPrefs")} hitSlop={8} accessibilityLabel="Preferencias">
-						<Ionicons name="settings-outline" size={22} color={colors.textPrimaryLight} />
-					</TouchableOpacity>
+					{canConfigure && (
+						<TouchableOpacity onPress={() => navigation.navigate("NotificationPrefs")} hitSlop={8} accessibilityLabel="Preferencias">
+							<Ionicons name="settings-outline" size={22} color={colors.textPrimaryLight} />
+						</TouchableOpacity>
+					)}
 				</View>
 			</View>
 			<FlatList

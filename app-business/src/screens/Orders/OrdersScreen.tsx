@@ -1,3 +1,5 @@
+import { DashboardHeader } from "@/screens/Dashboard/components";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useEffect, useMemo, useState } from "react";
 import {
 	View,
@@ -50,6 +52,7 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const { orders, loadings, error, onRefresh } = useOrders();
 	const route = useRoute<any>();
@@ -88,28 +91,7 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 				{ backgroundColor: colors.backgroundLight },
 			]}
 		>
-			{!embedded && (
-			<View
-				style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}
-			>
-				<Text
-					style={[styles.title, { color: colors.textPrimaryLight }]}
-				>
-					Pedidos
-				</Text>
-				{activeBusiness && (
-					<Text
-						style={[
-							styles.subtitle,
-							{ color: colors.textSecondaryLight },
-						]}
-						numberOfLines={1}
-					>
-						{activeBusiness.name}
-					</Text>
-				)}
-			</View>
-			)}
+			{!embedded && <DashboardHeader label="Pedidos" />}
 
 			<View
 				style={[styles.tabs, { borderBottomColor: colors.borderLight }]}
@@ -186,7 +168,7 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 			<FlatList
 				data={visibleOrders}
 				keyExtractor={(item) => item.id}
-				contentContainerStyle={styles.listContent}
+				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				renderItem={({ item }) => (
 					<OrderCard
 						order={item}
@@ -259,7 +241,6 @@ const styles = StyleSheet.create({
 	},
 	listContent: {
 		paddingTop: Spacing.md,
-		paddingBottom: 100,
 		flexGrow: 1,
 	},
 	loader: {

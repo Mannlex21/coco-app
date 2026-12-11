@@ -1,3 +1,6 @@
+import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
+import { NotificationBell, TabHeader } from "@coco/shared/components";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import React, { useMemo, useState } from "react";
 import {
 	FlatList,
@@ -25,7 +28,6 @@ import { FilterSheet } from "@/components/FilterSheet";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
-import { useUnreadCount } from "@/hooks/useInbox";
 import { useFavorite, useFavoritesStore } from "@/hooks/useFavorites";
 import { ErrandPanel } from "./ErrandPanel";
 
@@ -141,10 +143,10 @@ const BusinessCard = ({
 
 export const HomeScreen = () => {
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const navigation = useNavigation<any>();
 	const user = useAppStore((s) => s.user);
 	const address = useAddressStore(selectCurrentAddress);
-	const unread = useUnreadCount();
 	const likedIds = useFavoritesStore((s) => s.ids);
 	const { categoryGroups, categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
@@ -267,56 +269,39 @@ export const HomeScreen = () => {
 		</View>
 	);
 
+	// En tablet los negocios van en columnas para no estirar cada tarjeta a todo el ancho.
+	const columns = useGridColumns(1) > 1 ? 2 : 1;
+
 	const renderItem = ({ item }: { item: Business }) => (
+		<View style={columns > 1 ? styles.columnCell : undefined}>
 		<BusinessCard
 			business={item}
 			categoryName={categoryLabel(item.category)}
 			shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, deliverySettings) : null}
 			onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
 		/>
+		</View>
 	);
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
-			<View style={styles.top}>
-				<View style={{ flex: 1 }}>
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						{firstName ? `Hola, ${firstName} 👋` : "Hola 👋"}
-					</Text>
-					<TouchableOpacity
-						style={styles.address}
-						// Sin dirección guardada no hay nada que elegir: va directo al formulario.
-						onPress={() => (address ? setAddressOpen(true) : navigation.navigate("AddressForm", {}))}
-						activeOpacity={0.7}
-					>
-						<Ionicons name="location" size={18} color={colors.clientBg} />
-						<Text style={[styles.addressText, { color: colors.textPrimaryLight }]} numberOfLines={1}>
-							{address ? address.name : "Agregar dirección"}
-						</Text>
-						<Ionicons name="chevron-down" size={16} color={colors.textPrimaryLight} />
-					</TouchableOpacity>
-				</View>
-				<TouchableOpacity
-					style={[styles.bell, { backgroundColor: colors.inputBg }]}
-					onPress={() => navigation.navigate("Notifications")}
-					hitSlop={8}
-					accessibilityLabel="Notificaciones"
-				>
-					<Ionicons name="notifications-outline" size={22} color={colors.textPrimaryLight} />
-					{unread > 0 && (
-						<View style={[styles.bellBadge, { backgroundColor: colors.error }]}>
-							<Text style={[styles.bellBadgeText, { color: colors.textOnPrimary }]}>{unread > 9 ? "9+" : unread}</Text>
-						</View>
-					)}
-				</TouchableOpacity>
-			</View>
+			<TabHeader
+				label={firstName ? `¡Hola, ${firstName}!` : "¡Hola!"}
+				title={address ? address.name : "Agregar dirección"}
+				// Sin dirección guardada no hay nada que elegir: va directo al formulario.
+				onTitlePress={() => (address ? setAddressOpen(true) : navigation.navigate("AddressForm", {}))}
+				right={<NotificationBell />}
+			/>
 
 			<FlatList
+				key={`cols${columns}`}
+				numColumns={columns}
+				columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
 				data={mode === "errands" ? [] : visible}
 				keyExtractor={(b) => b.id}
 				renderItem={renderItem}
 				ListHeaderComponent={header}
-				contentContainerStyle={styles.list}
+				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
 				keyboardShouldPersistTaps="handled"
 				refreshControl={
 					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
@@ -356,6 +341,8 @@ export const HomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
+	columnRow: { gap: Spacing.md },
+	columnCell: { flex: 1 },
 	container: { flex: 1 },
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
 	address: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", maxWidth: "100%" },
@@ -363,7 +350,7 @@ const styles = StyleSheet.create({
 	bell: { width: 44, height: 44, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	bellBadge: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
 	bellBadgeText: { fontSize: 11, fontWeight: FontWeight.bold },
-	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1, paddingBottom: 110 },
+	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1, },
 	modes: { flexDirection: "row", gap: Spacing.sm },
 	mode: { flex: 1, alignItems: "center", gap: 4, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xs, borderRadius: BorderRadius.lg },
 	modeText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold, textAlign: "center" },

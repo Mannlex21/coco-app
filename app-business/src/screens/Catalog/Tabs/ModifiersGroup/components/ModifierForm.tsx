@@ -8,16 +8,18 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	View,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { InputField, ToggleField } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
 import { Modifier } from "@coco/shared/core/entities";
+import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
+import { ScreenHeader } from "@coco/shared/components";
 
 interface RouteParams {
 	modifier?: Modifier; // Pasamos el objeto completo si es edición
+	// Se llama con el modificador ya guardado (alta o edición).
 	onModifierSaved?: (mod: Modifier) => void;
 }
 
@@ -33,6 +35,8 @@ export const ModifierForm = () => {
 	const canEditPrices = usePermission("prices_edit") || !modifier;
 
 	const { colors } = useTheme();
+	const { saveModifier } = useModifiers();
+	const [saving, setSaving] = useState(false);
 
 	const subTextColor = colors.textSecondaryLight;
 	const borderColor = colors.borderLight;
@@ -66,33 +70,33 @@ export const ModifierForm = () => {
 		setErrors(found);
 		if (found.name || found.price) return;
 
-		// 1. Estructuramos el objeto Modificador
-		const savedModifier: Modifier = {
-			// Si ya tenía ID (edición), lo conservamos. Si es nuevo, le damos un ID temporal.
-			id:
-				modifier?.id ||
-				`temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-			name: form.name.trim(),
-			extraPrice: price,
-			isAvailable: form.isAvailable,
-		};
-
-		// 2. Lo devolvemos por el callback al flujo (Picker o Formulario Padre)
-		if (params.onModifierSaved) {
-			params.onModifierSaved(savedModifier);
+		setSaving(true);
+		try {
+			const saved = await saveModifier(
+				{ name: form.name, extraPrice: price, isAvailable: form.isAvailable },
+				modifier?.id,
+			);
+			params.onModifierSaved?.(saved);
+			navigation.goBack();
+		} catch (error) {
+			console.error(error);
+			showDialog({
+				title: "Error",
+				message: "No pudimos guardar el modificador en este momento.",
+				intent: "error",
+			});
+		} finally {
+			setSaving(false);
 		}
-
-		showDialog({
-			title: "¡Listo!",
-			message: `Modificador ${modifier ? "actualizado" : "agregado"} temporalmente.`,
-			intent: "success",
-		});
-
-		navigation.goBack();
 	};
 
 	return (
 		<View style={{ flex: 1, backgroundColor: bgApp }}>
+			<ScreenHeader
+				title={modifier ? "Editar modificador" : "Nuevo modificador"}
+				onBack={() => navigation.goBack()}
+				fontSizeTitle={FontSize.xl}
+			/>
 			<KeyboardAwareScrollView
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
@@ -102,8 +106,8 @@ export const ModifierForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<Text style={[styles.headerSub, { color: subTextColor }]}>
-					Configura los datos del modificador u opción. Los cambios se
-					guardarán definitivamente al crear/guardar el grupo.
+					Un modificador es una opción que el cliente puede elegir (ej. Tocino
+					extra). Puedes usarlo en varios grupos.
 				</Text>
 
 				<InputField
@@ -159,13 +163,14 @@ export const ModifierForm = () => {
 						{
 							backgroundColor: colors.businessBg,
 							marginBottom:
-								Platform.OS === "ios" ? insets.bottom : 12,
+								Math.max(insets.bottom, 12),
 						},
 					]}
 					onPress={handleSave}
+					disabled={saving}
 				>
 					<Text style={[styles.saveBtnText, { color: colors.textOnPrimary }]}>
-						{modifier ? "Actualizar" : "Agregar"}
+						{saving ? "Guardando..." : modifier ? "Guardar cambios" : "Crear modificador"}
 					</Text>
 				</TouchableOpacity>
 			</View>

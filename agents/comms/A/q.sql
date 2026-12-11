@@ -1,0 +1,1 @@
+select p.name || ' | ' || p.price::text || ' | ' || b.name || ' | min=' || b."minOrder"::text || ' | ' || p.business_id::text || ' | ' || p.id::text as x from products p join businesses b on b.id = p.business_id where p.price <> trunc(p.price);

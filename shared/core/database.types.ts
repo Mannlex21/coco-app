@@ -948,35 +948,69 @@ export type Database = {
           },
         ]
       }
+      modifier_group_options: {
+        Row: {
+          group_id: string
+          option_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          option_id: string
+          position?: number
+        }
+        Update: {
+          group_id?: string
+          option_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modifier_group_options_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "modifier_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modifier_group_options_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "modifier_options"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modifier_options: {
         Row: {
+          business_id: string
           extra_price: number | null
           id: string
           is_available: boolean
-          modifier_group_id: string | null
           name: string
         }
         ComputedFields: never
         Insert: {
+          business_id: string
           extra_price?: number | null
           id?: string
           is_available?: boolean
-          modifier_group_id?: string | null
           name: string
         }
         Update: {
+          business_id?: string
           extra_price?: number | null
           id?: string
           is_available?: boolean
-          modifier_group_id?: string | null
           name?: string
         }
         Relationships: [
           {
-            foreignKeyName: "modifier_options_modifier_group_id_fkey"
-            columns: ["modifier_group_id"]
+            foreignKeyName: "modifier_options_business_id_fkey"
+            columns: ["business_id"]
             isOneToOne: false
-            referencedRelation: "modifier_groups"
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]
@@ -1641,15 +1675,18 @@ export type Database = {
       product_modifiers: {
         Row: {
           modifier_group_id: string
+          position: number
           product_id: string
         }
         ComputedFields: never
         Insert: {
           modifier_group_id: string
+          position?: number
           product_id: string
         }
         Update: {
           modifier_group_id?: string
+          position?: number
           product_id?: string
         }
         Relationships: [
@@ -1673,17 +1710,20 @@ export type Database = {
         Row: {
           created_at: string
           product_id: string
+          position: number
           section_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           product_id: string
+          position?: number
           section_id: string
         }
         Update: {
           created_at?: string
           product_id?: string
+          position?: number
           section_id?: string
         }
         Relationships: [
@@ -1713,11 +1753,11 @@ export type Database = {
           duration_minutes: number | null
           id: string
           image_url: string | null
+          show_image: boolean
           is_available: boolean
           kind: string
           max_per_order: number | null
           name: string
-          position: number
           price: number
           price_type: string
           sold_out_until: string | null
@@ -1735,11 +1775,11 @@ export type Database = {
           duration_minutes?: number | null
           id?: string
           image_url?: string | null
+          show_image?: boolean
           is_available?: boolean
           kind?: string
           max_per_order?: number | null
           name: string
-          position?: number
           price?: number
           price_type?: string
           sold_out_until?: string | null
@@ -1756,11 +1796,11 @@ export type Database = {
           duration_minutes?: number | null
           id?: string
           image_url?: string | null
+          show_image?: boolean
           is_available?: boolean
           kind?: string
           max_per_order?: number | null
           name?: string
-          position?: number
           price?: number
           price_type?: string
           sold_out_until?: string | null
@@ -1831,6 +1871,7 @@ export type Database = {
           schedule: Json | null
           updated_at: string | null
           visualization_type: Database["public"]["Enums"]["section_visualization_type"]
+          scroll_direction: string
         }
         ComputedFields: never
         Insert: {
@@ -1844,6 +1885,7 @@ export type Database = {
           schedule?: Json | null
           updated_at?: string | null
           visualization_type?: Database["public"]["Enums"]["section_visualization_type"]
+          scroll_direction?: string
         }
         Update: {
           business_id?: string | null
@@ -1856,6 +1898,7 @@ export type Database = {
           schedule?: Json | null
           updated_at?: string | null
           visualization_type?: Database["public"]["Enums"]["section_visualization_type"]
+          scroll_direction?: string
         }
         Relationships: [
           {

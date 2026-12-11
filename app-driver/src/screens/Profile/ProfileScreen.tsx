@@ -1,10 +1,11 @@
+import { VersionText } from "@coco/shared/components/profile/VersionText";
 import {
 	View,
 	StyleSheet,
 	ScrollView,
 } from "react-native";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { Text } from "@coco/shared/components/Typography";
-import Constants from "expo-constants";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ProfileHeader } from "@coco/shared/components/profile/ProfileHeader";
@@ -15,6 +16,7 @@ import { LogoutCard } from "@/screens/Profile/components/LogoutCard";
 
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
@@ -25,7 +27,7 @@ export const ProfileScreen = () => {
 					contentContainerStyle={[
 						styles.scrollContent,
 						{
-							paddingBottom: 110,
+							paddingBottom: tabClearance,
 						},
 					]}
 					showsVerticalScrollIndicator={false}
@@ -35,15 +37,7 @@ export const ProfileScreen = () => {
 					<AboutCard />
 					<LogoutCard />
 
-					<Text
-						style={[
-							styles.versionText,
-							{ color: colors.textSecondaryLight },
-						]}
-					>
-						Coco Repartidor v{Constants.expoConfig?.version ?? "1.0.0"}{" "}
-						(Beta)
-					</Text>
+					<VersionText />
 				</ScrollView>
 			</View>
 		</View>

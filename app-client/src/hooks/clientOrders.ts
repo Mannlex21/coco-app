@@ -302,6 +302,7 @@ export const useClientActions = () => {
 				quantity: i.quantity,
 				price_at_order: i.productPrice,
 				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price })),
+				note: i.note ?? null,
 			})),
 		);
 		if (itemsError) {

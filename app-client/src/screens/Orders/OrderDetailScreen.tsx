@@ -26,7 +26,7 @@ import { RatingModal, ReasonModal } from "@/components/OrderModals";
 import { useClientActions } from "@/hooks/clientOrders";
 import { ERRAND_LABELS, ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
 import { useCounteroffers } from "@/hooks/useCounteroffers";
-import { useMarkOrderNotificationsRead } from "@/hooks/useInbox";
+import { useMarkOrderNotificationsRead } from "@coco/shared/hooks/useInbox";
 import { useClientStore } from "@/hooks/useClientStore";
 import { formatAppointment, formatDateTime, formatMoney, shortOrderId } from "@/utils/orderUi";
 

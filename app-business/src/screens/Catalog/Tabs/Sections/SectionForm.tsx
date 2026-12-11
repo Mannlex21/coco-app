@@ -1,3 +1,5 @@
+import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { useState, useEffect } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { Ionicons } from "@expo/vector-icons";
@@ -6,7 +8,6 @@ import {
 	View,
 	StyleSheet,
 	ActivityIndicator,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
@@ -26,19 +27,17 @@ import {
 	InputField,
 	VisualizationPicker,
 } from "@coco/shared/components";
-import { FormChipSelector } from "@coco/shared/components";
+import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 interface RouteParams {
 	title?: string;
 	sectionId?: string;
 	returnScreen?: string;
-	selectedProducts?: string[];
 }
 
 export const SectionForm = () => {
 	const navigation = useNavigation<any>();
 	const route = useRoute<any>();
-	const { title, sectionId, selectedProducts } =
-		(route.params as RouteParams) || {};
+	const { title, sectionId } = (route.params as RouteParams) || {};
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const insets = useSafeAreaInsets();
@@ -56,6 +55,7 @@ export const SectionForm = () => {
 		description: "",
 		isAvailable: true,
 		visualizationType: "list" as "list" | "grid",
+		scrollDirection: "vertical" as "vertical" | "horizontal",
 		schedule: null as WeeklySchedule | null,
 		selectedProducts: [] as Product[],
 	});
@@ -63,15 +63,6 @@ export const SectionForm = () => {
 	const handleInputChange = (key: keyof typeof formData, value: any) => {
 		setFormData((prev) => ({ ...prev, [key]: value }));
 	};
-
-	useEffect(() => {
-		if (selectedProducts) {
-			handleInputChange(
-				"selectedProducts",
-				route.params.selectedProducts,
-			);
-		}
-	}, [selectedProducts]);
 
 	useEffect(() => {
 		if (sectionId) {
@@ -84,6 +75,7 @@ export const SectionForm = () => {
 							description: data.description || "",
 							isAvailable: data.isAvailable,
 							visualizationType: data.visualizationType || "list",
+							scrollDirection: data.scrollDirection,
 							schedule: data.schedule,
 							selectedProducts: data.products || [],
 						});
@@ -109,6 +101,52 @@ export const SectionForm = () => {
 		handleInputChange("selectedProducts", filteredProducts);
 	};
 
+	const addProducts = () =>
+		navigation.navigate("AddItem", {
+			title: "Agregar producto",
+			noun: "producto",
+			existing: {
+				name: "ProductPicker",
+				params: {
+					alreadySelectedProducts: formData.selectedProducts,
+					onSelect: (list: Product[]) =>
+						handleInputChange("selectedProducts", list),
+				},
+			},
+			create: {
+				name: "ProductForm",
+				params: {
+					title: "Nuevo Producto",
+					onCreated: (product: Product) =>
+						setFormData((prev) => ({
+							...prev,
+							selectedProducts: [
+								...prev.selectedProducts.filter((p) => p.id !== product.id),
+								product,
+							],
+						})),
+				},
+			},
+		});
+
+	const orderProducts = () =>
+		navigation.navigate("LinkedOrder", {
+			title: "Ordenar productos",
+			hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en la sección.",
+			items: formData.selectedProducts.map((p) => ({
+				id: p.id,
+				title: p.name,
+				subtitle: `MXN$${p.price?.toFixed(2) || "0.00"}`,
+			})),
+			onChange: (ids: string[]) =>
+				setFormData((prev) => ({
+					...prev,
+					selectedProducts: ids
+						.map((id) => prev.selectedProducts.find((p) => p.id === id))
+						.filter((p): p is Product => !!p),
+				})),
+		});
+
 	const handleSave = async () => {
 		const found: { name?: string; schedule?: string } = {};
 		if (!formData.name.trim()) found.name = "Escribe un nombre para la sección.";
@@ -124,6 +162,7 @@ export const SectionForm = () => {
 				description: formData.description.trim(),
 				isAvailable: formData.isAvailable,
 				visualizationType: formData.visualizationType,
+				scrollDirection: formData.visualizationType === "grid" ? formData.scrollDirection : "vertical",
 				schedule: formData.schedule,
 				productIds,
 			}, setCurrentSectionId);
@@ -166,6 +205,7 @@ export const SectionForm = () => {
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
+				<FormColumns>
 				<Text style={[styles.headerSub, { color: subTextColor }]}>
 					Organiza tus productos en categorías (ej. Entradas,
 					Bebidas).
@@ -206,27 +246,39 @@ export const SectionForm = () => {
 						}
 						label="Visualización de productos"
 					/>
+					<SegmentedChoice
+						label="Desplazamiento"
+						value={formData.visualizationType === "grid" ? formData.scrollDirection : "vertical"}
+						options={[
+							{ value: "vertical", label: "Vertical", icon: "swap-vertical" },
+							{ value: "horizontal", label: "Horizontal", icon: "swap-horizontal" },
+						]}
+						onChange={(v) => handleInputChange("scrollDirection", v)}
+						disabled={formData.visualizationType !== "grid"}
+						hint={
+							formData.visualizationType === "grid"
+								? formData.scrollDirection === "horizontal"
+									? "Una sola fila deslizable, con tarjetas que destacan la imagen."
+									: "Los productos se acomodan en columnas hacia abajo."
+								: "Solo disponible con la visualización en cuadrícula."
+						}
+					/>
 				</View>
 
-				<FormChipSelector
-					label="¿Qué productos aparecen en esta sección?"
-					addButtonLabel="Agregar"
-					addButtonIcon="add"
-					maxVisibleChips={3}
-					items={formData.selectedProducts || []}
-					getLabel={(item) => item.name}
-					getKey={(item) => item.id}
-					onPressAdd={() =>
-						navigation.navigate("ProductPicker", {
-							alreadySelectedProducts: formData.selectedProducts,
-						})
-					}
-					onRemoveItem={(id) => handleRemoveProduct(id)}
-					onPressItem={() => {
-						navigation.navigate("ProductPicker", {
-							alreadySelectedProducts: formData.selectedProducts,
-						});
-					}}
+				<ColumnBreak />
+				<LinkedItemsField
+					label="Productos de la sección"
+					emptyText="Todavía no hay productos. Agrega uno existente o crea uno nuevo."
+					addLabel="Agregar"
+					items={formData.selectedProducts.map((p) => ({
+						id: p.id,
+						title: p.name,
+						subtitle: `MXN$${p.price?.toFixed(2) || "0.00"}`,
+					}))}
+					disabled={loadings.save}
+					onAdd={addProducts}
+					onOrder={orderProducts}
+					onRemove={handleRemoveProduct}
 				/>
 
 				<View style={[styles.divider]}>
@@ -254,6 +306,7 @@ export const SectionForm = () => {
 						disabled={loadings.save} // Bloqueamos por guardado
 					/>
 				</View>
+				</FormColumns>
 			</KeyboardAwareScrollView>
 
 			<View
@@ -266,7 +319,7 @@ export const SectionForm = () => {
 					title="Guardar Cambios"
 					onPress={handleSave}
 					loading={loadings.save} // Pasamos la carga de guardado aquí
-					marginBottom={Platform.OS === "ios" ? insets.bottom : 12}
+					marginBottom={Math.max(insets.bottom, 12)}
 				/>
 			</View>
 		</View>

@@ -1,3 +1,4 @@
+import { countOf } from "@coco/shared/utils/plural";
 import {
 	StyleSheet,
 	TouchableOpacity,
@@ -95,7 +96,7 @@ export const ModifierGroupListItem = ({
 			<View style={styles.badgeContainer}>
 				{/* 1. Cantidad de Opciones */}
 				<Badge
-					text={`${optionsCount} opciones`}
+					text={countOf(optionsCount, "opción", "opciones")}
 					bgColor={colors.borderLight}
 					textColor={colors.textPrimaryLight}
 				/>

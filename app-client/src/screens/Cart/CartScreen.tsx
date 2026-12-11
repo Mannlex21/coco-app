@@ -149,7 +149,7 @@ const CartLine = ({ item }: { item: CartItem }) => {
 			<View style={styles.lineTop}>
 				{item.imageUrl ? (
 					<Image source={{ uri: item.imageUrl }} style={styles.thumb} />
-				) : (
+				) : item.showImage === false ? null : (
 					<View style={[styles.thumb, { backgroundColor: colors.inputBg, alignItems: "center", justifyContent: "center" }]}>
 						<Ionicons name={isService ? "calendar-outline" : "fast-food-outline"} size={26} color={colors.textSecondaryLight} />
 					</View>

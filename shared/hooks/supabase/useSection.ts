@@ -4,6 +4,11 @@ import { useState, useEffect, useCallback } from "react";
 import type { Json } from "@coco/shared/core/database.types";
 import { Product, Section, WeeklySchedule } from "@coco/shared/core/entities";
 import { TABLES } from "@coco/shared/constants";
+import {
+	moveItem,
+	positionChanges,
+	sectionProducts,
+} from "@coco/shared/core/reorder";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 
@@ -56,10 +61,12 @@ export const useSection = () => {
                         position,
                         is_available,
                         visualization_type,
+                        scroll_direction,
                         schedule,
                         created_at,
                         updated_at,
                         product_sections (
+                            position,
                             products (
                                 id,
                                 business_id,
@@ -67,6 +74,7 @@ export const useSection = () => {
                                 description,
                                 price,
                                 image_url,
+                                show_image,
                                 is_available,
                                 sold_out_until,
                                 max_per_order,
@@ -74,7 +82,6 @@ export const useSection = () => {
                                 tags,
                                 compare_at_price,
                                 calories,
-                                position,
                                 created_at,
                                 updated_at
                             )
@@ -95,9 +102,7 @@ export const useSection = () => {
 				if (supabaseError) throw supabaseError;
 
 				const mappedSections = (data || []).map((item: any) => {
-					const rawProducts =
-						item.product_sections?.map((ps: any) => ps.products) ||
-						[];
+					const rawProducts = sectionProducts(item.product_sections);
 
 					const mappedProducts: Product[] = rawProducts
 						.filter((p: any) => p !== null && p !== undefined)
@@ -133,10 +138,12 @@ export const useSection = () => {
                     position,
                     is_available,
                     visualization_type,
+                        scroll_direction,
                     schedule,
                     created_at,
                     updated_at,
                     product_sections (
+                        position,
                         products (
                             id,
                             business_id,
@@ -144,6 +151,7 @@ export const useSection = () => {
                             description,
                             price,
                             image_url,
+                                show_image,
                             is_available,
                             sold_out_until,
                             max_per_order,
@@ -151,7 +159,6 @@ export const useSection = () => {
                             tags,
                             compare_at_price,
                             calories,
-                            position,
                             created_at,
                             updated_at
                         )
@@ -165,9 +172,7 @@ export const useSection = () => {
 
 				if (data) {
 					// Mapeamos los productos igual que lo haces en fetchSections
-					const rawProducts =
-						data.product_sections?.map((ps: any) => ps.products) ||
-						[];
+					const rawProducts = sectionProducts(data.product_sections);
 
 					const mappedProducts = rawProducts
 						.filter((p: any) => p !== null && p !== undefined)
@@ -191,6 +196,7 @@ export const useSection = () => {
 			description: string;
 			isAvailable: boolean;
 			visualizationType: Enums<"section_visualization_type">;
+			scrollDirection: "vertical" | "horizontal";
 			schedule: WeeklySchedule | null;
 			productIds?: string[];
 		},
@@ -206,6 +212,7 @@ export const useSection = () => {
 				description,
 				isAvailable,
 				visualizationType,
+				scrollDirection,
 				schedule,
 				productIds = [],
 			} = dataToSave;
@@ -220,6 +227,7 @@ export const useSection = () => {
 						description: description.trim(),
 						is_available: isAvailable,
 						visualization_type: visualizationType,
+						scroll_direction: visualizationType === "grid" ? scrollDirection : "vertical",
 						schedule: schedule as unknown as Json,
 						updated_at: new Date().toISOString(),
 					})
@@ -227,12 +235,6 @@ export const useSection = () => {
 
 				if (supabaseError) throw supabaseError;
 
-				const { error: deleteError } = await supabase
-					.from("product_sections")
-					.delete()
-					.eq("section_id", sectionId);
-
-				if (deleteError) throw deleteError;
 			} else {
 				const { data: lastSection } = await supabase
 					.from(TABLES.SECTIONS)
@@ -256,6 +258,7 @@ export const useSection = () => {
 							position: nextPosition,
 							is_available: isAvailable,
 							visualization_type: visualizationType,
+						scroll_direction: visualizationType === "grid" ? scrollDirection : "vertical",
 							schedule: schedule as unknown as Json,
 						})
 						.select()
@@ -267,17 +270,39 @@ export const useSection = () => {
 				onCreated?.(newSectionData.id);
 			}
 
-			if (productIds.length > 0 && targetSectionId) {
-				const relationRows = productIds.map((productId) => ({
-					section_id: targetSectionId,
-					product_id: productId,
-				}));
-
-				const { error: relationError } = await supabase
+			// Solo se quitan y agregan los que cambiaron: borrar y recrear todo reiniciaba el orden
+			// que el negocio dio a los productos de la sección.
+			if (targetSectionId) {
+				const { data: current, error: currentError } = await supabase
 					.from("product_sections")
-					.insert(relationRows);
+					.select("product_id")
+					.eq("section_id", targetSectionId);
+				if (currentError) throw currentError;
 
-				if (relationError) throw relationError;
+				const currentIds = (current ?? []).map((r) => r.product_id);
+				const toRemove = currentIds.filter((id) => !productIds.includes(id));
+				const toAdd = productIds.filter((id) => !currentIds.includes(id));
+
+				if (toRemove.length > 0) {
+					const { error: removeError } = await supabase
+						.from("product_sections")
+						.delete()
+						.eq("section_id", targetSectionId)
+						.in("product_id", toRemove);
+					if (removeError) throw removeError;
+				}
+				if (toAdd.length > 0) {
+					// Sin posición: la base los deja al final de la sección.
+					const { error: addError } = await supabase
+						.from("product_sections")
+						.insert(
+							toAdd.map((productId) => ({
+								section_id: targetSectionId,
+								product_id: productId,
+							})),
+						);
+					if (addError) throw addError;
+				}
 			}
 
 			await fetchSections(searchTerm);
@@ -394,66 +419,105 @@ export const useSection = () => {
 		}
 	};
 
-	const moveSection = async (
-		currentSection: Section,
-		direction: "up" | "down",
-	) => {
-		const currentIndex = sections.findIndex(
-			(s) => s.id === currentSection.id,
-		);
-
-		if (currentIndex === -1) {
-			return { success: false, message: "No se encontró la sección." };
-		}
-
-		const targetIndex =
-			direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-		if (targetIndex < 0) {
+	// Guarda un nuevo orden completo (botones subir/bajar y arrastre): posiciones 1..n.
+	const reorderSections = async (ordered: Section[]) => {
+		if (searchTerm.trim() !== "") {
 			return {
 				success: false,
-				message: "Esta sección ya está en la primera posición visual.",
+				message: "Limpia la búsqueda para poder reordenar las secciones.",
 			};
 		}
+		const changes = positionChanges(ordered);
+		if (changes.length === 0) return { success: true };
 
-		if (targetIndex >= sections.length) {
-			return {
-				success: false,
-				message: "Esta sección ya está en la última posición visual.",
-			};
-		}
-
-		const targetSection = sections[targetIndex];
-
+		const previous = sections;
+		setSections(ordered.map((s, i) => ({ ...s, position: i + 1 })));
 		setFunctionLoading("move", true);
 		try {
-			const currentPos = Number(currentSection.position) || 0;
-			const targetPos = Number(targetSection.position) || 0;
-
-			const { error: rpcError } = await supabase.rpc(
-				"swap_sections_position",
-				{
-					current_id: currentSection.id,
-					current_pos: currentPos,
-					target_id: targetSection.id,
-					target_pos: targetPos,
-				},
+			const results = await Promise.all(
+				changes.map((c) =>
+					supabase
+						.from(TABLES.SECTIONS)
+						.update({ position: c.position })
+						.eq("id", c.id),
+				),
 			);
-
-			if (rpcError) throw rpcError;
-
-			await fetchSections(searchTerm);
-
+			const failed = results.find((r) => r.error)?.error;
+			if (failed) throw failed;
 			return { success: true };
 		} catch (error) {
 			console.error("Error al reordenar las secciones:", error);
+			setSections(previous);
 			return {
 				success: false,
-				message: "No se pudo actualizar la posición.",
+				message: "No se pudo actualizar la posición en el servidor.",
 			};
 		} finally {
 			setFunctionLoading("move", false);
 		}
+	};
+
+	// Orden de los productos dentro de una sección (lo que ve el público): posiciones 1..n.
+	const reorderSectionProducts = async (
+		sectionId: string,
+		ordered: Product[],
+	) => {
+		const previous = sections;
+		const section = sections.find((s) => s.id === sectionId);
+		if (!section) return { success: false, message: "No se encontró la sección." };
+
+		const before = (section.products ?? []).map((p) => p.id);
+		const changed = ordered.filter((p, i) => before[i] !== p.id);
+		if (changed.length === 0) return { success: true };
+
+		setSections(
+			sections.map((s) => (s.id === sectionId ? { ...s, products: ordered } : s)),
+		);
+		setFunctionLoading("move", true);
+		try {
+			const results = await Promise.all(
+				ordered.map((p, i) =>
+					supabase
+						.from("product_sections")
+						.update({ position: i + 1 })
+						.eq("section_id", sectionId)
+						.eq("product_id", p.id),
+				),
+			);
+			const failed = results.find((r) => r.error)?.error;
+			if (failed) throw failed;
+			return { success: true };
+		} catch (error) {
+			console.error("Error al reordenar los productos de la sección:", error);
+			setSections(previous);
+			return {
+				success: false,
+				message: "No se pudo actualizar el orden en el servidor.",
+			};
+		} finally {
+			setFunctionLoading("move", false);
+		}
+	};
+
+	const moveSection = async (
+		currentSection: Section,
+		direction: "up" | "down",
+	) => {
+		const index = sections.findIndex((s) => s.id === currentSection.id);
+		if (index === -1) {
+			return { success: false, message: "No se encontró la sección." };
+		}
+		const target = direction === "up" ? index - 1 : index + 1;
+		if (target < 0 || target >= sections.length) {
+			return {
+				success: false,
+				message:
+					direction === "up"
+						? "Esta sección ya está en la primera posición."
+						: "Esta sección ya está en la última posición.",
+			};
+		}
+		return reorderSections(moveItem(sections, index, target));
 	};
 
 	const onRefresh = useCallback(async () => {
@@ -493,6 +557,8 @@ export const useSection = () => {
 		searchTerm,
 		setSearchTerm,
 		moveSection,
+		reorderSections,
+		reorderSectionProducts,
 		fetch: fetchSections,
 	};
 };

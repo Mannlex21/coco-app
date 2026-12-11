@@ -28,6 +28,7 @@ export interface Product {
 	priceType: PriceType;
 	durationMinutes: number | null; // tiempo máximo de ejecución de un servicio
 	imageUrl?: string;
+	showImage: boolean; // false: sin imagen (ni la de relleno) en la app de clientes
 	isAvailable: boolean;
 	soldOutUntil: Date | null; // "Agotado por hoy": no se vende hasta esa hora; luego vuelve solo
 	maxPerOrder: number | null; // Límite de unidades por pedido
@@ -35,7 +36,6 @@ export interface Product {
 	tags: ProductTag[];
 	compareAtPrice: number | null; // Precio anterior (se muestra tachado)
 	calories: number | null;
-	position: number;
 	createdAt: Date;
 	updatedAt: Date;
 	sectionIds: string[];

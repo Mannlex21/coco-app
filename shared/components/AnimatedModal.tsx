@@ -24,6 +24,8 @@ interface AnimatedModalProps {
 	children: React.ReactNode;
 }
 
+/** Una hoja de formulario no debe ocupar toda una tablet. */
+const MAX_SHEET_WIDTH = 640;
 const ENTER_MS = 200;
 const EXIT_MS = 140;
 
@@ -166,9 +168,9 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		padding: Spacing.xl,
 	},
-	sheet: { justifyContent: "flex-end" },
+	sheet: { justifyContent: "flex-end", alignItems: "center" },
 	centerContent: { width: "100%", alignItems: "center" },
 	// Una hoja más alta que el espacio libre (p. ej. con el teclado abierto) se encoge hasta él;
 	// la hoja que tenga un ScrollView dentro se desplaza en vez de salirse por arriba.
-	sheetContent: { width: "100%", flexShrink: 1 },
+	sheetContent: { width: "100%", maxWidth: MAX_SHEET_WIDTH, flexShrink: 1 },
 });

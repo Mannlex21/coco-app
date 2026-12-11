@@ -1,3 +1,4 @@
+import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
 import React, { useEffect, useState } from "react";
 import {
 	StyleSheet,
@@ -15,7 +16,13 @@ import {
 } from "@coco/shared/config/theme";
 import { RolesApp } from "@coco/shared/constants";
 import { isSoldOut } from "@coco/shared/hooks/supabase/useProduct";
-import { CompareAtPrice, ProductTagsLine } from "./ProductBadges";
+import {
+	CompareAtPrice,
+	DIMMED_OPACITY,
+	isDimmed,
+	ProductStatus,
+	ProductTagsLine,
+} from "./ProductBadges";
 
 interface ProductGridItemProps {
 	item: any;
@@ -34,17 +41,18 @@ export const ProductGridItem = ({
 	onAdd = () => {},
 	role,
 }: ProductGridItemProps) => {
+	const columns = useGridColumns();
 	const [imageFailed, setImageFailed] = useState(false);
 	// Si cambia la foto, vuelve a intentar cargarla.
 	useEffect(() => setImageFailed(false), [item.imageUrl]);
 	const hasImage = !imageFailed && item.imageUrl && item.imageUrl.trim() !== "";
+	const dimmed = isDimmed(item, role) ? { opacity: DIMMED_OPACITY } : null;
 
 	return (
-		<TouchableOpacity
-			style={styles.gridProductCard}
-			activeOpacity={0.8}
-			onPress={onPress}
-		>
+		// La opacidad va en un View aparte: TouchableOpacity solo lee la de su style al montarse
+		// y no se entera si cambia después (p. ej. al pausar el producto).
+		<View style={[styles.gridProductCard, { width: `${100 / columns}%` }, dimmed]}>
+		<TouchableOpacity activeOpacity={0.8} onPress={onPress}>
 			{/* 🖼️ ÁREA DE IMAGEN */}
 			<View style={styles.imageWrapper}>
 				{hasImage ? (
@@ -130,20 +138,7 @@ export const ProductGridItem = ({
 						</Text>
 					)}
 
-					{/* Indicador de agotado */}
-					{!item.isAvailable && (
-						<Text
-							style={{
-								color: colors.error,
-								fontSize: FontSize.xs,
-								fontWeight: FontWeight.medium,
-							}}
-							numberOfLines={1}
-						>
-							{role === "client" && "• Agotado"}
-							{role === "business" && "• Pausado"}
-						</Text>
-					)}
+					<ProductStatus item={item} colors={colors} role={role} size={FontSize.xs} />
 				</View>
 
 				<ProductTagsLine item={item} colors={colors} />
@@ -159,12 +154,14 @@ export const ProductGridItem = ({
 				</Text>
 			</View>
 		</TouchableOpacity>
+		</View>
 	);
 };
 
 const styles = StyleSheet.create({
 	gridProductCard: {
-		width: "48.5%",
+		// El ancho (100 / columnas) va en línea; el relleno lateral hace de separación entre tarjetas.
+		paddingHorizontal: Spacing.xs,
 		marginBottom: Spacing.lg,
 		paddingVertical: Spacing.md,
 	},

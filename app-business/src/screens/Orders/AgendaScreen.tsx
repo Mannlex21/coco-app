@@ -1,3 +1,5 @@
+import { DashboardHeader } from "@/screens/Dashboard/components";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useMemo, useState } from "react";
 import {
 	View,
@@ -37,6 +39,7 @@ export const AgendaScreen = () => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const business = useAppStore((s) => s.activeBusiness);
 	const { orders, loadings, onRefresh } = useOrders();
 	const settings = usePlatformSettings("service_");
@@ -97,15 +100,8 @@ export const AgendaScreen = () => {
 	) : null;
 
 	const header = (
-		<View style={{ paddingTop: insets.top + Spacing.sm }}>
-			<View style={styles.header}>
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Agenda</Text>
-				{business && (
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={1}>
-						{business.name}
-					</Text>
-				)}
-			</View>
+		<View>
+			<DashboardHeader label="Agenda" />
 			{segment}
 			{needsDeposit && (
 				<TouchableOpacity
@@ -177,7 +173,7 @@ export const AgendaScreen = () => {
 			<FlatList
 				data={visible}
 				keyExtractor={(o) => o.id}
-				contentContainerStyle={styles.list}
+				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
 				refreshControl={<RefreshControl refreshing={loadings.refresh} onRefresh={onRefresh} colors={[colors.businessBg]} />}
 				ListHeaderComponent={
 					tab === "calendar" ? (
@@ -295,7 +291,7 @@ const styles = StyleSheet.create({
 	},
 	bubble: { minWidth: 20, height: 20, borderRadius: BorderRadius.full, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
 	bubbleText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
-	list: { paddingTop: Spacing.md, paddingBottom: 100, flexGrow: 1 },
+	list: { paddingTop: Spacing.md, flexGrow: 1 },
 	pad: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, gap: Spacing.sm },
 	dayTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	card: { marginHorizontal: Spacing.md, marginBottom: Spacing.sm + 2, padding: Spacing.md, borderRadius: BorderRadius.lg, borderWidth: 1, gap: 4 },

@@ -4,6 +4,7 @@ export const TABLES = {
 	PRODUCTS: "products",
 	MODIFIER_GROUPS: "modifier_groups",
 	MODIFIER_OPTIONS: "modifier_options",
+	MODIFIER_GROUP_OPTIONS: "modifier_group_options",
 	PRODUCT_CROSS_SELL_GROUPS: "product_cross_sell_groups",
 	PRODUCT_CROSS_SELL_ITEMS: "product_cross_sell_items",
 	BUSINESS_HOURS: "business_hours",

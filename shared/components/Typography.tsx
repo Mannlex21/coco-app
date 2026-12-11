@@ -8,6 +8,7 @@ import {
 	type TextProps,
 	type TextStyle,
 } from "react-native";
+import { TABLET_FONT_SCALE, useIsTablet } from "../hooks/useIsTablet";
 
 // Inter en pesos 400-900. Android no elige el peso de una fuente variable, así que cada
 // peso es su propia familia; aquí se traduce el `fontWeight` de los estilos a su familia.
@@ -29,10 +30,16 @@ const weightKey = (w: TextStyle["fontWeight"]): string => {
 };
 
 /** Aplica Inter al estilo, salvo que ya traiga su propia `fontFamily`. */
-export const withInter = (style: StyleProp<TextStyle>): StyleProp<TextStyle> => {
+export const withInter = (style: StyleProp<TextStyle>, scale = 1): StyleProp<TextStyle> => {
 	const flat = StyleSheet.flatten(style) ?? {};
-	if (flat.fontFamily) return style;
-	const { fontWeight, fontStyle, ...rest } = flat;
+	// En tablet todos los textos crecen por igual (solo los que declaran tamaño: los demás heredan del padre).
+	const sized: TextStyle = {
+		...flat,
+		...(scale !== 1 && flat.fontSize != null && { fontSize: flat.fontSize * scale }),
+		...(scale !== 1 && flat.lineHeight != null && { lineHeight: flat.lineHeight * scale }),
+	};
+	if (flat.fontFamily) return scale === 1 ? style : sized;
+	const { fontWeight, fontStyle, ...rest } = sized;
 	return {
 		...rest,
 		fontFamily: fontStyle === "italic" ? ITALIC : FAMILY[weightKey(fontWeight)],
@@ -40,14 +47,16 @@ export const withInter = (style: StyleProp<TextStyle>): StyleProp<TextStyle> => 
 };
 
 export type Text = RNText;
-export const Text = ({ style, ...props }: React.ComponentProps<typeof RNText>) => (
-	<RNText {...props} style={withInter(style)} />
-);
+export const Text = ({ style, ...props }: React.ComponentProps<typeof RNText>) => {
+	const scale = useIsTablet() ? TABLET_FONT_SCALE : 1;
+	return <RNText {...props} style={withInter(style, scale)} />;
+};
 
 export type TextInput = RNTextInput;
 export const TextInput = ({
 	style,
 	...props
-}: React.ComponentProps<typeof RNTextInput>) => (
-	<RNTextInput {...props} style={withInter(style)} />
-);
+}: React.ComponentProps<typeof RNTextInput>) => {
+	const scale = useIsTablet() ? TABLET_FONT_SCALE : 1;
+	return <RNTextInput {...props} style={withInter(style, scale)} />;
+};

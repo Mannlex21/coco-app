@@ -104,79 +104,91 @@ BEGIN
 
     -- 5. OPCIONES DE MODIFICADORES
     -- Tamaños
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_tamano, 'Mediana (30cm)', 0.00, true),
-        (v_grp_tamano, 'Grande (40cm)', 60.00, true),
-        (v_grp_tamano, 'Familiar (45cm)', 110.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Mediana (30cm)', 0.00, true),
+        ('Grande (40cm)', 60.00, true),
+        ('Familiar (45cm)', 110.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_tamano, id FROM o;
 
     -- Orillas
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_orilla, 'Orilla rellena de queso Mozzarella', 35.00, true),
-        (v_grp_orilla, 'Orilla cubierta de ajonjolí y mantequilla', 15.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Orilla rellena de queso Mozzarella', 35.00, true),
+        ('Orilla cubierta de ajonjolí y mantequilla', 15.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_orilla, id FROM o;
 
     -- Toppings
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_toppings, 'Pepperoni Extra', 25.00, true),
-        (v_grp_toppings, 'Champiñones Frescos', 20.00, true),
-        (v_grp_toppings, 'Pimiento Verde', 15.00, true),
-        (v_grp_toppings, 'Cebolla Morada', 15.00, true),
-        (v_grp_toppings, 'Jamón de Pavo', 20.00, true),
-        (v_grp_toppings, 'Piña en almíbar', 15.00, true),
-        (v_grp_toppings, 'Tocino Ahumado', 25.00, true),
-        (v_grp_toppings, 'Aceitunas Negras', 20.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Pepperoni Extra', 25.00, true),
+        ('Champiñones Frescos', 20.00, true),
+        ('Pimiento Verde', 15.00, true),
+        ('Cebolla Morada', 15.00, true),
+        ('Jamón de Pavo', 20.00, true),
+        ('Piña en almíbar', 15.00, true),
+        ('Tocino Ahumado', 25.00, true),
+        ('Aceitunas Negras', 20.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_toppings, id FROM o;
 
     -- Aderezos
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_aderezos, 'Aderezo Ranch (Hecho en casa)', 15.00, true),
-        (v_grp_aderezos, 'Salsa Chimichurri', 15.00, true),
-        (v_grp_aderezos, 'Salsa de ajo rostizado', 15.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Aderezo Ranch (Hecho en casa)', 15.00, true),
+        ('Salsa Chimichurri', 15.00, true),
+        ('Salsa de ajo rostizado', 15.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_aderezos, id FROM o;
 
 
     -- 6. PRODUCTOS (16 Productos)
     
     -- Sección: Pizzas (5)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pizza Pepperoni Clásica', 'Salsa de tomate, mozzarella y abundante pepperoni.', 180.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Pepperoni', true, 0) RETURNING id INTO v_p_pep;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pizza Margherita', 'Salsa de tomate, mozzarella fresca, albahaca y aceite de oliva.', 170.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Margherita', true, 1) RETURNING id INTO v_p_margherita;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pizza Suprema Bella Vista', 'Pepperoni, jamón, champiñones, pimientos y cebolla morada.', 230.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Suprema', true, 2) RETURNING id INTO v_p_suprema;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pizza Hawaiana Especial', 'La clásica combinación de jamón y piña con extra queso.', 185.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Hawaiana', true, 3) RETURNING id INTO v_p_hawaiian;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pizza Cuatro Quesos', 'Mozzarella, gorgonzola, parmesano y provolone.', 210.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+4+Quesos', true, 4) RETURNING id INTO v_p_4quesos;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pizza Pepperoni Clásica', 'Salsa de tomate, mozzarella y abundante pepperoni.', 180.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Pepperoni', true) RETURNING id INTO v_p_pep;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pizza Margherita', 'Salsa de tomate, mozzarella fresca, albahaca y aceite de oliva.', 170.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Margherita', true) RETURNING id INTO v_p_margherita;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pizza Suprema Bella Vista', 'Pepperoni, jamón, champiñones, pimientos y cebolla morada.', 230.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Suprema', true) RETURNING id INTO v_p_suprema;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pizza Hawaiana Especial', 'La clásica combinación de jamón y piña con extra queso.', 185.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+Hawaiana', true) RETURNING id INTO v_p_hawaiian;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pizza Cuatro Quesos', 'Mozzarella, gorgonzola, parmesano y provolone.', 210.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pizza+4+Quesos', true) RETURNING id INTO v_p_4quesos;
 
     -- Sección: Pastas (2)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Lasagna Boloñesa', 'Capas de pasta con salsa de carne, bechamel y queso gratinado.', 155.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Lasagna', true, 0) RETURNING id INTO v_p_lasagna;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Fettuccine Alfredo', 'Salsa cremosa a base de mantequilla y queso parmesano.', 140.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Fettuccine', true, 1) RETURNING id INTO v_p_fettuccine;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Lasagna Boloñesa', 'Capas de pasta con salsa de carne, bechamel y queso gratinado.', 155.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Lasagna', true) RETURNING id INTO v_p_lasagna;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Fettuccine Alfredo', 'Salsa cremosa a base de mantequilla y queso parmesano.', 140.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Fettuccine', true) RETURNING id INTO v_p_fettuccine;
 
     -- Sección: Entradas (3)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pan de Ajo con Queso', 'Pan artesanal horneado con mantequilla de ajo y mozzarella.', 65.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pan+de+Ajo', true, 0) RETURNING id INTO v_p_garlic_bread;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Boneless de Pollo (350g)', 'Bañados en salsa BBQ o Buffalo. Acompañados de aderezo ranch.', 130.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Boneless', true, 1) RETURNING id INTO v_p_boneless;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Papas Gajo Sazonadas', '250g de papas gajo crujientes con especias italianas.', 60.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Papas+Gajo', true, 2) RETURNING id INTO v_p_papas;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pan de Ajo con Queso', 'Pan artesanal horneado con mantequilla de ajo y mozzarella.', 65.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pan+de+Ajo', true) RETURNING id INTO v_p_garlic_bread;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Boneless de Pollo (350g)', 'Bañados en salsa BBQ o Buffalo. Acompañados de aderezo ranch.', 130.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Boneless', true) RETURNING id INTO v_p_boneless;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Papas Gajo Sazonadas', '250g de papas gajo crujientes con especias italianas.', 60.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Papas+Gajo', true) RETURNING id INTO v_p_papas;
 
     -- Sección: Ensaladas (2)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Ensalada César', 'Lechuga orejona, crotones, parmesano y aderezo César.', 95.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Ensalada+Cesar', true, 0) RETURNING id INTO v_p_cesar;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Ensalada Caprese', 'Rodajas de jitomate, mozzarella fresca, albahaca y reducción balsámica.', 110.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Ensalada+Caprese', true, 1) RETURNING id INTO v_p_caprese;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Ensalada César', 'Lechuga orejona, crotones, parmesano y aderezo César.', 95.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Ensalada+Cesar', true) RETURNING id INTO v_p_cesar;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Ensalada Caprese', 'Rodajas de jitomate, mozzarella fresca, albahaca y reducción balsámica.', 110.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Ensalada+Caprese', true) RETURNING id INTO v_p_caprese;
 
     -- Sección: Postres (2)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Tiramisú Clásico', 'Postre italiano frío con café, mascarpone y cocoa.', 75.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Tiramisu', true, 0) RETURNING id INTO v_p_tiramisu;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Brownie con Helado', 'Brownie tibio de chocolate con una bola de helado de vainilla.', 70.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Brownie', true, 1) RETURNING id INTO v_p_brownie;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Tiramisú Clásico', 'Postre italiano frío con café, mascarpone y cocoa.', 75.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Tiramisu', true) RETURNING id INTO v_p_tiramisu;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Brownie con Helado', 'Brownie tibio de chocolate con una bola de helado de vainilla.', 70.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Brownie', true) RETURNING id INTO v_p_brownie;
 
     -- Sección: Bebidas (2)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Coca-Cola Original 600ml', 'Para refrescar tu comida.', 35.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Soda', true, 0) RETURNING id INTO v_p_coca;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Copa de Vino Tinto Casa', 'Vino de la casa para maridar tu pasta o pizza.', 90.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Vino+Tinto', true, 1) RETURNING id INTO v_p_vino;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Coca-Cola Original 600ml', 'Para refrescar tu comida.', 35.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Soda', true) RETURNING id INTO v_p_coca;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Copa de Vino Tinto Casa', 'Vino de la casa para maridar tu pasta o pizza.', 90.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Vino+Tinto', true) RETURNING id INTO v_p_vino;
 
 
     -- 7. VINCULACIÓN PRODUCTOS <-> SECCIONES (Soporta N:N)

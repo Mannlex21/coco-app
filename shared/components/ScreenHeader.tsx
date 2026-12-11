@@ -7,6 +7,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize } from "@coco/shared/config/theme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { memo, ReactNode } from "react";
 
 interface SectionHeaderProps {
@@ -25,9 +26,10 @@ export const ScreenHeader = memo(
 	}: SectionHeaderProps) => {
 		const { colors } = useTheme();
 		const textColor = colors.textPrimaryLight;
+		const isTablet = useIsTablet();
 
 		return (
-			<View style={styles.headerWrapper}>
+			<View style={[styles.headerWrapper, isTablet && styles.headerWrapperTablet]}>
 				<View style={styles.headerContent}>
 					<TouchableOpacity
 						onPress={onBack}
@@ -36,7 +38,7 @@ export const ScreenHeader = memo(
 					>
 						<Ionicons
 							name="arrow-back"
-							size={24}
+							size={isTablet ? 30 : 24}
 							color={textColor}
 						/>
 					</TouchableOpacity>
@@ -72,6 +74,12 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		paddingTop: 16,
 		paddingBottom: 8,
+	},
+	// Tablet: el encabezado respira más.
+	headerWrapperTablet: {
+		paddingHorizontal: 28,
+		paddingTop: 28,
+		paddingBottom: 14,
 	},
 	headerContent: {
 		flexDirection: "row",

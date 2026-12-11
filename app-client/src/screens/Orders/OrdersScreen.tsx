@@ -1,3 +1,5 @@
+import { NotificationBell, TabHeader } from "@coco/shared/components";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useMemo, useState } from "react";
 import {
 	FlatList,
@@ -24,6 +26,7 @@ type Tab = "active" | "history";
 
 export const OrdersScreen = () => {
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const navigation = useNavigation<any>();
 	const orders = useOrderStore((s) => s.orders);
 	const businesses = useClientStore((s) => s.businesses);
@@ -81,7 +84,7 @@ export const OrdersScreen = () => {
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
-			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Mis pedidos</Text>
+			<TabHeader label="Mis pedidos" title="Coco" right={<NotificationBell />} />
 			<View style={styles.tabs}>
 				{(["active", "history"] as const).map((t) => (
 					<TouchableOpacity
@@ -99,7 +102,7 @@ export const OrdersScreen = () => {
 				data={visible}
 				keyExtractor={(o) => o.id}
 				renderItem={renderItem}
-				contentContainerStyle={styles.list}
+				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
 				refreshControl={
 					<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.clientBg]} tintColor={colors.clientBg} />
 				}
@@ -124,7 +127,7 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
 	tabs: { flexDirection: "row", gap: Spacing.lg, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 	tab: { paddingVertical: Spacing.sm, borderBottomWidth: 2 },
-	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1, paddingBottom: 110 },
+	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1 },
 	card: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
 	top: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
 	biz: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },

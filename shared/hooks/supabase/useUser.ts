@@ -41,8 +41,11 @@ export const useUser = () => {
 			if (error) throw error;
 
 			if (data) {
+				// mapUser trae users.role (rol principal de la cuenta); en cada app el rol vigente es el
+				// de la app, que useSessionBootstrap ya dejó en el store. Sin esto se pisaba.
+				const { appRole } = useAppStore.getState();
 				const updatedUserData: User = mapUser(data);
-				setUser(updatedUserData);
+				setUser({ ...updatedUserData, role: appRole ?? updatedUserData.role });
 			}
 		} catch (error) {
 			console.error("Error al cargar datos del usuario:", error);

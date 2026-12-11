@@ -1,3 +1,4 @@
+import { MenuCard, MenuRow } from "@coco/shared/components/MenuKit";
 import {
 	View,
 	StyleSheet,
@@ -53,57 +54,14 @@ export const LogoutCard = () => {
 	};
 
 	return (
-		<View style={styles.sectionContainer}>
-			<TouchableOpacity
-				style={[
-					styles.buttonRow,
-					{
-						backgroundColor: colors.errorLight,
-						borderColor: colors.error,
-						borderWidth: StyleSheet.hairlineWidth,
-					},
-				]}
+		<MenuCard>
+			<MenuRow
+				title="Cerrar sesión"
+				titleColor={colors.error}
+				leading={<Ionicons name="log-out-outline" size={22} color={colors.error} />}
 				onPress={handleLogout}
-				activeOpacity={0.7}
-			>
-				<View style={styles.iconContainer}>
-					<Ionicons
-						name="log-out-outline"
-						size={22}
-						color={errorTextColor}
-					/>
-				</View>
-
-				<Text style={[styles.buttonLabel, { color: errorTextColor }]}>
-					Cerrar Sesión
-				</Text>
-			</TouchableOpacity>
-		</View>
+				last
+			/>
+		</MenuCard>
 	);
 };
-
-const styles = StyleSheet.create({
-	sectionContainer: {
-		width: "100%",
-	},
-	buttonRow: {
-		flexDirection: "row",
-		justifyContent: "center",
-		alignItems: "center",
-		paddingVertical: Spacing.md,
-		paddingHorizontal: Spacing.md,
-		borderRadius: BorderRadius.md,
-		position: "relative",
-	},
-	iconContainer: {
-		position: "absolute",
-		left: Spacing.md,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	buttonLabel: {
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.bold,
-		textAlign: "center",
-	},
-});

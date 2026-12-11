@@ -3,7 +3,6 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import {
 	View,
 	StyleSheet,
-	Platform,
 	TouchableOpacity,
 } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
@@ -267,7 +266,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 					onPress={handleSave}
 					loading={loading}
 					disabled={!isValid}
-					marginBottom={Platform.OS === "ios" ? insets.bottom : 12}
+					marginBottom={Math.max(insets.bottom, 12)}
 				/>
 			</View>
 		</View>

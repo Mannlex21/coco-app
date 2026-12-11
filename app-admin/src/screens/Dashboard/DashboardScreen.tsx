@@ -29,7 +29,7 @@ export const DashboardScreen = () => {
 		: [];
 
 	return (
-		<TabScreen title="Resumen" subtitle={firstName ? `Hola, ${firstName}` : undefined}>
+		<TabScreen title="Resumen" label={firstName ? `¡Hola, ${firstName}!` : undefined}>
 			{loading ? (
 				<Loading />
 			) : error || !d ? (

@@ -1,3 +1,4 @@
+import { DashboardHeader } from "@/screens/Dashboard/components";
 import { useState, useRef } from "react";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import {
@@ -16,10 +17,11 @@ import { useNavigation } from "@react-navigation/native";
 import { SectionsTab } from "@/screens/Catalog/Tabs/Sections/SectionsTab";
 import { ProductsTab } from "@/screens/Catalog/Tabs/Products/ProductsTab";
 import { ModifiersGroupTab } from "@/screens/Catalog/Tabs/ModifiersGroup/ModifiersGroupTab";
+import { ModifiersTab } from "@/screens/Catalog/Tabs/Modifiers/ModifiersTab";
 import { CrossSellsTab } from "@/screens/Catalog/Tabs/CrossSells/CrossSellsTab";
 
 type TabType =
-	"secciones" | "productos" | "grupoModificadores" | "ventasCruzadas";
+	"secciones" | "productos" | "grupoModificadores" | "modificadores" | "ventasCruzadas";
 
 interface TabItem {
 	id: TabType;
@@ -71,6 +73,12 @@ export const CatalogScreen = () => {
 			iconName: "add-chart",
 		},
 		{
+			id: "modificadores",
+			title: "Modificadores",
+			IconComponent: Ionicons,
+			iconName: "options-outline",
+		},
+		{
 			id: "ventasCruzadas",
 			title: "Ventas Cruzadas",
 			IconComponent: MaterialIcons,
@@ -119,6 +127,7 @@ export const CatalogScreen = () => {
 
 	return (
 		<View style={styles.container}>
+			<DashboardHeader label="Catálogo" />
 			{statusNote && (
 				<View style={[styles.statusNote, { backgroundColor: colors.surfaceLight, borderBottomColor: colors.borderLight }]}>
 					<Ionicons name="information-circle-outline" size={18} color={colors.textSecondaryLight} />
@@ -199,6 +208,7 @@ export const CatalogScreen = () => {
 			{activeTab === "secciones" && <SectionsTab />}
 			{activeTab === "productos" && <ProductsTab />}
 			{activeTab === "grupoModificadores" && <ModifiersGroupTab />}
+			{activeTab === "modificadores" && <ModifiersTab />}
 			{activeTab === "ventasCruzadas" && <CrossSellsTab />}
 		</View>
 	);

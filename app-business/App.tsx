@@ -5,6 +5,7 @@ import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { MainNavigator } from "@/navigation/MainNavigator";
 import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StatusBar } from "expo-status-bar";
@@ -68,6 +69,7 @@ function AppContent() {
 	}
 
 	return (
+		<GestureHandlerRootView style={styles.container}>
 		<SafeAreaProvider>
 			<SafeAreaView
 				style={[styles.container, { backgroundColor: headerBgColor }]}
@@ -90,6 +92,7 @@ function AppContent() {
 				</ContextMenuProvider>
 			</SafeAreaView>
 		</SafeAreaProvider>
+		</GestureHandlerRootView>
 	);
 }
 

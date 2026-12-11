@@ -98,77 +98,89 @@ BEGIN
 
     -- 5. OPCIONES DE MODIFICADORES
     -- Tortillas
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_tortilla, 'Maíz Amarillo (Clásica)', 0.00, true),
-        (v_grp_tortilla, 'Harina de Trigo', 5.00, true),
-        (v_grp_tortilla, 'Tortilla de Maíz Azul', 3.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Maíz Amarillo (Clásica)', 0.00, true),
+        ('Harina de Trigo', 5.00, true),
+        ('Tortilla de Maíz Azul', 3.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_tortilla, id FROM o;
 
     -- Con o Sin
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_con, 'Con todo (Cebolla, cilantro y piña)', 0.00, true),
-        (v_grp_con, 'Solo carne', 0.00, true),
-        (v_grp_con, 'Sin piña', 0.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Con todo (Cebolla, cilantro y piña)', 0.00, true),
+        ('Solo carne', 0.00, true),
+        ('Sin piña', 0.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_con, id FROM o;
 
     -- Extras para los Tacos (¡Muchos para probar el "+ X"!)
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_extras, 'Queso Oaxaca Fundido', 15.00, true),
-        (v_grp_extras, 'Aguacate en rebanadas', 12.00, true),
-        (v_grp_extras, 'Doble porción de carne', 20.00, true),
-        (v_grp_extras, 'Chicharrón de queso', 15.00, true),
-        (v_grp_extras, 'Tocino picado', 14.00, true),
-        (v_grp_extras, 'Nopales asados', 8.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Queso Oaxaca Fundido', 15.00, true),
+        ('Aguacate en rebanadas', 12.00, true),
+        ('Doble porción de carne', 20.00, true),
+        ('Chicharrón de queso', 15.00, true),
+        ('Tocino picado', 14.00, true),
+        ('Nopales asados', 8.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_extras, id FROM o;
 
     -- Salsas
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_salsas, 'Verde cremosa (No pica)', 0.00, true),
-        (v_grp_salsas, 'Roja de árbol 🔥', 0.00, true),
-        (v_grp_salsas, 'Habanero extrema 🔥🔥🔥', 0.00, true),
-        (v_grp_salsas, 'Salsa Macha', 5.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Verde cremosa (No pica)', 0.00, true),
+        ('Roja de árbol 🔥', 0.00, true),
+        ('Habanero extrema 🔥🔥🔥', 0.00, true),
+        ('Salsa Macha', 5.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_salsas, id FROM o;
 
 
     -- 6. PRODUCTOS (16 Productos)
     
     -- Sección: Tacos Clásicos (4)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Taco al Pastor', 'Carne de cerdo marinada en adobo clásico.', 18.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pastor', true, 0) RETURNING id INTO v_p_pastor;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Taco de Bistec (Asada)', 'Bistec de res de primera calidad a la plancha.', 22.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Bistec', true, 1) RETURNING id INTO v_p_asada;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Taco de Suadero', 'Suadero de res confitado lentamente.', 20.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Suadero', true, 2) RETURNING id INTO v_p_suadero;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Taco Campechano', 'La gloriosa mezcla de bistec, longaniza y chicharrón.', 24.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Campechano', true, 3) RETURNING id INTO v_p_campechano;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Taco al Pastor', 'Carne de cerdo marinada en adobo clásico.', 18.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Pastor', true) RETURNING id INTO v_p_pastor;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Taco de Bistec (Asada)', 'Bistec de res de primera calidad a la plancha.', 22.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Bistec', true) RETURNING id INTO v_p_asada;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Taco de Suadero', 'Suadero de res confitado lentamente.', 20.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Suadero', true) RETURNING id INTO v_p_suadero;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Taco Campechano', 'La gloriosa mezcla de bistec, longaniza y chicharrón.', 24.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Campechano', true) RETURNING id INTO v_p_campechano;
 
     -- Sección: Especialidades y Costras (4)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Costra de Pastor', 'Carne al pastor envuelta en una costra crujiente de queso.', 55.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Costra+Pastor', true, 0) RETURNING id INTO v_p_costra_pastor;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Costra de Asada', 'Bistec de res sobre una cama crujiente de queso fundido.', 60.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Costra+Asada', true, 1) RETURNING id INTO v_p_costra_asada;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Gringa Clásica', 'Tortilla de harina con queso fundido y carne al pastor.', 65.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Gringa', true, 2) RETURNING id INTO v_p_gringa;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Volcán de Suadero', 'Tortilla tostada a las brasas con queso y suadero.', 45.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Volcan', true, 3) RETURNING id INTO v_p_volcan;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Costra de Pastor', 'Carne al pastor envuelta en una costra crujiente de queso.', 55.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Costra+Pastor', true) RETURNING id INTO v_p_costra_pastor;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Costra de Asada', 'Bistec de res sobre una cama crujiente de queso fundido.', 60.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Costra+Asada', true) RETURNING id INTO v_p_costra_asada;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Gringa Clásica', 'Tortilla de harina con queso fundido y carne al pastor.', 65.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Gringa', true) RETURNING id INTO v_p_gringa;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Volcán de Suadero', 'Tortilla tostada a las brasas con queso y suadero.', 45.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Volcan', true) RETURNING id INTO v_p_volcan;
 
     -- Sección: Entradas y Guarniciones (3)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Orden de Guacamole', 'Aguacate machacado con pico de gallo y totopos.', 70.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Guacamole', true, 0) RETURNING id INTO v_p_guacamole;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Frijoles Charros', 'Caldo de frijol con tocino, salchicha y un toque de chile.', 40.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Frijoles', true, 1) RETURNING id INTO v_p_frijoles;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Cebollitas Cambray Asadas', 'Orden de cebollitas asadas al carbón con limón.', 30.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Cebollitas', true, 2) RETURNING id INTO v_p_cebollitas;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Orden de Guacamole', 'Aguacate machacado con pico de gallo y totopos.', 70.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Guacamole', true) RETURNING id INTO v_p_guacamole;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Frijoles Charros', 'Caldo de frijol con tocino, salchicha y un toque de chile.', 40.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Frijoles', true) RETURNING id INTO v_p_frijoles;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Cebollitas Cambray Asadas', 'Orden de cebollitas asadas al carbón con limón.', 30.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Cebollitas', true) RETURNING id INTO v_p_cebollitas;
 
     -- Sección: Bebidas (3)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Agua de Horchata Grande (1L)', 'Agua de horchata cremosa hecha en casa.', 45.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Horchata', true, 0) RETURNING id INTO v_p_horchata;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Agua de Jamaica Grande (1L)', 'Refrescante agua de jamaica natural.', 45.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Jamaica', true, 1) RETURNING id INTO v_p_jamaica;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Coca-Cola de Vidrio 500ml', 'La de vidrio sabe mejor.', 35.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Coca+Vidrio', true, 2) RETURNING id INTO v_p_coca;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Agua de Horchata Grande (1L)', 'Agua de horchata cremosa hecha en casa.', 45.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Horchata', true) RETURNING id INTO v_p_horchata;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Agua de Jamaica Grande (1L)', 'Refrescante agua de jamaica natural.', 45.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Jamaica', true) RETURNING id INTO v_p_jamaica;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Coca-Cola de Vidrio 500ml', 'La de vidrio sabe mejor.', 35.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Coca+Vidrio', true) RETURNING id INTO v_p_coca;
 
     -- Sección: Postres (2)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Flan Napolitano', 'Tradicional flan casero de vainilla con caramelo.', 50.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Flan', true, 0) RETURNING id INTO v_p_flan;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Arroz con Leche', 'Arroz dulce con canela y pasas.', 40.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Arroz+Con+Leche', true, 1) RETURNING id INTO v_p_arroz;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Flan Napolitano', 'Tradicional flan casero de vainilla con caramelo.', 50.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Flan', true) RETURNING id INTO v_p_flan;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Arroz con Leche', 'Arroz dulce con canela y pasas.', 40.00, 'https://placehold.co/600x400/1A7D78/FFFFFF?text=Arroz+Con+Leche', true) RETURNING id INTO v_p_arroz;
 
 
     -- 7. VINCULACIÓN PRODUCTOS <-> SECCIONES (Soporta N:N)

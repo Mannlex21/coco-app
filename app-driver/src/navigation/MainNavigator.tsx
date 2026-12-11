@@ -1,3 +1,5 @@
+import { InboxScreen } from "@coco/shared/screens/InboxScreen";
+import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import React, { useEffect, useState } from "react";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -61,6 +63,7 @@ const TabNavigator = () => {
 			vibrationPattern: [0, 400, 200, 400, 200, 400],
 		}).catch((err) => console.error("Error creando canal de ofertas:", err));
 	}, []);
+	useInboxSync();
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
 	usePushNotifications((data) =>
 		openFromPush(navigation, data, {
@@ -180,8 +183,9 @@ export const MainNavigator = () => {
 				component={LegalScreen}
 				options={getScreenOptions("Legal")}
 			/>
+			<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 			<RootStack.Screen
-				name="Notifications"
+				name="NotificationPrefs"
 				component={NotificationsScreen}
 				options={getScreenOptions("Notificaciones")}
 			/>

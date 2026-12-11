@@ -12,7 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Text } from "@coco/shared/components/Typography";
-import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { NotificationBell, PrimaryButton, ScreenHeader, TabHeader } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { initials } from "@/utils/format";
@@ -34,30 +34,32 @@ export const useToneColor = () => {
 
 // ------------------------------------------------------------------ pantallas
 
-/** Pantalla raíz de una pestaña: título grande y contenido debajo. */
+/** Pantalla raíz de una pestaña: encabezado igual al de las otras apps (pantalla arriba, «Coco Admin» debajo) y contenido. */
 export const TabScreen = ({
 	title,
-	subtitle,
+	label,
 	right,
 	children,
 }: {
 	title: string;
-	subtitle?: string;
+	/** Línea pequeña de arriba si no es el nombre de la pantalla (p. ej. el saludo). */
+	label?: string;
 	right?: ReactNode;
 	children: ReactNode;
 }) => {
 	const { colors } = useTheme();
 	return (
 		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
-			<View style={styles.tabHeader}>
-				<View style={styles.flex}>
-					<Text style={[styles.tabTitle, { color: colors.textPrimaryLight }]}>{title}</Text>
-					{!!subtitle && (
-						<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>{subtitle}</Text>
-					)}
-				</View>
-				{right}
-			</View>
+			<TabHeader
+				label={label ?? title}
+				title="Coco Admin"
+				right={
+					<>
+						{right}
+						<NotificationBell />
+					</>
+				}
+			/>
 			{children}
 		</View>
 	);

@@ -1,3 +1,5 @@
+import { InboxScreen } from "@coco/shared/screens/InboxScreen";
+import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import React, { useEffect } from "react";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -19,7 +21,10 @@ import { ProductPicker } from "@/screens/Catalog/Tabs/Products/ProductPicker";
 import { ModifierForm } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierForm";
 import { ModifierPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierPicker";
 import { ModifierGroupForm } from "@/screens/Catalog/Tabs/ModifiersGroup/ModifierGroupForm";
-import { SectionPicker } from "@/screens/Catalog/Tabs/Sections/components/SectionPicker";
+import { AddItemScreen } from "@/screens/Catalog/components/AddItemScreen";
+import { LinkedOrderScreen } from "@/screens/Catalog/components/LinkedOrderScreen";
+import { SectionProductsOrder } from "@/screens/Catalog/Tabs/Sections/components/SectionProductsOrder";
+import { SectionsOrder } from "@/screens/Catalog/Tabs/Sections/components/SectionsOrder";
 import { ModifierGroupPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierGroupPicker";
 import { CrossSellAssociation } from "@/screens/Catalog/Tabs/CrossSells/CrossSellAssociation";
 import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSellItemsConfig";
@@ -76,6 +81,7 @@ const TabNavigator = () => {
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
 	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
 	// Cada modo abre solo sus pantallas: lo del empleado en modo empleado, lo del dueño en modo dueño.
+	useInboxSync();
 	usePushNotifications((data) =>
 		openFromPush(navigation, data, {
 			driver_accepted: "Drivers",
@@ -228,9 +234,24 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Configuración de producto", "modal")}
 			/>
 			<RootStack.Screen
-				name="SectionPicker"
-				component={SectionPicker}
-				options={getScreenOptions("Seleccionar Secciones", "modal")}
+				name="SectionsOrder"
+				component={SectionsOrder}
+				options={getScreenOptions("Ordenar secciones", "modal")}
+			/>
+			<RootStack.Screen
+				name="SectionProductsOrder"
+				component={SectionProductsOrder}
+				options={getScreenOptions("Ordenar productos", "modal")}
+			/>
+			<RootStack.Screen
+				name="AddItem"
+				component={AddItemScreen}
+				options={getScreenOptions("Agregar", "modal")}
+			/>
+			<RootStack.Screen
+				name="LinkedOrder"
+				component={LinkedOrderScreen}
+				options={getScreenOptions("Ordenar", "modal")}
 			/>
 
 			<RootStack.Screen
@@ -307,8 +328,9 @@ export const MainNavigator = () => {
 				component={LegalScreen}
 				options={getScreenOptions("Legal")}
 			/>
+			<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 			<RootStack.Screen
-				name="Notifications"
+				name="NotificationPrefs"
 				component={NotificationsScreen}
 				options={getScreenOptions("Notificaciones")}
 			/>

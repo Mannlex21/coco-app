@@ -22,14 +22,18 @@ export interface CartItem {
 	/** Límite por pedido del producto (la base lo exige al crear el pedido). */
 	maxPerOrder: number | null;
 	imageUrl?: string;
+	/** false: el producto no lleva imagen; no se pinta ni la de relleno. */
+	showImage?: boolean;
+	/** Instrucciones especiales del cliente para este artículo. */
+	note?: string;
 	/** Solo servicios: minutos que dura. */
 	durationMinutes?: number | null;
 	/** Servicio con precio aproximado: el negocio fija el final al cerrar. */
 	isEstimate?: boolean;
 }
 
-export const cartLineId = (productId: string, modifiers: CartItemModifier[]) =>
-	[productId, modifiers.map((m) => m.name).sort().join("|")].join("::");
+export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "") =>
+	[productId, modifiers.map((m) => m.name).sort().join("|"), note.trim()].join("::");
 
 /** Precio de una unidad con sus extras. */
 export const cartItemUnitPrice = (item: CartItem) =>

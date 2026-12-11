@@ -9,11 +9,22 @@ import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
+import { useIsTablet } from "../hooks/useIsTablet";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 /** Alto de la barra sin el inset inferior (8 de relleno + 60 de cápsula). Lo usan los botones flotantes para ir encima. */
 export const TAB_BAR_CONTENT_HEIGHT = 68;
+
+/** Separación extra bajo la barra en tablets, donde pegada al borde se siente apretada. */
+const TABLET_EXTRA_BOTTOM = 16;
+
+/** Distancia de la barra flotante al borde inferior: barra del sistema (mín. 8) y, en tablet, un poco más. */
+export const useTabBarBottom = () => {
+	const insets = useSafeAreaInsets();
+	const isTablet = useIsTablet();
+	return Math.max(insets.bottom, 8) + (isTablet ? TABLET_EXTRA_BOTTOM : 0);
+};
 
 interface Props extends BottomTabBarProps {
 	/** Color del rol (clientBg / businessBg / driverBg). */
@@ -44,7 +55,7 @@ export const FloatingTabBar = ({
 	badges,
 	icons,
 }: Props) => {
-	const insets = useSafeAreaInsets();
+	const bottom = useTabBarBottom();
 	const { colors } = useTheme();
 
 	const go = (routeName: string, key: string, focused: boolean) => {
@@ -64,9 +75,10 @@ export const FloatingTabBar = ({
 
 	return (
 		<View
-			style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 8) }]}
+			style={[styles.wrap, { paddingBottom: bottom }]}
 			pointerEvents="box-none"
 		>
+			<View style={styles.row}>
 			<View style={[styles.capsule, surface]}>
 				{state.routes
 					.filter((r) => r.name !== roundRoute)
@@ -172,6 +184,7 @@ export const FloatingTabBar = ({
 					</Pressable>
 				);
 			})()}
+			</View>
 		</View>
 	);
 };
@@ -183,6 +196,12 @@ const styles = StyleSheet.create({
 		left: 0,
 		right: 0,
 		bottom: 0,
+		alignItems: "center",
+	},
+	// En tablet la barra no se estira de lado a lado: se queda del ancho de un teléfono grande, centrada.
+	row: {
+		width: "100%",
+		maxWidth: 640,
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 10,

@@ -14,8 +14,6 @@ export const useSectionsTab = () => {
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
 	const canEditCatalog = usePermission("catalog_edit");
-	const [isFirst, setIsFirst] = useState(false);
-	const [isLast, setIsLast] = useState(false);
 	const [movingSectionId, setMovingSectionId] = useState<string | null>(null);
 	// Traemos el hook base de Supabase que ya tenías
 	const {
@@ -98,6 +96,10 @@ export const useSectionsTab = () => {
 		if (!section || !colors) return [];
 		const options: ContextMenuItem[] = [];
 		const isFiltering = searchTerm.trim().length > 0;
+		// Se calcula al armar el menú: un estado guardado llegaba con el valor de la apertura anterior.
+		const index = sections.findIndex((s) => s.id === section.id);
+		const isFirst = index === 0;
+		const isLast = index === sections.length - 1;
 
 		if (!isFiltering) {
 			if (!isFirst) {
@@ -130,21 +132,24 @@ export const useSectionsTab = () => {
 		}
 
 		return [
-			{
-				label: "Agregar Producto",
-				icon: (
-					<Ionicons
-						name="fast-food-outline"
-						size={20}
-						color={colors.textPrimaryLight}
-					/>
-				),
-				onPress: () =>
-					navigation.navigate("ProductForm", {
-						title: "Nuevo Producto",
-						sectionId: section.id,
-					}),
-			},
+			...((section.products?.length ?? 0) > 1
+				? [
+						{
+							label: "Ordenar productos",
+							icon: (
+								<MaterialIcons
+									name="swap-vert"
+									size={20}
+									color={colors.textPrimaryLight}
+								/>
+							),
+							onPress: () =>
+								navigation.navigate("SectionProductsOrder", {
+									sectionId: section.id,
+								}),
+						},
+					]
+				: []),
 			...options,
 			{
 				label: section.isAvailable
@@ -199,9 +204,6 @@ export const useSectionsTab = () => {
 
 	const handleOpenMenu = (section: Section) => {
 		if (!canEditCatalog) return;
-		const index = sections.findIndex((s) => s.id === section.id);
-		setIsFirst(index === 0);
-		setIsLast(index === sections.length - 1);
 
 		showContextMenu(
 			section?.name || "",

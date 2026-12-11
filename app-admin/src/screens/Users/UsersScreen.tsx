@@ -39,7 +39,7 @@ export const UsersScreen = () => {
 	);
 
 	return (
-		<TabScreen title="Usuarios" subtitle="Clientes, dueños, repartidores y admins">
+		<TabScreen title="Usuarios">
 			<SearchList
 				list={list}
 				search={search}

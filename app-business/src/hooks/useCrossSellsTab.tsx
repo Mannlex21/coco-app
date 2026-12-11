@@ -1,4 +1,5 @@
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
+import { moveItem } from "@coco/shared/core/reorder";
 import React, { useState, useEffect } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
@@ -16,8 +17,6 @@ export const useCrossSellsTab = () => {
 	const { showContextMenu } = useContextMenu();
 	const canEditCatalog = usePermission("catalog_edit");
 
-	const [isFirst, setIsFirst] = useState(false);
-	const [isLast, setIsLast] = useState(false);
 	const [movingGroupId, setMovingGroupId] = useState<string | null>(null);
 
 	const [selectedProductId, setSelectedProductId] = useState<string | null>(
@@ -27,6 +26,7 @@ export const useCrossSellsTab = () => {
 	const {
 		crossSellGroups,
 		deleteCrossSellGroup,
+		updateGroupsOrder,
 		fetchCrossSellByProduct,
 		loadings,
 	} = useCrossSells();
@@ -47,16 +47,27 @@ export const useCrossSellsTab = () => {
 		currentGroup: ProductCrossSellGroup,
 		direction: "up" | "down",
 	) => {
+		if (!selectedProductId) return;
+		const index = crossSellGroups.findIndex((g) => g.id === currentGroup.id);
+		const target = direction === "up" ? index - 1 : index + 1;
+		if (index === -1 || target < 0 || target >= crossSellGroups.length) return;
+
 		setMovingGroupId(currentGroup.id);
-
-		showDialog({
-			title: "Próximamente",
-			message:
-				"La función para ordenar grupos está siendo actualizada para el nuevo esquema.",
-			intent: "info",
-		});
-
-		setMovingGroupId(null);
+		try {
+			const ordered = moveItem(crossSellGroups, index, target);
+			await updateGroupsOrder(
+				selectedProductId,
+				ordered.map((g, i) => ({ id: g.id, position: i + 1 })),
+			);
+		} catch {
+			showDialog({
+				title: "Error",
+				message: "No se pudo actualizar la posición.",
+				intent: "error",
+			});
+		} finally {
+			setMovingGroupId(null);
+		}
 	};
 
 	const handleDeleteGroup = (groupId: string, groupName: string) => {
@@ -92,6 +103,10 @@ export const useCrossSellsTab = () => {
 	): ContextMenuItem[] => {
 		if (!group || !colors) return [];
 		const options: ContextMenuItem[] = [];
+		// Se calcula al armar el menú: un estado guardado llegaba con el valor de la apertura anterior.
+		const index = crossSellGroups.findIndex((g) => g.id === group.id);
+		const isFirst = index === 0;
+		const isLast = index === crossSellGroups.length - 1;
 
 		if (!isFirst) {
 			options.push({
@@ -176,9 +191,6 @@ export const useCrossSellsTab = () => {
 
 	const handleOpenMenu = (group: any) => {
 		if (!canEditCatalog) return;
-		const index = crossSellGroups.findIndex((g) => g.id === group.id);
-		setIsFirst(index === 0);
-		setIsLast(index === crossSellGroups.length - 1);
 
 		showContextMenu(
 			group?.name || "",

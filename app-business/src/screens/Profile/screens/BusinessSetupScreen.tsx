@@ -1,9 +1,9 @@
+import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 import { useMemo, useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import {
 	View,
 	StyleSheet,
-	Platform,
 	TouchableOpacity,
 	Image,
 } from "react-native";
@@ -402,6 +402,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
+				<FormColumns>
 				<Text style={[styles.headerTitle, { color: textColor }]}>
 					{isEditing
 						? `Editando ${business.name}`
@@ -719,6 +720,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 				/>
 
+				<ColumnBreak />
 				{hasDelivery && (
 					<View style={{ gap: Spacing.sm }}>
 						<Text style={{ color: subTextColor, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
@@ -875,6 +877,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						</Text>
 					</TouchableOpacity>
 				)}
+				</FormColumns>
 			</KeyboardAwareScrollView>
 			<View
 				style={[
@@ -894,7 +897,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					title="Guardar Cambios"
 					onPress={handleSave}
 					loading={loading}
-					marginBottom={Platform.OS === "ios" ? insets.bottom : 12}
+					marginBottom={Math.max(insets.bottom, 12)}
 				/>
 			</View>
 			<CocoLoader overlay visible={loading} color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />

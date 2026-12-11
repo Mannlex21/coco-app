@@ -1,3 +1,5 @@
+import { NotificationBell, TabHeader } from "@coco/shared/components";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useEffect, useMemo, useState } from "react";
 import {
 	View,
@@ -67,6 +69,7 @@ export const OrdersScreen = () => {
 	const route = useRoute<any>();
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const supabase = useSupabaseContext();
 	const user = useAppStore((state) => state.user);
 	const orders = useDriverStore((state) => state.orders);
@@ -114,13 +117,7 @@ export const OrdersScreen = () => {
 		<View
 			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
 		>
-			<View
-				style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}
-			>
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-					Pedidos
-				</Text>
-			</View>
+			<TabHeader label="Pedidos" title="Coco Repartidor" right={<NotificationBell />} />
 
 			<View
 				style={[styles.tabs, { borderBottomColor: colors.borderLight }]}
@@ -182,7 +179,7 @@ export const OrdersScreen = () => {
 			<FlatList
 				data={byTab[activeTab]}
 				keyExtractor={(item) => item.id}
-				contentContainerStyle={styles.listContent}
+				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				ItemSeparatorComponent={() => (
 					<View style={{ height: Spacing.sm }} />
 				)}
@@ -256,7 +253,6 @@ const styles = StyleSheet.create({
 	},
 	listContent: {
 		padding: Spacing.md,
-		paddingBottom: 100,
 		flexGrow: 1,
 	},
 });

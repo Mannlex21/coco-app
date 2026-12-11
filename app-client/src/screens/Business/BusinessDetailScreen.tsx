@@ -1,8 +1,11 @@
+import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
+import { ProductTile } from "./components/ProductTile";
 import { useMemo, useState } from "react";
 import {
 	ActivityIndicator,
 	Image,
 	RefreshControl,
+	FlatList,
 	SectionList,
 	Share,
 	StyleSheet,
@@ -42,7 +45,8 @@ import {
 import { useFavorite } from "@/hooks/useFavorites";
 import { toCartItem } from "@/utils/cartItem";
 import { formatMoney } from "@/utils/orderUi";
-import { ProductSheet } from "./ProductSheet";
+import { useAddToCart } from "@/hooks/useAddToCart";
+import { productBlockReason } from "@/utils/productAvailability";
 
 export const BusinessDetailScreen = () => {
 	const { colors } = useTheme();
@@ -111,11 +115,10 @@ const Detail = ({ business }: { business: Business }) => {
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
 	const { sections, loading, error, refetch } = useBusinessCatalog(business);
-	const addToCart = useAppStore((s) => s.addToCart);
+	const addToCart = useAddToCart(business.id);
 	const incrementItem = useAppStore((s) => s.incrementItem);
 	const decrementItem = useAppStore((s) => s.decrementItem);
 	const cart = useAppStore((s) => s.cart);
-	const [selected, setSelected] = useState<CatalogProduct | null>(null);
 	const [searching, setSearching] = useState(false);
 	const [query, setQuery] = useState("");
 
@@ -124,28 +127,25 @@ const Detail = ({ business }: { business: Business }) => {
 		modes.includes("delivery") || modes.includes("pickup");
 	const sellsServices = modes.includes("service");
 
-	// Los productos se piden con envío o recogida y el negocio abierto; los servicios solo con cita
-	// (la base valida el horario de la cita).
-	const blockReason = (p: CatalogProduct) => {
-		if (!isOrderable(p)) return "Agotado";
-		if (p.kind === "service") return sellsServices ? null : "No disponible";
-		if (!sellsProducts) return "No disponible";
-		return business.isOpen ? null : "Cerrado";
-	};
+	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 
 	const data = useMemo(() => {
 		const term = query.trim().toLowerCase();
 		return sections
-			.map((s) => ({
-				title: s.name,
-				data: term
+			.map((s) => {
+				const products = term
 					? s.products.filter((p) =>
 							`${p.name} ${p.description}`
 								.toLowerCase()
 								.includes(term),
 						)
-					: s.products,
-			}))
+					: s.products;
+				const layout: "list" | "grid" | "carousel" =
+					s.visualizationType !== "grid" ? "list" : s.scrollDirection === "horizontal" ? "carousel" : "grid";
+				// Cuadrícula y carrusel: un solo renglón de la lista contiene todos los productos de la sección.
+				const rows: ListRow[] = layout === "list" ? products : products.length > 0 ? [{ id: `group-${s.id}`, layout, products }] : [];
+				return { title: s.name, data: rows };
+			})
 			.filter((s) => s.data.length > 0);
 	}, [sections, query]);
 
@@ -156,39 +156,18 @@ const Detail = ({ business }: { business: Business }) => {
 		return counts;
 	}, [cart]);
 
-	const add = (item: CartItem) => {
-		const { cart, cartBusinessId } = useAppStore.getState();
-		const differs =
-			cart.length > 0 &&
-			(cartBusinessId !== business.id ||
-				cart.some((c) => c.kind !== item.kind));
-		const commit = () => {
-			addToCart(item, business.id);
-			setSelected(null);
-		};
-		if (!differs) return commit();
-		showDialog({
-			title: "¿Empezar un carrito nuevo?",
-			message:
-				cartBusinessId !== business.id
-					? "Tu carrito tiene artículos de otro negocio. Solo se puede pedir a un negocio a la vez."
-					: "Los productos y las citas se piden por separado. Tu carrito actual se vaciará.",
-			type: "options",
-			confirmText: "Vaciar y agregar",
-			intent: "warning",
-			onConfirm: commit,
-		});
-	};
+	const openProduct = (p: CatalogProduct) =>
+		navigation.navigate("ProductDetail", { business, productId: p.id });
 
-	// "+" agrega al instante lo que no tiene opciones; con opciones abre la hoja para elegirlas.
+	// "+" agrega al instante lo que no tiene opciones; con opciones abre su página para elegirlas.
 	const quickAdd = (p: CatalogProduct) =>
-		p.groups.length > 0 ? setSelected(p) : add(toCartItem(p));
+		p.groups.length > 0 ? openProduct(p) : addToCart(toCartItem(p));
 
-	// Con el producto ya en el carrito: "+" suma una pieza (con opciones abre la hoja para elegirlas) y "−" quita una
+	// Con el producto ya en el carrito: "+" suma una pieza (con opciones abre su página para elegirlas) y "−" quita una
 	// de la última variante agregada, sin tener que entrar al carrito.
 	const stepUp = (p: CatalogProduct) =>
 		p.groups.length > 0
-			? setSelected(p)
+			? openProduct(p)
 			: incrementItem(toCartItem(p).lineId);
 	const stepDown = (p: CatalogProduct) => {
 		const line = [...cart].reverse().find((c) => c.productId === p.id);
@@ -484,6 +463,19 @@ const Detail = ({ business }: { business: Business }) => {
 					</Text>
 				)}
 				renderItem={({ item }) => {
+					if (isGroup(item)) {
+						return (
+							<ProductGroup
+								group={item}
+								blockReason={blockReason}
+								inCart={inCart}
+								onOpen={openProduct}
+								onAdd={quickAdd}
+								onStepUp={stepUp}
+								onStepDown={stepDown}
+							/>
+						);
+					}
 					const blocked = blockReason(item);
 					const meta = [
 						item.kind === "service" && item.durationMinutes
@@ -506,8 +498,7 @@ const Detail = ({ business }: { business: Business }) => {
 									opacity: blocked ? 0.55 : 1,
 								},
 							]}
-							onPress={() => setSelected(item)}
-							disabled={!!blocked}
+							onPress={() => openProduct(item)}
 							activeOpacity={0.7}
 						>
 							<View style={{ flex: 1, gap: 2 }}>
@@ -690,11 +681,66 @@ const Detail = ({ business }: { business: Business }) => {
 				contentContainerStyle={{ paddingBottom: Spacing.xl }}
 			/>
 			<CartBar />
-			<ProductSheet
-				product={selected}
-				onClose={() => setSelected(null)}
-				onAdd={add}
+		</View>
+	);
+};
+
+type ProductGroupRow = { id: string; layout: "grid" | "carousel"; products: CatalogProduct[] };
+type ListRow = CatalogProduct | ProductGroupRow;
+const isGroup = (r: ListRow): r is ProductGroupRow => "layout" in r;
+
+const CAROUSEL_TILE_WIDTH = 170;
+
+/** Productos de una sección en cuadrícula (varias filas) o en carrusel (una fila que se desliza). */
+const ProductGroup = ({
+	group,
+	blockReason,
+	inCart,
+	onOpen,
+	onAdd,
+	onStepUp,
+	onStepDown,
+}: {
+	group: ProductGroupRow;
+	blockReason: (p: CatalogProduct) => string | null;
+	inCart: Record<string, number>;
+	onOpen: (p: CatalogProduct) => void;
+	onAdd: (p: CatalogProduct) => void;
+	onStepUp: (p: CatalogProduct) => void;
+	onStepDown: (p: CatalogProduct) => void;
+}) => {
+	const columns = useGridColumns(2);
+	const tile = (p: CatalogProduct) => (
+		<ProductTile
+			product={p}
+			blocked={blockReason(p)}
+			quantity={inCart[p.id] ?? 0}
+			onOpen={() => onOpen(p)}
+			onAdd={() => onAdd(p)}
+			onStepUp={() => onStepUp(p)}
+			onStepDown={() => onStepDown(p)}
+		/>
+	);
+
+	if (group.layout === "carousel") {
+		return (
+			<FlatList
+				horizontal
+				data={group.products}
+				keyExtractor={(p) => p.id}
+				showsHorizontalScrollIndicator={false}
+				contentContainerStyle={styles.carousel}
+				renderItem={({ item }) => <View style={styles.carouselTile}>{tile(item)}</View>}
 			/>
+		);
+	}
+	return (
+		<View style={styles.gridWrap}>
+			{group.products.map((p) => (
+				<View key={p.id} style={[styles.gridCell, { width: `${100 / columns}%` }]}>
+					{tile(p)}
+				</View>
+			))}
 		</View>
 	);
 };
@@ -770,6 +816,10 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		fontSize: FontSize.md,
 	},
+	carousel: { paddingHorizontal: Spacing.lg, gap: Spacing.md, paddingVertical: Spacing.sm },
+	carouselTile: { width: CAROUSEL_TILE_WIDTH },
+	gridWrap: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: Spacing.lg - Spacing.xs, paddingVertical: Spacing.sm },
+	gridCell: { padding: Spacing.xs },
 	mediaImage: { width: 96, minHeight: 96 },
 	mediaPlain: { justifyContent: "center" },
 	plus: {

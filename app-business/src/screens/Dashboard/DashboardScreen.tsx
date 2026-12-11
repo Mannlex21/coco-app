@@ -1,8 +1,10 @@
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import React from "react";
-import { View, StyleSheet, ScrollView, RefreshControl } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, useWindowDimensions } from "react-native";
 import { Spacing } from "@coco/shared/config/theme";
 import { useBusiness } from "@coco/shared/hooks";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import {
 	DashboardHeader,
@@ -17,17 +19,33 @@ import {
 
 export const DashboardScreen = () => {
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const { onRefresh, loadings } = useBusiness();
 	const canOrders = usePermission("orders_view");
 	const canSales = usePermission("sales_view");
 	const canReviews = usePermission("reviews_view");
+	const isTablet = useIsTablet();
+	const { width } = useWindowDimensions();
+
+	// Tarjetas en el orden de siempre; en tablet se reparten en columnas contiguas (2, o 3 si hay mucho ancho).
+	const cards = [
+		<StatusCard key="status" />,
+		canOrders && <PendingOrdersCard key="pending" />,
+		canSales && <SummaryCards key="summary" />,
+		canSales && <OrderVolumeCard key="volume" />,
+		canSales && <TopProductsCard key="top" />,
+		canReviews && <RatingsCard key="ratings" />,
+		<QuickActionsCard key="quick" />,
+	].filter(Boolean);
+	const columns = !isTablet ? 1 : width >= 1000 ? 3 : 2;
+	const perColumn = Math.ceil(cards.length / columns);
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<DashboardHeader />
 
 			<ScrollView
-				contentContainerStyle={styles.content}
+				contentContainerStyle={[styles.content, { paddingBottom: tabClearance }]}
 				refreshControl={
 					<RefreshControl
 						refreshing={loadings.refresh}
@@ -37,13 +55,17 @@ export const DashboardScreen = () => {
 					/>
 				}
 			>
-				<StatusCard />
-				{canOrders && <PendingOrdersCard />}
-				{canSales && <SummaryCards />}
-				{canSales && <OrderVolumeCard />}
-				{canSales && <TopProductsCard />}
-				{canReviews && <RatingsCard />}
-				<QuickActionsCard />
+				{columns === 1 ? (
+					cards
+				) : (
+					<View style={styles.columns}>
+						{Array.from({ length: columns }, (_, i) => (
+							<View key={i} style={styles.column}>
+								{cards.slice(i * perColumn, (i + 1) * perColumn)}
+							</View>
+						))}
+					</View>
+				)}
 			</ScrollView>
 		</View>
 	);
@@ -52,6 +74,7 @@ export const DashboardScreen = () => {
 const styles = StyleSheet.create({
 	content: {
 		padding: Spacing.lg,
-		paddingBottom: 110,
 	},
+	columns: { flexDirection: "row", gap: Spacing.md, alignItems: "flex-start" },
+	column: { flex: 1 },
 });

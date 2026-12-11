@@ -1,3 +1,4 @@
+import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React from "react";
 import { Spacing } from "@coco/shared/config/theme";
@@ -23,6 +24,7 @@ export const ModifiersGroupTab = () => {
 	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance(FAB_CLEARANCE);
 	const { user } = useAppStore();
 
 	const {
@@ -57,7 +59,7 @@ export const ModifiersGroupTab = () => {
 			<FlatList
 				data={modifierGroups}
 				keyExtractor={(item) => item.id}
-				contentContainerStyle={styles.listContent}
+				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				refreshControl={
 					<RefreshControl
 						refreshing={loadings.refresh}
@@ -114,7 +116,6 @@ const styles = StyleSheet.create({
 	},
 	listContent: {
 		paddingHorizontal: Spacing.md,
-		paddingBottom: 190, // libra la barra de pestañas y el botón flotante
 	},
 	loaderContainer: {
 		flex: 1,

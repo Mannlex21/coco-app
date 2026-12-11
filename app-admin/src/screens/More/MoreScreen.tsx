@@ -88,7 +88,7 @@ export const MoreScreen = () => {
 				</Pressable>
 
 				<Text style={[styles.version, { color: colors.textSecondaryLight }]}>
-					Coco Admin · {APP_VERSION_LABEL}
+					{APP_VERSION_LABEL}
 				</Text>
 			</Body>
 		</View>

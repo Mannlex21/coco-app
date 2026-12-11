@@ -35,7 +35,7 @@ export const PendingScreen = () => {
 	const { data: counts, reload } = useAdminData(getDashboard, []);
 
 	return (
-		<TabScreen title="Pendientes" subtitle="Negocios por aprobar y reportes de citas">
+		<TabScreen title="Pendientes">
 			<FilterTabs<Section>
 				value={section}
 				onChange={setSection}

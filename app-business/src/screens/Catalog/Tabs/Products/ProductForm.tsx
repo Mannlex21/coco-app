@@ -1,3 +1,6 @@
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
+import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { countOf } from "@coco/shared/utils/plural";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useEffect, useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -9,17 +12,13 @@ import {
 	ActivityIndicator,
 	StyleSheet,
 	View,
-	Platform,
 	TouchableOpacity,
 	Image,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { ImageUploadError } from "@coco/shared/infrastructure/supabase/imageRules";
-import {
-	useModifiersGroup,
-	useProduct,
-	useSection,
-} from "@coco/shared/hooks/supabase";
+import { useModifiersGroup, useProduct } from "@coco/shared/hooks/supabase";
+import type { Product } from "@coco/shared/core/entities";
 import {
 	FontSize,
 	BorderRadius,
@@ -32,7 +31,7 @@ import {
 	ToggleField,
 	PrimaryButton,
 } from "@coco/shared/components";
-import { FormChipSelector } from "@coco/shared/components";
+import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 import {
 	PRODUCT_TAGS,
 	type PriceType,
@@ -41,15 +40,14 @@ import {
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import * as ImagePicker from "expo-image-picker";
 
-type ProductErrors = Partial<Record<"name" | "sections" | "duration" | "price" | "compareAt", string>>;
+type ProductErrors = Partial<Record<"name" | "duration" | "price" | "compareAt", string>>;
 
 interface RouteParams {
 	title?: string;
 	productId?: string;
-	sectionId?: string;
 	returnScreen: string;
-	selectedSections?: string[];
-	selectedModifierGroups?: string[];
+	// Alta desde otro formulario (ej. una sección): al guardar se avisa y se vuelve.
+	onCreated?: (product: Product) => void;
 }
 
 // "" -> null; si no es positivo (o 0 sin permitirlo) tambien null.
@@ -65,7 +63,7 @@ export const ProductForm = () => {
 	const {
 		title,
 		productId,
-		sectionId,
+		onCreated,
 		returnScreen = "",
 	} = (route.params as RouteParams) || {};
 	// Tras el alta guarda el id creado: los siguientes «Guardar» actualizan el mismo producto.
@@ -77,7 +75,6 @@ export const ProductForm = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { saveProduct, getProductById, loadings } = useProduct();
-	const { sections, fetch: fetchSections } = useSection();
 	const { modifierGroups, refetch: fetchModifierGroups } =
 		useModifiersGroup();
 
@@ -86,6 +83,8 @@ export const ProductForm = () => {
 	const bgApp = colors.backgroundLight;
 
 	const [loading, setLoading] = useState(false);
+	// Un producto sin sección es un borrador: los clientes no lo ven.
+	const [inSections, setInSections] = useState(!!productId ? true : false);
 	// Solo un negocio que atiende con cita puede ofrecer servicios.
 	const offersServices = useAppStore(
 		(s) => s.activeBusiness?.fulfillmentModes.includes("service") ?? false,
@@ -121,6 +120,7 @@ export const ProductForm = () => {
 		description: "",
 		price: "",
 		imageUrl: "",
+		showImage: true,
 		isAvailable: true,
 		compareAtPrice: "",
 		maxPerOrder: "",
@@ -130,7 +130,6 @@ export const ProductForm = () => {
 		priceType: "fixed" as PriceType,
 		durationMinutes: "",
 		tags: [] as string[],
-		selectedSection: [] as string[],
 		selectedModifierGroups: [] as string[],
 	});
 
@@ -138,29 +137,9 @@ export const ProductForm = () => {
 		loadData();
 	}, []);
 
-	useEffect(() => {
-		const params = route.params as RouteParams;
-
-		if (params?.selectedSections) {
-			setFormData((prev) => ({
-				...prev,
-				selectedSection: params.selectedSections || [],
-			}));
-			navigation.setParams({ selectedSections: undefined });
-		}
-		if (params?.selectedModifierGroups) {
-			setFormData((prev) => ({
-				...prev,
-				selectedModifierGroups: params.selectedModifierGroups || [],
-			}));
-			navigation.setParams({ selectedModifierGroups: undefined });
-		}
-	}, [route.params]);
-
 	const loadData = async () => {
 		setLoading(true);
 		try {
-			await fetchSections("");
 			await fetchModifierGroups("");
 
 			if (currentProductId) {
@@ -172,6 +151,7 @@ export const ProductForm = () => {
 						description: currentProduct.description || "",
 						price: currentProduct.price?.toString() || "",
 						imageUrl: currentProduct.imageUrl || "",
+						showImage: currentProduct.showImage,
 						isAvailable: currentProduct.isAvailable,
 						compareAtPrice:
 							currentProduct.compareAtPrice?.toString() || "",
@@ -184,31 +164,17 @@ export const ProductForm = () => {
 						durationMinutes:
 							currentProduct.durationMinutes?.toString() || "",
 						tags: currentProduct.tags || [],
-						selectedSection: currentProduct.sectionIds || [],
 						selectedModifierGroups:
 							currentProduct.modifierGroupIds || [],
 					});
+					setInSections(currentProduct.sectionIds.length > 0);
 				}
-			} else if (sectionId) {
-				setFormData((prev) => ({
-					...prev,
-					selectedSection: [sectionId],
-				}));
 			}
 		} catch (error) {
 			console.error(error);
 		} finally {
 			setLoading(false);
 		}
-	};
-
-	const handleRemoveSection = (id: string) => {
-		setFormData((prev) => ({
-			...prev,
-			selectedSection: prev.selectedSection.filter(
-				(secId) => secId !== id,
-			),
-		}));
 	};
 
 	const handleRemoveModifierGroup = (id: string) => {
@@ -220,6 +186,48 @@ export const ProductForm = () => {
 		}));
 	};
 
+	const addGroups = () =>
+		navigation.navigate("AddItem", {
+			title: "Agregar grupo de modificadores",
+			noun: "grupo de modificadores",
+			existing: {
+				name: "ModifierGroupPicker",
+				params: {
+					alreadySelectedGroups: formData.selectedModifierGroups,
+					onSelect: (ids: string[]) =>
+						setFormData((prev) => ({ ...prev, selectedModifierGroups: ids })),
+				},
+			},
+			create: {
+				name: "ModifierGroupForm",
+				params: {
+					title: "Nuevo Grupo de Modificadores",
+					onCreated: (group: { id: string }) => {
+						setFormData((prev) => ({
+							...prev,
+							selectedModifierGroups: [
+								...prev.selectedModifierGroups.filter((g) => g !== group.id),
+								group.id,
+							],
+						}));
+						fetchModifierGroups("");
+					},
+				},
+			},
+		});
+
+	const orderGroups = () =>
+		navigation.navigate("LinkedOrder", {
+			title: "Ordenar grupos",
+			hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en el producto.",
+			items: formData.selectedModifierGroups.map((id) => {
+				const group = modifierGroups.find((g) => g.id === id);
+				return { id, title: group?.internalName || group?.name || "Grupo" };
+			}),
+			onChange: (ids: string[]) =>
+				setFormData((prev) => ({ ...prev, selectedModifierGroups: ids })),
+		});
+
 	const handleSave = async () => {
 		const isService = formData.kind === "service";
 		const duration = Number.parseInt(formData.durationMinutes, 10);
@@ -229,7 +237,6 @@ export const ProductForm = () => {
 			: null;
 		const found: ProductErrors = {};
 		if (!formData.name.trim()) found.name = "El nombre del producto es obligatorio.";
-		if (formData.selectedSection.length === 0) found.sections = "Debes seleccionar al menos una sección para este producto.";
 		if (isService && !(duration >= 5 && duration <= 1440)) {
 			found.duration = "Indica el tiempo máximo de ejecución del servicio (entre 5 y 1440 minutos).";
 		}
@@ -245,7 +252,8 @@ export const ProductForm = () => {
 				name: formData.name.trim(),
 				description: formData.description.trim(),
 				price: Number.parseFloat(formData.price) || 0,
-				imageUrl: formData.imageUrl,
+				imageUrl: formData.showImage ? formData.imageUrl : "",
+				showImage: formData.showImage,
 				isAvailable: formData.isAvailable,
 				compareAtPrice,
 				maxPerOrder: toPositiveInt(formData.maxPerOrder),
@@ -255,7 +263,6 @@ export const ProductForm = () => {
 				priceType: formData.priceType,
 				durationMinutes: isService ? duration : null,
 				tags: formData.tags,
-				sectionIds: formData.selectedSection,
 				modifierGroupIds: formData.selectedModifierGroups,
 			}, setCurrentProductId);
 			setCurrentProductId(saved.id);
@@ -263,12 +270,19 @@ export const ProductForm = () => {
 			setFormData((prev) =>
 				prev.imageUrl === formData.imageUrl ? { ...prev, imageUrl: saved.imageUrl } : prev,
 			);
-			if (returnScreen === "SectionsTab") {
-				fetchSections("");
+			if (onCreated && !currentProductId) {
+				const created = await getProductById(saved.id);
+				if (created) {
+					onCreated(created);
+					navigation.goBack();
+					return;
+				}
 			}
 			showDialog({
 				title: "¡Éxito!",
-				message: "El producto ha sido guardado correctamente.",
+				message: inSections
+						? "El producto ha sido guardado correctamente."
+						: "El producto se guardó como borrador. Agrégalo a una sección para que los clientes lo vean.",
 				intent: "success",
 			});
 		} catch (error) {
@@ -338,10 +352,25 @@ export const ProductForm = () => {
 				extraScrollHeight={Spacing.md}
 				showsVerticalScrollIndicator={false}
 			>
+				<FormColumns>
 				<Text style={[styles.headerSub, { color: subTextColor }]}>
 					Llena los datos del artículo para mostrarlo en tu catálogo.
 				</Text>
 
+				<SegmentedChoice
+					label="Mostrar imagen"
+					value={formData.showImage ? "yes" : "no"}
+					options={[
+						{ value: "yes", label: "Sí", icon: "image-outline" },
+						{ value: "no", label: "No", icon: "eye-off-outline" },
+					]}
+					onChange={(v) => setFormData({ ...formData, showImage: v === "yes", imageUrl: v === "yes" ? formData.imageUrl : "" })}
+					disabled={loadings.save}
+					hint={formData.showImage ? undefined : "Este producto se mostrará a los clientes sin imagen."}
+				/>
+
+				{formData.showImage && (
+					<>
 				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
 					Imagen del producto
 				</Text>
@@ -448,6 +477,9 @@ export const ProductForm = () => {
 						</View>
 					)}
 				</View>
+
+					</>
+				)}
 
 				<InputField
 					label="Nombre del artículo"
@@ -561,59 +593,25 @@ export const ProductForm = () => {
 					editable={!loadings.save}
 				/>
 
-				<FormChipSelector
-					label="¿En qué sección(es) aparece este producto?"
-					addButtonLabel="Sección"
+				<ColumnBreak />
+				<LinkedItemsField
+					label="Grupos de modificadores"
+					emptyText="Sin grupos: el cliente no verá opciones extra. Agrega uno existente o crea uno nuevo."
+					addLabel="Agregar"
+					items={formData.selectedModifierGroups.map((id) => {
+						const group = modifierGroups.find((g) => g.id === id);
+						return {
+							id,
+							title: group?.internalName || group?.name || "Grupo",
+							subtitle: group
+								? `${countOf(group.choices.length, "opción", "opciones")} • ${group.minSelectable === 0 ? "Opcional" : `Mínimo ${group.minSelectable}`}`
+								: undefined,
+						};
+					})}
 					disabled={loadings.save}
-					items={sections.filter((section) =>
-						formData.selectedSection?.includes(section.id),
-					)}
-					maxVisibleChips={3}
-					getLabel={(item) => item.name}
-					getKey={(item) => item.id}
-					onPressAdd={() => {
-						navigation.navigate("SectionPicker", {
-							alreadySelectedSections: formData.selectedSection,
-							returnScreen: "ProductForm",
-						});
-					}}
-					onRemoveItem={(id) => handleRemoveSection(id)}
-					onPressItem={() =>
-						navigation.navigate("SectionPicker", {
-							alreadySelectedSections: formData.selectedSection,
-							returnScreen: "ProductForm",
-						})
-					}
-				/>
-
-				{!!errors.sections && formData.selectedSection.length === 0 && <Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.sections}</Text>}
-
-				<FormChipSelector
-					label="¿Qué grupos de modificadores aplican?"
-					addButtonLabel="Modificador"
-					addButtonIcon="add"
-					disabled={loadings.save}
-					maxVisibleChips={3}
-					items={modifierGroups.filter((group) =>
-						formData.selectedModifierGroups?.includes(group.id),
-					)}
-					getLabel={(item) => item.name}
-					getKey={(item) => item.id}
-					onPressAdd={() => {
-						navigation.navigate("ModifierGroupPicker", {
-							alreadySelectedGroups:
-								formData.selectedModifierGroups,
-							returnScreen: "ProductForm",
-						});
-					}}
-					onRemoveItem={(id) => handleRemoveModifierGroup(id)}
-					onPressItem={() => {
-						navigation.navigate("ModifierGroupPicker", {
-							alreadySelectedGroups:
-								formData.selectedModifierGroups,
-							returnScreen: "ProductForm",
-						});
-					}}
+					onAdd={addGroups}
+					onOrder={orderGroups}
+					onRemove={handleRemoveModifierGroup}
 				/>
 
 				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
@@ -724,6 +722,7 @@ export const ProductForm = () => {
 						disabled={loadings.save}
 					/>
 				</View>
+				</FormColumns>
 			</KeyboardAwareScrollView>
 
 			<View
@@ -738,7 +737,7 @@ export const ProductForm = () => {
 					disabled={loadings.save}
 					loading={loadings.save}
 					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
+						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
 			</View>

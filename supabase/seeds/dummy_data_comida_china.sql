@@ -102,78 +102,90 @@ BEGIN
 
     -- 5. OPCIONES DE MODIFICADORES
     -- Guarniciones
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_acompanamiento, 'Arroz Frito Especial', 0.00, true),
-        (v_grp_acompanamiento, 'Tallarines Chow Mein', 0.00, true),
-        (v_grp_acompanamiento, 'Arroz Blanco al Vapor', 0.00, true),
-        (v_grp_acompanamiento, 'Vegetales al Vapor', 10.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Arroz Frito Especial', 0.00, true),
+        ('Tallarines Chow Mein', 0.00, true),
+        ('Arroz Blanco al Vapor', 0.00, true),
+        ('Vegetales al Vapor', 10.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_acompanamiento, id FROM o;
 
     -- Proteínas Extra
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_proteina_extra, 'Extra Pollo Kung Pao', 35.00, true),
-        (v_grp_proteina_extra, 'Extra Res con Brócoli', 45.00, true),
-        (v_grp_proteina_extra, 'Extra Camarones al Wok', 55.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Extra Pollo Kung Pao', 35.00, true),
+        ('Extra Res con Brócoli', 45.00, true),
+        ('Extra Camarones al Wok', 55.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_proteina_extra, id FROM o;
 
     -- Bebidas
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_bebida_paquete, 'Té de Jazmín Helado', 0.00, true),
-        (v_grp_bebida_paquete, 'Coca-Cola Original 355ml', 0.00, true),
-        (v_grp_bebida_paquete, 'Agua Embotellada', 0.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Té de Jazmín Helado', 0.00, true),
+        ('Coca-Cola Original 355ml', 0.00, true),
+        ('Agua Embotellada', 0.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_bebida_paquete, id FROM o;
 
     -- Salsas
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_salsas, 'Salsa Agridulce Roja', 0.00, true),
-        (v_grp_salsas, 'Salsa de Soya Clásica', 0.00, true),
-        (v_grp_salsas, 'Salsa Sriracha Picante', 0.00, true),
-        (v_grp_salsas, 'Aceite de Chile con Ajo 🔥', 5.00, true),
-        (v_grp_salsas, 'Salsa Hoisin', 0.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Salsa Agridulce Roja', 0.00, true),
+        ('Salsa de Soya Clásica', 0.00, true),
+        ('Salsa Sriracha Picante', 0.00, true),
+        ('Aceite de Chile con Ajo 🔥', 5.00, true),
+        ('Salsa Hoisin', 0.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_salsas, id FROM o;
 
 
     -- 6. PRODUCTOS (16 Productos) - image_url vacío ('') en todos
     
     -- Sección: Entradas (3)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Rollos Primavera (3 pzas)', 'Crujientes rollos rellenos de vegetales frescos. Incluye salsa agridulce.', 55.00, '', true, 0) RETURNING id INTO v_p_rollos;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Dumplings de Cerdo (6 pzas)', 'Hechos al vapor o fritos, rellenos de carne y cebollín.', 85.00, '', true, 1) RETURNING id INTO v_p_dumplings;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Wontons Fritos (5 pzas)', 'Rellenos de queso crema y cangrejo.', 75.00, '', true, 2) RETURNING id INTO v_p_wontons;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Rollos Primavera (3 pzas)', 'Crujientes rollos rellenos de vegetales frescos. Incluye salsa agridulce.', 55.00, '', true) RETURNING id INTO v_p_rollos;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Dumplings de Cerdo (6 pzas)', 'Hechos al vapor o fritos, rellenos de carne y cebollín.', 85.00, '', true) RETURNING id INTO v_p_dumplings;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Wontons Fritos (5 pzas)', 'Rellenos de queso crema y cangrejo.', 75.00, '', true) RETURNING id INTO v_p_wontons;
 
     -- Sección: Pollo (3)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pollo Naranja Legendario', 'Pechuga de pollo crujiente en salsa agridulce de naranja picante.', 145.00, '', true, 0) RETURNING id INTO v_p_orange;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pollo Kung Pao 🌶️', 'Salteado con cacahuates, chiles secos y pimientos.', 140.00, '', true, 1) RETURNING id INTO v_p_kungpao;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Pollo Agridulce Clásico', 'Con piña, pimientos y cebolla en salsa roja tradicional.', 135.00, '', true, 2) RETURNING id INTO v_p_agridulce;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pollo Naranja Legendario', 'Pechuga de pollo crujiente en salsa agridulce de naranja picante.', 145.00, '', true) RETURNING id INTO v_p_orange;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pollo Kung Pao 🌶️', 'Salteado con cacahuates, chiles secos y pimientos.', 140.00, '', true) RETURNING id INTO v_p_kungpao;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Pollo Agridulce Clásico', 'Con piña, pimientos y cebolla en salsa roja tradicional.', 135.00, '', true) RETURNING id INTO v_p_agridulce;
 
     -- Sección: Res y Cerdo (2)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Res con Brócoli', 'Láminas de res suaves salteadas con brócoli fresco en salsa de soya.', 160.00, '', true, 0) RETURNING id INTO v_p_broccoli;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Cerdo BBQ Estilo Cantón', 'Lomo de cerdo marinado y horneado en salsa dulce de cinco especias.', 150.00, '', true, 1) RETURNING id INTO v_p_cerdo_bbq;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Res con Brócoli', 'Láminas de res suaves salteadas con brócoli fresco en salsa de soya.', 160.00, '', true) RETURNING id INTO v_p_broccoli;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Cerdo BBQ Estilo Cantón', 'Lomo de cerdo marinado y horneado en salsa dulce de cinco especias.', 150.00, '', true) RETURNING id INTO v_p_cerdo_bbq;
 
     -- Sección: Arroz y Tallarines (3)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Arroz Frito Especial', 'Con huevo, chícharos, zanahoria, pollo, res y camarón.', 110.00, '', true, 0) RETURNING id INTO v_p_f_arroz;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Tallarines Chow Mein', 'Salteados al wok con vegetales mixtos y salsa de soya oscura.', 115.00, '', true, 1) RETURNING id INTO v_p_f_tallarin;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Arroz Blanco al Vapor', 'Arroz jazmín cocido al vapor, ideal para bañar en salsas.', 45.00, '', true, 2) RETURNING id INTO v_p_arroz_blanco;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Arroz Frito Especial', 'Con huevo, chícharos, zanahoria, pollo, res y camarón.', 110.00, '', true) RETURNING id INTO v_p_f_arroz;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Tallarines Chow Mein', 'Salteados al wok con vegetales mixtos y salsa de soya oscura.', 115.00, '', true) RETURNING id INTO v_p_f_tallarin;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Arroz Blanco al Vapor', 'Arroz jazmín cocido al vapor, ideal para bañar en salsas.', 45.00, '', true) RETURNING id INTO v_p_arroz_blanco;
 
     -- Sección: Paquetes (3)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Paquete Individual (1 Especialidad)', 'Elige 1 guarnición y 1 especialidad de pollo o res.', 165.00, '', true, 0) RETURNING id INTO v_p_paq_1;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Paquete Doble (2 Especialidades)', 'Elige 1 guarnición grande y 2 especialidades a elegir.', 260.00, '', true, 1) RETURNING id INTO v_p_paq_2;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Banquete Familiar (3 Especialidades)', 'Rinde para 4 personas. Incluye 2 guarniciones grandes y 3 especialidades.', 480.00, '', true, 2) RETURNING id INTO v_p_familiar;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Paquete Individual (1 Especialidad)', 'Elige 1 guarnición y 1 especialidad de pollo o res.', 165.00, '', true) RETURNING id INTO v_p_paq_1;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Paquete Doble (2 Especialidades)', 'Elige 1 guarnición grande y 2 especialidades a elegir.', 260.00, '', true) RETURNING id INTO v_p_paq_2;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Banquete Familiar (3 Especialidades)', 'Rinde para 4 personas. Incluye 2 guarniciones grandes y 3 especialidades.', 480.00, '', true) RETURNING id INTO v_p_familiar;
 
     -- Sección: Bebidas (2)
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Té de Jazmín Embotellado', 'Bebida fría y refrescante tradicional.', 35.00, '', true, 0) RETURNING id INTO v_p_te_jazmin;
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Coca-Cola Sin Azúcar 355ml', 'Refresco de lata.', 30.00, '', true, 1) RETURNING id INTO v_p_coca;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Té de Jazmín Embotellado', 'Bebida fría y refrescante tradicional.', 35.00, '', true) RETURNING id INTO v_p_te_jazmin;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Coca-Cola Sin Azúcar 355ml', 'Refresco de lata.', 30.00, '', true) RETURNING id INTO v_p_coca;
 
 
     -- 7. VINCULACIÓN PRODUCTOS <-> SECCIONES

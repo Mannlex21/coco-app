@@ -1,0 +1,177 @@
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Text } from "@coco/shared/components/Typography";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import {
+	BorderRadius,
+	FontSize,
+	FontWeight,
+	Spacing,
+} from "@coco/shared/config/theme";
+
+export interface LinkedItem {
+	id: string;
+	title: string;
+	subtitle?: string;
+}
+
+interface Props {
+	label: string;
+	emptyText: string;
+	addLabel: string;
+	items: LinkedItem[];
+	disabled?: boolean;
+	onAdd: () => void;
+	onOrder: () => void;
+	// Quita el ítem de la lista (no lo borra del catálogo).
+	onRemove: (id: string) => void;
+	onPressItem?: (id: string) => void;
+}
+
+// Lista de ítems de un nivel inferior (productos de una sección, grupos de un producto, modificadores
+// de un grupo): se agregan con «Agregar», se ordenan y se quitan sin borrarlos del catálogo.
+export const LinkedItemsField = ({
+	label,
+	emptyText,
+	addLabel,
+	items,
+	disabled,
+	onAdd,
+	onOrder,
+	onRemove,
+	onPressItem,
+}: Props) => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.container}>
+			<Text style={[styles.label, { color: colors.textPrimaryLight }]}>
+				{label}
+				{items.length > 0 ? ` (${items.length})` : ""}
+			</Text>
+
+			<View
+				style={[
+					styles.card,
+					{
+						backgroundColor: colors.surfaceLight,
+						borderColor: colors.borderLight,
+					},
+				]}
+			>
+				{items.length === 0 ? (
+					<Text
+						style={[styles.empty, { color: colors.textSecondaryLight }]}
+					>
+						{emptyText}
+					</Text>
+				) : (
+					items.map((item, i) => (
+						<View
+							key={item.id}
+							style={[
+								styles.row,
+								i > 0 && {
+									borderTopWidth: StyleSheet.hairlineWidth,
+									borderTopColor: colors.borderLight,
+								},
+							]}
+						>
+							<TouchableOpacity
+								style={styles.info}
+								activeOpacity={onPressItem ? 0.6 : 1}
+								disabled={!onPressItem || disabled}
+								onPress={() => onPressItem?.(item.id)}
+							>
+								<Text
+									style={[styles.name, { color: colors.textPrimaryLight }]}
+									numberOfLines={1}
+								>
+									{item.title}
+								</Text>
+								{!!item.subtitle && (
+									<Text
+										style={{
+											color: colors.textSecondaryLight,
+											fontSize: FontSize.sm,
+										}}
+										numberOfLines={1}
+									>
+										{item.subtitle}
+									</Text>
+								)}
+							</TouchableOpacity>
+							<TouchableOpacity
+								onPress={() => onRemove(item.id)}
+								disabled={disabled}
+								hitSlop={10}
+								accessibilityLabel={`Quitar ${item.title}`}
+							>
+								<Ionicons
+									name="close-circle"
+									size={22}
+									color={colors.textSecondaryLight}
+								/>
+							</TouchableOpacity>
+						</View>
+					))
+				)}
+			</View>
+
+			<View style={styles.actions}>
+				{items.length > 1 && (
+					<TouchableOpacity
+						style={[styles.action, { borderColor: colors.businessBg }]}
+						onPress={onOrder}
+						disabled={disabled}
+						activeOpacity={0.7}
+					>
+						<Ionicons name="swap-vertical" size={20} color={colors.businessBg} />
+						<Text style={[styles.actionText, { color: colors.businessBg }]}>
+							Ordenar
+						</Text>
+					</TouchableOpacity>
+				)}
+				<TouchableOpacity
+					style={[
+						styles.action,
+						{ borderColor: colors.businessBg, backgroundColor: colors.businessBg },
+					]}
+					onPress={onAdd}
+					disabled={disabled}
+					activeOpacity={0.8}
+				>
+					<Ionicons name="add" size={20} color={colors.textOnPrimary} />
+					<Text style={[styles.actionText, { color: colors.textOnPrimary }]}>{addLabel}</Text>
+				</TouchableOpacity>
+			</View>
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	container: { gap: Spacing.sm, marginVertical: Spacing.sm },
+	label: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	card: { borderWidth: 1, borderRadius: BorderRadius.md },
+	empty: { padding: Spacing.md, fontSize: FontSize.sm },
+	row: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.sm,
+		paddingHorizontal: Spacing.md,
+		paddingVertical: Spacing.sm,
+	},
+	info: { flex: 1, gap: 2 },
+	name: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+	actions: { flexDirection: "row", gap: Spacing.sm },
+	action: {
+		flex: 1,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: Spacing.xs,
+		height: 44,
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+	},
+	actionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+});

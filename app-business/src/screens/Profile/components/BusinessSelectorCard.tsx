@@ -16,6 +16,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useBusiness, useUser } from "@coco/shared/hooks/supabase";
 import { Business } from "@coco/shared/core/entities";
 import { ContextMenuItem } from "@coco/shared/components";
+import { MenuCard, MenuRow, MenuSectionTitle } from "@coco/shared/components/MenuKit";
 import { useConfirmClose } from "@/hooks/useConfirmClose";
 import { usePermissionIn } from "@coco/shared/hooks/useStaffAccess";
 
@@ -143,176 +144,67 @@ export const BusinessSelectorCard = () => {
 	};
 
 	return (
-		<View style={styles.sectionContainer}>
-			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
-				{isStaffMode ? "Donde trabajo" : "Tus Negocios"}
-			</Text>
-
-			{loadings.fetch ? (
-				<View style={styles.loadingContainer}>
-					<ActivityIndicator size="small" color={colors.businessBg} />
-					<Text style={[styles.loadingText, { color: subTextColor }]}>
-						Cargando sucursales...
-					</Text>
-				</View>
-			) : (
-				<>
-					{businesses.map((business: Business, index: number) => {
-						const isSelected = business.id === activeBusiness?.id;
-						const isLast = index === businesses.length - 1;
-
-						return (
-							<View
-								key={business.id}
-								style={[
-									styles.optionRow,
-									{ borderBottomColor: separatorColor },
-									isLast &&
-										businesses.length > 0 && {
-											borderBottomWidth:
-												StyleSheet.hairlineWidth,
-										},
-								]}
-							>
-								{/* Área clickeable para seleccionar el negocio */}
-								<TouchableOpacity
-									style={styles.optionLeft}
-									onPress={() => handleOpenMenu(business)}
-									activeOpacity={0.6}
-								>
-									<BusinessImage
-										kind="logo"
-										uri={business.logoUrl}
-										style={[
-											styles.logo,
-											isSelected && { borderColor: colors.businessBg },
-										]}
-									/>
-									<Text
-										style={[
-											styles.optionLabel,
-											{
-												color: isSelected
-													? colors.businessBg
-													: textColor,
-												fontWeight: isSelected
-													? FontWeight.bold
-													: FontWeight.medium,
-											},
-										]}
-										numberOfLines={1}
-									>
-										{business.name}
-									</Text>
-								</TouchableOpacity>
-
-								<View style={styles.menuButton}>
-									{isSelected && (
-										<Ionicons
-											name="checkmark-circle"
-											size={18}
-											color={colors.businessBg}
-											style={{ marginLeft: 6 }}
+		<View style={styles.wrap}>
+			<MenuSectionTitle>{isStaffMode ? "Donde trabajo" : "Tus negocios"}</MenuSectionTitle>
+			<MenuCard>
+				{loadings.fetch ? (
+					<View style={styles.loadingContainer}>
+						<ActivityIndicator size="small" color={colors.businessBg} />
+						<Text style={[styles.loadingText, { color: subTextColor }]}>Cargando sucursales...</Text>
+					</View>
+				) : (
+					<>
+						{businesses.map((business: Business, index: number) => {
+							const isSelected = business.id === activeBusiness?.id;
+							const isLast = index === businesses.length - 1 && isStaffMode;
+							return (
+								<MenuRow
+									key={business.id}
+									title={business.name}
+									titleColor={isSelected ? colors.businessBg : undefined}
+									leading={
+										<BusinessImage
+											kind="logo"
+											uri={business.logoUrl}
+											style={[styles.logo, isSelected && { borderColor: colors.businessBg }]}
 										/>
-									)}
-								</View>
-							</View>
-						);
-					})}
-
-					{businesses.length === 0 && (
-						<Text
-							style={[styles.emptyText, { color: subTextColor }]}
-						>
-							{isStaffMode ? "Aún no trabajas en ningún negocio." : "Aún no tienes negocios registrados."}
-						</Text>
-					)}
-
-					{!isStaffMode && (
-<TouchableOpacity
-						style={[styles.optionRow, { borderBottomWidth: 0 }]}
-						onPress={handleRegisterBusiness}
-						activeOpacity={0.6}
-					>
-						<View style={styles.optionLeft}>
-							<Ionicons
-								name="add-circle"
-								size={22}
-								color={iconColor}
-							/>
-							<Text
-								style={[
-									styles.optionLabel,
-									{ color: textColor },
-								]}
-							>
-								Registrar otro negocio
+									}
+									right={
+										isSelected ? (
+											<Ionicons name="checkmark-circle" size={20} color={colors.businessBg} />
+										) : (
+											<Ionicons name="ellipsis-horizontal" size={18} color={subTextColor} />
+										)
+									}
+									onPress={() => handleOpenMenu(business)}
+									last={isLast}
+								/>
+							);
+						})}
+						{businesses.length === 0 && (
+							<Text style={[styles.emptyText, { color: subTextColor }]}>
+								{isStaffMode ? "Aún no trabajas en ningún negocio." : "Aún no tienes negocios registrados."}
 							</Text>
-						</View>
-						<View style={styles.menuButton}>
-							<Ionicons
-								name="chevron-forward"
-								size={20}
-								color={subTextColor}
+						)}
+						{!isStaffMode && (
+							<MenuRow
+								title="Registrar otro negocio"
+								leading={<Ionicons name="add-circle" size={22} color={iconColor} />}
+								onPress={handleRegisterBusiness}
+								last
 							/>
-						</View>
-					</TouchableOpacity>
-)}
-				</>
-			)}
+						)}
+					</>
+				)}
+			</MenuCard>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
+	wrap: { gap: Spacing.sm },
 	logo: { width: 30, height: 30, borderRadius: 8, borderWidth: 2, borderColor: "transparent" },
-	sectionContainer: {
-		width: "100%",
-		paddingVertical: Spacing.sm,
-	},
-	sectionTitle: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		marginBottom: Spacing.sm,
-		paddingLeft: Spacing.xs,
-	},
-	optionRow: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		borderBottomWidth: StyleSheet.hairlineWidth,
-	},
-	optionLeft: {
-		flexDirection: "row",
-		alignItems: "center",
-		flex: 1,
-		paddingVertical: Spacing.md,
-		paddingHorizontal: Spacing.xs,
-	},
-	optionLabel: {
-		fontSize: FontSize.md,
-		marginLeft: Spacing.md,
-		flexShrink: 1, // Previene que textos largos empujen el botón de menú
-	},
-	menuButton: {
-		paddingVertical: Spacing.md,
-		paddingHorizontal: Spacing.sm,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	loadingContainer: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		paddingVertical: Spacing.lg,
-	},
-	loadingText: {
-		marginLeft: Spacing.sm,
-		fontSize: FontSize.sm,
-	},
-	emptyText: {
-		textAlign: "center",
-		fontSize: FontSize.sm,
-		paddingVertical: Spacing.md,
-	},
+	loadingContainer: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: Spacing.lg },
+	loadingText: { marginLeft: Spacing.sm, fontSize: FontSize.sm },
+	emptyText: { textAlign: "center", fontSize: FontSize.sm, paddingVertical: Spacing.md },
 });

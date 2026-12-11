@@ -43,7 +43,7 @@ export const BusinessesScreen = () => {
 	const list = usePagedList((offset) => listBusinesses({ search: q, status, sort, offset }), [q, status, sort]);
 
 	return (
-		<TabScreen title="Negocios" subtitle="Todos los comercios de la plataforma">
+		<TabScreen title="Negocios">
 			<SearchList
 				list={list}
 				search={search}

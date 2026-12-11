@@ -1,3 +1,5 @@
+import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
+import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -24,7 +26,9 @@ export const ProductsTab = () => {
 	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
-	const { user } = useAppStore();
+	const tabClearance = useTabBarClearance(FAB_CLEARANCE);
+	const columns = useGridColumns();
+	const { user, appRole } = useAppStore();
 	const {
 		products,
 		onRefresh,
@@ -37,6 +41,8 @@ export const ProductsTab = () => {
 		setViewType,
 		loadings,
 	} = useProductsTab();
+	const role = appRole ?? user?.role;
+
 	return (
 		<>
 			<View
@@ -63,11 +69,11 @@ export const ProductsTab = () => {
 			</View>
 
 			<FlatList
-				key={viewType === "grid" ? "g" : "l"}
+				key={viewType === "grid" ? `g${columns}` : "l"}
 				data={products}
 				keyExtractor={(item) => item.id}
-				numColumns={viewType === "grid" ? 2 : 1}
-				contentContainerStyle={styles.listContent}
+				numColumns={viewType === "grid" ? columns : 1}
+				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				columnWrapperStyle={
 					viewType === "grid" ? styles.gridRow : undefined
 				}
@@ -99,29 +105,29 @@ export const ProductsTab = () => {
 							item={item}
 							colors={colors}
 							onPress={() => handleOpenMenu(item)}
-							role={user?.role}
+							role={role}
 						/>
 					) : (
 						<ProductListItem
 							item={item}
 							colors={colors}
 							onPress={() => handleOpenMenu(item)}
-							role={user?.role}
+							role={role}
 						/>
 					)
 				}
 			/>
 
 			{canEditCatalog && (
-			<FloatingButton
-				label="Nuevo Producto"
-				iconName="add"
-				onPress={() =>
-					navigation.navigate("ProductForm", {
-						title: "Nuevo Producto",
-					})
-				}
-			/>
+				<FloatingButton
+					label="Nuevo Producto"
+					iconName="add"
+					onPress={() =>
+						navigation.navigate("ProductForm", {
+							title: "Nuevo Producto",
+						})
+					}
+				/>
 			)}
 		</>
 	);
@@ -139,11 +145,11 @@ const styles = StyleSheet.create({
 	},
 	listContent: {
 		paddingHorizontal: Spacing.md,
-		paddingBottom: 190, // libra la barra de pestañas y el botón flotante
 		flexGrow: 1,
 	},
+	// Márgenes negativos: compensan el relleno lateral de cada tarjeta para alinear con el resto de la lista.
 	gridRow: {
-		justifyContent: "space-between",
+		marginHorizontal: -Spacing.xs,
 	},
 	loaderContainer: {
 		flex: 1,

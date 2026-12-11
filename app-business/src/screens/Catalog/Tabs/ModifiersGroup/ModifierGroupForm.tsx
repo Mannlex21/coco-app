@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -10,7 +11,6 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	View,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -29,13 +29,15 @@ import {
 } from "@coco/shared/components";
 import { useModifiersGroup } from "@coco/shared/hooks/supabase/useModifiersGroup";
 import { Modifier } from "@coco/shared/core/entities";
-import { FormChipSelector } from "@coco/shared/components";
+import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 
-type GroupErrors = Partial<Record<"name" | "range" | "options", string>>;
+type GroupErrors = Partial<Record<"name" | "internalName" | "range" | "options", string>>;
 
 interface RouteParams {
 	title?: string;
 	groupId?: string;
+	// Alta desde otro formulario (ej. un producto): al guardar se avisa y se vuelve.
+	onCreated?: (group: { id: string; name: string }) => void;
 }
 
 export const ModifierGroupForm = () => {
@@ -43,7 +45,7 @@ export const ModifierGroupForm = () => {
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
 
-	const { title, groupId } = (route.params as RouteParams) || {};
+	const { title, groupId, onCreated } = (route.params as RouteParams) || {};
 	// Tras el alta guarda el id creado: los siguientes «Guardar» actualizan el mismo grupo.
 	const [currentGroupId, setCurrentGroupId] = useState(groupId);
 
@@ -56,6 +58,9 @@ export const ModifierGroupForm = () => {
 	const borderColor = colors.borderLight;
 	const [errors, setErrors] = useState<GroupErrors>({});
 	const clearError = (key: keyof GroupErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
+
+	// Al crear, el nombre interno se copia del visible (palabras unidas con "_") hasta que el usuario lo toca.
+	const internalEdited = useRef(!!groupId);
 
 	const [formData, setFormData] = useState({
 		name: "",
@@ -97,8 +102,8 @@ export const ModifierGroupForm = () => {
 
 		const found: GroupErrors = {};
 		if (!formData.name.trim()) found.name = "El nombre visible para el cliente es obligatorio.";
+		if (!formData.internalName.trim()) found.internalName = "El nombre interno es obligatorio.";
 		if (min > max) found.range = "La selección mínima no puede ser mayor que la máxima.";
-		if (formData.selectedModifier.length === 0) found.options = "Debes vincular al menos un modificador con el selector.";
 		setErrors(found);
 		if (Object.keys(found).length > 0) return;
 
@@ -112,6 +117,11 @@ export const ModifierGroupForm = () => {
 				choices: formData.selectedModifier,
 			}, setCurrentGroupId);
 			setCurrentGroupId(savedId);
+			if (onCreated && !groupId) {
+				onCreated({ id: savedId, name: formData.name.trim() });
+				navigation.goBack();
+				return;
+			}
 			showDialog({
 				title: "¡Éxito!",
 				message:
@@ -140,17 +150,65 @@ export const ModifierGroupForm = () => {
 		handleInputChange("selectedModifier", filteredProducts);
 	};
 
-	const handleEditModifier = (modifier: Modifier) => {
+	const handleEditModifier = (id: string) => {
+		const modifier = formData.selectedModifier.find((m) => m.id === id);
+		if (!modifier) return;
 		navigation.navigate("ModifierForm", {
-			modifier: modifier,
-			onModifierSaved: (updatedMod: Modifier) => {
-				const updatedList = formData.selectedModifier.map((m) =>
-					m.id === updatedMod.id ? updatedMod : m,
-				);
-				handleInputChange("selectedModifier", updatedList);
-			},
+			modifier,
+			onModifierSaved: (updatedMod: Modifier) =>
+				setFormData((prev) => ({
+					...prev,
+					selectedModifier: prev.selectedModifier.map((m) =>
+						m.id === updatedMod.id ? updatedMod : m,
+					),
+				})),
 		});
 	};
+
+	const addModifiers = () =>
+		navigation.navigate("AddItem", {
+			title: "Agregar modificador",
+			noun: "modificador",
+			existing: {
+				name: "ModifierPicker",
+				params: {
+					currentMemoryModifiers: formData.selectedModifier,
+					onSelect: (list: Modifier[]) =>
+						handleInputChange("selectedModifier", list),
+				},
+			},
+			create: {
+				name: "ModifierForm",
+				params: {
+					onModifierSaved: (mod: Modifier) =>
+						setFormData((prev) => ({
+							...prev,
+							selectedModifier: [
+								...prev.selectedModifier.filter((m) => m.id !== mod.id),
+								mod,
+							],
+						})),
+				},
+			},
+		});
+
+	const orderModifiers = () =>
+		navigation.navigate("LinkedOrder", {
+			title: "Ordenar modificadores",
+			hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en el grupo.",
+			items: formData.selectedModifier.map((m) => ({
+				id: m.id,
+				title: m.name,
+				subtitle: m.extraPrice ? `+MXN$${m.extraPrice.toFixed(2)}` : "Sin costo extra",
+			})),
+			onChange: (ids: string[]) =>
+				setFormData((prev) => ({
+					...prev,
+					selectedModifier: ids
+						.map((id) => prev.selectedModifier.find((m) => m.id === id))
+						.filter((m): m is Modifier => !!m),
+				})),
+		});
 
 	if (loadings.fetch) {
 		return (
@@ -181,6 +239,7 @@ export const ModifierGroupForm = () => {
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
+				<FormColumns>
 				<Text
 					style={[
 						styles.headerSub,
@@ -197,21 +256,29 @@ export const ModifierGroupForm = () => {
 					placeholder="Ej. Escoge tu refresco o Agrega extras"
 					value={formData.name}
 					onChangeText={(val) => {
-						setFormData({ ...formData, name: val });
+						setFormData({
+							...formData,
+							name: val,
+							internalName: internalEdited.current ? formData.internalName : val.trim().split(/\s+/).filter(Boolean).join("_"),
+						});
 						clearError("name");
+						if (!internalEdited.current) clearError("internalName");
 					}}
 					error={errors.name}
 					editable={!loadings.save}
 				/>
 
 				<InputField
-					label="Nombre interno (Opcional)"
+					label="Nombre interno"
 					maxLength={100}
-					placeholder="Ej. Modificadores - Alitas combos"
+					placeholder="Ej. Modificadores_Alitas_combos"
 					value={formData.internalName}
-					onChangeText={(val) =>
-						setFormData({ ...formData, internalName: val })
-					}
+					onChangeText={(val) => {
+						internalEdited.current = true;
+						setFormData({ ...formData, internalName: val });
+						clearError("internalName");
+					}}
+					error={errors.internalName}
 					editable={!loadings.save}
 				/>
 
@@ -248,40 +315,22 @@ export const ModifierGroupForm = () => {
 					</View>
 				</View>
 
-				<FormChipSelector
-					label="Opciones vinculadas"
-					addButtonLabel="Modificadores"
-					items={formData.selectedModifier}
-					maxVisibleChips={2}
-					getLabel={(item) => item.name}
-					getKey={(item) => item.id}
+				<ColumnBreak />
+				<LinkedItemsField
+					label="Modificadores del grupo"
+					emptyText="Todavía no hay modificadores. Agrega uno existente o crea uno nuevo."
+					addLabel="Agregar"
+					items={formData.selectedModifier.map((m) => ({
+						id: m.id,
+						title: m.name,
+						subtitle: m.extraPrice ? `+MXN$${m.extraPrice.toFixed(2)}` : "Sin costo extra",
+					}))}
 					disabled={loadings.save}
-					onPressAdd={() => {
-						navigation.navigate("ModifierPicker", {
-							groupId,
-							currentMemoryModifiers: formData.selectedModifier,
-							onSelect: (selectedFromPicker: Modifier[]) => {
-								handleInputChange(
-									"selectedModifier",
-									selectedFromPicker,
-								);
-							},
-						});
-					}}
-					onRemoveItem={(id) => {
-						if (!loadings.save) {
-							handleRemoveProduct(id);
-						}
-					}}
-					onPressItem={(item) => {
-						if (!loadings.save) {
-							handleEditModifier(item as Modifier);
-						}
-					}}
+					onAdd={addModifiers}
+					onOrder={orderModifiers}
+					onRemove={handleRemoveProduct}
+					onPressItem={handleEditModifier}
 				/>
-				{!!errors.options && formData.selectedModifier.length === 0 && (
-					<Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.options}</Text>
-				)}
 
 				<View style={styles.divider}>
 					<ToggleField
@@ -295,6 +344,7 @@ export const ModifierGroupForm = () => {
 						disabled={loadings.save}
 					/>
 				</View>
+				</FormColumns>
 			</KeyboardAwareScrollView>
 
 			<View
@@ -313,7 +363,7 @@ export const ModifierGroupForm = () => {
 					disabled={loadings.save}
 					loading={loadings.save}
 					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
+						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
 			</View>

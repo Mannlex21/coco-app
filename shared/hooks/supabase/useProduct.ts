@@ -22,6 +22,11 @@ export const isSoldOut = (product: Product) =>
 		product.soldOutUntil.getTime() > Date.now()) ||
 	(product.stock !== null && product.stock <= 0);
 
+// Borrador: producto sin sección. El cliente solo ve productos dentro de una sección,
+// así que se deriva de las secciones en vez de guardar otra bandera que pueda desfasarse
+// (p. ej. al borrar la última sección del producto).
+export const isDraft = (product: Product) => product.sectionIds.length === 0;
+
 export const useProduct = () => {
 	const supabase = useSupabaseContext();
 
@@ -64,7 +69,7 @@ export const useProduct = () => {
 				.from(TABLES.SECTIONS)
 				.select("*")
 				.eq("business_id", activeBusiness.id)
-				.order("position", { ascending: true });
+				.order("created_at", { ascending: true });
 
 			if (supabaseError) throw supabaseError;
 
@@ -96,11 +101,11 @@ export const useProduct = () => {
 						`
                         *,
                         product_sections(section_id),
-						product_modifiers(modifier_group_id)
+						product_modifiers(modifier_group_id, position)
                     `,
 					)
 					.eq("business_id", activeBusiness.id)
-					.order("position", { ascending: true });
+					.order("created_at", { ascending: true });
 
 				if (searchQuery.trim() !== "") {
 					query = query.or(
@@ -119,9 +124,9 @@ export const useProduct = () => {
 							item.product_sections?.map(
 								(ps: any) => ps.section_id,
 							),
-							item.product_modifiers?.map(
-								(pm: any) => pm.modifier_group_id,
-							),
+							[...(item.product_modifiers ?? [])]
+								.sort((a: any, b: any) => a.position - b.position)
+								.map((pm: any) => pm.modifier_group_id),
 						),
 				);
 				setProducts(mappedProducts);
@@ -147,7 +152,7 @@ export const useProduct = () => {
 						`
                         *,
                         product_sections(section_id),
-						product_modifiers(modifier_group_id)
+						product_modifiers(modifier_group_id, position)
                     `,
 					)
 					.eq("id", productId)
@@ -159,9 +164,9 @@ export const useProduct = () => {
 					return mapProduct(
 						data,
 						data.product_sections?.map((ps: any) => ps.section_id),
-						data.product_modifiers?.map(
-							(pm: any) => pm.modifier_group_id,
-						),
+						[...(data.product_modifiers ?? [])]
+							.sort((a: any, b: any) => a.position - b.position)
+							.map((pm: any) => pm.modifier_group_id),
 					);
 				}
 				return null;
@@ -176,11 +181,13 @@ export const useProduct = () => {
 	const saveProduct = async (
 		productId?: string,
 		dataToSave?: {
-			sectionIds: string[];
+			// Sin sectionIds no se tocan las secciones: el producto se agrega a ellas desde la sección.
+			sectionIds?: string[];
 			modifierGroupIds?: string[];
 			name: string;
 			description: string;
 			price: number;
+			showImage?: boolean; // false: no se guarda imagen
 			imageUrl?: string; // Aquí puede venir un "file://..." de ImagePicker o una URL de red
 			isAvailable: boolean;
 			maxPerOrder: number | null;
@@ -203,10 +210,11 @@ export const useProduct = () => {
 
 		setFunctionLoading("save", true);
 		try {
-			let finalImageUrl = dataToSave.imageUrl || "";
+			const showImage = dataToSave.showImage !== false;
+			let finalImageUrl = showImage ? dataToSave.imageUrl || "" : "";
 
 			// 🌟 1. Si viene una nueva imagen local (de ImagePicker)
-			if (dataToSave?.imageUrl?.startsWith("file://")) {
+			if (showImage && dataToSave?.imageUrl?.startsWith("file://")) {
 				const entityFolder = "merchants"; // O la carpeta que uses para productos
 
 				// Generamos un identificador único para la imagen si es un producto nuevo
@@ -234,6 +242,7 @@ export const useProduct = () => {
 				description: dataToSave.description.trim(),
 				price: dataToSave.price,
 				image_url: finalImageUrl, // 🎯 Guardamos la URL final
+				show_image: showImage,
 				is_available: dataToSave.isAvailable,
 				max_per_order: dataToSave.maxPerOrder,
 				stock: dataToSave.kind === "service" ? null : dataToSave.stock,
@@ -258,16 +267,6 @@ export const useProduct = () => {
 
 				if (supabaseError) throw supabaseError;
 			} else {
-				const { data: lastProduct } = await supabase
-					.from(TABLES.PRODUCTS)
-					.select("position")
-					.eq("business_id", activeBusiness?.id ?? "")
-					.order("position", { ascending: false })
-					.limit(1)
-					.maybeSingle();
-
-				payload.position = lastProduct ? lastProduct.position + 1 : 1;
-
 				const { data, error: supabaseError } = await supabase
 					.from(TABLES.PRODUCTS)
 					.insert(payload)
@@ -283,54 +282,71 @@ export const useProduct = () => {
 				throw new Error("No se pudo obtener el id del producto");
 			const savedProductId: string = currentProductId;
 
-			await supabase
-				.from("product_sections")
-				.delete()
-				.eq("product_id", savedProductId);
-
-			if (dataToSave.sectionIds && dataToSave.sectionIds.length > 0) {
-				const uniqueSectionIds = Array.from(
-					new Set(dataToSave.sectionIds),
-				);
-
-				const relationsToInsert = uniqueSectionIds.map((secId) => ({
-					product_id: savedProductId,
-					section_id: secId,
-				}));
-
-				const { error: relError } = await supabase
+			if (dataToSave.sectionIds) {
+				// Solo se quitan y agregan las secciones que cambiaron: borrar y recrear todo mandaba
+				// el producto al final de cada sección cada vez que se editaba.
+				const wantedSectionIds = Array.from(new Set(dataToSave.sectionIds ?? []));
+				const { data: currentSections, error: currentError } = await supabase
 					.from("product_sections")
-					.insert(relationsToInsert);
+					.select("section_id")
+					.eq("product_id", savedProductId);
+				if (currentError) throw currentError;
 
-				if (relError) throw relError;
+				const currentSectionIds = (currentSections ?? []).map((r) => r.section_id);
+				const sectionsToRemove = currentSectionIds.filter((id) => !wantedSectionIds.includes(id));
+				const sectionsToAdd = wantedSectionIds.filter((id) => !currentSectionIds.includes(id));
+
+				if (sectionsToRemove.length > 0) {
+					const { error: removeError } = await supabase
+						.from("product_sections")
+						.delete()
+						.eq("product_id", savedProductId)
+						.in("section_id", sectionsToRemove);
+					if (removeError) throw removeError;
+				}
+				if (sectionsToAdd.length > 0) {
+					// Sin posición: la base lo deja al final de cada sección.
+					const { error: addError } = await supabase
+						.from("product_sections")
+						.insert(
+							sectionsToAdd.map((secId) => ({
+								product_id: savedProductId,
+								section_id: secId,
+							})),
+						);
+					if (addError) throw addError;
+				}
 			}
 
-			// ⚡ 3. Gestionar relaciones con GRUPOS DE MODIFICADORES (Nueva sección)
-			// Primero limpiamos las relaciones existentes para este producto
-			await supabase
+			// 3. Grupos de modificadores del producto, en el orden recibido (1..n).
+			const orderedGroupIds = Array.from(new Set(dataToSave.modifierGroupIds ?? []));
+			const { data: currentGroups, error: currentGroupsError } = await supabase
 				.from("product_modifiers")
-				.delete()
+				.select("modifier_group_id")
 				.eq("product_id", savedProductId);
-
-			if (
-				dataToSave.modifierGroupIds &&
-				dataToSave.modifierGroupIds.length > 0
-			) {
-				const uniqueModifierGroupIds = Array.from(
-					new Set(dataToSave.modifierGroupIds),
-				);
-
-				const modifiersToInsert = uniqueModifierGroupIds.map(
-					(modGroupId) => ({
-						product_id: savedProductId,
-						modifier_group_id: modGroupId,
-					}),
-				);
-
+			if (currentGroupsError) throw currentGroupsError;
+			const groupsToRemove = (currentGroups ?? [])
+				.map((r) => r.modifier_group_id)
+				.filter((id) => !orderedGroupIds.includes(id));
+			if (groupsToRemove.length > 0) {
+				const { error: removeGroupsError } = await supabase
+					.from("product_modifiers")
+					.delete()
+					.eq("product_id", savedProductId)
+					.in("modifier_group_id", groupsToRemove);
+				if (removeGroupsError) throw removeGroupsError;
+			}
+			if (orderedGroupIds.length > 0) {
 				const { error: modError } = await supabase
 					.from("product_modifiers")
-					.insert(modifiersToInsert);
-
+					.upsert(
+						orderedGroupIds.map((modifier_group_id, i) => ({
+							product_id: savedProductId,
+							modifier_group_id,
+							position: i + 1,
+						})),
+						{ onConflict: "product_id,modifier_group_id" },
+					);
 				if (modError) throw modError;
 			}
 
@@ -396,77 +412,6 @@ export const useProduct = () => {
 		}
 	};
 
-	const updateProductPosition = async (
-		productId: string,
-		newPosition: number,
-	) => {
-		try {
-			const { error } = await supabase
-				.from(TABLES.PRODUCTS)
-				.update({ position: newPosition })
-				.eq("id", productId);
-
-			if (error) throw error;
-		} catch (error) {
-			console.error(
-				`Error al actualizar posición del producto ${productId}:`,
-				error,
-			);
-			throw error;
-		}
-	};
-
-	const moveProduct = async (
-		currentProduct: Product,
-		direction: "up" | "down",
-	) => {
-		const currentPos = currentProduct.position ?? 1;
-		const targetPos = direction === "up" ? currentPos - 1 : currentPos + 1;
-
-		if (targetPos < 1) {
-			return {
-				success: false,
-				message: "Este producto ya está en la primera posición.",
-			};
-		}
-
-		setFunctionLoading("move", true);
-		try {
-			const { data, error } = await supabase
-				.from(TABLES.PRODUCTS)
-				.select("id, position")
-				.eq("business_id", activeBusiness?.id ?? "")
-				.eq("position", targetPos)
-				.single();
-
-			if (error || !data) {
-				return {
-					success: false,
-					message: "No hay más productos en esa dirección.",
-				};
-			}
-
-			const swappingProductId = data.id;
-
-			await Promise.all([
-				updateProductPosition(currentProduct.id, targetPos),
-				updateProductPosition(swappingProductId, currentPos),
-			]);
-
-			await fetchProducts(searchTerm);
-
-			return { success: true };
-		} catch (error) {
-			console.error("Error al reordenar los productos:", error);
-			return {
-				success: false,
-				message: "No se pudo actualizar la posición en el servidor.",
-			};
-		} finally {
-			setFunctionLoading("move", false);
-		}
-	};
-
 	// "Agotado por hoy": la base fija la hora de regreso (medianoche del negocio).
 	const toggleSoldOut = async (product: Product) => {
 		const soldOut = !isSoldOut(product);
@@ -524,7 +469,5 @@ export const useProduct = () => {
 		searchTerm,
 		setSearchTerm,
 		fetchProducts,
-		moveProduct,
-		updateProductPosition,
 	};
 };

@@ -1,8 +1,4 @@
-import {
-	View,
-	StyleSheet,
-	TouchableOpacity,
-} from "react-native";
+import { View, StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -13,6 +9,7 @@ import {
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
+import { MenuCard, MenuRow, MenuSectionTitle } from "@coco/shared/components/MenuKit";
 import { useDriverStore } from "@/hooks/useDriverStore";
 
 export const TeamCard = () => {
@@ -50,80 +47,36 @@ export const TeamCard = () => {
 	];
 
 	return (
-		<View style={styles.sectionContainer}>
-			<Text style={[styles.sectionTitle, { color: colors.textSecondaryLight }]}>
-				Negocios
-			</Text>
-
-			{rows.map((row) => (
-				<TouchableOpacity
-					key={row.route}
-					style={styles.optionRow}
-					onPress={() => navigation.navigate(row.route)}
-					activeOpacity={0.6}
-				>
-					<View style={styles.optionLeft}>
-						<Ionicons
-							name={row.icon}
-							size={22}
-							color={colors.textSecondaryLight}
-						/>
-						<Text
-							style={[
-								styles.optionLabel,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
-							{row.label}
-						</Text>
-					</View>
-					<View style={styles.optionLeft}>
-						{row.badge > 0 && (
-							<View
-								style={[
-									styles.badge,
-									{ backgroundColor: colors.warning },
-								]}
-							>
-								<Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>
-									{row.badge}
-								</Text>
+		<View style={styles.wrap}>
+			<MenuSectionTitle>Negocios</MenuSectionTitle>
+			<MenuCard>
+				{rows.map((row, i) => (
+					<MenuRow
+						key={row.route}
+						title={row.label}
+						leading={<Ionicons name={row.icon} size={22} color={colors.textSecondaryLight} />}
+						onPress={() => navigation.navigate(row.route)}
+						last={i === rows.length - 1}
+						right={
+							<View style={styles.rightBox}>
+								{row.badge > 0 && (
+									<View style={[styles.badge, { backgroundColor: colors.warning }]}>
+										<Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>{row.badge}</Text>
+									</View>
+								)}
+								<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
 							</View>
-						)}
-						<Ionicons
-							name="chevron-forward"
-							size={20}
-							color={colors.textSecondaryLight}
-						/>
-					</View>
-				</TouchableOpacity>
-			))}
+						}
+					/>
+				))}
+			</MenuCard>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
-	sectionContainer: { width: "100%", paddingVertical: Spacing.sm },
-	sectionTitle: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		textTransform: "uppercase",
-		marginBottom: Spacing.sm,
-		paddingLeft: Spacing.xs,
-	},
-	optionRow: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingVertical: Spacing.md,
-		paddingHorizontal: Spacing.xs,
-	},
-	optionLeft: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-	optionLabel: {
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.medium,
-		marginLeft: Spacing.xs,
-	},
+	wrap: { gap: Spacing.sm },
+	rightBox: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	badge: {
 		minWidth: 20,
 		height: 20,
@@ -132,8 +85,5 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		paddingHorizontal: 5,
 	},
-	badgeText: {
-		fontSize: FontSize.xs,
-		fontWeight: FontWeight.bold,
-	},
+	badgeText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
 });

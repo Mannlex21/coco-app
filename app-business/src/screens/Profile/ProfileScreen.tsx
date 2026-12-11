@@ -1,12 +1,13 @@
+import { VersionText } from "@coco/shared/components/profile/VersionText";
 import {
 	View,
 	StyleSheet,
 	ScrollView,
 } from "react-native";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, Spacing, FontWeight } from "@coco/shared/config/theme";
-import Constants from "expo-constants";
 import {
 	BusinessSelectorCard,
 	TeamCard,
@@ -20,6 +21,7 @@ import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
 
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const isStaffMode = useAppStore((state) => state.accessMode === "staff");
 
@@ -42,7 +44,7 @@ export const ProfileScreen = () => {
 					contentContainerStyle={[
 						styles.scrollContent,
 						{
-							paddingBottom: 110,
+							paddingBottom: tabClearance,
 						},
 					]}
 					showsVerticalScrollIndicator={false}
@@ -53,10 +55,7 @@ export const ProfileScreen = () => {
 					<AboutCard />
 					<LogoutCard />
 
-					<Text style={[styles.versionText, { color: subTextColor }]}>
-						Coco App - Socio v
-						{Constants.expoConfig?.version ?? "1.0.0"} (Beta)
-					</Text>
+					<VersionText />
 				</ScrollView>
 			</View>
 		</View>

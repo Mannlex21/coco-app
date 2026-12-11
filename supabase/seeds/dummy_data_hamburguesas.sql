@@ -100,62 +100,74 @@ BEGIN
 
     -- 5. OPCIONES DE MODIFICADORES
     -- Términos
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_termino, 'Término Medio', 0.00, true),
-        (v_grp_termino, 'Tres Cuartos', 0.00, true),
-        (v_grp_termino, 'Bien Cocida', 0.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Término Medio', 0.00, true),
+        ('Tres Cuartos', 0.00, true),
+        ('Bien Cocida', 0.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_termino, id FROM o;
 
     -- Refrescos / Bebidas
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_refrescos, 'Coca-Cola Regular 355ml', 0.00, true),
-        (v_grp_refrescos, 'Coca-Cola Sin Azúcar 355ml', 0.00, true),
-        (v_grp_refrescos, 'Sprite Limón', 0.00, true),
-        (v_grp_refrescos, 'Fanta Naranja', 0.00, true),
-        (v_grp_refrescos, 'Agua de Jamaica Natural', 5.00, true),
-        (v_grp_refrescos, 'Malteada de Vainilla', 25.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Coca-Cola Regular 355ml', 0.00, true),
+        ('Coca-Cola Sin Azúcar 355ml', 0.00, true),
+        ('Sprite Limón', 0.00, true),
+        ('Fanta Naranja', 0.00, true),
+        ('Agua de Jamaica Natural', 5.00, true),
+        ('Malteada de Vainilla', 25.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_refrescos, id FROM o;
 
     -- Extras para las Burgers (Para probar el "+ X" en chips)
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_extras, 'Extra Queso Cheddar', 15.00, true),
-        (v_grp_extras, 'Tiras de Tocino Ahumado', 22.00, true),
-        (v_grp_extras, 'Huevo Estrellado', 18.00, true),
-        (v_grp_extras, 'Champiñones Salteados', 20.00, true),
-        (v_grp_extras, 'Guacamole Fresco', 25.00, true),
-        (v_grp_extras, 'Doble Carne (150g extra)', 45.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('Extra Queso Cheddar', 15.00, true),
+        ('Tiras de Tocino Ahumado', 22.00, true),
+        ('Huevo Estrellado', 18.00, true),
+        ('Champiñones Salteados', 20.00, true),
+        ('Guacamole Fresco', 25.00, true),
+        ('Doble Carne (150g extra)', 45.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_extras, id FROM o;
 
     -- Salsas para las Alitas
-    INSERT INTO public.modifier_options (modifier_group_id, name, extra_price, is_available) VALUES 
-        (v_grp_salsas, 'BBQ Clásica', 0.00, true),
-        (v_grp_salsas, 'Buffalo Hot', 0.00, true),
-        (v_grp_salsas, 'Lemon Pepper', 0.00, true),
-        (v_grp_salsas, 'Mango Habanero 🔥', 5.00, true),
-        (v_grp_salsas, 'Ajo Parmesano', 5.00, true);
+    WITH o AS (INSERT INTO public.modifier_options (business_id, name, extra_price, is_available)
+        SELECT v_business_id, x.n, x.p, x.a FROM (VALUES
+        ('BBQ Clásica', 0.00, true),
+        ('Buffalo Hot', 0.00, true),
+        ('Lemon Pepper', 0.00, true),
+        ('Mango Habanero 🔥', 5.00, true),
+        ('Ajo Parmesano', 5.00, true)
+        ) AS x(n, p, a) RETURNING id)
+    INSERT INTO public.modifier_group_options (group_id, option_id) SELECT v_grp_salsas, id FROM o;
 
 
     -- 6. PRODUCTOS (8 Productos) - image_url vacío ('') en todos
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'La Terminal Doble', 'Nuestra Burger insignia con doble carne, tocino y aderezo especial.', 165.00, '', true, 0) RETURNING id INTO v_prod_doble;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'La Terminal Doble', 'Nuestra Burger insignia con doble carne, tocino y aderezo especial.', 165.00, '', true) RETURNING id INTO v_prod_doble;
 
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Crispy Chicken', 'Pechuga de pollo empanizada extracrujiente, lechuga y mayonesa chipotle.', 135.00, '', true, 1) RETURNING id INTO v_prod_chicken;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Crispy Chicken', 'Pechuga de pollo empanizada extracrujiente, lechuga y mayonesa chipotle.', 135.00, '', true) RETURNING id INTO v_prod_chicken;
 
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'La Veggie-Terminal', 'Medallón de garbanzo y avena, queso suizo, espinaca y tomate.', 125.00, '', true, 2) RETURNING id INTO v_prod_veggie;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'La Veggie-Terminal', 'Medallón de garbanzo y avena, queso suizo, espinaca y tomate.', 125.00, '', true) RETURNING id INTO v_prod_veggie;
 
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Papas Terminal con Queso', '300g de papas de la casa bañadas en aderezo de queso cheddar fundido.', 75.00, '', true, 0) RETURNING id INTO v_prod_papas;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Papas Terminal con Queso', '300g de papas de la casa bañadas en aderezo de queso cheddar fundido.', 75.00, '', true) RETURNING id INTO v_prod_papas;
 
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Alitas Crujientes (10 pzas)', '10 Alitas de pollo fritas a la perfección. Elige tus salsas.', 140.00, '', true, 1) RETURNING id INTO v_prod_alitas;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Alitas Crujientes (10 pzas)', '10 Alitas de pollo fritas a la perfección. Elige tus salsas.', 140.00, '', true) RETURNING id INTO v_prod_alitas;
 
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Refresco de Lata 355ml', 'Variedad de sabores de la familia Coca-Cola.', 30.00, '', true, 0) RETURNING id INTO v_prod_coca;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Refresco de Lata 355ml', 'Variedad de sabores de la familia Coca-Cola.', 30.00, '', true) RETURNING id INTO v_prod_coca;
 
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Cerveza Nacional 355ml', 'Corona, Victoria o Pacífico. Bien fría.', 45.00, '', true, 1) RETURNING id INTO v_prod_cerveza;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Cerveza Nacional 355ml', 'Corona, Victoria o Pacífico. Bien fría.', 45.00, '', true) RETURNING id INTO v_prod_cerveza;
 
-    INSERT INTO public.products (business_id, name, description, price, image_url, is_available, position) VALUES 
-        (v_business_id, 'Combo Master Terminal', 'Una Burger Doble + Papas Individuales + Refresco a elegir.', 230.00, '', true, 0) RETURNING id INTO v_prod_combo_master;
+    INSERT INTO public.products (business_id, name, description, price, image_url, is_available) VALUES 
+        (v_business_id, 'Combo Master Terminal', 'Una Burger Doble + Papas Individuales + Refresco a elegir.', 230.00, '', true) RETURNING id INTO v_prod_combo_master;
 
 
     -- 7. VINCULACIÓN PRODUCTOS <-> SECCIONES

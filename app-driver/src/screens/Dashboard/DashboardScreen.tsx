@@ -1,3 +1,5 @@
+import { NotificationBell, TabHeader } from "@coco/shared/components";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useMemo, useState } from "react";
 import {
 	View,
@@ -47,6 +49,7 @@ const PERIODS: { id: StatsPeriod; label: string }[] = [
 
 export const DashboardScreen = () => {
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance();
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation<any>();
 	const supabase = useSupabaseContext();
@@ -117,10 +120,15 @@ export const DashboardScreen = () => {
 		<View
 			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
 		>
+			<TabHeader
+				label={`¡Hola, ${user?.name?.split(" ")[0] ?? "repartidor"}!`}
+				title="Coco Repartidor"
+				right={<NotificationBell />}
+			/>
 			<ScrollView
 				contentContainerStyle={[
 					styles.content,
-					{ paddingTop: insets.top + Spacing.sm },
+					{ paddingTop: Spacing.md, paddingBottom: tabClearance },
 				]}
 				refreshControl={
 					<RefreshControl
@@ -130,9 +138,6 @@ export const DashboardScreen = () => {
 					/>
 				}
 			>
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-					¡Hola, {user?.name?.split(" ")[0] ?? "repartidor"}!
-				</Text>
 				{rating && rating.total > 0 && rating.average !== null && (
 					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
 						★ {rating.average.toFixed(1)} · {countOf(rating.total, "calificación", "calificaciones")}
@@ -488,7 +493,6 @@ const styles = StyleSheet.create({
 	container: { flex: 1 },
 	content: {
 		paddingHorizontal: Spacing.md,
-		paddingBottom: 100,
 		gap: Spacing.md,
 	},
 	title: { fontSize: FontSize.title, fontWeight: FontWeight.black },

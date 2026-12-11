@@ -26,7 +26,7 @@ export const SectionItem = ({
 	onOpenMenu,
 	isMoving,
 }: SectionItemProps) => {
-	const { user } = useAppStore();
+	const { user, appRole } = useAppStore();
 	const isGrid = section.visualizationType === "grid";
 
 	const onPressItem = (productId: string) => {
@@ -107,7 +107,7 @@ export const SectionItem = ({
 								item={product}
 								colors={colors}
 								onPress={() => onPressItem(product.id)}
-								role={user?.role}
+								role={appRole ?? user?.role}
 							/>
 						) : (
 							<ProductListItem
@@ -115,7 +115,7 @@ export const SectionItem = ({
 								item={product}
 								colors={colors}
 								onPress={() => onPressItem(product.id)}
-								role={user?.role}
+								role={appRole ?? user?.role}
 							/>
 						),
 					)
@@ -173,8 +173,7 @@ const styles = StyleSheet.create({
 	gridProductsContainer: {
 		flexDirection: "row",
 		flexWrap: "wrap",
-		justifyContent: "space-between",
-		paddingHorizontal: Spacing.md,
+		paddingHorizontal: Spacing.md - Spacing.xs, // el resto lo pone el relleno lateral de cada tarjeta
 	},
 	listProductsContainer: {
 		paddingHorizontal: Spacing.md,

@@ -5,6 +5,8 @@ import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
+import { InboxScreen } from "@coco/shared/screens/InboxScreen";
+import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import { getDashboard } from "@/api/admin";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { PendingScreen } from "@/screens/Pending/PendingScreen";
@@ -51,6 +53,7 @@ const usePendingCount = () => {
 
 const TabNavigator = () => {
 	const { colors } = useTheme();
+	useInboxSync();
 	const pending = usePendingCount();
 
 	return (
@@ -97,6 +100,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Audit" component={AuditScreen} />
 			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} />
 			<RootStack.Screen name="UserSetup" component={UserSetupScreen} />
+			<RootStack.Screen name="Inbox" component={InboxScreen} />
 		</RootStack.Navigator>
 	);
 };

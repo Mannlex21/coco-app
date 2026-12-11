@@ -12,7 +12,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
-import { TAB_BAR_CONTENT_HEIGHT } from "@coco/shared/components/FloatingTabBar";
+import { TAB_BAR_CONTENT_HEIGHT, useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 
 interface Props {
 	/** bar: barra ancha al pie de una pantalla. floating: píldora centrada que flota sobre la barra de pestañas. */
@@ -26,6 +26,7 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
+	const tabBarBottom = useTabBarBottom();
 	const count = useAppStore((s) => s.cart.reduce((n, i) => n + i.quantity, 0));
 	const total = useAppStore((s) => s.cartTotal());
 	if (count === 0) return null;
@@ -51,7 +52,7 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 
 	if (variant === "floating") {
 		return (
-			<View style={[styles.floatingWrap, { bottom: TAB_BAR_CONTENT_HEIGHT + Math.max(insets.bottom, 8) + gap }]} pointerEvents="box-none">
+			<View style={[styles.floatingWrap, { bottom: TAB_BAR_CONTENT_HEIGHT + tabBarBottom + gap }]} pointerEvents="box-none">
 				{content}
 			</View>
 		);

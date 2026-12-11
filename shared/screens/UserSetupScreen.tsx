@@ -1,3 +1,4 @@
+import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import React, { useState, useEffect } from "react";
 import {
 	View,
@@ -197,6 +198,7 @@ export const UserSetupScreen = () => {
 				</Text>
 			</View>
 
+			<FormColumns>
 			<InputField
 				label="Nombre completo"
 				value={form.name}
@@ -222,35 +224,14 @@ export const UserSetupScreen = () => {
 				keyboardType="phone-pad"
 			/>
 
+			<ColumnBreak />
 			<InputField
 				label="Correo electrónico"
 				value={user?.email ?? ""}
 				editable={false}
 			/>
+			</FormColumns>
 
-			<TouchableOpacity
-				style={[
-					styles.actionButton,
-					{ backgroundColor: accent },
-					(isSaving || isUploadingImage) && { opacity: 0.7 },
-				]}
-				onPress={handleSave}
-				disabled={isSaving || isUploadingImage}
-				activeOpacity={0.8}
-			>
-				{isSaving || isUploadingImage ? (
-					<ActivityIndicator size="small" color={colors.textOnPrimary} />
-				) : (
-					<Text
-						style={[
-							styles.actionButtonText,
-							{ color: colors.textOnPrimary },
-						]}
-					>
-						{"Guardar Cambios"}
-					</Text>
-				)}
-			</TouchableOpacity>
 		</>
 	);
 
@@ -340,7 +321,7 @@ export const UserSetupScreen = () => {
 			<ScrollView
 				contentContainerStyle={[
 					styles.scrollContent,
-					{ paddingBottom: insets.bottom + Spacing.lg },
+					{ paddingBottom: Spacing.lg },
 				]}
 				keyboardShouldPersistTaps="handled"
 			>
@@ -348,6 +329,42 @@ export const UserSetupScreen = () => {
 				{tab === "security" && hasPassword && renderSecurity()}
 				{tab === "privacy" && renderPrivacy()}
 			</ScrollView>
+			{tab === "personal" && (
+				<View
+					style={[
+						styles.footer,
+						{
+							borderTopColor: colors.borderLight,
+							backgroundColor: colors.surfaceLight,
+							paddingBottom: Math.max(insets.bottom, Spacing.md),
+						},
+					]}
+				>
+			<TouchableOpacity
+				style={[
+					styles.actionButton,
+					{ backgroundColor: accent },
+					(isSaving || isUploadingImage) && { opacity: 0.7 },
+				]}
+				onPress={handleSave}
+				disabled={isSaving || isUploadingImage}
+				activeOpacity={0.8}
+			>
+				{isSaving || isUploadingImage ? (
+					<ActivityIndicator size="small" color={colors.textOnPrimary} />
+				) : (
+					<Text
+						style={[
+							styles.actionButtonText,
+							{ color: colors.textOnPrimary },
+						]}
+					>
+						{"Guardar Cambios"}
+					</Text>
+				)}
+			</TouchableOpacity>
+				</View>
+			)}
 		</View>
 	);
 };
@@ -452,12 +469,12 @@ const styles = StyleSheet.create({
 		marginTop: Spacing.sm,
 		fontWeight: FontWeight.medium,
 	},
+	footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
 	actionButton: {
 		borderRadius: BorderRadius.md,
 		paddingVertical: Spacing.md,
 		justifyContent: "center",
 		alignItems: "center",
-		marginTop: Spacing.xl, // Espacio superior para separarlo del último input
 	},
 	tabs: {
 		flexDirection: "row",

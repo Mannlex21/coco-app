@@ -18,8 +18,8 @@ import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useClientSync } from "@/hooks/clientOrders";
-import { useInboxSync } from "@/hooks/useInbox";
-import { InboxScreen } from "@/screens/Inbox/InboxScreen";
+import { useInboxSync } from "@coco/shared/hooks/useInbox";
+import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useFavoritesSync } from "@/hooks/useFavorites";
 import { useAddressGate } from "@coco/shared/hooks/useAddresses";
 import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/AddressRequiredScreen";
@@ -27,6 +27,7 @@ import { ErrandScreen } from "@/screens/Errand/ErrandScreen";
 import { isActiveOrder } from "@/utils/orderUi";
 import { HomeScreen } from "@/screens/Home/HomeScreen";
 import { BusinessDetailScreen } from "@/screens/Business/BusinessDetailScreen";
+import { ProductDetailScreen } from "@/screens/Business/ProductDetailScreen";
 import { BusinessInfoScreen } from "@/screens/Business/BusinessInfoScreen";
 import { CartScreen } from "@/screens/Cart/CartScreen";
 import { CheckoutScreen } from "@/screens/Cart/CheckoutScreen";
@@ -108,6 +109,7 @@ export const MainNavigator = () => {
 		>
 			<RootStack.Screen name="Tabs" component={TabNavigator} />
 			<RootStack.Screen name="BusinessDetail" component={BusinessDetailScreen} options={getScreenOptions("Negocio")} />
+			<RootStack.Screen name="ProductDetail" component={ProductDetailScreen} options={getScreenOptions("Producto")} />
 			<RootStack.Screen name="BusinessInfo" component={BusinessInfoScreen} options={getScreenOptions("Información de la tienda")} />
 			<RootStack.Screen name="Errand" component={ErrandScreen} options={getScreenOptions("Mandado")} />
 			<RootStack.Screen name="Cart" component={CartScreen} options={getScreenOptions("Carrito")} />
@@ -117,7 +119,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			<RootStack.Screen name="Legal" component={LegalScreen} options={getScreenOptions("Legal")} />
-			<RootStack.Screen name="Notifications" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+			<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 			<RootStack.Screen name="NotificationPrefs" component={NotificationsScreen} options={getScreenOptions("Preferencias")} />
 			<RootStack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={getScreenOptions("Eliminar cuenta")} />
 			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} options={getScreenOptions("Cambiar contraseña")} />

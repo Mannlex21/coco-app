@@ -5,7 +5,6 @@ import {
 	FlatList,
 	TouchableOpacity,
 	ActivityIndicator,
-	Platform,
 } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -28,7 +27,7 @@ export const ProductPicker = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
-	const { alreadySelectedProducts = [] } = route.params || {};
+	const { alreadySelectedProducts = [], onSelect } = route.params || {};
 
 	const { products, loadings, fetchProducts, searchTerm, setSearchTerm } =
 		useProduct();
@@ -59,9 +58,8 @@ export const ProductPicker = () => {
 	};
 
 	const handleFinish = () => {
-		navigation.popTo("SectionForm", {
-			selectedProducts: selectedProducts,
-		});
+		onSelect?.(selectedProducts);
+		navigation.goBack();
 	};
 
 	const renderProductItem = ({ item }: { item: Product }) => {
@@ -170,7 +168,7 @@ export const ProductPicker = () => {
 					title={`Guardar cambios (${selectedProducts.length})`}
 					onPress={handleFinish}
 					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
+						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
 			</View>

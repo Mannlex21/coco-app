@@ -43,7 +43,7 @@ export const useModifiersGroup = () => {
 					.select(
 						`
                         *,
-                        modifier_options (*),
+                        modifier_group_options (position, modifier_options (*)),
                         product_modifiers (count)
                     `,
 					)
@@ -68,12 +68,15 @@ export const useModifiersGroup = () => {
 					maxSelectable: item.max_selectable,
 					isAvailable: item.is_available,
 					productsCount: item.product_modifiers?.[0]?.count || 0,
-					choices: (item.modifier_options || []).map((opt: any) => ({
-						id: opt.id,
-						name: opt.name,
-						extraPrice: opt.extra_price,
-						isAvailable: opt.is_available,
-					})),
+					choices: [...(item.modifier_group_options || [])]
+						.sort((a: any, b: any) => a.position - b.position)
+						.filter((link: any) => link.modifier_options)
+						.map((link: any) => ({
+							id: link.modifier_options.id,
+							name: link.modifier_options.name,
+							extraPrice: link.modifier_options.extra_price,
+							isAvailable: link.modifier_options.is_available,
+						})),
 				}));
 
 				setModifierGroups(mappedGroups);
@@ -91,16 +94,14 @@ export const useModifiersGroup = () => {
 
 	const getModifierGroupById = useCallback(
 		async (groupId: string): Promise<any> => {
-			const groupInMemory = modifierGroups.find((g) => g.id === groupId);
-			if (groupInMemory) return groupInMemory;
-
+			// Siempre desde la base: los modificadores se editan en otras pantallas y la copia en memoria queda vieja.
 			try {
 				const { data, error: supabaseError } = await supabase
 					.from(TABLES.MODIFIER_GROUPS)
 					.select(
 						`
                         *,
-                        modifier_options (*)
+                        modifier_group_options (position, modifier_options (*))
                     `,
 					)
 					.eq("id", groupId)
@@ -117,14 +118,15 @@ export const useModifiersGroup = () => {
 						minSelectable: data.min_selectable,
 						maxSelectable: data.max_selectable,
 						isAvailable: data.is_available,
-						choices: (
-							data.modifier_options || ([] as Modifier[])
-						).map((opt: any) => ({
-							id: opt.id,
-							name: opt.name,
-							extraPrice: opt.extra_price,
-							isAvailable: opt.is_available,
-						})),
+						choices: [...(data.modifier_group_options || [])]
+							.sort((a: any, b: any) => a.position - b.position)
+							.filter((link: any) => link.modifier_options)
+							.map((link: any) => ({
+								id: link.modifier_options.id,
+								name: link.modifier_options.name,
+								extraPrice: link.modifier_options.extra_price,
+								isAvailable: link.modifier_options.is_available,
+							})) as Modifier[],
 					};
 				}
 				return null;
@@ -133,7 +135,7 @@ export const useModifiersGroup = () => {
 				throw err;
 			}
 		},
-		[supabase, modifierGroups],
+		[supabase],
 	);
 
 	const saveModifierGroup = async (
@@ -144,7 +146,7 @@ export const useModifiersGroup = () => {
 			minSelectable: number;
 			maxSelectable: number;
 			isAvailable: boolean;
-			choices: Omit<Modifier, "id">[];
+			choices: Modifier[];
 		},
 		// Se avisa en cuanto la fila existe, aunque un paso posterior falle (ver useProduct).
 		onCreated?: (id: string) => void,
@@ -191,24 +193,36 @@ export const useModifiersGroup = () => {
 				throw new Error("No se pudo obtener el id del grupo");
 			const savedGroupId: string = currentGroupId;
 
-			await supabase
-				.from("modifier_options")
-				.delete()
-				.eq("modifier_group_id", savedGroupId);
-
-			if (dataToSave.choices && dataToSave.choices.length > 0) {
-				const optionsToInsert = dataToSave.choices.map((choice) => ({
-					modifier_group_id: savedGroupId,
-					name: choice.name.trim(),
-					extra_price: choice.extraPrice || 0,
-					is_available: choice.isAvailable,
-				}));
-
-				const { error: optionsError } = await supabase
-					.from("modifier_options")
-					.insert(optionsToInsert);
-
-				if (optionsError) throw optionsError;
+			// Modificadores del grupo: se vinculan los ya existentes, en el orden recibido (1..n).
+			const orderedIds = (dataToSave.choices ?? []).map((c) => c.id);
+			const { data: currentLinks, error: linksError } = await supabase
+				.from("modifier_group_options")
+				.select("option_id")
+				.eq("group_id", savedGroupId);
+			if (linksError) throw linksError;
+			const toRemove = (currentLinks ?? [])
+				.map((r) => r.option_id)
+				.filter((id) => !orderedIds.includes(id));
+			if (toRemove.length > 0) {
+				const { error: removeError } = await supabase
+					.from("modifier_group_options")
+					.delete()
+					.eq("group_id", savedGroupId)
+					.in("option_id", toRemove);
+				if (removeError) throw removeError;
+			}
+			if (orderedIds.length > 0) {
+				const { error: linkError } = await supabase
+					.from("modifier_group_options")
+					.upsert(
+						orderedIds.map((option_id, i) => ({
+							group_id: savedGroupId,
+							option_id,
+							position: i + 1,
+						})),
+						{ onConflict: "group_id,option_id" },
+					);
+				if (linkError) throw linkError;
 			}
 
 			await fetchModifierGroups(searchTerm);

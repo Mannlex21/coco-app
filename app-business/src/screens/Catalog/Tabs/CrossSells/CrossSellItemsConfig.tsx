@@ -2,7 +2,6 @@ import React, { useState, useMemo } from "react";
 import {
 	View,
 	StyleSheet,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -186,7 +185,7 @@ export const CrossSellItemsConfig = () => {
 					onPress={handleFinish}
 					disabled={!selectedProductId}
 					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
+						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
 			</View>

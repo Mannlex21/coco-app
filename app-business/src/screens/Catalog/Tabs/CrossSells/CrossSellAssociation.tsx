@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
 	ActivityIndicator,
-	Platform,
 	StyleSheet,
 	View,
 } from "react-native";
@@ -320,7 +319,7 @@ export const CrossSellAssociation = () => {
 					disabled={isSaving}
 					loading={isSaving}
 					marginBottom={
-						Platform.OS === "ios" ? insets.bottom : Spacing.md
+						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
 			</View>

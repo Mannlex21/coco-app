@@ -1,11 +1,14 @@
+import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import {
 	FlatList,
 	StyleSheet,
 	RefreshControl,
+	TouchableOpacity,
 	View,
 	ActivityIndicator,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Spacing } from "@coco/shared/config/theme";
@@ -21,6 +24,7 @@ export const SectionsTab = () => {
 	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
+	const tabClearance = useTabBarClearance(FAB_CLEARANCE);
 
 	const {
 		sections,
@@ -35,6 +39,10 @@ export const SectionsTab = () => {
 		loadings,
 	} = useSectionsTab();
 
+	// Reordenar un resultado filtrado dañaría el orden de las demás secciones.
+	const canReorder =
+		canEditCatalog && sections.length > 1 && searchTerm.trim().length === 0;
+
 	return (
 		<>
 			<View
@@ -45,20 +53,34 @@ export const SectionsTab = () => {
 					},
 				]}
 			>
-				<SearchInput
-					value={searchTerm}
-					onChangeText={setSearchTerm}
-					onSearch={handleSearch}
-					onClear={handleClearSearch}
-					colors={colors}
-					placeholder="Buscar sección"
-				/>
+				<View style={styles.searchRow}>
+					<View style={styles.searchField}>
+						<SearchInput
+							value={searchTerm}
+							onChangeText={setSearchTerm}
+							onSearch={handleSearch}
+							onClear={handleClearSearch}
+							colors={colors}
+							placeholder="Buscar sección"
+						/>
+					</View>
+					{canReorder && (
+						<TouchableOpacity
+							style={styles.orderButton}
+							activeOpacity={0.8}
+							accessibilityLabel="Ordenar secciones"
+							onPress={() => navigation.navigate("SectionsOrder")}
+						>
+							<Ionicons name="swap-vertical" size={28} color={colors.businessBg} />
+						</TouchableOpacity>
+					)}
+				</View>
 			</View>
 
 			<FlatList
 				data={sections}
 				keyExtractor={(item) => item.id}
-				contentContainerStyle={styles.listContent}
+				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				renderItem={({ item }) => (
 					<SectionItem
 						section={item}
@@ -115,9 +137,20 @@ const styles = StyleSheet.create({
 		paddingBottom: Spacing.md,
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
+	searchRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.sm,
+	},
+	searchField: { flex: 1 },
+	orderButton: {
+		width: 44,
+		height: 48,
+		alignItems: "center",
+		justifyContent: "center",
+	},
 	listContent: {
 		paddingTop: Spacing.xs,
-		paddingBottom: 190, // libra la barra de pestañas y el botón flotante
 		flexGrow: 1,
 	},
 	loaderContainer: {
