@@ -1,3 +1,4 @@
+import { File } from "expo-file-system";
 import { SupabaseClient } from "@supabase/supabase-js";
 import {
 	GENERIC_UPLOAD_ERROR,
@@ -119,10 +120,20 @@ export class StorageRepository {
 	private async readImage(fileUri: string, bucket: MediaBucket): Promise<LocalImage> {
 		// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
 		// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
-		const body = await (await fetch(fileUri)).arrayBuffer();
+		// Los archivos locales se leen con expo-file-system: el fetch de React Native decodifica dos veces la ruta
+		// y en Expo Go (carpeta «%40usuario%2Fapp», ya codificada) responde «File not found» en vez de la imagen.
+		const body = fileUri.startsWith("file://")
+			? await new File(fileUri).arrayBuffer()
+			: await (await fetch(fileUri)).arrayBuffer();
 		const type = detectImageType(new Uint8Array(body, 0, Math.min(body.byteLength, 16)));
 		const problem = validateImage(body.byteLength, type, bucket);
-		if (problem) throw new ImageUploadError(problem);
+		if (problem) {
+			if (__DEV__) {
+				const head = Array.from(new Uint8Array(body, 0, Math.min(body.byteLength, 16)), (b) => b.toString(16).padStart(2, "0")).join(" ");
+				console.warn(`Imagen rechazada (${bucket}): ${problem} uri=${fileUri} bytes=${body.byteLength} cabecera=${head}`);
+			}
+			throw new ImageUploadError(problem);
+		}
 		return { body, type: type! };
 	}
 

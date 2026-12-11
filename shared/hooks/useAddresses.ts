@@ -8,7 +8,7 @@ import { AddressParts, formatAddress, parseAddressParts } from "@coco/shared/uti
 
 /**
  * Libreta de direcciones de la cuenta (tabla user_addresses), la misma en cliente, repartidor y negocio.
- * La predeterminada define el municipio de la cuenta (alcance): la base solo cambia la predeterminada con
+ * La predeterminada define la zona (municipio o localidad foránea) de la cuenta (alcance): la base solo cambia la predeterminada con
  * set_default_address y no deja borrar la predeterminada ni la única.
  */
 export interface SavedAddress {
@@ -18,7 +18,7 @@ export interface SavedAddress {
 	address: string;
 	parts: AddressParts;
 	isDefault: boolean;
-	/** "Estado|Municipio" del catálogo (lo calcula la base); null si la dirección no tiene municipio válido. */
+	/** Clave de zona del catálogo ("Estado|Municipio" o "Estado|Municipio|Localidad", la calcula la base); null si la dirección no tiene municipio válido. */
 	municipalityKey: string | null;
 }
 
@@ -63,7 +63,7 @@ export const useAddressStore = create<AddressState>()((set) => ({
 export const selectCurrentAddress = (s: Pick<AddressState, "addresses">) =>
 	s.addresses.find((a) => a.isDefault) ?? s.addresses[0] ?? null;
 
-/** Municipio de la cuenta: el de su dirección predeterminada. */
+/** Zona de la cuenta (clave de zona): la de su dirección predeterminada. */
 export const selectScopeKey = (s: Pick<AddressState, "addresses">) => selectCurrentAddress(s)?.municipalityKey ?? null;
 
 const fetchAddresses = async (supabase: ReturnType<typeof useSupabaseContext>, userId: string) => {

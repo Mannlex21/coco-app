@@ -3,7 +3,8 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { listUsers, type UserRole, type UserStatus } from "@/api/admin";
 import { useDebounced, usePagedList } from "@/hooks/useAdminData";
 import { SearchList } from "@/components/SearchList";
-import { Avatar, Badge, FilterTabs, Row, TabScreen, TAB_BAR_SPACE } from "@/components/ui";
+import { Avatar, Badge, FilterTabs, Row, TabScreen } from "@/components/ui";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { USER_ROLE, USER_STATUS } from "@/utils/labels";
 
 type Filter = UserRole | "suspended" | null;
@@ -18,6 +19,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 
 export const UsersScreen = () => {
+	const tabBarSpace = useTabBarClearance();
 	const navigation = useNavigation<any>();
 	const route = useRoute<any>();
 	const [search, setSearch] = useState("");
@@ -48,7 +50,7 @@ export const UsersScreen = () => {
 				keyOf={(u) => u.id}
 				emptyTitle="Sin resultados"
 				emptyText="Prueba con otro filtro o búsqueda."
-				bottomSpace={TAB_BAR_SPACE}
+				bottomSpace={tabBarSpace}
 				header={<FilterTabs value={filter} onChange={setFilter} options={FILTERS} />}
 				renderRow={(u) => (
 					<Row

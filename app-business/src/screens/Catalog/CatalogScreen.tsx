@@ -9,8 +9,9 @@ import {
 	type ScrollViewInstance,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { Spacing, FontSize, FontWeight } from "@coco/shared/config/theme";
+import { Spacing, FontSize, FontWeight, BorderRadius } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { EmptyState } from "@coco/shared/components";
 import { useNavigation } from "@react-navigation/native";
@@ -19,6 +20,7 @@ import { ProductsTab } from "@/screens/Catalog/Tabs/Products/ProductsTab";
 import { ModifiersGroupTab } from "@/screens/Catalog/Tabs/ModifiersGroup/ModifiersGroupTab";
 import { ModifiersTab } from "@/screens/Catalog/Tabs/Modifiers/ModifiersTab";
 import { CrossSellsTab } from "@/screens/Catalog/Tabs/CrossSells/CrossSellsTab";
+import { BusinessPreviewModal } from "@/screens/Catalog/Preview/BusinessPreviewModal";
 
 type TabType =
 	"secciones" | "productos" | "grupoModificadores" | "modificadores" | "ventasCruzadas";
@@ -47,6 +49,8 @@ export const CatalogScreen = () => {
 	const navigation = useNavigation<any>();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const [activeTab, setActiveTab] = useState<TabType>("secciones");
+	const [previewing, setPreviewing] = useState(false);
+	const isTablet = useIsTablet();
 	const scrollViewRef = useRef<ScrollViewInstance>(null);
 	const [scrollViewWidth, setScrollViewWidth] = useState(0);
 	const tabsLayouts = useRef<Record<string, { x: number; width: number }>>(
@@ -127,7 +131,24 @@ export const CatalogScreen = () => {
 
 	return (
 		<View style={styles.container}>
-			<DashboardHeader label="Catálogo" />
+			<DashboardHeader
+				label="Catálogo"
+				extraAction={
+					<TouchableOpacity
+						onPress={() => setPreviewing(true)}
+						style={[styles.previewBtn, isTablet && styles.previewBtnWide, { backgroundColor: colors.inputBg }]}
+						activeOpacity={0.7}
+						accessibilityRole="button"
+						accessibilityLabel="Vista previa de tu negocio"
+					>
+						<Ionicons name="eye-outline" size={22} color={colors.textPrimaryLight} />
+						{isTablet && (
+							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.semibold }}>Vista previa</Text>
+						)}
+					</TouchableOpacity>
+				}
+			/>
+			<BusinessPreviewModal visible={previewing} business={activeBusiness} onClose={() => setPreviewing(false)} />
 			{statusNote && (
 				<View style={[styles.statusNote, { backgroundColor: colors.surfaceLight, borderBottomColor: colors.borderLight }]}>
 					<Ionicons name="information-circle-outline" size={18} color={colors.textSecondaryLight} />
@@ -215,6 +236,10 @@ export const CatalogScreen = () => {
 };
 
 const styles = StyleSheet.create({
+	// Misma forma que la campana de notificaciones (NotificationBell).
+	// En tablet el botón se ensancha para llevar el texto junto al ícono.
+	previewBtnWide: { flexDirection: "row", gap: 8, paddingHorizontal: Spacing.md, width: undefined },
+	previewBtn: { width: 44, height: 44, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	container: { flex: 1 },
 	noBusiness: { alignItems: "center", justifyContent: "center" },
 	registerBtn: {

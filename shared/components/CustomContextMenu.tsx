@@ -6,8 +6,11 @@ import {
 	TouchableWithoutFeedback,
 	StyleSheet,
 	Animated,
-	Dimensions,
+	ScrollView,
+	useWindowDimensions,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
 import {
 	BorderRadius,
@@ -18,7 +21,8 @@ import {
 } from "../config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+/** En tablet la hoja no se estira de lado a lado. */
+const MAX_WIDTH = 560;
 
 export interface ContextMenuItem {
 	label: string;
@@ -44,6 +48,8 @@ export const CustomContextMenu = ({
 	items,
 }: CustomContextMenuProps) => {
 	const { colors } = useTheme();
+	const { height: SCREEN_HEIGHT } = useWindowDimensions();
+	const insets = useSafeAreaInsets();
 
 	// 🧠 Valores de referencia para las animaciones
 	const fadeAnim = useRef(new Animated.Value(0)).current; // Opacidad del overlay
@@ -105,10 +111,15 @@ export const CustomContextMenu = ({
 								{
 									backgroundColor: colors.surfaceLight,
 									transform: [{ translateY: slideAnim }],
+									// Libera la barra de navegación del sistema y nunca pasa de la pantalla (en tablet horizontal
+									// el contenido se desplaza en vez de esconder el botón de cerrar).
+									paddingBottom: Spacing.lg + insets.bottom,
+									maxHeight: SCREEN_HEIGHT - insets.top - Spacing.lg,
 								},
 							]}
 						>
 							<View style={styles.menuHeader}>
+								<View style={styles.titleRow}>
 								<Text
 									style={[
 										styles.titleText,
@@ -118,6 +129,10 @@ export const CustomContextMenu = ({
 								>
 									{title}
 								</Text>
+								<TouchableOpacity onPress={handleClose} hitSlop={10} accessibilityLabel="Cerrar">
+									<Ionicons name="close" size={24} color={colors.textSecondaryLight} />
+								</TouchableOpacity>
+								</View>
 								{subtitle ? (
 									<Text
 										style={[
@@ -134,6 +149,7 @@ export const CustomContextMenu = ({
 							</View>
 
 							{/* Mapeo dinámico de acciones */}
+							<ScrollView style={styles.items} showsVerticalScrollIndicator={false}>
 							{items.map((item, index) => (
 								<TouchableOpacity
 									key={index}
@@ -186,6 +202,7 @@ export const CustomContextMenu = ({
 									</Text>
 								</TouchableOpacity>
 							))}
+							</ScrollView>
 
 							{/* Botón Cancelar */}
 							<TouchableOpacity
@@ -224,6 +241,8 @@ const styles = StyleSheet.create({
 	},
 	container: {
 		width: "100%",
+		maxWidth: MAX_WIDTH,
+		alignSelf: "center",
 		padding: Spacing.lg,
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
@@ -233,9 +252,19 @@ const styles = StyleSheet.create({
 		paddingBottom: Spacing.md,
 		marginBottom: Spacing.sm,
 	},
+	titleRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: Spacing.md,
+	},
 	titleText: {
+		flex: 1,
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,
+	},
+	items: {
+		flexShrink: 1,
 	},
 	subtitleText: {
 		fontSize: FontSize.sm,

@@ -21,16 +21,26 @@ import {
 	ScreenHeader,
 	InputField,
 	PrimaryButton,
+	saveBarButtonStyle,
 	ToggleField,
 	VisualizationPicker,
 } from "@coco/shared/components";
-import { FormChipSelector } from "@coco/shared/components";
+import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 
 interface RouteParams {
 	title?: string;
 	groupId?: string;
 	originProductId: string;
 }
+
+const money = (n: number) => `$${Number(n).toFixed(2)}`;
+
+/** Precio normal y, si lo hay, el especial de venta cruzada. */
+const describePrice = (p: { price?: number; override_price?: number | null }) =>
+	p.override_price != null
+		? `Precio especial ${money(p.override_price)} (normal ${money(p.price ?? 0)})`
+		: `Precio normal ${money(p.price ?? 0)}`;
 
 export const CrossSellAssociation = () => {
 	const navigation = useNavigation<any>();
@@ -154,6 +164,18 @@ export const CrossSellAssociation = () => {
 		}
 	};
 
+	// Agrega la sugerencia o, si ya estaba, actualiza su precio sin mover su lugar en la lista.
+	const upsertProduct = (item: any) =>
+		setFormData((prev) => {
+			const exists = prev.selectedCrossSellProducts.some((p) => p.id === item.id);
+			return {
+				...prev,
+				selectedCrossSellProducts: exists
+					? prev.selectedCrossSellProducts.map((p) => (p.id === item.id ? item : p))
+					: [...prev.selectedCrossSellProducts, item],
+			};
+		});
+
 	const handleRemoveProduct = (productId: string) => {
 		const filtered = formData.selectedCrossSellProducts.filter(
 			(p) => p.id !== productId,
@@ -179,7 +201,7 @@ export const CrossSellAssociation = () => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
-				title={title || "Asociación de Ventas Cruzadas"}
+				title={title || "Grupo de sugerencias"}
 				fontSizeTitle={FontSize.xl}
 				onBack={() => navigation.goBack()}
 			/>
@@ -192,6 +214,7 @@ export const CrossSellAssociation = () => {
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
+				<FormColumns>
 				<Text
 					style={[
 						styles.headerSub,
@@ -241,45 +264,7 @@ export const CrossSellAssociation = () => {
 					editable={!isSaving}
 				/>
 
-				<FormChipSelector
-					label="Productos sugeridos"
-					addButtonLabel="Agregar"
-					items={formData.selectedCrossSellProducts}
-					maxVisibleChips={3}
-					getLabel={(item) => item.name}
-					getKey={(item) => item.id}
-					disabled={isSaving}
-					onPressAdd={() => {
-						/* 🛠️ Extraemos SOLO los IDs para mandarlos a la navegación */
-						const selectedProductIds =
-							formData.selectedCrossSellProducts.map((p) => p.id);
-
-						navigation.navigate("CrossSellItemsConfig", {
-							originProductId: originProductId,
-							alreadySelectedProductIds: selectedProductIds,
-							onSaveConfig: (newConfiguredProduct: any) => {
-								setFormData((prev) => ({
-									...prev,
-									selectedCrossSellProducts: [
-										...prev.selectedCrossSellProducts,
-										newConfiguredProduct,
-									],
-								}));
-							},
-						});
-					}}
-					onRemoveItem={(id) => {
-						if (!isSaving) {
-							handleRemoveProduct(id);
-						}
-					}}
-					onPressItem={(item) => {}}
-				/>
-				{!!errors.products && formData.selectedCrossSellProducts.length === 0 && (
-					<Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.products}</Text>
-				)}
-
-				{/* 3️⃣ Añadimos el VisualizationPicker justo debajo de la selección de productos */}
+				{/* Estilo de visualización y disponibilidad: columna izquierda en tablet */}
 				<View style={styles.pickerWrapper}>
 					<VisualizationPicker
 						type={formData.visualizationType}
@@ -301,6 +286,58 @@ export const CrossSellAssociation = () => {
 					}
 					disabled={isSaving}
 				/>
+				<ColumnBreak />
+				<LinkedItemsField
+					label="Productos sugeridos"
+					emptyText="Todavía no hay productos. Agrega los que quieras ofrecer junto con este."
+					addLabel="Agregar"
+					items={formData.selectedCrossSellProducts.map((p) => ({
+						id: p.id,
+						title: p.name,
+						subtitle: describePrice(p),
+					}))}
+					disabled={isSaving}
+					onAdd={() =>
+						navigation.navigate("CrossSellItemsConfig", {
+							originProductId,
+							alreadySelectedProductIds: formData.selectedCrossSellProducts.map((p) => p.id),
+							onSaveConfig: upsertProduct,
+						})
+					}
+					onPressItem={(id) =>
+						navigation.navigate("CrossSellItemsConfig", {
+							originProductId,
+							editingItem: formData.selectedCrossSellProducts.find((p) => p.id === id),
+							onSaveConfig: upsertProduct,
+						})
+					}
+					onOrder={() =>
+						navigation.navigate("LinkedOrder", {
+							title: "Ordenar sugerencias",
+							hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en el grupo.",
+							items: formData.selectedCrossSellProducts.map((p) => ({
+								id: p.id,
+								title: p.name,
+								subtitle: describePrice(p),
+							})),
+							onChange: (ids: string[]) =>
+								setFormData((prev) => ({
+									...prev,
+									selectedCrossSellProducts: ids
+										.map((id) => prev.selectedCrossSellProducts.find((p) => p.id === id))
+										.filter(Boolean),
+								})),
+						})
+					}
+					onRemove={(id) => {
+						if (!isSaving) handleRemoveProduct(id);
+					}}
+				/>
+				{!!errors.products && formData.selectedCrossSellProducts.length === 0 && (
+					<Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.products}</Text>
+				)}
+
+				</FormColumns>
 			</KeyboardAwareScrollView>
 
 			<View
@@ -315,6 +352,7 @@ export const CrossSellAssociation = () => {
 			>
 				<PrimaryButton
 					title={`Guardar cambios`}
+					style={saveBarButtonStyle}
 					onPress={handleSave}
 					disabled={isSaving}
 					loading={isSaving}

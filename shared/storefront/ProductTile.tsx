@@ -3,46 +3,48 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { formatMoney } from "@/utils/orderUi";
-import type { CatalogProduct } from "@/hooks/useBusinessCatalog";
+import { formatMoney } from "./format";
+import type { CatalogProduct } from "./useBusinessCatalog";
 
 interface Props {
 	product: CatalogProduct;
 	/** Motivo por el que no se puede pedir (pausado, agotado…); null si sí. */
 	blocked: string | null;
-	quantity: number;
+	quantity?: number;
 	onOpen: () => void;
-	onAdd: () => void;
-	onStepUp: () => void;
-	onStepDown: () => void;
+	/** Sin `onAdd` la tarjeta no lleva control de carrito (vista previa del negocio). */
+	onAdd?: () => void;
+	onStepUp?: () => void;
+	onStepDown?: () => void;
 }
 
 /** Tarjeta de producto para las secciones en cuadrícula: la imagen manda (estilo apps de comida a domicilio). */
-export const ProductTile = ({ product, blocked, quantity, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
+export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
 	const { colors } = useTheme();
 	const hasImage = !!product.imageUrl;
 	const showSale = product.compareAtPrice != null && product.compareAtPrice > product.price;
 
-	const control = blocked ? null : quantity > 0 ? (
-		<View style={[styles.stepper, { backgroundColor: colors.clientBg }]}>
-			<TouchableOpacity onPress={onStepDown} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Quitar uno de ${product.name}`}>
-				<Ionicons name="remove" size={20} color={colors.textOnPrimary} />
+	const control =
+		blocked || !onAdd ? null : quantity > 0 ? (
+			<View style={[styles.stepper, { backgroundColor: colors.clientBg }]}>
+				<TouchableOpacity onPress={onStepDown} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Quitar uno de ${product.name}`}>
+					<Ionicons name="remove" size={20} color={colors.textOnPrimary} />
+				</TouchableOpacity>
+				<Text style={[styles.stepQty, { color: colors.textOnPrimary }]}>{quantity}</Text>
+				<TouchableOpacity onPress={onStepUp} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Agregar otro ${product.name}`}>
+					<Ionicons name="add" size={20} color={colors.textOnPrimary} />
+				</TouchableOpacity>
+			</View>
+		) : (
+			<TouchableOpacity
+				onPress={onAdd}
+				hitSlop={8}
+				accessibilityLabel={`Agregar ${product.name}`}
+				style={[styles.plus, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+			>
+				<Ionicons name="add" size={22} color={colors.textPrimaryLight} />
 			</TouchableOpacity>
-			<Text style={[styles.stepQty, { color: colors.textOnPrimary }]}>{quantity}</Text>
-			<TouchableOpacity onPress={onStepUp} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Agregar otro ${product.name}`}>
-				<Ionicons name="add" size={20} color={colors.textOnPrimary} />
-			</TouchableOpacity>
-		</View>
-	) : (
-		<TouchableOpacity
-			onPress={onAdd}
-			hitSlop={8}
-			accessibilityLabel={`Agregar ${product.name}`}
-			style={[styles.plus, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-		>
-			<Ionicons name="add" size={22} color={colors.textPrimaryLight} />
-		</TouchableOpacity>
-	);
+		);
 
 	return (
 		<TouchableOpacity

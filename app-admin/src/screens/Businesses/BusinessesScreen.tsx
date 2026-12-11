@@ -7,7 +7,8 @@ import { listBusinesses, type BusinessSort, type BusinessStatus } from "@/api/ad
 import { useDebounced, usePagedList } from "@/hooks/useAdminData";
 import { SearchList } from "@/components/SearchList";
 import { SortMenu } from "@/components/SortMenu";
-import { Avatar, Badge, FilterTabs, Row, TabScreen, TAB_BAR_SPACE } from "@/components/ui";
+import { Avatar, Badge, FilterTabs, Row, TabScreen } from "@/components/ui";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { BUSINESS_STATUS } from "@/utils/labels";
 import { money } from "@/utils/format";
 
@@ -27,6 +28,7 @@ const SORTS: { value: BusinessSort; label: string }[] = [
 ];
 
 export const BusinessesScreen = () => {
+	const tabBarSpace = useTabBarClearance();
 	const navigation = useNavigation<any>();
 	const route = useRoute<any>();
 	const { colors } = useTheme();
@@ -52,7 +54,7 @@ export const BusinessesScreen = () => {
 				keyOf={(b) => b.id}
 				emptyTitle="Sin resultados"
 				emptyText="Prueba con otro filtro o búsqueda."
-				bottomSpace={TAB_BAR_SPACE}
+				bottomSpace={tabBarSpace}
 				header={
 					<FilterTabs
 						value={status}

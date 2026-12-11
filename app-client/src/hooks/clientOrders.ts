@@ -395,7 +395,7 @@ export const useClientActions = () => {
 		type: ErrandType;
 		description: string;
 		pickupAddress: string;
-		/** "Estado|Municipio" donde se hace (la base ofrece el mandado solo a quien cubre origen y entrega). */
+		/** Clave de zona ("Estado|Municipio" o "Estado|Municipio|Localidad") donde se hace (la base ofrece el mandado solo a quien cubre origen y entrega). */
 		pickupMunicipality: string;
 		deliveryAddress: string;
 		/** Dirección guardada donde se entrega (la base exige que tenga municipio). */

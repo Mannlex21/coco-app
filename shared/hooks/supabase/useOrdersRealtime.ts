@@ -17,6 +17,7 @@ export const useOrdersRealtime = () => {
 	const supabase = useSupabaseContext();
 	const businessId = useAppStore((state) => state.activeBusiness?.id);
 	const clearOrders = useOrderStore((state) => state.clearOrders);
+	const markLoaded = useOrderStore((state) => state.markLoaded);
 	const { fetchOrders, refreshOrder } = useOrders();
 
 	// Los handlers cambian de identidad en cada render; la suscripcion no debe reiniciarse.
@@ -29,7 +30,8 @@ export const useOrdersRealtime = () => {
 		if (!businessId) return;
 
 		clearOrders();
-		handlers.current.fetchOrders();
+		// Con o sin error la carga inicial termina: la pantalla de arranque no debe quedarse esperando.
+		Promise.resolve(handlers.current.fetchOrders()).finally(markLoaded);
 
 		const safeRefresh = (orderId: string) =>
 			handlers.current
@@ -73,5 +75,5 @@ export const useOrdersRealtime = () => {
 			appStateSub.remove();
 			supabase.removeChannel(channel);
 		};
-	}, [supabase, businessId, clearOrders]);
+	}, [supabase, businessId, clearOrders, markLoaded]);
 };

@@ -11,11 +11,9 @@ import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
-import { useAppFonts, useMinimumDuration, useSessionBootstrap } from "@coco/shared/hooks";
+import { useAppFonts, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
-// Un ciclo del loader: C con nuez → o con brote → de vuelta, más un respiro.
-const LOADER_MIN_MS = 3600;
 
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
@@ -40,8 +38,9 @@ function AppContent() {
 
 	const { retrySession } = useSessionBootstrap(supabase, { role: "client", loadBusiness: false });
 
-	// El loader dura al menos un ciclo completo de su animación (≈3.2 s).
-	const showLoader = useMinimumDuration(isLoadingAuth, LOADER_MIN_MS);
+	// La espera de la sesión se muestra con el loader de Coco y, al terminar, el velo sigue sobre la app (que ya carga
+	// por debajo) hasta cerrar la vuelta de la animación: dura lo que tarde todo, mínimo una vuelta, sin máximo.
+	const holdLoader = useLoaderGate(isLoadingAuth);
 
 	// La tipografía (Inter) carga antes de dibujar cualquier texto.
 	if (!fontsReady) return null;
@@ -58,7 +57,7 @@ function AppContent() {
 	}
 
 	// Cargas posteriores (p. ej. al iniciar sesión): loader propio, no el splash.
-	if (showLoader) {
+	if (isLoadingAuth) {
 		return <CocoLoader color={currentColors.clientBg} />;
 	}
 
@@ -86,6 +85,7 @@ function AppContent() {
 								/>
 							)}
 						</NavigationContainer>
+						<CocoLoader overlay visible={holdLoader} color={currentColors.clientBg} />
 					</DialogProvider>
 				</ContextMenuProvider>
 			</SafeAreaView>

@@ -12,7 +12,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { Ionicons } from "@expo/vector-icons";
-import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
+import { ScreenHeader, PrimaryButton, saveBarButtonStyle } from "@coco/shared/components";
 import { Modifier } from "@coco/shared/core/entities/Modifier";
 import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
 
@@ -109,6 +109,7 @@ export const ModifierPicker = () => {
 			>
 				<PrimaryButton
 					title={`Listo (${selectedIds.length})`}
+					style={saveBarButtonStyle}
 					onPress={confirm}
 					marginBottom={Math.max(insets.bottom, Spacing.md)}
 				/>

@@ -23,8 +23,8 @@ import { useDialog } from "@coco/shared/providers";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
-import { MunicipalityPicker } from "@coco/shared/components/MunicipalityPicker";
+import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
+import { ZonePicker } from "@coco/shared/components/ZonePicker";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
@@ -49,7 +49,7 @@ export const ErrandScreen = () => {
 	const [type, setType] = useState<ErrandType>((useRoute<any>().params?.type as ErrandType) ?? "simple");
 	const [description, setDescription] = useState("");
 	const [pickup, setPickup] = useState("");
-	// Municipio donde se hace: por defecto el de la entrega hasta que el cliente elija otro.
+	// Zona donde se hace: por defecto la de la entrega hasta que el cliente elija otro.
 	const [pickupKeyChoice, setPickupKeyChoice] = useState<string | null | undefined>(undefined);
 	const pickupKey = pickupKeyChoice === undefined ? (address?.municipalityKey ?? null) : pickupKeyChoice;
 	const [advanceText, setAdvanceText] = useState("");
@@ -79,7 +79,7 @@ export const ErrandScreen = () => {
 	const problem = (() => {
 		if (description.trim().length < 3) return "Describe lo que necesitas (mínimo 3 caracteres).";
 		if (pickup.trim().length < 3) return "Indica dónde se hace el mandado.";
-		if (!pickupKey) return "Elige el estado y el municipio donde se hace el mandado.";
+		if (!pickupKey) return "Elige el estado y el municipio (y la zona, si es fuera de la ciudad) donde se hace el mandado.";
 		if (!address) return "Elige o agrega tu dirección de entrega.";
 		if (advance < 0 || advance > maxAdvance) return `El dinero a adelantar no puede pasar de ${formatMoney(maxAdvance)}.`;
 		if (type === "freight" && !minVehicle) return "Elige el vehículo para el flete.";
@@ -105,6 +105,8 @@ export const ErrandScreen = () => {
 				minVehicle,
 				requestId: requestId.current,
 			});
+			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
+			await finishLoaderCycle();
 			navigation.popToTop();
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
@@ -145,10 +147,10 @@ export const ErrandScreen = () => {
 					placeholder="Negocio, banco, oficina o dirección"
 					maxLength={200}
 				/>
-				<Block title={type === "document" ? "Municipio donde se recoge" : "Municipio donde se hace"}>
-					<MunicipalityPicker value={pickupKey} onChange={setPickupKeyChoice} />
+				<Block title={type === "document" ? "Zona donde se recoge" : "Zona donde se hace"}>
+					<ZonePicker value={pickupKey} onChange={setPickupKeyChoice} />
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Solo lo verán repartidores que trabajan en este municipio y en el de entrega.
+						Solo lo verán repartidores que trabajan en esta zona y en la de entrega.
 					</Text>
 				</Block>
 

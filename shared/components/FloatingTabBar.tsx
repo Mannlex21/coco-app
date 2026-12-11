@@ -151,6 +151,7 @@ export const FloatingTabBar = ({
 						onPress={() => go(route.name, route.key, focused)}
 						style={[
 							styles.round,
+							!!roundBadge && styles.roundWide,
 							surface,
 							focused && { backgroundColor: accent, borderColor: accent },
 						]}
@@ -167,17 +168,10 @@ export const FloatingTabBar = ({
 							color={focused ? colors.textOnPrimary : colors.textPrimaryLight}
 						/>
 						{!!roundBadge && (
-							<View
-								style={[
-									styles.badge,
-									{
-										backgroundColor: accent,
-										borderColor: colors.backgroundLight,
-									},
-								]}
-							>
-								<Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>
-									{roundBadge}
+							// Insignia circular: invertida cuando el botón está activo (su fondo ya es el color del rol).
+							<View style={[styles.roundCount, { backgroundColor: focused ? colors.textOnPrimary : accent }]}>
+								<Text style={[styles.roundCountText, { color: focused ? accent : colors.textOnPrimary }]}>
+									{roundBadge > 9 ? "+9" : roundBadge}
 								</Text>
 							</View>
 						)}
@@ -225,25 +219,17 @@ const styles = StyleSheet.create({
 	},
 	label: { fontSize: 10 },
 	round: {
-		width: 60,
+		minWidth: 60,
 		height: 60,
 		borderRadius: 30,
 		borderWidth: 1,
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	badge: {
-		position: "absolute",
-		top: 6,
-		right: 6,
-		minWidth: 18,
-		height: 18,
-		paddingHorizontal: 4,
-		borderRadius: 9,
-		borderWidth: 2,
-		alignItems: "center",
-		justifyContent: "center",
-	},
+	// Con pendientes el botón se ensancha: el número va a un costado del icono y la cápsula cede ese ancho.
+	roundWide: { flexDirection: "row-reverse", gap: 6, paddingHorizontal: 16 },
+	roundCount: { minWidth: 26, height: 26, paddingHorizontal: 6, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+	roundCountText: { fontSize: 12, fontWeight: "800" },
 	tabDot: {
 		position: "absolute",
 		top: -2,
@@ -253,5 +239,4 @@ const styles = StyleSheet.create({
 		borderRadius: 5,
 		borderWidth: 2,
 	},
-	badgeText: { fontSize: 10, fontWeight: "800" },
 });

@@ -17,6 +17,7 @@ import { Section } from "@coco/shared/core/entities";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import {
 	PrimaryButton,
+	saveBarButtonStyle,
 	ScreenHeader,
 	SearchInput,
 } from "@coco/shared/components";
@@ -162,6 +163,7 @@ export const SectionPicker = () => {
 			>
 				<PrimaryButton
 					title={`Guardar cambios (${selectedSectionIds.length})`}
+					style={saveBarButtonStyle}
 					onPress={handleFinish}
 					marginBottom={
 						Math.max(insets.bottom, Spacing.md)

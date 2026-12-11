@@ -4,19 +4,21 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
-import { MunicipalityPicker, splitMunicipalityKey as label } from "@coco/shared/components/MunicipalityPicker";
-import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { AddZonesSheet } from "@coco/shared/components/AddZonesSheet";
+import { FloatingSaveButton, ScreenHeader, useSaveButtonClearance } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { selectScopeKey, useAddressStore } from "@coco/shared/hooks/useAddresses";
+import { splitZoneKey, zoneLabel } from "@coco/shared/utils/address";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 /**
- * Alcance del repartidor (tabla driver_coverage): municipios donde acepta trabajar. Como independiente solo le
- * llegan pedidos y mandados que recogen Y entregan dentro de esta lista (lo filtra la base). Los pedidos de los
- * negocios donde es repartidor propio no dependen de ella.
+ * Alcance del repartidor (tabla driver_coverage): zonas donde acepta trabajar. Una zona es un municipio (su ciudad con
+ * todas sus colonias) o una localidad lejos de la ciudad (ej. Coamiles, en Tuxpan), que se agrega aparte porque no
+ * todos quieren ir tan lejos. Como independiente solo le llegan pedidos y mandados que recogen Y entregan dentro de
+ * esta lista (lo filtra la base). Los pedidos de los negocios donde es repartidor propio no dependen de ella.
  */
 export const CoverageScreen = () => {
 	const navigation = useNavigation<any>();
@@ -28,7 +30,8 @@ export const CoverageScreen = () => {
 	const homeKey = useAddressStore(selectScopeKey);
 	const [keys, setKeys] = useState<string[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [picked, setPicked] = useState<string | null>(null);
+	const [adding, setAdding] = useState(false);
+	const saveClearance = useSaveButtonClearance();
 	const [saving, setSaving] = useState(false);
 
 	const load = useCallback(async () => {
@@ -41,29 +44,35 @@ export const CoverageScreen = () => {
 		if (error) {
 			showDialog({ title: "No se pudo cargar", message: "Revisa tu conexión e inténtalo de nuevo.", intent: "error" });
 		} else {
-			const list = (data ?? []).map((c) => c.municipality_key);
-			setKeys(list);
-			// Sin ninguno: se sugiere el de su dirección predeterminada.
-			if (list.length === 0) setPicked(homeKey);
+			setKeys((data ?? []).map((c) => c.municipality_key));
 		}
 		setLoading(false);
-	}, [supabase, userId, homeKey, showDialog]);
+	}, [supabase, userId, showDialog]);
 
 	useEffect(() => {
 		load();
 	}, [load]);
 
-	const add = async () => {
-		if (!picked || !userId) return;
-		if (keys.includes(picked)) {
-			return showDialog({ title: "Ya está en tu lista", message: `${label(picked).municipality} ya está en tu lista.`, intent: "info" });
+	/** Agrega las zonas elegidas en la hoja; true si salió bien (la hoja se cierra). */
+	const add = async (picked: string[]): Promise<boolean> => {
+		if (picked.length === 0 || !userId) return false;
+		// Las que ya tiene se omiten: elegir «Todas» no obliga a quitar antes las que ya tiene.
+		const fresh = picked.filter((key) => !keys.includes(key));
+		if (fresh.length === 0) {
+			return showDialog({
+				title: "Ya están en tu lista",
+				message: picked.length === 1 ? `${zoneLabel(picked[0])} ya está en tu lista.` : "Esas zonas ya están en tu lista.",
+				intent: "info",
+			}), false;
 		}
 		setSaving(true);
-		const { error } = await supabase.from("driver_coverage").insert({ driver_id: userId, municipality_key: picked });
+		const { error } = await supabase
+			.from("driver_coverage")
+			.insert(fresh.map((key) => ({ driver_id: userId, municipality_key: key })));
 		setSaving(false);
-		if (error) return showDialog({ title: "No se pudo agregar", message: error.message, intent: "error" });
-		setKeys((k) => [...k, picked]);
-		setPicked(null);
+		if (error) return showDialog({ title: "No se pudo agregar", message: error.message, intent: "error" }), false;
+		setKeys((k) => [...k, ...fresh]);
+		return true;
 	};
 
 	const remove = (key: string) =>
@@ -71,8 +80,8 @@ export const CoverageScreen = () => {
 			title: "Dejar de trabajar aquí",
 			message:
 				keys.length === 1
-					? `Es tu único municipio: sin ninguno no recibirás ofertas como independiente. ¿Quitar ${label(key).municipality}?`
-					: `Ya no recibirás pedidos que recojan o entreguen en ${label(key).municipality}. ¿Continuar?`,
+					? `Es tu única zona: sin ninguna no recibirás ofertas como independiente. ¿Quitar ${zoneLabel(key)}?`
+					: `Ya no recibirás pedidos que recojan o entreguen en ${zoneLabel(key)}. ¿Continuar?`,
 			type: "options",
 			intent: "error",
 			confirmText: "Quitar",
@@ -89,48 +98,56 @@ export const CoverageScreen = () => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title="Municipios donde trabajas" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title="Zonas donde trabajas" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			{loading ? (
 				<ActivityIndicator style={{ marginTop: Spacing.xl }} color={colors.driverBg} />
 			) : (
 				<ScrollView
-					contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, Spacing.md) + Spacing.lg }]}
+					contentContainerStyle={[styles.content, { paddingBottom: saveClearance }]}
 					keyboardShouldPersistTaps="handled"
 					showsVerticalScrollIndicator={false}
 				>
 					<Text style={{ color: colors.textSecondaryLight }}>
-						Como independiente solo recibes pedidos y mandados que se recogen y se entregan en estos municipios.
+						Como independiente solo recibes pedidos y mandados que se recogen y se entregan en estas zonas. Elegir un
+						municipio cubre su ciudad y colonias; las localidades lejos de la ciudad se agregan por separado.
 						Los pedidos de los negocios donde eres repartidor propio te llegan igual.
 					</Text>
 					{keys.length === 0 && (
 						<Text style={{ color: colors.error }}>
-							No tienes municipios: no recibirás ofertas como independiente. Agrega al menos uno.
+							No tienes zonas: no recibirás ofertas como independiente. Agrega al menos una.
 						</Text>
 					)}
 					{keys.map((key) => {
-						const { state: st, municipality: mun } = label(key);
+						const { state: st, municipality: mun, zone } = splitZoneKey(key);
+						const name = zone || mun;
 						return (
 							<View key={key} style={[styles.row, { borderColor: colors.borderLight }]}>
 								<Ionicons name="location-outline" size={20} color={colors.driverBg} />
 								<View style={{ flex: 1 }}>
-									<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{mun}</Text>
+									<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{name}</Text>
 									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-										{st}
+										{zone ? `Fuera de la ciudad · ${mun}, ${st}` : `Ciudad y colonias · ${st}`}
 										{key === homeKey ? " · Tu dirección" : ""}
 									</Text>
 								</View>
-								<TouchableOpacity onPress={() => remove(key)} hitSlop={10} accessibilityLabel={`Quitar ${mun}`}>
+								<TouchableOpacity onPress={() => remove(key)} hitSlop={10} accessibilityLabel={`Quitar ${name}`}>
 									<Ionicons name="trash-outline" size={20} color={colors.textSecondaryLight} />
 								</TouchableOpacity>
 							</View>
 						);
 					})}
 
-					<Text style={[styles.subtitle, { color: colors.textPrimaryLight }]}>Agregar municipio</Text>
-					<MunicipalityPicker value={picked} onChange={setPicked} />
-					<PrimaryButton title="Agregar" loading={saving} disabled={!picked} onPress={add} />
 				</ScrollView>
 			)}
+			{!loading && <FloatingSaveButton title="Agregar zonas" onPress={() => setAdding(true)} />}
+			<AddZonesSheet
+				visible={adding}
+				onClose={() => setAdding(false)}
+				onAdd={add}
+				saving={saving}
+				// Sin ninguna zona se sugiere la de su dirección predeterminada.
+				initial={keys.length === 0 && homeKey ? [homeKey] : []}
+			/>
 		</View>
 	);
 };
@@ -145,5 +162,4 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 		borderRadius: BorderRadius.md,
 	},
-	subtitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, marginTop: Spacing.md },
 });

@@ -842,6 +842,51 @@ Guardar sin salir del formulario ya no duplica (Producto, Sección y Grupo de mo
 | S25-UI6 | UI | app-client: título largo, descripción larga, sin descripción, producto bloqueado (aviso en rojo) | Título 2 líneas, descripción 2 con «…»; sin descripción no deja renglón vacío; bloqueado conserva aviso y opacidad. Captura | UI | ⬜ |
 | S25-UI7 | UI | Tema oscuro y pantalla 360×640 en business y client | Contraste correcto con los tokens del tema; nada se corta ni se sale. Capturas | UI | ⬜ |
 
+### S26 — Zonas de reparto: localidades lejos de la cabecera (migraciones 10000–10100, 11-Dic)
+
+La unidad del alcance y las tarifas pasa de municipio a **zona**: zona base (`Estado|Municipio`, la cabecera con sus colonias) o zona foránea (`Estado|Municipio|Localidad`, ej. `Nayarit|Tuxpan|Coamiles`; localidad del INEGI con ≥ 500 hab. a ≥ 4 km de la cabecera). Catálogo en `mx_zones` y `shared/data/mexicoZones.json`. La clave de zona de una dirección la calcula la base desde `address_parts` (`zone`, o la colonia si no trae `zone`). Cubrir un municipio no cubre sus foráneas. Datos de prueba: Tuxpan (Nayarit) tiene 4 foráneas: Coamiles, Palma Grande, Peñas y Unión de Corrientes (todas coinciden con una colonia del CP 63660 / 63670).
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S26-HP1 | HP | app-client: Direcciones → nueva; CP 63660 y colonia «Coamiles» | Aparece «Zona de entrega: Coamiles (fuera de la ciudad)…»; al guardar, `user_addresses.municipality_key` = `Nayarit\|Tuxpan\|Coamiles` y `address_parts->>'zone'` = `Coamiles` | UI/SQL | ⬜ |
+| S26-HP2 | HP | Dirección con CP 63200 (Tuxpan Centro) | Sin línea de zona; clave `Nayarit\|Tuxpan`; `zone` = `""` | UI/SQL | ⬜ |
+| S26-HP3 | HP | CP inexistente, estado Nayarit, municipio Tuxpan, colonia escrita «Otra» | Aparece el selector «Zona de entrega» con «Tuxpan (ciudad y colonias)» y las 4 foráneas; elegir Peñas guarda la clave de Peñas | UI/SQL | ⬜ |
+| S26-HP4 | HP | Escribir a mano la colonia «coamiles» (sin acentos/mayúsculas) | La zona se asigna sola a Coamiles | UI | ⬜ |
+| S26-HP5 | HP | app-driver: Zonas donde trabajas → Agregar: Nayarit, Tuxpan | Aparece el selector de zona (ciudad y colonias por defecto); agregar la base crea `Nayarit\|Tuxpan`; agregar «Coamiles (fuera de la ciudad)» crea otra fila y se lista como «Coamiles» con «Fuera de la ciudad · Tuxpan, Nayarit» | UI/SQL | ⬜ |
+| S26-HP6 | HP | Repartidor independiente con solo `Nayarit\|Tuxpan`; mandado recogido en Tuxpan y entregado en una dirección de Coamiles | No recibe oferta (no cubre Coamiles); al agregar Coamiles se le ofrece el mandado abierto en el acto | SQL/UI | ⬜ |
+| S26-HP7 | HP | app-business: Zonas que atiendes → agregar Coamiles (modo propio: con costo) | El cliente con dirección en Coamiles ve el negocio y puede pedirle a domicilio | UI/SQL | ⬜ |
+| S26-HP8 | HP | app-admin: Más → Tarifas entre zonas (negocio con repartidor de la plataforma que atiende Coamiles) | Aparece «Tuxpan (Nayarit) ↔ Coamiles, Tuxpan (Nayarit)» en «Sin tarifa» con «Hay negocios que la necesitan»; al fijar $25 el cliente de Coamiles ve «Incluye $25 por envío entre zonas» | UI/SQL | ⬜ |
+| S26-NEG1 | NEG | Cliente con dirección en Coamiles y negocio que solo atiende `Nayarit\|Tuxpan` | El negocio no aparece en su directorio; por API `orders` a domicilio falla con «Este negocio no entrega en Coamiles. Elige otra dirección o un negocio de tu zona» | SQL/UI | ⬜ |
+| S26-NEG2 | NEG | Pedido entre Tuxpan base y Coamiles sin tarifa del admin (negocio con repartidor de la plataforma) | «Envío no disponible a tu municipio por ahora» (mismo camino que S21) | SQL/UI | ⬜ |
+| S26-NEG3 | NEG | Mismo municipio, misma zona (negocio y cliente en Tuxpan base) | Sin recargo ni bloqueo | SQL | ⬜ |
+| S26-NEG4 | NEG | Dueño intenta quitar la zona donde está su negocio | «No puedes quitar la zona donde está tu negocio» | UI/SQL | ⬜ |
+| S26-SEC1 | SEC | Por API: insertar `user_addresses` con `address_parts.zone` = `Inventada` | Se guarda con la zona base (el nombre no existe en `mx_zones`); no hay error ni clave inventada | SQL | ⬜ |
+| S26-SEC2 | SEC | Por API: `driver_coverage`/`business_coverage` con clave `Nayarit\|Tuxpan\|Nada` o `orders.pickup_municipality_key` puesto a mano | Rechazado por la llave foránea a `mx_zones`; `create_errand` con esa clave: «Elige el estado y el municipio donde se hace el mandado» | SQL | ⬜ |
+| S26-DAT1 | DAT | Antes y después de la migración 10100: direcciones y negocios con colonia distinta de una foránea | Conservan `Estado\|Municipio`; ningún pedido, oferta ni tarifa existente cambia | SQL | ⬜ |
+| S26-DAT2 | DAT | Dirección y negocio existentes con colonia «Coamiles» | Pasan a `Nayarit\|Tuxpan\|Coamiles`; el negocio conserva su cobertura anterior y suma la nueva | SQL | ⬜ |
+| S26-UI1 | UI | Tema oscuro y 360×640: formulario de dirección con zona, selector de zona en app-driver y app-business | Sin cortes; la lista de zonas se busca escribiendo | UI | ⬜ |
+
+### S27 — Loaders reales (mínimo una vuelta, sin máximo) y selección múltiple de zonas (11-Dic)
+
+Los loaders de Coco duran lo que tarde la carga real, nunca menos de una vuelta de la animación (3.2 s) y se cierran al final de una vuelta; todos comparten el mismo reloj, así que el relevo entre uno y otro no reinicia la animación. En las gates posteriores al login no queda ningún indicador genérico. Además, las zonas de business/driver se eligen en grupo (una, varias o «Todas»).
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S27-HP1 | HP | Iniciar sesión en app-business (dueño con negocio) con red buena | Un solo loader continuo desde que se toca «Iniciar sesión» hasta ver Inicio con las tarjetas ya acomodadas: sin indicador genérico en medio y sin que la animación se reinicie al cambiar de pantalla de carga; dura ≥ una vuelta | UI | ⬜ |
+| S27-HP2 | HP | Igual en app-client (Inicio con negocios), app-driver y app-admin (Resumen) | Un solo loader continuo hasta que se ve la primera pantalla ya cargada | UI | ⬜ |
+| S27-HP3 | HP | Carga lenta (limitar la red a 3G o con latencia alta) al iniciar sesión | El loader sigue todo el tiempo necesario (más de 10 s si hace falta, sin tope) y se cierra al final de una vuelta, cuando ya hay datos | UI | ⬜ |
+| S27-HP4 | HP | Carga rapidísima (red local) | El loader se ve al menos una vuelta completa (≈3.2 s) y se cierra al final de una vuelta, sin cortarse | UI | ⬜ |
+| S27-HP5 | HP | app-client: confirmar un pedido a domicilio y un mandado | El loader completa su vuelta antes de abrir el detalle del pedido (no se corta al navegar), con la red rápida y lenta | UI | ⬜ |
+| S27-NEG1 | NEG | Dueño sin negocio activo (cuenta nueva) en app-business | No queda atrapado en el loader (no hay pedidos que esperar): tras la vuelta mínima llega a la pantalla para crear su negocio | UI | ⬜ |
+| S27-NEG2 | NEG | Sin red al iniciar sesión con sesión guardada | Sigue la pantalla de reintento de sesión existente; el loader no deja la app bloqueada | UI | ⬜ |
+| S27-UI2 | UI | Tablet: Perfil → tocar un negocio (menú con Información, Zonas, Horarios…) | Se ve el botón «Cancelar» y la X de cerrar (la hoja no pasa de 560 px, libera la barra del sistema y se desplaza si no cabe) | UI | ⬜ |
+| S27-UI3 | UI | Zonas que atiendes / Zonas donde trabajas: botón flotante «Agregar zonas» | La lista queda sola; el botón abre una hoja desde abajo con el selector y, en business con envío propio, el costo; al agregar se cierra y la lista se actualiza | UI | ⬜ |
+| S27-HP6 | HP | app-driver: Zonas donde trabajas → estado Nayarit, municipio Tuxpan → botón «Agregar zonas» → «Zonas» → «Todas» → «Agregar 5 zonas» | Se crean 5 filas en `driver_coverage` (Tuxpan base + Coamiles, Palma Grande, Peñas, Unión de Corrientes); el selector se vacía | UI/SQL | ⬜ |
+| S27-HP7 | HP | Igual con solo «Coamiles» y «Peñas» marcadas | Solo esas dos se agregan; el resumen del selector dice «Coamiles y 1 más» | UI/SQL | ⬜ |
+| S27-HP8 | HP | app-business en modo «Mis repartidores»: elegir «Todas» las de Tuxpan y un costo $20 | Las 5 zonas quedan con costo $20 (`business_coverage.delivery_cost`); sin costo el botón avisa «Escribe un monto…» y no agrega nada | UI/SQL | ⬜ |
+| S27-NEG3 | NEG | Elegir «Todas» cuando ya se atienden algunas | Solo se agregan las que faltan; si ya están todas: «Ya las atiendes» / «Ya están en tu lista» | UI | ⬜ |
+| S27-UI1 | UI | Diálogo de zonas con municipio de muchas zonas (Culiacán, 100+) | Aparece el buscador, «Todas (N)» marca y desmarca todas, «Listo (n)» cierra; nada se corta en 360×640 ni en tema oscuro | UI | ⬜ |
+
 ## 7. Matriz de cobertura por tipo de caso
 
 Dónde se ejerce cada tipo (para detectar huecos entre sesiones):
@@ -1132,6 +1177,7 @@ Cada fila es una regla que el código no tenía o tenía distinta y que se fijó
 | R77 | **Catálogo: guardar = actualizar tras el alta** (Producto, Sección, Grupo de modificadores): `saveProduct`/`saveSection`/`saveModifierGroup` devuelven el id guardado y el formulario lo conserva, así que guardar otra vez sin salir actualiza la misma fila; la foto local ya subida se sustituye por su URL y no se sube de nuevo. **Tarjeta de producto en lista**: título (2 líneas), precio, descripción (2 líneas) a la izquierda; con `imageUrl` imagen de 96 px a la derecha a todo el alto de la fila, sin imagen ni bloque ni hueco. Además (L-74): «Cita sin confirmar» (`strike_warning`) solo se dispara cuando la cita vence porque el negocio no respondió | S25 (petición del dueño 10-Dic), L-74 | 9500, shared, app-business, app-client |
 | R78 | **Producto: «Mostrar imagen»** (`products.show_image`, por defecto true): en false el producto no guarda imagen (`image_url` se limpia) y app-client no pinta ninguna, ni la de relleno (detalle, carrito, listas). `duplicate_product` conserva la preferencia. **Sección: desplazamiento** (`sections.scroll_direction` vertical/horizontal; horizontal solo con visualización cuadrícula, check en base): cuadrícula vertical = tarjetas con imagen en columnas; horizontal = una fila deslizable. **Grupo de modificadores**: «Nombre interno» obligatorio; al crear se rellena solo con el nombre visible (palabras unidas con `_`) hasta que se edita a mano | Petición del dueño 11-Dic | 9900, shared, app-business, app-client |
 | R79 | **Encabezados y perfil unificados** en las 4 apps (`TabHeader`: texto pequeño y delgado arriba, grande debajo, campana a la derecha); bandeja de avisos compartida (`Inbox`, `NotificationPrefs` solo en cliente/negocio/repartidor); perfil con submenús en cajas (`MenuKit`); versión única `APP_VERSION_LABEL`; formulario «Mi perfil» en columnas en tablet con «Guardar cambios» fijo abajo | Petición del dueño 11-Dic | shared, 4 apps |
+| R80 | **Zonas de reparto**: el alcance y las tarifas pasan de municipio a zona (zona base `Estado\|Municipio` o foránea `Estado\|Municipio\|Localidad`, ej. Coamiles en Tuxpan; localidades del INEGI con ≥ 500 hab. a ≥ 4 km de la cabecera, calculadas por `scripts/generate-inegi-localities.mjs`). `address_parts.zone` se asigna sola desde la colonia o se elige si la colonia se escribe a mano; cubrir un municipio no cubre sus foráneas; la tarifa es por pareja exacta de zonas. Las columnas conservan el nombre `municipality_key` pero guardan la clave de zona | Petición del dueño 11-Dic | 10000–10100, 4 apps, shared |
 
 **Respuestas a las dudas del dueño:** R2: el cliente manda precios al insertar el pedido y los artículos (la app arma el JSON con su carrito), pero la base ignora esos números y los recalcula con el catálogo; un cliente malicioso que cambie el precio vía API no cambia lo que paga. R12: "Storage por carpeta" = en el bucket `coco-media` cada archivo vive en una carpeta con id (por ejemplo `merchants/<id-del-negocio>/products/…`) y la base solo deja escribir en la carpeta propia; nadie puede sobrescribir las imágenes de otro. R18: una cita no se marca "realizada" antes de que empiece.
 

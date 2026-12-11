@@ -4,20 +4,18 @@ import {
 	StyleSheet,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
 import {
 	ScreenHeader,
 	InputField,
-	PrimaryButton,
+	FloatingSaveButton,
 } from "@coco/shared/components";
 import { useUser, useHasPassword } from "@coco/shared/hooks";
 import { useDialog } from "@coco/shared/providers";
 
 export const ChangePasswordScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { changePassword } = useUser();
 	const hasPassword = useHasPassword();
@@ -106,15 +104,12 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					autoCapitalize="none"
 					editable={!loading}
 				/>
-				<PrimaryButton
-					title="Guardar contraseña"
-					onPress={handleSave}
-					loading={loading}
-					marginBottom={insets.bottom}
-				/>
 				</>
 				)}
 			</View>
+			{hasPassword !== false && (
+				<FloatingSaveButton title="Guardar contraseña" onPress={handleSave} loading={loading} />
+			)}
 		</View>
 	);
 };

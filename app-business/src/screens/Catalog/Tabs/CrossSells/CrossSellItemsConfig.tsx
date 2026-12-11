@@ -12,10 +12,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	ScreenHeader,
 	PrimaryButton,
+	saveBarButtonStyle,
 	CustomDropdown,
 	InputField,
 } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
+import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 
 export const CrossSellItemsConfig = () => {
 	const navigation = useNavigation<any>();
@@ -28,14 +30,19 @@ export const CrossSellItemsConfig = () => {
 		onSaveConfig,
 		alreadySelectedProductIds = [],
 		originProductId,
+		// Si viene, se edita el precio de una sugerencia ya agregada (el producto no se puede cambiar).
+		editingItem,
 	} = route.params || {};
+	const isEditing = !!editingItem;
 
 	const allStoreProducts = useProductStore((state) => state.products || []);
 
 	const [selectedProductId, setSelectedProductId] = useState<string | null>(
-		null,
+		editingItem?.id ?? null,
 	);
-	const [overridePrice, setOverridePrice] = useState("");
+	const [overridePrice, setOverridePrice] = useState(
+		editingItem?.override_price != null ? String(editingItem.override_price) : "",
+	);
 
 	const productOptions = useMemo(() => {
 		return allStoreProducts
@@ -97,12 +104,13 @@ export const CrossSellItemsConfig = () => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
-				title="Configurar Sugerencia"
+				title={isEditing ? "Editar sugerencia" : "Agregar sugerencia"}
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
 
 			<View style={styles.content}>
+				<FormColumns>
 				<Text
 					style={[
 						styles.headerSub,
@@ -123,37 +131,36 @@ export const CrossSellItemsConfig = () => {
 					>
 						Producto Sugerido
 					</Text>
-					<CustomDropdown
-						placeholder="Selecciona un producto..."
-						options={productOptions}
-						value={selectedProductId}
-						onChange={(val) => {
-							setSelectedProductId(val);
-							if (!val) setOverridePrice("");
-						}}
-						colors={colors}
-					/>
+					{isEditing ? (
+						<Text style={[styles.priceText, { color: colors.textPrimaryLight }]}>
+							{selectedProductInfo?.name ?? editingItem.name}
+						</Text>
+					) : (
+						<CustomDropdown
+							placeholder="Selecciona un producto..."
+							options={productOptions}
+							value={selectedProductId}
+							onChange={(val) => {
+								setSelectedProductId(val);
+								if (!val) setOverridePrice("");
+							}}
+							colors={colors}
+						/>
+					)}
 				</View>
 
-				<View style={styles.inputContainer}>
-					<Text
-						style={[
-							styles.label,
-							{ color: colors.textSecondaryLight },
-						]}
-					>
-						Precio Original
-					</Text>
-					<Text
-						style={[
-							styles.priceText,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
-						{selectedProductInfo?.price
-							? `$${selectedProductInfo.price}`
-							: "Selecciona un producto"}
-					</Text>
+				<View style={styles.fieldWrapper}>
+					<InputField
+						label="Precio Original"
+						value={
+							selectedProductInfo?.price != null
+								? `$${Number(selectedProductInfo.price).toFixed(2)}`
+								: ""
+						}
+						placeholder="Selecciona un producto"
+						editable={false}
+						showLabel={true}
+					/>
 				</View>
 
 				<View style={styles.fieldWrapper}>
@@ -169,6 +176,8 @@ export const CrossSellItemsConfig = () => {
 						showLabel={true}
 					/>
 				</View>
+				<ColumnBreak />
+				</FormColumns>
 			</View>
 
 			<View
@@ -181,7 +190,8 @@ export const CrossSellItemsConfig = () => {
 				]}
 			>
 				<PrimaryButton
-					title="Guardar cambios"
+					title={isEditing ? "Listo" : "Agregar"}
+					style={saveBarButtonStyle}
 					onPress={handleFinish}
 					disabled={!selectedProductId}
 					marginBottom={

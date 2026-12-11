@@ -19,7 +19,7 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScreenHeader, PrimaryButton } from "@coco/shared/components";
+import { ScreenHeader, PrimaryButton, saveBarButtonStyle } from "@coco/shared/components";
 
 export const ProductPicker = () => {
 	const navigation = useNavigation<any>();
@@ -166,6 +166,7 @@ export const ProductPicker = () => {
 			>
 				<PrimaryButton
 					title={`Guardar cambios (${selectedProducts.length})`}
+					style={saveBarButtonStyle}
 					onPress={handleFinish}
 					marginBottom={
 						Math.max(insets.bottom, Spacing.md)

@@ -1,6 +1,7 @@
 import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import React, { useEffect, useState } from "react";
+import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -81,6 +82,8 @@ const TabNavigator = () => {
 	const invitations = useDriverStore(
 		(state) => state.links.filter((l) => l.status === "pending").length,
 	);
+	// El loader de Coco cubre las pestañas hasta que llega la primera carga (pedidos, vínculos y disponibilidad).
+	const driverLoaded = useDriverStore((state) => state.loaded);
 
 	return (
 		<>
@@ -108,6 +111,7 @@ const TabNavigator = () => {
 			<Tab.Screen name="Pedidos" component={OrdersScreen} />
 			<Tab.Screen name="Perfil" component={ProfileScreen} />
 		</Tab.Navigator>
+		<CocoLoader overlay visible={!driverLoaded} color={colors.driverBg} />
 		</>
 	);
 };
@@ -118,7 +122,7 @@ export const MainNavigator = () => {
 	// Primer paso del repartidor: con qué vehículo trabaja (se puede omitir).
 	const { vehicles, loaded: vehiclesLoaded, save: saveVehicle } = useVehicles();
 	const [skippedVehicle, setSkippedVehicle] = useState(false);
-	// Dirección con estado y municipio obligatoria (su municipio entra a «Municipios donde trabajas»).
+	// Dirección con estado y municipio obligatoria (su zona entra a «Zonas donde trabajas»).
 	const { missing: missingAddress, pending: addressPending } = useAddressGate();
 	if (suspended) return <SuspendedScreen />;
 	if (addressPending) return <AddressGatePending />;
@@ -171,7 +175,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen
 				name="Coverage"
 				component={CoverageScreen}
-				options={getScreenOptions("Municipios donde trabajas")}
+				options={getScreenOptions("Zonas donde trabajas")}
 			/>
 			<RootStack.Screen
 				name="UserSetup"

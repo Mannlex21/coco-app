@@ -1,0 +1,64 @@
+import { FlatList, StyleSheet, View } from "react-native";
+import { Spacing } from "@coco/shared/config/theme";
+import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
+import { ProductTile } from "./ProductTile";
+import type { ProductGroupRow } from "./rows";
+import type { CatalogProduct } from "./useBusinessCatalog";
+
+const CAROUSEL_TILE_WIDTH = 170;
+
+interface Props {
+	group: ProductGroupRow;
+	blockReason: (p: CatalogProduct) => string | null;
+	inCart?: Record<string, number>;
+	onOpen: (p: CatalogProduct) => void;
+	/** Sin `onAdd` no hay controles de carrito (vista previa). */
+	onAdd?: (p: CatalogProduct) => void;
+	onStepUp?: (p: CatalogProduct) => void;
+	onStepDown?: (p: CatalogProduct) => void;
+}
+
+/** Productos de una sección en cuadrícula (varias filas) o en carrusel (una fila que se desliza). */
+export const ProductGroup = ({ group, blockReason, inCart, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
+	const columns = useGridColumns(2);
+	const tile = (p: CatalogProduct) => (
+		<ProductTile
+			product={p}
+			blocked={blockReason(p)}
+			quantity={inCart?.[p.id] ?? 0}
+			onOpen={() => onOpen(p)}
+			onAdd={onAdd && (() => onAdd(p))}
+			onStepUp={onStepUp && (() => onStepUp(p))}
+			onStepDown={onStepDown && (() => onStepDown(p))}
+		/>
+	);
+
+	if (group.layout === "carousel") {
+		return (
+			<FlatList
+				horizontal
+				data={group.products}
+				keyExtractor={(p) => p.id}
+				showsHorizontalScrollIndicator={false}
+				contentContainerStyle={styles.carousel}
+				renderItem={({ item }) => <View style={styles.carouselTile}>{tile(item)}</View>}
+			/>
+		);
+	}
+	return (
+		<View style={styles.gridWrap}>
+			{group.products.map((p) => (
+				<View key={p.id} style={[styles.gridCell, { width: `${100 / columns}%` }]}>
+					{tile(p)}
+				</View>
+			))}
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	carousel: { paddingHorizontal: Spacing.lg, gap: Spacing.md, paddingVertical: Spacing.sm },
+	carouselTile: { width: CAROUSEL_TILE_WIDTH },
+	gridWrap: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: Spacing.lg - Spacing.xs, paddingVertical: Spacing.sm },
+	gridCell: { padding: Spacing.xs },
+});

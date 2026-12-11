@@ -22,6 +22,7 @@ import {
 } from "@/components/WeeklyScheduleField";
 import {
 	PrimaryButton,
+	saveBarButtonStyle,
 	ScreenHeader,
 	ToggleField,
 	InputField,
@@ -317,6 +318,7 @@ export const SectionForm = () => {
 			>
 				<PrimaryButton
 					title="Guardar Cambios"
+					style={saveBarButtonStyle}
 					onPress={handleSave}
 					loading={loadings.save} // Pasamos la carga de guardado aquí
 					marginBottom={Math.max(insets.bottom, 12)}

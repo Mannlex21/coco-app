@@ -25,6 +25,26 @@ type Editing =
 	| { kind: "vehicles"; item: VehicleType | null };
 
 const ID_CATEGORY = /^[a-z][a-z0-9_]{1,40}$/;
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+/** Íconos de transporte que ofrece Ionicons: el repartidor ve el elegido al registrar su vehículo. */
+const VEHICLE_ICONS: IconName[] = [
+	"bicycle-outline",
+	"walk-outline",
+	"speedometer-outline",
+	"car-outline",
+	"car-sport-outline",
+	"bus-outline",
+	"train-outline",
+	"subway-outline",
+	"boat-outline",
+	"airplane-outline",
+	"rocket-outline",
+	"cube-outline",
+	"cart-outline",
+	"trail-sign-outline",
+];
+
 const ID_VEHICLE = /^[a-z][a-z0-9_]{1,30}$/;
 
 export const CatalogsScreen = ({ navigation }: any) => {
@@ -54,7 +74,7 @@ export const CatalogsScreen = ({ navigation }: any) => {
 				{ key: "id", type: "text", label: "Clave", initial: v?.id ?? "", readOnly: !!v, required: true, placeholder: "tricycle", hint: "No se puede cambiar después." },
 				{ key: "label", type: "text", label: "Nombre", initial: v?.label ?? "", required: true },
 				{ key: "description", type: "text", label: "Descripción", initial: v?.description ?? "" },
-				{ key: "icon", type: "text", label: "Ícono (Ionicons)", initial: v?.icon ?? "car-outline", placeholder: "car-outline" },
+				{ key: "icon", type: "icon", label: "Ícono", icons: v?.icon && !VEHICLE_ICONS.includes(v.icon as IconName) ? [v.icon as IconName, ...VEHICLE_ICONS] : VEHICLE_ICONS, initial: v?.icon ?? "car-outline" },
 				{ key: "rank", type: "number", label: "Capacidad (rank)", initial: String(v?.rank ?? ""), required: true, hint: "Un vehículo de rank mayor puede hacer lo que pide uno menor." },
 				{ key: "requires_plate", type: "switch", label: "Exige placa", initial: v?.requires_plate ?? true },
 				{ key: "allows_freight", type: "switch", label: "Sirve para fletes", initial: v?.allows_freight ?? false },

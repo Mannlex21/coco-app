@@ -5,7 +5,15 @@ import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { InputField } from "@coco/shared/components/InputField";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { AddressField, AddressParts, STATE_NAMES, lookupPostalCode, municipalitiesOf } from "@coco/shared/utils/address";
+import {
+	AddressField,
+	AddressParts,
+	STATE_NAMES,
+	lookupPostalCode,
+	matchZone,
+	municipalitiesOf,
+	zonesOf,
+} from "@coco/shared/utils/address";
 
 interface Props {
 	value: AddressParts;
@@ -18,10 +26,16 @@ interface Props {
 const toOptions = (list: readonly string[]) => list.map((v) => ({ label: v, value: v }));
 const STATE_OPTIONS = toOptions(STATE_NAMES);
 const OTHER = "__otra__";
+/** Valor de la opción «ciudad y colonias» (zona base) en el selector de zona. */
+const BASE_ZONE = "__base__";
 
 /**
  * Campos de dirección: País → Código postal (rellena Estado y Municipio y ofrece sus colonias) → Estado →
- * Municipio → Colonia → calle. Si el código postal no existe, todo se puede llenar a mano. Lo usan cliente y negocio.
+ * Municipio → Colonia → (Zona de entrega) → calle. Si el código postal no existe, todo se puede llenar a mano. Lo usan
+ * cliente y negocio.
+ *
+ * La zona de entrega es la localidad lejos de la cabecera donde queda la dirección (ej. Coamiles, en Tuxpan): se asigna
+ * sola cuando la colonia elegida es una de esas localidades y, si la colonia se escribe a mano, se elige de la lista.
  */
 export const AddressFields = ({ value, onChange, editable = true, errors = {} }: Props) => {
 	const { colors } = useTheme();
@@ -32,22 +46,25 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 	const complete = value.postalCode.length === 5;
 	const listed = !!postal && postal.localities.includes(value.locality);
 	const typeLocality = !postal || otherLocality || (!!value.locality && !listed);
+	const zones = zonesOf(value.state, value.municipality);
 
 	const changePostalCode = (text: string) => {
 		const postalCode = text.replace(/\D/g, "").slice(0, 5);
 		const found = lookupPostalCode(postalCode);
 		if (!found) return set({ postalCode }); // incompleto o inexistente: no se toca lo demás
 		setOtherLocality(false);
+		// Una sola colonia: se elige sola; si la que había ya es de este CP se conserva.
+		const locality = found.localities.includes(value.locality)
+			? value.locality
+			: found.localities.length === 1
+				? found.localities[0]
+				: "";
 		set({
 			postalCode,
 			state: found.state,
 			municipality: found.municipality,
-			// Una sola colonia: se elige sola; si la que había ya es de este CP se conserva.
-			locality: found.localities.includes(value.locality)
-				? value.locality
-				: found.localities.length === 1
-					? found.localities[0]
-					: "",
+			locality,
+			zone: matchZone(found.state, found.municipality, locality),
 		});
 	};
 	const label = (text: string) => (
@@ -80,7 +97,7 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 					options={STATE_OPTIONS}
 					value={value.state || null}
 					// Al cambiar de estado el municipio anterior ya no aplica.
-					onChange={(v) => editable && set({ state: v ?? "", municipality: "" })}
+					onChange={(v) => editable && set({ state: v ?? "", municipality: "", zone: "" })}
 					colors={colors}
 				/>
 				{!!errors.state && <Text style={[styles.error, { color: colors.error }]}>{errors.state}</Text>}
@@ -92,7 +109,9 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 					placeholder={value.state ? "Selecciona el municipio" : "Primero elige el estado"}
 					options={toOptions(municipalitiesOf(value.state))}
 					value={value.municipality || null}
-					onChange={(v) => editable && value.state && set({ municipality: v ?? "" })}
+					onChange={(v) =>
+						editable && value.state && set({ municipality: v ?? "", zone: matchZone(value.state, v ?? "", value.locality) })
+					}
 					colors={colors}
 				/>
 				{!!errors.municipality && <Text style={[styles.error, { color: colors.error }]}>{errors.municipality}</Text>}
@@ -108,7 +127,9 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 						onChange={(v) => {
 							if (!editable) return;
 							setOtherLocality(v === OTHER);
-							set({ locality: v && v !== OTHER ? v : "" });
+							const locality = v && v !== OTHER ? v : "";
+							// Colonia de la lista: su zona sale sola. «Otra»: se conserva la que ya había.
+							set({ locality, zone: locality ? matchZone(value.state, value.municipality, locality) : value.zone });
 						}}
 						colors={colors}
 					/>
@@ -120,12 +141,39 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 					label={postal ? "Nombre de la colonia" : "Colonia o localidad"}
 					placeholder="Ej. Centro"
 					value={value.locality}
-					onChangeText={(locality) => set({ locality })}
+					// Si lo escrito es el nombre de una zona foránea (ej. «Coamiles») se asigna sola.
+					onChangeText={(locality) => set({ locality, zone: matchZone(value.state, value.municipality, locality) || value.zone })}
 					maxLength={40}
 					error={errors.locality}
 					editable={editable}
 				/>
 			)}
+			{zones.length > 0 &&
+				(typeLocality ? (
+					<View style={styles.field}>
+						{label("Zona de entrega")}
+						<CustomDropdown
+							placeholder="Selecciona la zona"
+							options={[
+								{ label: value.municipality, value: BASE_ZONE },
+								...zones.map((z) => ({ label: z, value: z })),
+							]}
+							value={value.zone || BASE_ZONE}
+							onChange={(v) => editable && set({ zone: v && v !== BASE_ZONE ? v : "" })}
+							colors={colors}
+						/>
+						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+							Si estás fuera de la ciudad elige tu localidad: el costo y los repartidores disponibles son distintos.
+						</Text>
+						{!!errors.zone && <Text style={[styles.error, { color: colors.error }]}>{errors.zone}</Text>}
+					</View>
+				) : (
+					!!value.zone && (
+						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+							Zona de entrega: {value.zone} (fuera de la ciudad). El envío puede costar más y tener menos repartidores.
+						</Text>
+					)
+				))}
 			<InputField
 				label="Calle"
 				placeholder="Ej. Calle Nacional"

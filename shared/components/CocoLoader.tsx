@@ -1,17 +1,20 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import Animated, {
 	Easing,
 	useAnimatedProps,
 	useAnimatedStyle,
+	useDerivedValue,
 	useReducedMotion,
 	useSharedValue,
 	withRepeat,
-	withSequence,
 	withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "../hooks/useTheme";
+import { COCO_LOADER_CYCLE_MS, loaderPhaseMs, msToLoaderCycleEnd, touchLoaderClock } from "../utils/loaderClock";
+
+export { COCO_LOADER_CYCLE_MS, finishLoaderCycle } from "../utils/loaderClock";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -29,12 +32,25 @@ const LEAF_BASE = { x: 62.7, y: 32.1 };
 const NUT_PATH = [0, 0, 9.33, 0, 9.33, -14, 0, -14, -9.33, -14, -9.33, 0, 0, 0];
 const LEAF_PATH = [0, 0, -7.2, -6, -6.7, -17.3, 0, -24, 6.7, -17.3, 7.2, -6, 0, 0];
 
-/** Lo que dura una vuelta completa de la animación (C → o → C), en ms. */
-export const COCO_LOADER_CYCLE_MS = 350 + 1100 + 650 + 1100;
+// Tramos de la vuelta (ms): C quieta, C → o, o quieta, o → C. Suman COCO_LOADER_CYCLE_MS.
+const HOLD_C = 350;
+const TO_O = 1100;
+const HOLD_O = 650;
 
 const clamp01 = (v: number) => {
 	"worklet";
 	return Math.min(1, Math.max(0, v));
+};
+
+/** Avance de la animación (0 = "C con nuez", 1 = "o con brote") según la posición `ms` dentro de la vuelta. */
+const phaseProgress = (ms: number) => {
+	"worklet";
+	const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+	const m = ms % (HOLD_C + TO_O + HOLD_O + TO_O);
+	if (m < HOLD_C) return 0;
+	if (m < HOLD_C + TO_O) return easeInOut((m - HOLD_C) / TO_O);
+	if (m < HOLD_C + TO_O + HOLD_O) return 1;
+	return 1 - easeInOut((m - HOLD_C - TO_O - HOLD_O) / TO_O);
 };
 
 interface Props {
@@ -67,23 +83,33 @@ const LoaderArt = ({ color, size }: { color: string; size: number }) => {
 	const { colors } = useTheme();
 	const reduced = useReducedMotion();
 
-	// 0 = "C con nuez", 1 = "o con brote"
-	const p = useSharedValue(reduced ? 1 : 0);
+	// La animación sigue el reloj compartido de los loaders (utils/loaderClock): si otro loader tomó el relevo, continúa
+	// en la misma posición en vez de reiniciarse. `t` es la posición dentro de la vuelta, en ms.
+	const [phase0] = useState(() => {
+		touchLoaderClock();
+		return loaderPhaseMs();
+	});
+	const t = useSharedValue(phase0);
+
+	useEffect(() => {
+		touchLoaderClock();
+		const id = setInterval(touchLoaderClock, 200);
+		return () => {
+			touchLoaderClock();
+			clearInterval(id);
+		};
+	}, []);
 
 	useEffect(() => {
 		if (reduced) return;
-		const ease = Easing.inOut(Easing.cubic);
-		p.value = withRepeat(
-			withSequence(
-				withTiming(0, { duration: 350 }),
-				withTiming(1, { duration: 1100, easing: ease }),
-				withTiming(1, { duration: 650 }),
-				withTiming(0, { duration: 1100, easing: ease }),
-			),
-			-1,
-		);
+		// Una vuelta exacta: al reiniciar, t vuelve a phase0, que es la misma posición (módulo la vuelta), sin salto.
+		t.value = phase0;
+		t.value = withRepeat(withTiming(phase0 + COCO_LOADER_CYCLE_MS, { duration: COCO_LOADER_CYCLE_MS, easing: Easing.linear }), -1, false);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [reduced]);
+
+	// 0 = "C con nuez", 1 = "o con brote"
+	const p = useDerivedValue(() => (reduced ? 1 : phaseProgress(t.value)));
 
 	// La "C" se cierra (la apertura baja a 0) y da una vuelta completa.
 	const ringProps = useAnimatedProps(() => {
@@ -175,23 +201,22 @@ export const CocoLoader: React.FC<Props> = ({
 };
 
 /**
- * Modal a pantalla completa que se mantiene hasta cerrar una vuelta de la animación: si la espera fue
- * corta se muestra una vuelta entera; si fue larga, se cierra en el siguiente final de vuelta.
+ * Modal a pantalla completa que se mantiene hasta cerrar una vuelta de la animación: dura lo que tarde la carga real
+ * (sin máximo), pero si fue corta se muestra una vuelta entera y, si fue larga, se cierra al final de la vuelta en curso.
  */
 const LoaderModal = ({ visible, children }: { visible: boolean; children: React.ReactNode }) => {
 	const [shown, setShown] = useState(visible);
-	const shownAt = useRef(visible ? Date.now() : 0);
 	useEffect(() => {
 		if (visible) {
-			if (!shown) shownAt.current = Date.now();
 			setShown(true);
 			return;
 		}
 		if (!shown) return;
-		const elapsed = Date.now() - shownAt.current;
-		const remaining = elapsed < COCO_LOADER_CYCLE_MS
-			? COCO_LOADER_CYCLE_MS - elapsed
-			: (COCO_LOADER_CYCLE_MS - (elapsed % COCO_LOADER_CYCLE_MS)) % COCO_LOADER_CYCLE_MS;
+		const remaining = msToLoaderCycleEnd();
+		if (remaining <= 0) {
+			setShown(false);
+			return;
+		}
 		const t = setTimeout(() => setShown(false), remaining);
 		return () => clearTimeout(t);
 		// eslint-disable-next-line react-hooks/exhaustive-deps

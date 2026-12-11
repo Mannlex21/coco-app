@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { splitMunicipalityKey } from "@coco/shared/components/MunicipalityPicker";
+import { splitZoneKey } from "@coco/shared/utils/address";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listMunicipalityFees, setMunicipalityFee, MUNICIPALITY_FEE_MAX, type MunicipalityFee } from "@/api/admin";
@@ -11,12 +11,13 @@ import { Badge, Body, Card, Empty, ErrorState, Loading, Row, SectionTitle, Stack
 import { FormModal } from "@/components/FormModal";
 import { money, parseAmount } from "@/utils/format";
 
+/** "Tuxpan (Nayarit)" para una zona base o "Coamiles, Tuxpan (Nayarit)" para una localidad foránea. */
 const label = (key: string) => {
-	const { state, municipality } = splitMunicipalityKey(key);
-	return `${municipality} (${state})`;
+	const { state, municipality, zone } = splitZoneKey(key);
+	return `${zone ? `${zone}, ` : ""}${municipality} (${state})`;
 };
 
-/** Recargo por pareja de municipios (simétrico) que se suma a la tarifa de envío con repartidor de la plataforma. */
+/** Recargo por pareja de zonas (simétrico) que se suma a la tarifa de envío con repartidor de la plataforma. */
 export const MunicipalityFeesScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const { busy, run } = useRunAction();
@@ -59,7 +60,7 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 		);
 
 	return (
-		<StackScreen title="Tarifas entre municipios" onBack={navigation.goBack}>
+		<StackScreen title="Tarifas entre zonas" onBack={navigation.goBack}>
 			{loading ? (
 				<Loading />
 			) : error || !data ? (
@@ -67,12 +68,13 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 			) : (
 				<Body refreshing={refreshing} onRefresh={refresh}>
 					<Text style={[styles.intro, { color: colors.textSecondaryLight }]}>
-						Recargo que se suma a la tarifa de envío cuando un repartidor de la plataforma lleva un pedido de un municipio a
-						otro (vale igual en ambos sentidos). En el mismo municipio no hay recargo. Sin tarifa, los clientes no pueden
-						pedir a domicilio entre esos municipios. Cada cambio queda en el registro de actividad.
+						Recargo que se suma a la tarifa de envío cuando un repartidor de la plataforma lleva un pedido de una zona a
+						otra (vale igual en ambos sentidos). Una zona es un municipio con su ciudad y colonias, o una localidad lejos de
+						la ciudad (ej. Coamiles, en Tuxpan). En la misma zona no hay recargo. Sin tarifa, los clientes no pueden pedir
+						a domicilio entre esas zonas. Cada cambio queda en el registro de actividad.
 					</Text>
 					{data.length === 0 ? (
-						<Empty icon="map-outline" title="Aún no hay parejas" text="Aparecen cuando negocios o repartidores atienden más de un municipio." />
+						<Empty icon="map-outline" title="Aún no hay parejas" text="Aparecen cuando negocios o repartidores atienden más de una zona." />
 					) : (
 						<>
 							{section("Sin tarifa", missing)}
@@ -84,7 +86,7 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 
 			<FormModal
 				visible={!!editing}
-				title="Recargo entre municipios"
+				title="Recargo entre zonas"
 				message={editing ? `${label(editing.municipality_a)} ↔ ${label(editing.municipality_b)}` : undefined}
 				confirmText="Guardar"
 				loading={busy}
@@ -94,7 +96,7 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 						type: "number",
 						label: "Recargo (MXN)",
 						initial: editing?.amount != null ? String(editing.amount) : "",
-						hint: `Entre $0 y ${money(MUNICIPALITY_FEE_MAX)}. Déjalo vacío para quitar la tarifa (bloquea el envío entre estos municipios).`,
+						hint: `Entre $0 y ${money(MUNICIPALITY_FEE_MAX)}. Déjalo vacío para quitar la tarifa (bloquea el envío entre estas zonas).`,
 					},
 				]}
 				onClose={() => setEditing(null)}

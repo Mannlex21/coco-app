@@ -26,6 +26,7 @@ import {
 	ToggleField,
 	ChipList,
 	PrimaryButton,
+	saveBarButtonStyle,
 } from "@coco/shared/components";
 import { useModifiersGroup } from "@coco/shared/hooks/supabase/useModifiersGroup";
 import { Modifier } from "@coco/shared/core/entities";
@@ -359,6 +360,7 @@ export const ModifierGroupForm = () => {
 			>
 				<PrimaryButton
 					title={`Guardar cambios`}
+					style={saveBarButtonStyle}
 					onPress={handleSave}
 					disabled={loadings.save}
 					loading={loadings.save}

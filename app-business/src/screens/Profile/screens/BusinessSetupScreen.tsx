@@ -734,7 +734,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						{deliveryMode === "own" ? (
 							<>
 								<InputField
-									label="Costo de envío en tu municipio (MXN)"
+									label="Costo de envío en tu zona (MXN)"
 									placeholder="0.00"
 									value={form.deliveryCost}
 									keyboardType="numeric"
@@ -745,7 +745,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									showLabel={true}
 								/>
 								<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
-									Cada municipio adicional que atiendes tiene su propio costo; sin costo no recibe pedidos a
+									Cada zona adicional que atiendes (otro municipio o una localidad fuera de la ciudad) tiene su propio costo; sin costo no recibe pedidos a
 									domicilio.
 								</Text>
 								{isEditing && (
@@ -756,7 +756,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									>
 										<Ionicons name="map-outline" size={18} color={colors.businessBg} />
 										<Text style={{ color: colors.businessBg, fontWeight: FontWeight.semibold }}>
-											Costo de envío por municipio
+											Costo de envío por zona
 										</Text>
 									</TouchableOpacity>
 								)}

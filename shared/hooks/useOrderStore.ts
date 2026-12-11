@@ -3,10 +3,13 @@ import { Order } from "@coco/shared/core/entities";
 
 interface OrderState {
 	orders: Order[];
+	/** true cuando terminó la primera carga del negocio activo (con o sin pedidos, o con error). */
+	loaded: boolean;
 
 	setOrders: (orders: Order[]) => void;
 	upsertOrder: (order: Order) => void;
 	clearOrders: () => void;
+	markLoaded: () => void;
 }
 
 const byNewest = (a: Order, b: Order) =>
@@ -14,6 +17,7 @@ const byNewest = (a: Order, b: Order) =>
 
 export const useOrderStore = create<OrderState>((set) => ({
 	orders: [],
+	loaded: false,
 
 	setOrders: (orders) => set({ orders: [...orders].sort(byNewest) }),
 
@@ -26,5 +30,6 @@ export const useOrderStore = create<OrderState>((set) => ({
 			return { orders: next.sort(byNewest) };
 		}),
 
-	clearOrders: () => set({ orders: [] }),
+	clearOrders: () => set({ orders: [], loaded: false }),
+	markLoaded: () => set({ loaded: true }),
 }));

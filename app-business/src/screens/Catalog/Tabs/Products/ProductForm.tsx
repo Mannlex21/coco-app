@@ -30,6 +30,7 @@ import {
 	InputField,
 	ToggleField,
 	PrimaryButton,
+	saveBarButtonStyle,
 } from "@coco/shared/components";
 import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 import {
@@ -733,6 +734,7 @@ export const ProductForm = () => {
 			>
 				<PrimaryButton
 					title={`Guardar cambios`}
+					style={saveBarButtonStyle}
 					onPress={handleSave}
 					disabled={loadings.save}
 					loading={loadings.save}

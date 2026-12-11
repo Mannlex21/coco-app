@@ -8,6 +8,7 @@ import {
 	StackNavigationOptions,
 } from "@react-navigation/stack";
 import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
+import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { BusinessSetupScreen } from "@/screens/Profile/screens/BusinessSetupScreen";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
@@ -45,7 +46,6 @@ import { StaffActivityScreen } from "@/screens/Profile/screens/StaffActivityScre
 import { MyStaffScreen } from "@/screens/Profile/screens/MyStaffScreen";
 import { usePermission, useShiftClock, useStaffAccessStore, useStaffGate } from "@coco/shared/hooks/useStaffAccess";
 import { OutOfShiftScreen } from "@/screens/Access/OutOfShiftScreen";
-import { ActivityIndicator, View } from "react-native";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
 import { BusinessCoverageScreen } from "@/screens/Profile/screens/BusinessCoverageScreen";
@@ -103,7 +103,14 @@ const TabNavigator = () => {
 		(state) => state.orders.filter((o) => o.status === "pending").length,
 	);
 
+	// El loader cubre las pestañas mientras llegan los pedidos (de ellos salen las tarjetas de Inicio): así no se ve cómo
+	// se acomodan y se redimensionan. Dura lo que tarde la carga (sin máximo: useOrdersRealtime marca la carga como
+	// terminada con o sin error) y, mínimo, una vuelta de la animación. Sin negocio activo no hay pedidos que esperar.
+	const hasBusiness = useAppStore((state) => !!state.activeBusiness?.id);
+	const ordersLoaded = useOrderStore((state) => state.loaded);
+
 	return (
+		<>
 		<Tab.Navigator
 			tabBar={(props) => (
 				<FloatingTabBar
@@ -131,6 +138,8 @@ const TabNavigator = () => {
 			{canCatalog && <Tab.Screen name="Catálogo" component={CatalogScreen} />}
 			<Tab.Screen name="Perfil" component={ProfileScreen}></Tab.Screen>
 		</Tab.Navigator>
+		<CocoLoader overlay visible={hasBusiness && !ordersLoaded} color={colors.businessBg} />
+		</>
 	);
 };
 
@@ -157,9 +166,7 @@ export const MainNavigator = () => {
 	if (suspended) return <SuspendedScreen />;
 	if (isStaffMode && !loaded) {
 		return (
-			<View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.backgroundLight }}>
-				<ActivityIndicator color={colors.businessBg} />
-			</View>
+			<CocoLoader color={colors.businessBg} />
 		);
 	}
 	if (blocked) return <OutOfShiftScreen />;
@@ -354,7 +361,7 @@ export const MainNavigator = () => {
 				component={BusinessScheduleScreen}
 				options={getScreenOptions("Editar Perfil", "modal")}
 			/>
-			<RootStack.Screen name="BusinessCoverage" component={BusinessCoverageScreen} options={getScreenOptions("Municipios que atiendes")} />
+			<RootStack.Screen name="BusinessCoverage" component={BusinessCoverageScreen} options={getScreenOptions("Zonas que atiendes")} />
 			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 		</RootStack.Navigator>

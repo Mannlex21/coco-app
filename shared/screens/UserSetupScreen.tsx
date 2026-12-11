@@ -4,12 +4,10 @@ import {
 	View,
 	StyleSheet,
 	TouchableOpacity,
-	ActivityIndicator,
 	ScrollView,
 	Image,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppStore, useUser, useHasPassword } from "@coco/shared/hooks";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
@@ -24,13 +22,13 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { User } from "@coco/shared/core/entities";
 import { useDialog } from "@coco/shared/providers";
-import { ScreenHeader, InputField } from "@coco/shared/components";
+import { ScreenHeader, InputField, FloatingSaveButton, useSaveButtonClearance } from "@coco/shared/components";
 
 export const UserSetupScreen = () => {
 	const { user } = useAppStore();
 	const { colors } = useTheme();
 	const accent = useRoleColor();
-	const insets = useSafeAreaInsets();
+	const saveClearance = useSaveButtonClearance();
 	const navigation = useNavigation();
 	const { showDialog } = useDialog();
 	const { updateProfile } = useUser();
@@ -321,7 +319,7 @@ export const UserSetupScreen = () => {
 			<ScrollView
 				contentContainerStyle={[
 					styles.scrollContent,
-					{ paddingBottom: Spacing.lg },
+					{ paddingBottom: tab === "personal" ? saveClearance : Spacing.lg },
 				]}
 				keyboardShouldPersistTaps="handled"
 			>
@@ -330,40 +328,11 @@ export const UserSetupScreen = () => {
 				{tab === "privacy" && renderPrivacy()}
 			</ScrollView>
 			{tab === "personal" && (
-				<View
-					style={[
-						styles.footer,
-						{
-							borderTopColor: colors.borderLight,
-							backgroundColor: colors.surfaceLight,
-							paddingBottom: Math.max(insets.bottom, Spacing.md),
-						},
-					]}
-				>
-			<TouchableOpacity
-				style={[
-					styles.actionButton,
-					{ backgroundColor: accent },
-					(isSaving || isUploadingImage) && { opacity: 0.7 },
-				]}
-				onPress={handleSave}
-				disabled={isSaving || isUploadingImage}
-				activeOpacity={0.8}
-			>
-				{isSaving || isUploadingImage ? (
-					<ActivityIndicator size="small" color={colors.textOnPrimary} />
-				) : (
-					<Text
-						style={[
-							styles.actionButtonText,
-							{ color: colors.textOnPrimary },
-						]}
-					>
-						{"Guardar Cambios"}
-					</Text>
-				)}
-			</TouchableOpacity>
-				</View>
+				<FloatingSaveButton
+					title="Guardar Cambios"
+					onPress={handleSave}
+					loading={isSaving || isUploadingImage}
+				/>
 			)}
 		</View>
 	);
@@ -469,13 +438,6 @@ const styles = StyleSheet.create({
 		marginTop: Spacing.sm,
 		fontWeight: FontWeight.medium,
 	},
-	footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
-	actionButton: {
-		borderRadius: BorderRadius.md,
-		paddingVertical: Spacing.md,
-		justifyContent: "center",
-		alignItems: "center",
-	},
 	tabs: {
 		flexDirection: "row",
 		borderBottomWidth: StyleSheet.hairlineWidth,
@@ -501,8 +463,4 @@ const styles = StyleSheet.create({
 	settingText: { flex: 1, gap: 2 },
 	settingTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold },
 	settingDesc: { fontSize: FontSize.md },
-	actionButtonText: {
-		fontSize: FontSize.lg,
-		fontWeight: FontWeight.bold,
-	},
 });

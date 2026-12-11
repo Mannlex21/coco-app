@@ -149,7 +149,7 @@ export const useCrossSellsTab = () => {
 				),
 				onPress: () => {
 					navigation.navigate("CrossSellAssociation", {
-						title: "Vincular Productos",
+						title: "Editar grupo de sugerencias",
 						groupId: group.id,
 						groupName: group.name,
 						originProductId: selectedProductId,

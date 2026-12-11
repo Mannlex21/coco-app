@@ -10,6 +10,7 @@ import {
 	ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Text } from "@coco/shared/components/Typography";
 import { NotificationBell, PrimaryButton, ScreenHeader, TabHeader } from "@coco/shared/components";
@@ -78,8 +79,10 @@ export const StackScreen = ({
 	children: ReactNode;
 }) => {
 	const { colors } = useTheme();
+	// Sin barra de pestañas: solo hay que librar la barra de navegación del sistema.
+	const { bottom } = useSafeAreaInsets();
 	return (
-		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
+		<View style={[styles.flex, { backgroundColor: colors.backgroundLight, paddingBottom: bottom }]}>
 			<ScreenHeader title={title} onBack={onBack} rightActions={right} />
 			{children}
 		</View>
@@ -120,9 +123,6 @@ export const Body = ({
 		</ScrollView>
 	);
 };
-
-/** Altura que ocupa la barra flotante de pestañas. */
-export const TAB_BAR_SPACE = 96;
 
 export const Loading = () => {
 	const { colors } = useTheme();

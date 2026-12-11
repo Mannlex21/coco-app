@@ -10,11 +10,13 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useHasPassword } from "@coco/shared/hooks/useHasPassword";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
-import { Body, Card, Row, SectionTitle, TAB_BAR_SPACE } from "@/components/ui";
+import { Body, Card, Row, SectionTitle } from "@/components/ui";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 export const MoreScreen = () => {
+	const tabBarSpace = useTabBarClearance();
 	const navigation = useNavigation<any>();
 	const { colors, isDark, toggleTheme } = useTheme();
 	const supabase = useSupabaseContext();
@@ -46,7 +48,7 @@ export const MoreScreen = () => {
 	return (
 		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
 			<ProfileHeader badge={{ label: "Administrador", icon: "shield-checkmark", color: "success" }} />
-			<Body bottomSpace={TAB_BAR_SPACE}>
+			<Body bottomSpace={tabBarSpace}>
 				<SectionTitle>Operación</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Pedidos" subtitle="Consulta todos los pedidos de la plataforma" leading={icon("receipt-outline")} onPress={() => navigation.navigate("Orders")} />
@@ -56,7 +58,7 @@ export const MoreScreen = () => {
 				<SectionTitle>Configuración</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Ajustes de la plataforma" subtitle="Tarifas mínimas, comisiones, plazos y límites" leading={icon("options-outline")} onPress={() => navigation.navigate("Settings")} />
-					<Row title="Tarifas entre municipios" subtitle="Recargo de envío entre municipios" leading={icon("map-outline")} onPress={() => navigation.navigate("MunicipalityFees")} />
+					<Row title="Tarifas entre zonas" subtitle="Recargo de envío entre municipios y localidades" leading={icon("map-outline")} onPress={() => navigation.navigate("MunicipalityFees")} />
 					<Row last title="Catálogos" subtitle="Giros de negocio, grupos y vehículos" leading={icon("list-outline")} onPress={() => navigation.navigate("Catalogs")} />
 				</Card>
 

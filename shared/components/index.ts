@@ -16,6 +16,7 @@ export { FieldError } from "@coco/shared/components/FieldError";
 export * from "@coco/shared/components/FormChipSelector";
 export * from "@coco/shared/components/InputField";
 export * from "@coco/shared/components/PrimaryButton";
+export * from "@coco/shared/components/FloatingSaveButton";
 export * from "@coco/shared/components/SecondaryButton";
 export * from "@coco/shared/components/ScreenHeader";
 export * from "@coco/shared/components/SearchInput";

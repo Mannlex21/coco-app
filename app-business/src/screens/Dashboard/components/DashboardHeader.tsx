@@ -6,10 +6,12 @@ import { useBusiness, useUser } from "@coco/shared/hooks/supabase";
 interface Props {
 	/** Línea pequeña sobre el nombre del negocio. Sin ella se saluda al usuario (Inicio). */
 	label?: string;
+	/** Acción extra a la izquierda de la campana (p. ej. la vista previa en Catálogo). */
+	extraAction?: React.ReactNode;
 }
 
 /** Encabezado de las pestañas del negocio: pantalla (o saludo) arriba, nombre del negocio debajo y la campana. */
-export const DashboardHeader = ({ label }: Props) => {
+export const DashboardHeader = ({ label, extraAction }: Props) => {
 	const { user } = useAppStore();
 	const { loadingUser } = useUser();
 	const { activeBusiness, loadings } = useBusiness();
@@ -21,7 +23,12 @@ export const DashboardHeader = ({ label }: Props) => {
 			loadingLabel={!label && loadingUser}
 			title={activeBusiness ? activeBusiness.name : "Configurar mi negocio"}
 			loadingTitle={loadings.fetch}
-			right={<NotificationBell />}
+			right={
+				<>
+					{extraAction}
+					<NotificationBell />
+				</>
+			}
 		/>
 	);
 };

@@ -212,7 +212,7 @@ export type Database = {
             foreignKeyName: "business_coverage_municipality_key_fkey"
             columns: ["municipality_key"]
             isOneToOne: false
-            referencedRelation: "mx_municipalities"
+            referencedRelation: "mx_zones"
             referencedColumns: ["key"]
           },
         ]
@@ -640,7 +640,7 @@ export type Database = {
             foreignKeyName: "businesses_municipality_key_fkey"
             columns: ["municipality_key"]
             isOneToOne: false
-            referencedRelation: "mx_municipalities"
+            referencedRelation: "mx_zones"
             referencedColumns: ["key"]
           },
         ]
@@ -792,7 +792,7 @@ export type Database = {
             foreignKeyName: "driver_coverage_municipality_key_fkey"
             columns: ["municipality_key"]
             isOneToOne: false
-            referencedRelation: "mx_municipalities"
+            referencedRelation: "mx_zones"
             referencedColumns: ["key"]
           },
         ]
@@ -1033,6 +1033,42 @@ export type Database = {
           state?: string
         }
         Relationships: []
+      }
+      mx_zones: {
+        Row: {
+          distance_km: number | null
+          inegi_code: string | null
+          key: string | null
+          locality: string | null
+          municipality_key: string
+          population: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          distance_km?: number | null
+          inegi_code?: string | null
+          key?: never
+          locality?: string | null
+          municipality_key: string
+          population?: number | null
+        }
+        Update: {
+          distance_km?: number | null
+          inegi_code?: string | null
+          key?: never
+          locality?: string | null
+          municipality_key?: string
+          population?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mx_zones_municipality_key_fkey"
+            columns: ["municipality_key"]
+            isOneToOne: false
+            referencedRelation: "mx_municipalities"
+            referencedColumns: ["key"]
+          },
+        ]
       }
       order_counteroffers: {
         Row: {
@@ -1542,7 +1578,7 @@ export type Database = {
             foreignKeyName: "orders_delivery_municipality_key_fkey"
             columns: ["delivery_municipality_key"]
             isOneToOne: false
-            referencedRelation: "mx_municipalities"
+            referencedRelation: "mx_zones"
             referencedColumns: ["key"]
           },
           {
@@ -1556,7 +1592,7 @@ export type Database = {
             foreignKeyName: "orders_pickup_municipality_key_fkey"
             columns: ["pickup_municipality_key"]
             isOneToOne: false
-            referencedRelation: "mx_municipalities"
+            referencedRelation: "mx_zones"
             referencedColumns: ["key"]
           },
           {
@@ -2025,7 +2061,7 @@ export type Database = {
             foreignKeyName: "user_addresses_municipality_key_fkey"
             columns: ["municipality_key"]
             isOneToOne: false
-            referencedRelation: "mx_municipalities"
+            referencedRelation: "mx_zones"
             referencedColumns: ["key"]
           },
         ]

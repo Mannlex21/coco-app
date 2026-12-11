@@ -18,7 +18,8 @@ import {
 } from "@/api/admin";
 import { useAdminData, usePagedList } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
-import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, FilterTabs, InfoLine, Loading, TabScreen, TAB_BAR_SPACE } from "@/components/ui";
+import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, FilterTabs, InfoLine, Loading, TabScreen } from "@/components/ui";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { FormModal, type FormField, type FormValues } from "@/components/FormModal";
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
@@ -69,6 +70,7 @@ function PagedCards<T>({
 	emptyText: string;
 }) {
 	const { colors } = useTheme();
+	const tabBarSpace = useTabBarClearance();
 	if (list.loading) return <Loading />;
 	if (list.error && list.items.length === 0) return <ErrorState message={list.error} onRetry={list.reload} />;
 	return (
@@ -76,7 +78,7 @@ function PagedCards<T>({
 			data={list.items}
 			keyExtractor={keyOf}
 			renderItem={({ item }) => render(item)}
-			contentContainerStyle={[styles.list, { paddingBottom: TAB_BAR_SPACE }]}
+			contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
 			ItemSeparatorComponent={() => <View style={styles.gap} />}
 			ListEmptyComponent={<Empty icon="checkmark-done-outline" title={emptyTitle} text={emptyText} />}
 			onEndReached={list.loadMore}

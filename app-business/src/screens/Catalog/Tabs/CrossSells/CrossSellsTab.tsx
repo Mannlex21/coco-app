@@ -116,12 +116,12 @@ export const CrossSellsTab = () => {
 			/>
 			{canEditCatalog && (
 			<FloatingButton
-				label="Asociar Producto"
+				label="Nuevo grupo"
 				iconName="add"
 				disabled={!selectedProductId}
 				onPress={() =>
 					navigation.navigate("CrossSellAssociation", {
-						title: "Vincular Productos",
+						title: "Nuevo grupo de sugerencias",
 						originProductId: selectedProductId,
 					})
 				}

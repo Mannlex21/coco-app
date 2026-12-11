@@ -27,6 +27,8 @@ import { AddressSheet } from "@/components/AddressSheet";
 import { FilterSheet } from "@/components/FilterSheet";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
+import { CocoLoader } from "@coco/shared/components/CocoLoader";
+import { useFirstLoad } from "@coco/shared/hooks/useLoaderGate";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
 import { useFavorite, useFavoritesStore } from "@/hooks/useFavorites";
 import { ErrandPanel } from "./ErrandPanel";
@@ -151,6 +153,8 @@ export const HomeScreen = () => {
 	const { categoryGroups, categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
 	const { businesses, loading, error, refetch } = useBusinessDirectory();
+	// Primera carga tras entrar: el loader de Coco cubre Inicio hasta que llegan los negocios (sin que se acomoden a la vista).
+	const firstLoad = useFirstLoad(loading);
 
 	const [mode, setMode] = useState<Mode>("food");
 	const [category, setCategory] = useState<string | null>(null);
@@ -336,6 +340,7 @@ export const HomeScreen = () => {
 			)}
 			{/* Carrito flotante: solo en Inicio y Pedidos. */}
 			<CartBar variant="floating" />
+			<CocoLoader overlay visible={firstLoad} color={colors.clientBg} />
 		</View>
 	);
 };

@@ -15,7 +15,7 @@ import { InputField, ToggleField } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
 import { Modifier } from "@coco/shared/core/entities";
 import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
-import { ScreenHeader } from "@coco/shared/components";
+import { ScreenHeader, saveBarButtonStyle } from "@coco/shared/components";
 
 interface RouteParams {
 	modifier?: Modifier; // Pasamos el objeto completo si es edición
@@ -160,6 +160,7 @@ export const ModifierForm = () => {
 				<TouchableOpacity
 					style={[
 						styles.saveBtn,
+						saveBarButtonStyle,
 						{
 							backgroundColor: colors.businessBg,
 							marginBottom:

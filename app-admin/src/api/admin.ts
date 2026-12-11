@@ -365,7 +365,7 @@ export const resolveReport = (a: {
 export const setSetting = (key: string, value: number) =>
 	call<void>("app_admin_set_setting", { p_key: key, p_value: value });
 
-/** Pareja de municipios (claves "Estado|Municipio", a < b) y su recargo de envío; amount null = sin tarifa. */
+/** Pareja de zonas (claves "Estado|Municipio" o "Estado|Municipio|Localidad", a < b) y su recargo de envío; amount null = sin tarifa. */
 export interface MunicipalityFee {
 	municipality_a: string;
 	municipality_b: string;

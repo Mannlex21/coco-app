@@ -43,15 +43,34 @@ export const AnimatedModal = ({
 }: AnimatedModalProps) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
-	// Alto del teclado abierto (0 si está cerrado): sube la hoja sin depender de KeyboardAvoidingView.
+	// El modal usa ADJUST_RESIZE: según el dispositivo (teléfono, tablet, teclado flotante o físico) la ventana
+	// ya se achicó sola o no. Por eso no se suma la altura del teclado a ciegas: se mide cuánto del contenedor
+	// queda realmente bajo el teclado, y solo ese tramo se deja libre.
+	const containerRef = useRef<React.ComponentRef<typeof View>>(null);
+	const keyboardTop = useRef<number | null>(null);
 	const [keyboard, setKeyboard] = useState(0);
+	const [keyboardOpen, setKeyboardOpen] = useState(false);
+	const measureOverlap = () => {
+		const top = keyboardTop.current;
+		if (top === null) return;
+		containerRef.current?.measureInWindow((_x, y, _w, h) => setKeyboard(Math.max(0, Math.round(y + h - top))));
+	};
 	useEffect(() => {
-		const show = Keyboard.addListener("keyboardDidShow", (e) => setKeyboard(e.endCoordinates.height));
-		const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboard(0));
+		const show = Keyboard.addListener("keyboardDidShow", (e) => {
+			keyboardTop.current = e.endCoordinates.screenY;
+			setKeyboardOpen(true);
+			measureOverlap();
+		});
+		const hide = Keyboard.addListener("keyboardDidHide", () => {
+			keyboardTop.current = null;
+			setKeyboardOpen(false);
+			setKeyboard(0);
+		});
 		return () => {
 			show.remove();
 			hide.remove();
 		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	const [mounted, setMounted] = useState(visible);
 	const progress = useRef(new Animated.Value(0)).current;
@@ -117,6 +136,8 @@ export const AnimatedModal = ({
 				]}
 			/>
 			<View
+				ref={containerRef}
+				onLayout={measureOverlap}
 				style={[
 					styles.container,
 					variant === "sheet" ? [styles.sheet, { paddingTop: insets.top }] : styles.center,
@@ -138,7 +159,7 @@ export const AnimatedModal = ({
 				>
 					{children}
 					{/* La hoja llega al borde de la pantalla: este relleno (mismo color) deja libre la barra del sistema. */}
-					{variant === "sheet" && keyboard === 0 && (
+					{variant === "sheet" && !keyboardOpen && (
 						<View style={{ height: insets.bottom + 2, marginTop: -2, backgroundColor: colors.surfaceLight }} />
 					)}
 				</Animated.View>

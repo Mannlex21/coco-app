@@ -2,20 +2,26 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { CocoLoader } from "@coco/shared/components/CocoLoader";
+import { useFirstLoad } from "@coco/shared/hooks/useLoaderGate";
 import { Spacing } from "@coco/shared/config/theme";
 import { getDashboard } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
-import { Body, Card, ErrorState, Loading, Row, SectionTitle, StatTile, TabScreen, TAB_BAR_SPACE } from "@/components/ui";
+import { Body, Card, ErrorState, Loading, Row, SectionTitle, StatTile, TabScreen } from "@/components/ui";
+import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { money, num } from "@/utils/format";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { plural } from "@coco/shared/utils/plural";
 
 export const DashboardScreen = () => {
+	const tabBarSpace = useTabBarClearance();
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
 	const user = useAppStore((s) => s.user);
 	const { data: d, loading, refreshing, error, refresh, reload } = useAdminData(getDashboard, []);
+	// Primera carga tras entrar: el loader de Coco (no el indicador genérico) hasta que llegue el resumen.
+	const firstLoad = useFirstLoad(loading);
 
 	// Cada acceso lleva a su pantalla ya filtrada; `nonce` fuerza a reaplicar el filtro aunque sea el mismo.
 	const go = (screen: string, params: object = {}) => navigation.navigate(screen, { ...params, nonce: Date.now() });
@@ -35,7 +41,7 @@ export const DashboardScreen = () => {
 			) : error || !d ? (
 				<ErrorState message={error ?? ""} onRetry={reload} />
 			) : (
-				<Body refreshing={refreshing} onRefresh={refresh} bottomSpace={TAB_BAR_SPACE}>
+				<Body refreshing={refreshing} onRefresh={refresh} bottomSpace={tabBarSpace}>
 					{attention.length > 0 && (
 						<>
 							<SectionTitle>Requiere tu atención</SectionTitle>
@@ -76,6 +82,7 @@ export const DashboardScreen = () => {
 					</View>
 				</Body>
 			)}
+			<CocoLoader overlay visible={firstLoad} color={colors.adminBg} />
 		</TabScreen>
 	);
 };

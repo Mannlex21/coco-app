@@ -22,7 +22,7 @@ import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
+import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { AddressSheet } from "@/components/AddressSheet";
@@ -151,6 +151,8 @@ export const CheckoutScreen = () => {
 			const orderId = await (fulfillment === "service"
 				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
 				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, notes, requestId: requestId.current }));
+			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
+			await finishLoaderCycle();
 			navigation.popToTop();
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
@@ -279,7 +281,7 @@ export const CheckoutScreen = () => {
 					)}
 					{fulfillment === "delivery" && !quote?.unavailable && !quote?.freeShipping && (quote?.surcharge ?? 0) > 0 && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Incluye {formatMoney(quote!.surcharge)} por envío entre municipios.
+							Incluye {formatMoney(quote!.surcharge)} por envío entre zonas.
 						</Text>
 					)}
 					<View style={styles.sumRow}>

@@ -7,6 +7,11 @@ export type AddressParts = {
 	municipality: string;
 	/** Colonia, barrio o localidad (texto libre: el catálogo oficial es demasiado grande y cambia). */
 	locality: string;
+	/**
+	 * Zona de reparto foránea del municipio (localidad del INEGI lejos de la cabecera, ej. "Coamiles" en Tuxpan) o ""
+	 * si la dirección está en la zona base (la cabecera con sus colonias). Se calcula sola; ver `matchZone`.
+	 */
+	zone: string;
 	street: string;
 	extNumber: string;
 	intNumber: string;
@@ -22,6 +27,7 @@ export const emptyAddress = (): AddressParts => ({
 	state: "",
 	municipality: "",
 	locality: "",
+	zone: "",
 	street: "",
 	extNumber: "",
 	intNumber: "",
@@ -45,6 +51,47 @@ export const STATE_NAMES = MX_STATES.map(([name]) => name);
 export const municipalitiesOf = (state: string): readonly string[] =>
 	MX_STATES.find(([name]) => name === state)?.[1] ?? [];
 
+// ---------- Zonas de reparto ----------
+// La unidad del alcance y las tarifas es la zona: la zona base de un municipio (su cabecera con todas sus colonias,
+// clave "Estado|Municipio") o una zona foránea (localidad del INEGI lejos de la cabecera, clave
+// "Estado|Municipio|Localidad"). Catálogo en shared/data/mexicoZones.json (scripts/generate-inegi-localities.mjs).
+
+type ZoneTable = Record<string, string[]>;
+let zoneTable: ZoneTable | undefined;
+
+/** Zonas foráneas de un municipio (nombres de localidad), vacío si no tiene. Se carga la primera vez que se pide. */
+export const zonesOf = (state: string, municipality: string): readonly string[] => {
+	zoneTable ??= require("../data/mexicoZones.json") as ZoneTable;
+	return zoneTable[`${state}|${municipality}`] ?? [];
+};
+
+const plain = (s: string) =>
+	s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Zona foránea cuyo nombre es el de la colonia o localidad escrita (sin importar acentos ni mayúsculas), o "". */
+export const matchZone = (state: string, municipality: string, locality: string): string => {
+	const wanted = plain(locality);
+	return (wanted && zonesOf(state, municipality).find((z) => plain(z) === wanted)) || "";
+};
+
+/** Clave de la zona de una dirección: "Estado|Municipio" o "Estado|Municipio|Localidad" (la misma que calcula la base). */
+export const zoneKeyOf = (p: Pick<AddressParts, "state" | "municipality" | "zone">): string | null =>
+	p.state && p.municipality
+		? `${p.state}|${p.municipality}${p.zone && zonesOf(p.state, p.municipality).includes(p.zone) ? `|${p.zone}` : ""}`
+		: null;
+
+/** "Estado|Municipio[|Localidad]" → partes; `zone` vacío en la zona base. */
+export const splitZoneKey = (key: string) => {
+	const [state = "", municipality = "", zone = ""] = key.split("|");
+	return { state, municipality, zone };
+};
+
+/** Nombre corto de una zona para mostrar: "Tuxpan" (zona base) o "Coamiles, Tuxpan" (foránea). */
+export const zoneLabel = (key: string): string => {
+	const { municipality, zone } = splitZoneKey(key);
+	return zone ? `${zone}, ${municipality}` : municipality;
+};
+
 /** Texto de una sola línea que ven pedidos, repartidores y negocios (columna `address`). */
 export const formatAddress = (p: AddressParts): string => {
 	const street = [p.street.trim(), p.extNumber.trim() && `#${p.extNumber.trim()}`, p.intNumber.trim() && `Int. ${p.intNumber.trim()}`]
@@ -62,7 +109,7 @@ export const formatAddress = (p: AddressParts): string => {
 };
 
 /** Primer problema de la dirección, o null si está completa. */
-export type AddressField = "postalCode" | "state" | "municipality" | "locality" | "street" | "extNumber";
+export type AddressField = "postalCode" | "state" | "municipality" | "locality" | "zone" | "street" | "extNumber";
 
 /** Problemas de la dirección por campo, para mostrarlos bajo cada uno. Vacío = dirección válida. */
 export const validateAddressFields = (p: AddressParts): Partial<Record<AddressField, string>> => {
@@ -70,6 +117,7 @@ export const validateAddressFields = (p: AddressParts): Partial<Record<AddressFi
 	if (!/^\d{5}$/.test(p.postalCode.trim())) errors.postalCode = "El código postal debe tener 5 dígitos.";
 	if (!p.state) errors.state = "Elige el estado.";
 	if (!municipalitiesOf(p.state).includes(p.municipality)) errors.municipality = "Elige el municipio.";
+	if (p.zone && !zonesOf(p.state, p.municipality).includes(p.zone)) errors.zone = "Elige la zona de entrega.";
 	if (p.locality.trim().length < 2) errors.locality = "Escribe la colonia o localidad.";
 	if (p.street.trim().length < 3) errors.street = "Escribe la calle.";
 	if (!p.extNumber.trim()) errors.extNumber = 'Escribe el número exterior (o "S/N").';

@@ -4,10 +4,11 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
-import { MunicipalityPicker, splitMunicipalityKey as label } from "@coco/shared/components/MunicipalityPicker";
-import { InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
+import { AddZonesSheet } from "@coco/shared/components/AddZonesSheet";
+import { FloatingSaveButton, InputField, PrimaryButton, ScreenHeader, useSaveButtonClearance } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { splitZoneKey, zoneLabel } from "@coco/shared/utils/address";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -24,11 +25,12 @@ const COST_ERROR = "Escribe un monto entre $0 y $1,000.";
 type Row = { key: string; cost: number | null };
 
 /**
- * Alcance del negocio: municipios donde atiende (clave "Estado|Municipio"). Solo los clientes con su dirección
- * predeterminada en uno de ellos ven el negocio y le pueden pedir. Su propio municipio va siempre y no se quita
- * (la base lo agrega y lo protege).
- * Con repartidor propio, cada municipio tiene su costo de envío: el propio es el `deliveryCost` del negocio y los
- * demás `business_coverage.delivery_cost`; sin costo, la base no acepta pedidos a domicilio a ese municipio.
+ * Alcance del negocio: zonas donde atiende. Una zona es un municipio (su ciudad con todas sus colonias, clave
+ * "Estado|Municipio") o una localidad lejos de la ciudad (clave "Estado|Municipio|Localidad", ej. Coamiles, en Tuxpan),
+ * que se agrega aparte. Solo los clientes con su dirección predeterminada en una de ellas ven el negocio y le pueden
+ * pedir. Su propia zona va siempre y no se quita (la base la agrega y la protege).
+ * Con repartidor propio, cada zona tiene su costo de envío: la propia es el `deliveryCost` del negocio y las demás
+ * `business_coverage.delivery_cost`; sin costo, la base no acepta pedidos a domicilio a esa zona.
  */
 export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	const business: Business = route.params.business;
@@ -42,7 +44,8 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	const [ownCost, setOwnCost] = useState(0);
 	const [rows, setRows] = useState<Row[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [picked, setPicked] = useState<string | null>(null);
+	const [adding, setAdding] = useState(false);
+	const saveClearance = useSaveButtonClearance();
 	const [newCost, setNewCost] = useState("");
 	const [newCostError, setNewCostError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -80,29 +83,36 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 		load();
 	}, [load]);
 
-	const add = async () => {
-		if (!picked) return;
-		const key = picked;
-		if (rows.some((r) => r.key === key)) {
-			return showDialog({ title: "Ya lo atiendes", message: `${label(key).municipality} ya está en tu lista.`, intent: "info" });
+	/** Agrega las zonas elegidas en la hoja; true si salió bien (la hoja se cierra). */
+	const add = async (picked: string[]): Promise<boolean> => {
+		if (picked.length === 0) return false;
+		// Las que ya atiende se omiten: elegir «Todas» no obliga a quitar antes las que ya tiene.
+		const fresh = picked.filter((key) => !rows.some((r) => r.key === key));
+		if (fresh.length === 0) {
+			return showDialog({
+				title: "Ya las atiendes",
+				message: picked.length === 1 ? `${zoneLabel(picked[0])} ya está en tu lista.` : "Esas zonas ya están en tu lista.",
+				intent: "info",
+			}), false;
 		}
+		// El mismo costo de envío para todas las que se agregan juntas (después se cambia por zona).
 		const cost = ownMode ? parseCost(newCost) : null;
-		if (ownMode && cost === null) return setNewCostError(COST_ERROR);
+		if (ownMode && cost === null) return setNewCostError(COST_ERROR), false;
 		setSaving(true);
 		const { error } = await supabase
 			.from("business_coverage")
-			.insert({ business_id: business.id, municipality_key: key, delivery_cost: cost });
+			.insert(fresh.map((key) => ({ business_id: business.id, municipality_key: key, delivery_cost: cost })));
 		setSaving(false);
-		if (error) return showDialog({ title: "No se pudo agregar", message: error.message, intent: "error" });
-		setPicked(null);
+		if (error) return showDialog({ title: "No se pudo agregar", message: error.message, intent: "error" }), false;
 		setNewCost("");
-		setRows((r) => [...r, { key, cost }]);
+		setRows((r) => [...r, ...fresh.map((key) => ({ key, cost }))]);
+		return true;
 	};
 
 	const remove = (key: string) =>
 		showDialog({
 			title: "Dejar de atender",
-			message: `Los clientes de ${label(key).municipality} ya no verán tu negocio ni podrán pedirte. ¿Continuar?`,
+			message: `Los clientes de ${zoneLabel(key)} ya no verán tu negocio ni podrán pedirte. ¿Continuar?`,
 			type: "options",
 			intent: "error",
 			confirmText: "Quitar",
@@ -152,23 +162,24 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title="Municipios que atiendes" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title="Zonas que atiendes" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			{loading ? (
 				<ActivityIndicator style={{ marginTop: Spacing.xl }} color={colors.businessBg} />
 			) : (
 				<KeyboardAwareScrollView
-					contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, Spacing.md) + Spacing.lg }]}
+					contentContainerStyle={[styles.content, { paddingBottom: saveClearance }]}
 					keyboardShouldPersistTaps="handled"
 					enableOnAndroid
 					showsVerticalScrollIndicator={false}
 				>
 					<Text style={{ color: colors.textSecondaryLight }}>
-						Solo los clientes de estos municipios ven tu negocio y te pueden pedir (a domicilio cuenta el municipio
-						de la dirección de entrega). Tu propio municipio siempre está incluido.
+						Solo los clientes de estas zonas ven tu negocio y te pueden pedir (a domicilio cuenta la zona de la
+						dirección de entrega). Elegir un municipio cubre su ciudad y colonias; las localidades lejos de la ciudad
+						se agregan por separado. Tu propia zona siempre está incluida.
 					</Text>
 					{ownMode && (
 						<Text style={{ color: colors.textSecondaryLight }}>
-							Con tus repartidores, cada municipio tiene su costo de envío. Un municipio sin costo no recibe pedidos a
+							Con tus repartidores, cada zona tiene su costo de envío. Una zona sin costo no recibe pedidos a
 							domicilio (sí para recoger en tienda).
 						</Text>
 					)}
@@ -179,7 +190,8 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 						</Text>
 					)}
 					{rows.map(({ key, cost: rowCost }) => {
-						const { state: st, municipality: mun } = label(key);
+						const { state: st, municipality: mun, zone } = splitZoneKey(key);
+						const name = zone || mun;
 						const own = key === ownKey;
 						const cost = own ? ownCost : rowCost;
 						return (
@@ -187,10 +199,10 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 								<View style={styles.rowTop}>
 									<Ionicons name="location-outline" size={20} color={colors.businessBg} />
 									<View style={{ flex: 1 }}>
-										<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{mun}</Text>
+										<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{name}</Text>
 										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-											{st}
-											{own ? " · Tu municipio" : ""}
+											{zone ? `Fuera de la ciudad · ${mun}, ${st}` : `Ciudad y colonias · ${st}`}
+											{own ? " · Tu zona" : ""}
 										</Text>
 										{ownMode && (
 											<Text
@@ -207,13 +219,13 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 										<TouchableOpacity
 											onPress={() => startEdit(key, cost)}
 											hitSlop={10}
-											accessibilityLabel={`Cambiar costo de envío a ${mun}`}
+											accessibilityLabel={`Cambiar costo de envío a ${name}`}
 										>
 											<Ionicons name="create-outline" size={20} color={colors.textSecondaryLight} />
 										</TouchableOpacity>
 									)}
 									{!own && (
-										<TouchableOpacity onPress={() => remove(key)} hitSlop={10} accessibilityLabel={`Quitar ${mun}`}>
+										<TouchableOpacity onPress={() => remove(key)} hitSlop={10} accessibilityLabel={`Quitar ${name}`}>
 											<Ionicons name="trash-outline" size={20} color={colors.textSecondaryLight} />
 										</TouchableOpacity>
 									)}
@@ -221,7 +233,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 								{editing === key && (
 									<View style={{ gap: Spacing.sm }}>
 										<InputField
-											label={`Costo de envío a ${mun} (MXN)`}
+											label={`Costo de envío a ${name} (MXN)`}
 											showLabel
 											placeholder="0.00"
 											keyboardType="numeric"
@@ -246,12 +258,18 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 							</View>
 						);
 					})}
-
-					<Text style={[styles.subtitle, { color: colors.textPrimaryLight }]}>Agregar municipio</Text>
-					<MunicipalityPicker value={picked} onChange={setPicked} />
-					{ownMode && (
+				</KeyboardAwareScrollView>
+			)}
+			{!loading && <FloatingSaveButton title="Agregar zonas" onPress={() => setAdding(true)} />}
+			<AddZonesSheet
+				visible={adding}
+				onClose={() => setAdding(false)}
+				onAdd={add}
+				saving={saving}
+				renderExtra={(picked) =>
+					ownMode ? (
 						<InputField
-							label="Costo de envío a ese municipio (MXN)"
+							label={picked.length > 1 ? "Costo de envío a esas zonas (MXN)" : "Costo de envío a esa zona (MXN)"}
 							showLabel
 							placeholder="0.00"
 							keyboardType="numeric"
@@ -263,10 +281,9 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 								setNewCostError(null);
 							}}
 						/>
-					)}
-					<PrimaryButton title="Agregar" loading={saving} disabled={!picked} onPress={add} />
-				</KeyboardAwareScrollView>
-			)}
+					) : null
+				}
+			/>
 		</View>
 	);
 };
@@ -282,5 +299,4 @@ const styles = StyleSheet.create({
 	rowTop: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	editActions: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
 	cancel: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm },
-	subtitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, marginTop: Spacing.md },
 });

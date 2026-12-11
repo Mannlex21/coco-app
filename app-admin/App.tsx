@@ -11,11 +11,9 @@ import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
-import { useAppFonts, useMinimumDuration, useSessionBootstrap } from "@coco/shared/hooks";
+import { useAppFonts, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
-// Un ciclo del loader, igual que en las otras apps.
-const LOADER_MIN_MS = 3600;
 
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
@@ -39,7 +37,9 @@ function AppContent() {
 	// La app de administración no tiene negocio activo que cargar.
 	const { retrySession } = useSessionBootstrap(supabase, { role: "admin", loadBusiness: false });
 
-	const showLoader = useMinimumDuration(isLoadingAuth, LOADER_MIN_MS);
+	// La espera de la sesión se muestra con el loader de Coco y, al terminar, el velo sigue sobre la app (que ya carga
+	// por debajo) hasta cerrar la vuelta de la animación: dura lo que tarde todo, mínimo una vuelta, sin máximo.
+	const holdLoader = useLoaderGate(isLoadingAuth);
 
 	if (!fontsReady) return null;
 
@@ -53,7 +53,7 @@ function AppContent() {
 		);
 	}
 
-	if (showLoader) {
+	if (isLoadingAuth) {
 		return <CocoLoader color={currentColors.adminBg} />;
 	}
 
@@ -74,6 +74,7 @@ function AppContent() {
 						<NavigationContainer theme={CocoAppTheme}>
 							{user ? <MainNavigator /> : <AuthStack />}
 						</NavigationContainer>
+						<CocoLoader overlay visible={holdLoader} color={currentColors.adminBg} />
 					</DialogProvider>
 				</ContextMenuProvider>
 			</SafeAreaView>
