@@ -3,6 +3,7 @@ import {
 	View,
 	StyleSheet,
 	ScrollView,
+	Switch,
 	TouchableOpacity,
 	ActivityIndicator,
 } from "react-native";
@@ -43,6 +44,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 	const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
 	const [form, setForm] = useState<VehicleForm>(EMPTY_VEHICLE);
 	const [busy, setBusy] = useState(false);
+	const activeCount = vehicles.filter((v) => v.isActive).length;
 
 	const run = async (action: () => Promise<void>) => {
 		setBusy(true);
@@ -124,8 +126,8 @@ export const VehiclesScreen = ({ navigation }: any) => {
 				)}
 				{vehicles.length > 1 && (
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Puedes tener varios vehículos, pero solo uno en uso a la vez: el que elijas decide
-						qué pedidos te ofrecemos.
+						Activa los vehículos con los que quieres recibir pedidos y desactiva los demás.
+						Siempre debe haber al menos uno activo.
 					</Text>
 				)}
 				{vehicles.map((v) => (
@@ -150,24 +152,25 @@ export const VehiclesScreen = ({ navigation }: any) => {
 								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 									{[v.color, v.plate].filter(Boolean).join(" · ") || "Sin más datos"}
 								</Text>
+								{vehicles.length > 1 && (
+									<View style={styles.activeRow}>
+										<Switch
+											value={v.isActive}
+											disabled={busy || (v.isActive && activeCount === 1)}
+											onValueChange={(on) => run(() => setActive(v.id, on))}
+											trackColor={{ false: colors.borderLight, true: colors.driverBg }}
+										/>
+										<Text style={{ color: v.isActive ? colors.driverBg : colors.textSecondaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
+											{v.isActive ? "Activo" : "Inactivo"}
+										</Text>
+									</View>
+								)}
 							</View>
-							{v.isActive && (
-								<Text style={{ color: colors.driverBg, fontWeight: FontWeight.bold, fontSize: FontSize.xs }}>
-									EN USO
-								</Text>
-							)}
-						</View>
-						<View style={styles.row}>
-							{!v.isActive && (
-								<TouchableOpacity disabled={busy} onPress={() => run(() => setActive(v.id))}>
-									<Text style={{ color: colors.driverBg, fontWeight: FontWeight.semibold }}>Usar este</Text>
-								</TouchableOpacity>
-							)}
-							<TouchableOpacity disabled={busy} onPress={() => open(v)}>
-								<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>Editar</Text>
+							<TouchableOpacity disabled={busy} onPress={() => open(v)} hitSlop={10} accessibilityLabel="Editar vehículo">
+								<Ionicons name="create-outline" size={20} color={colors.textSecondaryLight} />
 							</TouchableOpacity>
-							<TouchableOpacity disabled={busy} onPress={() => handleDelete(v)}>
-								<Text style={{ color: colors.error, fontWeight: FontWeight.semibold }}>Borrar</Text>
+							<TouchableOpacity disabled={busy} onPress={() => handleDelete(v)} hitSlop={10} accessibilityLabel="Borrar vehículo">
+								<Ionicons name="trash-outline" size={20} color={colors.textSecondaryLight} />
 							</TouchableOpacity>
 						</View>
 					</View>
@@ -183,7 +186,8 @@ const styles = StyleSheet.create({
 	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 	chip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: BorderRadius.md, borderWidth: 1 },
-	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.sm },
-	row: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md },
+	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	activeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginTop: 4 },
 });

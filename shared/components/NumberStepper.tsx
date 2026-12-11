@@ -2,6 +2,7 @@ import {
 	View,
 	StyleSheet,
 	TouchableOpacity,
+	ViewStyle,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -22,6 +23,8 @@ interface Props {
 	max: number;
 	onChange: (value: number) => void;
 	disabled?: boolean;
+	/** Ajustes del contenedor (p. ej. quitar el margen superior dentro de una cuadrícula de tarjetas). */
+	style?: ViewStyle;
 }
 
 /** Selector numérico con − y + (ej. límite de pedidos a la vez). */
@@ -33,6 +36,7 @@ export const NumberStepper = ({
 	max,
 	onChange,
 	disabled,
+	style,
 }: Props) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
@@ -59,6 +63,7 @@ export const NumberStepper = ({
 					backgroundColor: colors.surfaceLight,
 					borderColor: colors.borderLight,
 				},
+				style,
 			]}
 		>
 			<View style={{ flex: 1 }}>

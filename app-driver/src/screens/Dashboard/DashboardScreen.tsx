@@ -12,8 +12,8 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import {
@@ -50,7 +50,7 @@ const PERIODS: { id: StatsPeriod; label: string }[] = [
 export const DashboardScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
-	const insets = useSafeAreaInsets();
+	const isTablet = useIsTablet();
 	const navigation = useNavigation<any>();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
@@ -116,6 +116,218 @@ export const DashboardScreen = () => {
 		}
 	};
 
+	const cardColors = {
+		backgroundColor: colors.surfaceLight,
+		borderColor: colors.borderLight,
+	};
+
+	// Tarjetas en el orden de siempre; en tablet se reparten en columnas contiguas (2, o 3 si hay mucho ancho).
+	const cards = [
+		/* En línea */
+		<View
+			key="status"
+			style={[
+				styles.card,
+				cardColors,
+				isOnline && { borderColor: colors.success },
+			]}
+		>
+			<View style={styles.rowBetween}>
+				<View style={{ flex: 1 }}>
+					<Text style={[styles.cardTitle, { color: colors.textPrimaryLight }]}>
+						{isOnline ? "En línea" : "Fuera de línea"}
+					</Text>
+					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+						{isOnline
+							? "Recibes pedidos de tus negocios y ofertas disponibles."
+							: "Conéctate para que te asignen pedidos y recibir ofertas."}
+					</Text>
+					{shiftLinks.length > 0 && (
+						<Text
+							style={[
+								styles.hint,
+								{
+									color: onShift ? colors.success : colors.textSecondaryLight,
+									fontWeight: FontWeight.semibold,
+								},
+							]}
+						>
+							{onShift
+								? "En turno con tu negocio"
+								: "Fuera de turno: puedes tomar ofertas"}
+						</Text>
+					)}
+				</View>
+				<Switch
+					value={isOnline}
+					disabled={saving}
+					onValueChange={(v) => toggle(() => setOnline(v))}
+					trackColor={{ false: colors.borderLight, true: colors.success }}
+				/>
+			</View>
+
+			{hasBusinesses && (
+				<View
+					style={[
+						styles.rowBetween,
+						styles.divider,
+						{ borderTopColor: colors.borderLight },
+					]}
+				>
+					<View style={{ flex: 1 }}>
+						<Text style={[styles.label, { color: colors.textPrimaryLight }]}>
+							Modo independiente
+						</Text>
+						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+							Recibe ofertas de otros negocios cuando no estés en tu turno.
+						</Text>
+					</View>
+					<Switch
+						value={independentMode}
+						disabled={saving}
+						onValueChange={(v) => toggle(() => setIndependentMode(v))}
+						trackColor={{ false: colors.borderLight, true: colors.driverBg }}
+					/>
+				</View>
+			)}
+		</View>,
+
+		<NumberStepper
+			key="max"
+			style={styles.flushTop}
+			label="Pedidos a la vez"
+			description="Cuántos pedidos aceptas a la vez como independiente. En turno con un negocio manda el límite del negocio."
+			value={independentMax}
+			min={1}
+			max={5}
+			disabled={saving}
+			onChange={(v) => toggle(() => setIndependentMaxOrders(v))}
+		/>,
+
+		/* Entregas en curso */
+		activeOrders.length > 0 && (
+			<View key="active" style={styles.section}>
+				<Text style={[styles.sectionTitle, { color: colors.textPrimaryLight }]}>
+					Entrega en curso
+				</Text>
+				{activeOrders.map((order) => (
+					<OrderCard
+						key={order.id}
+						order={order}
+						onPress={() =>
+							navigation.navigate("OrderDetail", { orderId: order.id })
+						}
+					/>
+				))}
+			</View>
+		),
+
+		/* Estadísticas */
+		<View key="stats" style={[styles.card, cardColors, styles.stack]}>
+			<View style={styles.rowBetween}>
+				<Text style={[styles.sectionTitle, { color: colors.textPrimaryLight }]}>
+					Tus entregas
+				</Text>
+				<View style={styles.periods}>
+					{PERIODS.map((p) => {
+						const selected = p.id === period;
+						return (
+							<TouchableOpacity
+								key={p.id}
+								onPress={() => setPeriod(p.id)}
+								style={[
+									styles.periodChip,
+									{
+										backgroundColor: selected
+											? colors.textPrimaryLight
+											: colors.inputBg,
+									},
+								]}
+							>
+								<Text
+									style={{
+										fontSize: FontSize.xs,
+										fontWeight: FontWeight.semibold,
+										color: selected
+											? colors.backgroundLight
+											: colors.textSecondaryLight,
+									}}
+								>
+									{p.label}
+								</Text>
+							</TouchableOpacity>
+						);
+					})}
+				</View>
+			</View>
+
+			<View style={styles.statsRow}>
+				<View style={[styles.stat, { backgroundColor: colors.inputBg }]}>
+					<Text style={[styles.statValue, { color: colors.textPrimaryLight }]}>
+						{current.deliveries}
+					</Text>
+					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+						Entregas
+					</Text>
+				</View>
+				<View style={[styles.stat, { backgroundColor: colors.inputBg }]}>
+					<Text style={[styles.statValue, { color: colors.textPrimaryLight }]}>
+						{formatMoney(current.independentEarnings)}
+					</Text>
+					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+						Envíos como independiente
+					</Text>
+				</View>
+			</View>
+			<Text style={[styles.note, { color: colors.textSecondaryLight }]}>
+				Lo que te paga un negocio propio se acuerda con él, fuera de la app.
+			</Text>
+		</View>,
+
+		/* Meta del día */
+		<View key="goal" style={[styles.card, cardColors, styles.stack]}>
+			<View style={styles.rowBetween}>
+				<Text style={[styles.label, { color: colors.textPrimaryLight }]}>
+					Meta de hoy: {todayDone} / {goal}
+				</Text>
+				<View style={styles.periods}>
+					<TouchableOpacity
+						onPress={() => setGoal(goal - 1)}
+						disabled={goal <= 1}
+						hitSlop={8}
+					>
+						<Ionicons name="remove-circle-outline" size={24} color={colors.driverBg} />
+					</TouchableOpacity>
+					<TouchableOpacity
+						onPress={() => setGoal(goal + 1)}
+						disabled={goal >= MAX_DAILY_GOAL}
+						hitSlop={8}
+					>
+						<Ionicons name="add-circle-outline" size={24} color={colors.driverBg} />
+					</TouchableOpacity>
+				</View>
+			</View>
+			<View style={[styles.bar, { backgroundColor: colors.borderLight }]}>
+				<View
+					style={{
+						width: `${goalProgress(todayDone, goal) * 100}%`,
+						height: "100%",
+						borderRadius: BorderRadius.full,
+						backgroundColor: todayDone >= goal ? colors.success : colors.driverBg,
+					}}
+				/>
+			</View>
+			{todayDone >= goal && (
+				<Text style={[styles.hint, { color: colors.success }]}>
+					¡Meta cumplida! 🎉
+				</Text>
+			)}
+		</View>,
+	].filter(Boolean);
+	const columns = isTablet ? 2 : 1;
+	// La columna izquierda lleva más tarjetas que la derecha.
+	const perColumn = Math.ceil((cards.length + 1) / columns);
+
 	return (
 		<View
 			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
@@ -144,175 +356,27 @@ export const DashboardScreen = () => {
 					</Text>
 				)}
 
-				{/* En línea */}
-				<View
-					style={[
-						styles.card,
-						{
-							backgroundColor: colors.surfaceLight,
-							borderColor: isOnline
-								? colors.success
-								: colors.borderLight,
-						},
-					]}
-				>
-					<View style={styles.rowBetween}>
-						<View style={{ flex: 1 }}>
-							<Text
-								style={[
-									styles.cardTitle,
-									{ color: colors.textPrimaryLight },
-								]}
-							>
-								{isOnline ? "En línea" : "Fuera de línea"}
-							</Text>
-							<Text
-								style={[
-									styles.hint,
-									{ color: colors.textSecondaryLight },
-								]}
-							>
-								{isOnline
-									? "Recibes pedidos de tus negocios y ofertas disponibles."
-									: "Conéctate para que te asignen pedidos y recibir ofertas."}
-							</Text>
-							{shiftLinks.length > 0 && (
-								<Text
-									style={[
-										styles.hint,
-										{
-											color: onShift
-												? colors.success
-												: colors.textSecondaryLight,
-											fontWeight: FontWeight.semibold,
-										},
-									]}
-								>
-									{onShift
-										? "En turno con tu negocio"
-										: "Fuera de turno: puedes tomar ofertas"}
-								</Text>
-							)}
-						</View>
-						<Switch
-							value={isOnline}
-							disabled={saving}
-							onValueChange={(v) => toggle(() => setOnline(v))}
-							trackColor={{
-								false: colors.borderLight,
-								true: colors.success,
-							}}
-						/>
-					</View>
-
-					{hasBusinesses && (
-						<View
-							style={[
-								styles.rowBetween,
-								styles.divider,
-								{ borderTopColor: colors.borderLight },
-							]}
-						>
-							<View style={{ flex: 1 }}>
-								<Text
-									style={[
-										styles.label,
-										{ color: colors.textPrimaryLight },
-									]}
-								>
-									Modo independiente
-								</Text>
-								<Text
-									style={[
-										styles.hint,
-										{ color: colors.textSecondaryLight },
-									]}
-								>
-									Recibe ofertas de otros negocios cuando no
-									estés en tu turno.
-								</Text>
-							</View>
-							<Switch
-								value={independentMode}
-								disabled={saving}
-								onValueChange={(v) =>
-									toggle(() => setIndependentMode(v))
-								}
-								trackColor={{
-									false: colors.borderLight,
-									true: colors.driverBg,
-								}}
-							/>
-						</View>
-					)}
-				</View>
-
-				<NumberStepper
-					label="Pedidos a la vez"
-					description="Cuántos pedidos aceptas a la vez como independiente. En turno con un negocio manda el límite del negocio."
-					value={independentMax}
-					min={1}
-					max={5}
-					disabled={saving}
-					onChange={(v) => toggle(() => setIndependentMaxOrders(v))}
-				/>
-
 				{invitations > 0 && (
 					<TouchableOpacity
 						style={[
 							styles.banner,
-							{ backgroundColor: colors.warningLight },
+							{
+								backgroundColor: colors.warningLight,
+								borderColor: colors.warning,
+							},
 						]}
 						onPress={() => navigation.navigate("Businesses")}
 						activeOpacity={0.8}
 					>
-						<Ionicons
-							name="mail-unread-outline"
-							size={22}
-							color={colors.warning}
-						/>
-						<Text
-							style={[
-								styles.bannerText,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
+						<Ionicons name="mail-unread-outline" size={22} color={colors.warning} />
+						<Text style={[styles.bannerText, { color: colors.textPrimaryLight }]}>
 							Tienes {invitations}{" "}
 							{invitations === 1
 								? "invitación pendiente"
 								: "invitaciones pendientes"}
 						</Text>
-						<Ionicons
-							name="chevron-forward"
-							size={18}
-							color={colors.textSecondaryLight}
-						/>
+						<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
 					</TouchableOpacity>
-				)}
-
-				{/* Entregas en curso */}
-				{activeOrders.length > 0 && (
-					<View style={styles.section}>
-						<Text
-							style={[
-								styles.sectionTitle,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
-							Entrega en curso
-						</Text>
-						{activeOrders.map((order) => (
-							<OrderCard
-								key={order.id}
-								order={order}
-								onPress={() =>
-									navigation.navigate("OrderDetail", {
-										orderId: order.id,
-									})
-								}
-							/>
-						))}
-					</View>
 				)}
 
 				{/* Ofertas */}
@@ -320,13 +384,13 @@ export const DashboardScreen = () => {
 					<TouchableOpacity
 						style={[
 							styles.banner,
-							{ backgroundColor: colors.driverBg },
+							{
+								backgroundColor: colors.driverBg,
+								borderColor: colors.driverBg,
+							},
 						]}
 						onPress={() =>
-							navigation.navigate("Pedidos", {
-								tab: "offers",
-								at: Date.now(),
-							})
+							navigation.navigate("Pedidos", { tab: "offers", at: Date.now() })
 						}
 						activeOpacity={0.85}
 					>
@@ -341,149 +405,17 @@ export const DashboardScreen = () => {
 					</TouchableOpacity>
 				)}
 
-				{/* Estadísticas */}
-				<View style={styles.section}>
-					<View style={styles.rowBetween}>
-						<Text
-							style={[
-								styles.sectionTitle,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
-							Tus entregas
-						</Text>
-						<View style={styles.periods}>
-							{PERIODS.map((p) => {
-								const selected = p.id === period;
-								return (
-									<TouchableOpacity
-										key={p.id}
-										onPress={() => setPeriod(p.id)}
-										style={[
-											styles.periodChip,
-											{
-												backgroundColor: selected
-													? colors.textPrimaryLight
-													: colors.inputBg,
-											},
-										]}
-									>
-										<Text
-											style={{
-												fontSize: FontSize.xs,
-												fontWeight: FontWeight.semibold,
-												color: selected
-													? colors.backgroundLight
-													: colors.textSecondaryLight,
-											}}
-										>
-											{p.label}
-										</Text>
-									</TouchableOpacity>
-								);
-							})}
-						</View>
-					</View>
-
-					<View style={styles.statsRow}>
-						<View
-							style={[
-								styles.stat,
-										{ backgroundColor: colors.inputBg },
-							]}
-						>
-							<Text
-								style={[
-									styles.statValue,
-									{ color: colors.textPrimaryLight },
-								]}
-							>
-								{current.deliveries}
-							</Text>
-							<Text
-								style={[
-									styles.hint,
-									{ color: colors.textSecondaryLight },
-								]}
-							>
-								Entregas
-							</Text>
-						</View>
-						<View
-							style={[
-								styles.stat,
-										{ backgroundColor: colors.inputBg },
-							]}
-						>
-							<Text
-								style={[
-									styles.statValue,
-									{ color: colors.textPrimaryLight },
-								]}
-							>
-								{formatMoney(current.independentEarnings)}
-							</Text>
-							<Text
-								style={[
-									styles.hint,
-									{ color: colors.textSecondaryLight },
-								]}
-							>
-								Envíos como independiente
-							</Text>
-						</View>
-					</View>
-					<View
-						style={[
-							styles.goal,
-								{ backgroundColor: colors.inputBg },
-						]}
-					>
-						<View style={styles.rowBetween}>
-							<Text style={[styles.label, { color: colors.textPrimaryLight }]}>
-								Meta de hoy: {todayDone} / {goal}
-							</Text>
-							<View style={styles.periods}>
-								<TouchableOpacity
-									onPress={() => setGoal(goal - 1)}
-									disabled={goal <= 1}
-									hitSlop={8}
-								>
-									<Ionicons name="remove-circle-outline" size={24} color={colors.driverBg} />
-								</TouchableOpacity>
-								<TouchableOpacity
-									onPress={() => setGoal(goal + 1)}
-									disabled={goal >= MAX_DAILY_GOAL}
-									hitSlop={8}
-								>
-									<Ionicons name="add-circle-outline" size={24} color={colors.driverBg} />
-								</TouchableOpacity>
+				{columns === 1 ? (
+					cards
+				) : (
+					<View style={styles.columns}>
+						{Array.from({ length: columns }, (_, c) => (
+							<View key={c} style={styles.column}>
+								{cards.slice(c * perColumn, (c + 1) * perColumn)}
 							</View>
-						</View>
-						<View style={[styles.bar, { backgroundColor: colors.borderLight }]}>
-							<View
-								style={{
-									width: `${goalProgress(todayDone, goal) * 100}%`,
-									height: "100%",
-									borderRadius: BorderRadius.full,
-									backgroundColor:
-										todayDone >= goal ? colors.success : colors.driverBg,
-								}}
-							/>
-						</View>
-						{todayDone >= goal && (
-							<Text style={[styles.hint, { color: colors.success }]}>
-								¡Meta cumplida! 🎉
-							</Text>
-						)}
+						))}
 					</View>
-					<Text
-						style={[styles.note, { color: colors.textSecondaryLight }]}
-					>
-						Lo que te paga un negocio propio se acuerda con él, fuera
-						de la app.
-					</Text>
-				</View>
+				)}
 			</ScrollView>
 		</View>
 	);
@@ -520,6 +452,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: Spacing.sm,
 		borderRadius: BorderRadius.lg,
+		borderWidth: 1,
 		padding: Spacing.md,
 	},
 	bannerText: {
@@ -528,6 +461,10 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.semibold,
 	},
 	section: { gap: Spacing.sm },
+	stack: { gap: Spacing.sm },
+	flushTop: { marginTop: 0 },
+	columns: { flexDirection: "row", gap: Spacing.md, alignItems: "flex-start" },
+	column: { flex: 1, gap: Spacing.md },
 	sectionTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	periods: { flexDirection: "row", gap: 6 },
 	periodChip: {
@@ -543,10 +480,5 @@ const styles = StyleSheet.create({
 	},
 	statValue: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
 	note: { fontSize: FontSize.xs },
-	goal: {
-		borderRadius: BorderRadius.lg,
-		padding: Spacing.md,
-		gap: Spacing.sm,
-	},
 	bar: { height: 8, borderRadius: BorderRadius.full, overflow: "hidden" },
 });

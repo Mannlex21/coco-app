@@ -20,7 +20,7 @@ export interface VehicleForm {
 	plate: string;
 }
 
-/** Vehículos del repartidor. Solo uno está en uso a la vez; la base lo garantiza. */
+/** Vehículos del repartidor. Puede tener varios activos; la base garantiza que siempre quede al menos uno. */
 export const useVehicles = () => {
 	const supabase = useSupabaseContext();
 	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -67,7 +67,8 @@ export const useVehicles = () => {
 			p_plate: form.plate,
 			p_photo_url: null,
 		});
-	const setActive = (id: string) => rpc("driver_set_active_vehicle", { p_id: id });
+	const setActive = (id: string, active: boolean) =>
+		rpc("driver_set_vehicle_active", { p_id: id, p_active: active });
 	const remove = (id: string) => rpc("driver_delete_vehicle", { p_id: id });
 
 	return { vehicles, loaded, save, setActive, remove };
