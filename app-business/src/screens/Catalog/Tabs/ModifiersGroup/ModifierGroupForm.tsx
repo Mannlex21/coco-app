@@ -44,6 +44,8 @@ export const ModifierGroupForm = () => {
 	const insets = useSafeAreaInsets();
 
 	const { title, groupId } = (route.params as RouteParams) || {};
+	// Tras el alta guarda el id creado: los siguientes «Guardar» actualizan el mismo grupo.
+	const [currentGroupId, setCurrentGroupId] = useState(groupId);
 
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
@@ -101,7 +103,7 @@ export const ModifierGroupForm = () => {
 		if (Object.keys(found).length > 0) return;
 
 		try {
-			await saveModifierGroup(groupId, {
+			const savedId = await saveModifierGroup(currentGroupId, {
 				name: formData.name.trim(),
 				internalName: formData.internalName.trim(),
 				minSelectable: min,
@@ -109,6 +111,7 @@ export const ModifierGroupForm = () => {
 				isAvailable: formData.isAvailable,
 				choices: formData.selectedModifier,
 			});
+			setCurrentGroupId(savedId);
 			showDialog({
 				title: "¡Éxito!",
 				message:

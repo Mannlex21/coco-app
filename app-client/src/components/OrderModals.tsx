@@ -30,6 +30,8 @@ interface ReasonProps {
 	visible: boolean;
 	title: string;
 	label: string;
+	// Aviso opcional sobre el campo (p. ej. qué pasa con el apartado al cancelar).
+	message?: string;
 	confirmLabel: string;
 	minLength?: number;
 	loading?: boolean;
@@ -44,7 +46,8 @@ export const ReasonModal = (props: ReasonProps) => (
 	</AnimatedModal>
 );
 
-const ReasonSheet = ({ title, label, confirmLabel, minLength = 0, loading, onClose, onConfirm }: ReasonProps) => {
+const ReasonSheet = ({ title, label, message, confirmLabel, minLength = 0, loading, onClose, onConfirm }: ReasonProps) => {
+	const { colors } = useTheme();
 	const [text, setText] = useState("");
 	return (
 		<Sheet
@@ -59,6 +62,7 @@ const ReasonSheet = ({ title, label, confirmLabel, minLength = 0, loading, onClo
 				/>
 			}
 		>
+			{!!message && <Text style={[styles.message, { color: colors.textSecondaryLight }]}>{message}</Text>}
 			<InputField label={label} value={text} onChangeText={setText} multiline lines={4} maxLength={200} />
 		</Sheet>
 	);
@@ -142,6 +146,7 @@ const RatingSheet = ({ withDriver, withBusiness = true, loading, onClose, onSubm
 };
 
 const styles = StyleSheet.create({
+	message: { fontSize: FontSize.sm, marginBottom: Spacing.sm },
 	sheet: {
 		flexShrink: 1,
 		padding: Spacing.lg,

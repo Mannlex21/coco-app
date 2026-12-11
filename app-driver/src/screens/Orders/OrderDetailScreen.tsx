@@ -952,7 +952,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				visible={reporting}
 				title="¿Qué problema tienes?"
 				choices={PROBLEM_KINDS.map((k) => ({ ...k }))}
-				notePlaceholder="Detalles (opcional)"
+				notePlaceholder="Detalles (obligatorio si es otro problema)"
 				noteRequiredFor="other"
 				confirmLabel="Avisar al negocio"
 				onCancel={() => setReporting(false)}

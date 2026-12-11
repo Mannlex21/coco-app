@@ -167,6 +167,7 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 - Pueden registrar repartidores propios (empleados) sin costo adicional
 - Definen el costo de envío que se muestra al cliente
 - No pueden ofrecer a repartidores independientes menos del mínimo establecido por la plataforma
+- Catálogo: en los formularios de alta que se quedan abiertos tras guardar (Producto, Sección, Grupo de modificadores), **guardar = actualizar tras el alta**: el primer «Guardar» crea y el formulario conserva el id creado, así que los siguientes «Guardar» actualizan la misma fila (nunca duplican); la foto ya subida se conserva sin volver a subirse
 
 ### 6.2 Repartidores independientes
 
@@ -456,6 +457,7 @@ Minimalista, plano, inspirado en Uber Eats:
 - Un solo acento de color por pantalla (el del rol).
 - Modo claro y oscuro (fondo cálido casi negro `#121110`, no negro puro).
 - Tipografía: **Inter** (400–900). Los textos usan `Text`/`TextInput` de `@coco/shared/components/Typography`, que traducen `fontWeight` a la familia Inter; la carga la hace `useAppFonts` en cada `App.tsx`. No importar `Text`/`TextInput` desde `react-native`.
+- **Tarjeta de producto en lista** (app-business `ProductListItem`, app-client menú de `BusinessDetailScreen`): texto a la izquierda en orden TÍTULO (hasta 2 líneas), PRECIO y DESCRIPCIÓN (máx. 2 líneas con «…»); si el producto tiene `imageUrl`, la imagen va a la derecha con ancho fijo 96 px y se estira a todo el alto de la fila (radio 8); sin imagen no hay bloque ni hueco y el texto usa todo el ancho. En el cliente el «+»/contador va sobre la esquina inferior de la imagen y, sin imagen, a la derecha centrado verticalmente. La vista en cuadrícula (`ProductGridItem`) conserva la imagen arriba.
 
 ### 11.6 Splash y loader
 

@@ -209,6 +209,8 @@ export const useModifiersGroup = () => {
 			}
 
 			await fetchModifierGroups(searchTerm);
+			// El formulario usa el id para que los siguientes guardados actualicen, no dupliquen.
+			return savedGroupId;
 		} catch (err: any) {
 			console.error("Error saving modifier group:", err);
 			throw err;

@@ -68,9 +68,10 @@ export const ProductForm = () => {
 		sectionId,
 		returnScreen = "",
 	} = (route.params as RouteParams) || {};
-	const [currentProductId] = useState(productId);
+	// Tras el alta guarda el id creado: los siguientes «Guardar» actualizan el mismo producto.
+	const [currentProductId, setCurrentProductId] = useState(productId);
 	// Quien no tiene "Cambiar precios" puede crear productos (precio inicial) pero no cambiar el de uno existente.
-	const canEditPrices = usePermission("prices_edit") || !productId;
+	const canEditPrices = usePermission("prices_edit") || !currentProductId;
 	const [errors, setErrors] = useState<ProductErrors>({});
 	const clearError = (key: keyof ProductErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 	const { colors } = useTheme();
@@ -240,7 +241,7 @@ export const ProductForm = () => {
 		if (Object.keys(found).length > 0) return;
 
 		try {
-			await saveProduct(currentProductId, {
+			const saved = await saveProduct(currentProductId, {
 				name: formData.name.trim(),
 				description: formData.description.trim(),
 				price: Number.parseFloat(formData.price) || 0,
@@ -257,6 +258,11 @@ export const ProductForm = () => {
 				sectionIds: formData.selectedSection,
 				modifierGroupIds: formData.selectedModifierGroups,
 			});
+			setCurrentProductId(saved.id);
+			// La foto local ya subió: se sustituye por la URL guardada para no subirla otra vez.
+			setFormData((prev) =>
+				prev.imageUrl === formData.imageUrl ? { ...prev, imageUrl: saved.imageUrl } : prev,
+			);
 			if (returnScreen === "SectionsTab") {
 				fetchSections("");
 			}

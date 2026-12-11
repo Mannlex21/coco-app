@@ -332,6 +332,9 @@ export const useProduct = () => {
 
 			// 4. Refrescar la lista de productos
 			await fetchProducts(searchTerm);
+			// El formulario usa el id para que los siguientes guardados actualicen (no dupliquen)
+			// y la URL final para no volver a subir la misma foto local.
+			return { id: savedProductId, imageUrl: finalImageUrl };
 		} catch (err: any) {
 			console.error("Error saving product:", err);
 			throw err;

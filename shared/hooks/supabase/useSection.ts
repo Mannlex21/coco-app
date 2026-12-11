@@ -278,6 +278,8 @@ export const useSection = () => {
 			}
 
 			await fetchSections(searchTerm);
+			// El formulario usa el id para que los siguientes guardados actualicen, no dupliquen.
+			return targetSectionId;
 		} catch (err: any) {
 			console.error("Error saving section with products:", err);
 			setError(friendlyMessage(err.message) || "No se pudo guardar la sección");

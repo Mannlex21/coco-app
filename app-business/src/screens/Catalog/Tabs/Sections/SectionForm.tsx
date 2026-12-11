@@ -44,6 +44,8 @@ export const SectionForm = () => {
 	const insets = useSafeAreaInsets();
 	const { getSectionById, saveSection, loadings } = useSection();
 	const [errors, setErrors] = useState<{ name?: string; schedule?: string }>({});
+	// Tras el alta guarda el id creado: los siguientes «Guardar» actualizan la misma sección.
+	const [currentSectionId, setCurrentSectionId] = useState(sectionId);
 
 	const subTextColor = colors.textSecondaryLight;
 	const borderColor = colors.borderLight;
@@ -117,7 +119,7 @@ export const SectionForm = () => {
 		if (found.name || found.schedule) return;
 		try {
 			const productIds = formData.selectedProducts.map((p) => p.id);
-			await saveSection(sectionId, {
+			const savedId = await saveSection(currentSectionId, {
 				name: formData.name.trim(),
 				description: formData.description.trim(),
 				isAvailable: formData.isAvailable,
@@ -125,9 +127,10 @@ export const SectionForm = () => {
 				schedule: formData.schedule,
 				productIds,
 			});
+			if (savedId) setCurrentSectionId(savedId);
 			showDialog({
 				title: "¡Éxito!",
-				message: `La sección ha sido ${sectionId ? "actualizada" : "creada"} correctamente.`,
+				message: `La sección ha sido ${currentSectionId ? "actualizada" : "creada"} correctamente.`,
 				intent: "success",
 			});
 		} catch (error: any) {

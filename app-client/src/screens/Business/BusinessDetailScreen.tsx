@@ -485,6 +485,18 @@ const Detail = ({ business }: { business: Business }) => {
 				)}
 				renderItem={({ item }) => {
 					const blocked = blockReason(item);
+					const meta = [
+						item.kind === "service" && item.durationMinutes
+							? `${item.durationMinutes} min`
+							: null,
+						item.priceType === "estimated" ? "Precio aproximado" : null,
+						item.calories ? `${item.calories} kcal` : null,
+						...item.tags.map(
+							(t) => PRODUCT_TAGS.find((x) => x.value === t)?.label,
+						),
+					]
+						.filter(Boolean)
+						.join(" · ");
 					return (
 						<TouchableOpacity
 							style={[
@@ -504,20 +516,10 @@ const Detail = ({ business }: { business: Business }) => {
 										styles.pname,
 										{ color: colors.textPrimaryLight },
 									]}
+									numberOfLines={2}
 								>
 									{item.name}
 								</Text>
-								{!!item.description && (
-									<Text
-										style={{
-											color: colors.textSecondaryLight,
-											fontSize: FontSize.sm,
-										}}
-										numberOfLines={2}
-									>
-										{item.description}
-									</Text>
-								)}
 								<View style={styles.priceRow}>
 									<Text
 										style={[
@@ -546,33 +548,27 @@ const Detail = ({ business }: { business: Business }) => {
 											</Text>
 										)}
 								</View>
-								<Text
-									style={{
-										color: colors.textSecondaryLight,
-										fontSize: FontSize.xs,
-									}}
-								>
-									{[
-										item.kind === "service" &&
-										item.durationMinutes
-											? `${item.durationMinutes} min`
-											: null,
-										item.priceType === "estimated"
-											? "Precio aproximado"
-											: null,
-										item.calories
-											? `${item.calories} kcal`
-											: null,
-										...item.tags.map(
-											(t) =>
-												PRODUCT_TAGS.find(
-													(x) => x.value === t,
-												)?.label,
-										),
-									]
-										.filter(Boolean)
-										.join(" · ")}
-								</Text>
+								{!!item.description && (
+									<Text
+										style={{
+											color: colors.textSecondaryLight,
+											fontSize: FontSize.sm,
+										}}
+										numberOfLines={2}
+									>
+										{item.description}
+									</Text>
+								)}
+								{!!meta && (
+									<Text
+										style={{
+											color: colors.textSecondaryLight,
+											fontSize: FontSize.xs,
+										}}
+									>
+										{meta}
+									</Text>
+								)}
 								{blocked && (
 									<Text
 										style={{
@@ -585,8 +581,9 @@ const Detail = ({ business }: { business: Business }) => {
 									</Text>
 								)}
 							</View>
-							<View style={styles.media}>
-								{item.imageUrl && (
+							{/* Con imagen: bloque de ancho fijo estirado al alto de la fila; sin imagen: solo el botón, centrado. */}
+							<View style={item.imageUrl ? styles.mediaImage : styles.mediaPlain}>
+								{!!item.imageUrl && (
 									<Image
 										source={{ uri: item.imageUrl }}
 										style={styles.thumb}
@@ -773,12 +770,8 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		fontSize: FontSize.md,
 	},
-	media: {
-		width: 84,
-		minHeight: 84,
-		justifyContent: "center",
-		alignItems: "flex-end",
-	},
+	mediaImage: { width: 96, minHeight: 96 },
+	mediaPlain: { justifyContent: "center" },
 	plus: {
 		width: 34,
 		height: 34,
@@ -846,10 +839,5 @@ const styles = StyleSheet.create({
 	pname: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	priceRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
 	price: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
-	thumb: {
-		width: 76,
-		height: 76,
-		borderRadius: BorderRadius.md,
-		alignSelf: "flex-start",
-	},
+	thumb: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: BorderRadius.md },
 });

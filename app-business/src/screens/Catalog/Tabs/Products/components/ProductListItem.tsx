@@ -6,7 +6,7 @@ import {
 	Image,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import {
 	BorderRadius,
 	FontSize,
@@ -21,10 +21,7 @@ import { CompareAtPrice, ProductTagsLine } from "./ProductBadges";
 interface ProductListItemProps {
 	item: Product;
 	colors: any;
-	showImage?: boolean;
 	onPress: () => void;
-	onAdd?: () => void;
-	showAddButton?: boolean;
 	role?: RolesApp;
 }
 
@@ -33,15 +30,12 @@ export const ProductListItem = React.memo(
 		item,
 		colors,
 		onPress,
-		showImage = true,
-		showAddButton = false,
-		onAdd = () => {},
 		role,
 	}: ProductListItemProps) => {
 		const [imageFailed, setImageFailed] = useState(false);
 		// Si cambia la foto, vuelve a intentar cargarla.
 		useEffect(() => setImageFailed(false), [item.imageUrl]);
-		const hasImage = item.imageUrl && item.imageUrl.trim() !== "";
+		const hasImage = !!item.imageUrl?.trim();
 
 		return (
 			<TouchableOpacity
@@ -104,8 +98,6 @@ export const ProductListItem = React.memo(
 						)}
 					</View>
 
-					<ProductTagsLine item={item} colors={colors} />
-
 					<Text
 						style={[
 							styles.productDesc,
@@ -115,71 +107,43 @@ export const ProductListItem = React.memo(
 					>
 						{item.description || "Sin descripción asignada"}
 					</Text>
+
+					<ProductTagsLine item={item} colors={colors} />
 				</View>
 
-				{/* Acción / Imagen (Derecha) */}
-				<View style={styles.listActionColumn}>
-					{showImage && (
-						<View style={styles.listImageContainer}>
-							{hasImage && !imageFailed && (
-								<Image
-									source={{ uri: item.imageUrl }}
-									style={[styles.listProductImage, { backgroundColor: colors.borderLight }]}
-									resizeMode="cover"
-									onError={() => setImageFailed(true)}
-								/>
-							)}
-							{hasImage && imageFailed && (
-								<View
-									style={[
-										styles.listProductImage,
-										styles.fallbackPlaceholder,
-										{ backgroundColor: colors.borderLight },
-									]}
-								>
-									<Ionicons name="fast-food-outline" size={32} color={colors.textSecondaryLight} />
-								</View>
-							)}
-
-							{/* Badge de edición encima de la imagen (Estilo Uber) */}
-						</View>
-					)}
-					{showAddButton && (
-						<TouchableOpacity
-							style={[
-								styles.addBtn,
-								{
-									borderColor: colors.borderLight,
-									backgroundColor: colors.surfaceLight,
-								},
-							]}
-							activeOpacity={0.7}
-							onPress={onAdd}
-						>
-							<MaterialIcons
-								name="shopping-cart"
-								size={14}
-								color={colors.textPrimaryLight}
+				{/* Imagen a la derecha, estirada al alto de la fila; sin imagen el texto usa todo el ancho. */}
+				{hasImage && (
+					<View style={[styles.listImage, { backgroundColor: colors.borderLight }]}>
+						{imageFailed ? (
+							<Ionicons name="fast-food-outline" size={32} color={colors.textSecondaryLight} />
+						) : (
+							<Image
+								source={{ uri: item.imageUrl }}
+								style={StyleSheet.absoluteFill}
+								resizeMode="cover"
+								onError={() => setImageFailed(true)}
 							/>
-						</TouchableOpacity>
-					)}
-				</View>
+						)}
+					</View>
+				)}
 			</TouchableOpacity>
 		);
 	},
 );
 
 const styles = StyleSheet.create({
+	// Fila estilo menú: texto a la izquierda (título, precio, descripción) e imagen a la derecha
+	// que se estira al alto de la fila (alignItems: stretch).
 	listProductCard: {
 		paddingVertical: Spacing.md,
 		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
+		alignItems: "stretch",
+		gap: Spacing.md,
 	},
 	listProductInfo: {
 		flex: 1,
-		paddingRight: Spacing.md,
 		gap: 2,
+		justifyContent: "center",
 	},
 	productName: {
 		fontSize: FontSize.lg,
@@ -188,6 +152,7 @@ const styles = StyleSheet.create({
 	priceRow: {
 		flexDirection: "row",
 		alignItems: "center",
+		flexWrap: "wrap",
 		gap: 6,
 		marginVertical: 2,
 	},
@@ -199,40 +164,11 @@ const styles = StyleSheet.create({
 		fontSize: FontSize.sm,
 		marginTop: 2,
 	},
-	listActionColumn: {
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	listImageContainer: {
-		position: "relative",
-		width: 88,
-		height: 88,
-	},
-	listProductImage: {
-		width: "100%",
-		height: "100%",
+	listImage: {
+		width: 96,
+		minHeight: 96,
 		borderRadius: BorderRadius.md,
-	},
-	fallbackPlaceholder: {
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	addBtn: {
-		position: "absolute",
-		bottom: 6,
-		right: 6,
-		width: 30,
-		height: 30,
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-		borderWidth: 1,
-	},
-	listAddCircleButton: {
-		width: 40,
-		height: 40,
-		borderRadius: 8,
-		borderWidth: 1,
+		overflow: "hidden",
 		justifyContent: "center",
 		alignItems: "center",
 	},

@@ -123,18 +123,11 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 		}
 	};
 
-	const confirmCancel = () =>
-		showDialog({
-			title: "Cancelar cita",
-			message:
-				hasDeposit && order.depositPaidAt
-					? `Si cancelas con menos de ${refundDays ?? 1} día(s) de anticipación, pierdes tu apartado. Con más anticipación el negocio te lo devuelve.`
-					: "¿Seguro que quieres cancelar tu cita?",
-			type: "options",
-			intent: "warning",
-			confirmText: "Sí, cancelar",
-			onConfirm: () => setModal("cancel"),
-		});
+	// «Cancelar cita» abre directo la hoja de motivo; el aviso del apartado va dentro de la hoja.
+	const cancelWarning =
+		hasDeposit && order.depositPaidAt
+			? `Si cancelas con menos de ${refundDays ?? 1} día(s) de anticipación, pierdes tu apartado. Con más anticipación el negocio te lo devuelve.`
+			: "¿Seguro que quieres cancelar tu cita?";
 
 	const confirmCancelErrand = () =>
 		showDialog({
@@ -473,7 +466,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				{order.status === "delivered" && !rated && (!isErrand || !!order.driverId) && (
 					<PrimaryButton title={isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido"} onPress={() => setModal("rate")} style={styles.flex} />
 				)}
-				{canCancelService && <PrimaryButton title="Cancelar cita" onPress={confirmCancel} style={{ flex: 1, backgroundColor: colors.error }} />}
+				{canCancelService && <PrimaryButton title="Cancelar cita" onPress={() => setModal("cancel")} style={{ flex: 1, backgroundColor: colors.error }} />}
 				{canReport && <PrimaryButton title="Reportar problema" onPress={() => setModal("report")} style={styles.flex} />}
 			</View>
 
@@ -481,6 +474,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				visible={modal === "cancel"}
 				title="Motivo de la cancelación"
 				label="Cuéntale al negocio por qué (opcional)"
+				message={cancelWarning}
 				confirmLabel="Cancelar cita"
 				loading={busy}
 				onClose={() => setModal(null)}
