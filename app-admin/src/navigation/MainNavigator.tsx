@@ -7,6 +7,8 @@ import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useInboxSync } from "@coco/shared/hooks/useInbox";
+import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
+import { useNavigation } from "@react-navigation/native";
 import { getDashboard } from "@/api/admin";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { PendingScreen } from "@/screens/Pending/PendingScreen";
@@ -83,6 +85,9 @@ const TabNavigator = () => {
 
 export const MainNavigator = () => {
 	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	// Registra el token de este dispositivo; el aviso del administrador abre la bandeja.
+	usePushNotifications((data) => openFromPush(navigation, data, { admin_notice: "Inbox" }));
 	return (
 		<RootStack.Navigator
 			screenOptions={{

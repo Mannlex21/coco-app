@@ -11,6 +11,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useHasPassword } from "@coco/shared/hooks/useHasPassword";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import { Body, Card, Row, SectionTitle } from "@/components/ui";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 
@@ -34,8 +35,9 @@ export const MoreScreen = () => {
 			intent: "error",
 			type: "options",
 			onConfirm: () => {
-				supabase.auth
-					.signOut()
+				// El token se borra antes de salir: la base necesita la sesión para permitirlo.
+				unregisterPushToken(supabase)
+					.then(() => supabase.auth.signOut())
 					.then(({ error }) => {
 						if (error) throw error;
 						setUser(null);
