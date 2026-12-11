@@ -1,18 +1,33 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import {
+	GENERIC_UPLOAD_ERROR,
+	ImageUploadError,
+	detectImageType,
+	extensionFor,
+	translateUploadError,
+	validateImage,
+	type MediaBucket,
+} from "./imageRules";
 
 // 1. Definimos los actores principales
 export type EntityType = "customers" | "drivers" | "merchants";
 
 export interface UploadResult {
 	url: string | null;
+	/** Mensaje en español listo para mostrar (tamaño, formato o fallo de la subida). */
 	error: string | null;
 }
 
 // Público: logos, portadas, fotos de producto, avatares, vehículos.
-const BUCKET = "coco-media";
+const BUCKET: MediaBucket = "coco-media";
 // Privado: comprobantes de depósito/devolución y evidencias de inasistencia (se leen con URL firmada).
-const PRIVATE_BUCKET = "coco-private";
+const PRIVATE_BUCKET: MediaBucket = "coco-private";
 const SIGNED_URL_SECONDS = 300;
+
+interface LocalImage {
+	body: ArrayBuffer;
+	type: string;
+}
 
 export class StorageRepository {
 	constructor(private readonly supabase: SupabaseClient) {}
@@ -34,6 +49,19 @@ export class StorageRepository {
 	}
 
 	/**
+	 * Revisa, sin subirla, si una imagen pública (logo, portada, producto, avatar) cumple tamaño y formato.
+	 * Devuelve el aviso en español o null. Sirve para avisar antes de guardar el resto del formulario.
+	 */
+	async checkImage(fileUri: string): Promise<string | null> {
+		try {
+			await this.readImage(fileUri, BUCKET);
+			return null;
+		} catch (err: any) {
+			return err instanceof ImageUploadError ? err.message : GENERIC_UPLOAD_ERROR;
+		}
+	}
+
+	/**
 	 * Sube un archivo organizándolo por Entidad > ID > Subcarpetas
 	 * @param fileUri - URI local de la imagen
 	 * @param entity - 'customers' | 'drivers' | 'merchants'
@@ -52,7 +80,7 @@ export class StorageRepository {
 			const { data } = this.supabase.storage.from(BUCKET).getPublicUrl(fullPath);
 			return { url: data.publicUrl, error: null };
 		} catch (err: any) {
-			return { url: null, error: err.message ?? "Error en la carga de imagen" };
+			return { url: null, error: err instanceof ImageUploadError ? err.message : GENERIC_UPLOAD_ERROR };
 		}
 	}
 
@@ -71,7 +99,7 @@ export class StorageRepository {
 			const fullPath = await this.upload(PRIVATE_BUCKET, fileUri, [entity, entityId, ...subPath], customFileName);
 			return { url: fullPath, error: null };
 		} catch (err: any) {
-			return { url: null, error: err.message ?? "Error en la carga de imagen" };
+			return { url: null, error: err instanceof ImageUploadError ? err.message : GENERIC_UPLOAD_ERROR };
 		}
 	}
 
@@ -87,28 +115,38 @@ export class StorageRepository {
 		return error ? null : data.signedUrl;
 	}
 
+	/** Lee la imagen local y valida tipo real (por sus bytes) y tamaño según el bucket destino. */
+	private async readImage(fileUri: string, bucket: MediaBucket): Promise<LocalImage> {
+		// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
+		// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
+		const body = await (await fetch(fileUri)).arrayBuffer();
+		const type = detectImageType(new Uint8Array(body, 0, Math.min(body.byteLength, 16)));
+		const problem = validateImage(body.byteLength, type, bucket);
+		if (problem) throw new ImageUploadError(problem);
+		return { body, type: type! };
+	}
+
 	private async upload(
-		bucket: string,
+		bucket: MediaBucket,
 		fileUri: string,
 		folder: string[],
 		customFileName?: string,
 	): Promise<string> {
-		const fileExt = fileUri.split(".").pop()?.toLowerCase() ?? "jpg";
+		const { body, type } = await this.readImage(fileUri, bucket);
+		const fileExt = extensionFor(type);
 		// Si mandas un nombre fijo, lo usamos. Si no, usamos el timestamp.
 		const nameToUse = customFileName
 			? `${customFileName}.${fileExt}`
 			: `img_${Date.now()}.${fileExt}`;
 		const fullPath = [...folder, nameToUse].join("/");
 
-		// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
-		// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
-		const contentType = `image/${fileExt === "jpg" ? "jpeg" : fileExt}`;
-		const body = await (await fetch(fileUri)).arrayBuffer();
-
 		const { error } = await this.supabase.storage
 			.from(bucket)
-			.upload(fullPath, body, { contentType, upsert: true });
-		if (error) throw error;
+			.upload(fullPath, body, { contentType: type, upsert: true });
+		if (error) {
+			console.error("Error al subir imagen:", error);
+			throw new ImageUploadError(translateUploadError(error, body.byteLength, bucket));
+		}
 		return fullPath;
 	}
 }

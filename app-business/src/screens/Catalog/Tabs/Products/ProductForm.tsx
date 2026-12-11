@@ -14,6 +14,7 @@ import {
 	Image,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { ImageUploadError } from "@coco/shared/infrastructure/supabase/imageRules";
 import {
 	useModifiersGroup,
 	useProduct,
@@ -266,9 +267,11 @@ export const ProductForm = () => {
 			});
 		} catch (error) {
 			console.error(error);
+			// La foto no subió: el producto no se guardó y el formulario conserva lo escrito para reintentar.
+			const imageError = error instanceof ImageUploadError;
 			showDialog({
-				title: "Error",
-				message: "No pudimos guardar el producto en este momento.",
+				title: imageError ? "No se pudo subir la foto" : "Error",
+				message: imageError ? error.message : "No pudimos guardar el producto en este momento.",
 				intent: "error",
 			});
 		}

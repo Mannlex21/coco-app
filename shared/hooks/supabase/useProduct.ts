@@ -12,6 +12,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useProductStore } from "@coco/shared/hooks/useProductStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { StorageRepository } from "../../infrastructure/supabase/StorageRepository";
+import { GENERIC_UPLOAD_ERROR, ImageUploadError } from "../../infrastructure/supabase/imageRules";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 // Agotado por hoy y todavía vigente.
@@ -216,9 +217,12 @@ export const useProduct = () => {
 					`product-${fileNameId}`, // Nombre del archivo
 				);
 
-				if (imageResult.error) throw new Error(imageResult.error);
+				// Antes de tocar la fila: si la imagen no sube, el producto no se guarda con una URL rota.
+				if (imageResult.error || !imageResult.url) {
+					throw new ImageUploadError(imageResult.error ?? GENERIC_UPLOAD_ERROR);
+				}
 
-				finalImageUrl = imageResult.url || "";
+				finalImageUrl = imageResult.url;
 			}
 
 			const payload: any = {

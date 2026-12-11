@@ -71,6 +71,41 @@ interface Payload {
 	data?: Record<string, unknown>;
 }
 
+type PushMessage = { to: string } & Record<string, unknown>;
+
+// Expo exige que todos los mensajes de UNA petición sean del mismo proyecto (app). Una cuenta con varias
+// apps (client, business, driver) tiene un token por app: mezclados, Expo rechaza TODA la petición con
+// PUSH_TOO_MANY_EXPERIENCE_IDS y en `details` agrupa los tokens por proyecto. Entonces se reenvía cada
+// grupo por separado. Devuelve el ticket de cada token enviado; los que no se pudieron enviar no aparecen.
+async function sendToExpo(messages: PushMessage[]): Promise<Map<string, any>> {
+	const out = new Map<string, any>();
+	if (messages.length === 0) return out;
+	const res = await fetch(EXPO_PUSH_URL, { method: "POST", headers: expoHeaders(), body: JSON.stringify(messages) });
+	if (res.ok) {
+		const { data: tickets } = await res.json();
+		(tickets ?? []).forEach((t: any, idx: number) => out.set(messages[idx].to, t));
+		return out;
+	}
+	const text = await res.text();
+	const err = (() => {
+		try {
+			return JSON.parse(text)?.errors?.[0];
+		} catch {
+			return null;
+		}
+	})();
+	const groups: string[][] = err?.code === "PUSH_TOO_MANY_EXPERIENCE_IDS" ? Object.values(err.details ?? {}) : [];
+	if (groups.length < 2) {
+		console.error("Expo push error", res.status, text);
+		return out;
+	}
+	for (const group of groups) {
+		const part = await sendToExpo(messages.filter((m) => group.includes(m.to)));
+		part.forEach((t, token) => out.set(token, t));
+	}
+	return out;
+}
+
 const supabase = createClient(
 	Deno.env.get("SUPABASE_URL")!,
 	Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -103,38 +138,29 @@ Deno.serve(async (req) => {
 
 	for (let i = 0; i < tokens.length; i += EXPO_BATCH_SIZE) {
 		const batch = tokens.slice(i, i + EXPO_BATCH_SIZE);
-		const res = await fetch(EXPO_PUSH_URL, {
-			method: "POST",
-			headers: expoHeaders(),
-			body: JSON.stringify(
-				batch.map((to) => ({
-					to,
-					title: payload.title,
-					body: payload.body,
-					data: payload.data ?? {},
-					// Las ofertas para repartidores suenan distinto: canal "offers" (Android, lo crea
-					// app-driver) y archivo offer.wav empaquetado en la app (iOS).
-					sound: isOffer ? "offer.wav" : "default",
-					priority: "high",
-					// Una oferta que no se entrega a tiempo ya no sirve (vence en ~90 s).
-					ttl: isOffer ? 120 : 86400,
-					channelId: isOffer ? "offers" : "orders", // canales Android creados por la app
-				})),
-			),
-		});
-		if (!res.ok) {
-			console.error("Expo push error", res.status, await res.text());
-			continue;
-		}
-		const { data: tickets } = await res.json();
+		const tickets = await sendToExpo(
+			batch.map((to) => ({
+				to,
+				title: payload.title,
+				body: payload.body,
+				data: payload.data ?? {},
+				// Las ofertas para repartidores suenan distinto: canal "offers" (Android, lo crea
+				// app-driver) y archivo offer.wav empaquetado en la app (iOS).
+				sound: isOffer ? "offer.wav" : "default",
+				priority: "high",
+				// Una oferta que no se entrega a tiempo ya no sirve (vence en ~90 s).
+				ttl: isOffer ? 120 : 86400,
+				channelId: isOffer ? "offers" : "orders", // canales Android creados por la app
+			})),
+		);
 		const accepted: { ticket_id: string; token: string }[] = [];
-		(tickets ?? []).forEach((t: any, idx: number) => {
+		tickets.forEach((t: any, token: string) => {
 			if (t.status !== "error") {
-				if (t.id) accepted.push({ ticket_id: t.id, token: batch[idx] });
+				if (t.id) accepted.push({ ticket_id: t.id, token });
 				return;
 			}
 			if (t.details?.error === "DeviceNotRegistered") {
-				dead.push(batch[idx]);
+				dead.push(token);
 			} else {
 				// InvalidCredentials = falta la clave FCM v1 en EAS; MismatchSenderId = el token
 				// viene de otro proyecto de Firebase (otro google-services.json).

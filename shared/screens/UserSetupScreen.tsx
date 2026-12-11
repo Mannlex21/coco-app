@@ -118,9 +118,10 @@ export const UserSetupScreen = () => {
 			if (response.success) {
 				navigation.goBack();
 			} else {
+				// Si falló la foto se queda en la pantalla con los datos escritos para reintentar.
 				showDialog({
-					title: "Error",
-					message: "No se pudo actualizar el perfil.",
+					title: response.imageError ? "No se pudo subir la foto" : "Error",
+					message: response.imageError ?? "No se pudo actualizar el perfil.",
 					type: "info",
 				});
 			}

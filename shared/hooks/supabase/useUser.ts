@@ -87,14 +87,17 @@ export const useUser = () => {
 		// Esto garantiza que el canal de realtime no se destruya ni cree loops.
 	}, [user?.id, fetchUserData, supabase]);
 
-	const updateProfile = async (data: Partial<User>) => {
+	// `imageError`: aviso en español si la foto no se pudo subir (no se guardó nada).
+	const updateProfile = async (
+		data: Partial<User>,
+	): Promise<{ success: boolean; error?: string | null; imageError?: string }> => {
 		if (!user?.id) return { success: false, error: "No user ID" };
 
 		try {
 			let finalAvatarUrl = data.avatarUrl || "";
 
-			// 1. Si viene una nueva avatarUrl que sea local (de ImagePicker)
-			if (data.avatarUrl) {
+			// 1. Solo se sube una avatarUrl local (de ImagePicker); la URL remota actual se guarda tal cual.
+			if (data.avatarUrl && !/^https?:\/\//i.test(data.avatarUrl)) {
 				let entityFolder: EntityType = "customers";
 				if (user?.role === "driver") entityFolder = "drivers";
 				if (user?.role === "business") entityFolder = "merchants";
@@ -108,9 +111,12 @@ export const useUser = () => {
 					"profileAvatar",
 				);
 
-				if (imageResult.error) throw new Error(imageResult.error);
+				// Sin imagen subida no se toca la fila: el aviso llega a la pantalla para reintentar.
+				if (imageResult.error || !imageResult.url) {
+					return { success: false, error: imageResult.error, imageError: imageResult.error ?? undefined };
+				}
 
-				finalAvatarUrl = imageResult.url || "";
+				finalAvatarUrl = imageResult.url;
 			}
 
 			// 3. Guardamos en la base de datos

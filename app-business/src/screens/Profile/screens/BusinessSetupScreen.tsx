@@ -11,6 +11,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
+import { GENERIC_UPLOAD_ERROR, ImageUploadError } from "@coco/shared/infrastructure/supabase/imageRules";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import {
 	FULFILLMENT_LABELS,
@@ -59,6 +60,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		useBusiness();
 
 	const [loading, setLoading] = useState(false);
+	// Negocio dado de alta en un intento anterior cuya imagen no subió: el reintento lo actualiza, no crea otro.
+	const [createdId, setCreatedId] = useState<string | null>(null);
 	const { showDialog } = useDialog();
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
@@ -160,7 +163,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			[kind],
 			kind,
 		);
-		if (res.error || !res.url) throw new Error(res.error ?? "Sin URL");
+		if (res.error || !res.url) throw new ImageUploadError(res.error ?? GENERIC_UPLOAD_ERROR);
 		return `${res.url}?t=${Date.now()}`;
 	};
 
@@ -224,11 +227,26 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		try {
 			setLoading(true);
 
-			let savedId: string = business?.id;
+			// Logo y portada se revisan (tamaño y formato) ANTES de guardar nada: así un archivo inválido
+			// no deja el negocio a medio guardar y el formulario se conserva para elegir otra imagen.
+			for (const [uri, label] of [[logoUri, "el logo"], [coverUri, "la portada"]] as const) {
+				const problem = uri ? await storage.checkImage(uri) : null;
+				if (problem) {
+					return showDialog({
+						title: `No se pudo usar ${label}`,
+						message: problem,
+						intent: "error",
+					});
+				}
+			}
+
+			// Si el alta ya se hizo en un intento anterior (falló solo la imagen), se actualiza ese negocio.
+			const existingId: string | undefined = business?.id ?? createdId ?? undefined;
+			let savedId = existingId as string;
 			let created: { id: string } | undefined;
-			if (isEditing) {
+			if (existingId) {
 				// CASO EDICIÓN
-				await updateBusiness(business.id, {
+				await updateBusiness(existingId, {
 					name: form.name.trim(),
 					category: form.category,
 					description: form.description.trim(),
@@ -270,7 +288,10 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				});
 			}
 
-			if (!isEditing && created) savedId = created.id;
+			if (created) {
+				savedId = created.id;
+				setCreatedId(created.id);
+			}
 
 			// Imágenes: se suben ya con el id del negocio y se guardan sus URLs
 			if (logoUri || coverUri || removeLogo || removeCover) {
@@ -304,14 +325,16 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						]);
 					}
 					await updateBusiness(savedId, images);
-				} catch (imgError) {
+				} catch (imgError: any) {
+					// No se presenta como éxito ni se sale: el formulario conserva todo y «Guardar» reintenta.
 					console.error("Error al subir imágenes:", imgError);
 					return showDialog({
-						title: "Negocio guardado sin imágenes",
+						title: "No se pudo subir la imagen",
 						message:
-							"Los datos se guardaron, pero no pudimos subir las imágenes. Edita el negocio para intentarlo de nuevo.",
+							imgError instanceof ImageUploadError
+								? `${imgError.message} Los demás datos sí se guardaron; vuelve a tocar «Guardar» para reintentar.`
+								: "No pudimos guardar las imágenes. Los demás datos sí se guardaron; vuelve a tocar «Guardar» para reintentar.",
 						intent: "error",
-						onConfirm: () => navigation.goBack(),
 					});
 				}
 			}
