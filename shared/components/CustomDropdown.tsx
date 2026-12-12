@@ -20,8 +20,6 @@ import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 interface DropdownOption {
 	label: string;
 	value: string;
-	/** Subsección visual: un encabezado antes de la primera opción de cada grupo (sigue siendo un solo selector). */
-	group?: string;
 }
 
 interface CustomDropdownProps {
@@ -32,6 +30,8 @@ interface CustomDropdownProps {
 	colors: any;
 	/** Con false no hay botón para limpiar la selección (campos obligatorios). */
 	clearable?: boolean;
+	/** Deshabilitado: no abre (p. ej. hasta elegir el selector del que depende). */
+	disabled?: boolean;
 }
 
 export const CustomDropdown = ({
@@ -41,6 +41,7 @@ export const CustomDropdown = ({
 	onChange,
 	colors,
 	clearable = true,
+	disabled = false,
 }: CustomDropdownProps) => {
 	const { height: windowHeight } = useWindowDimensions();
 	const [isOpen, setIsOpen] = useState(false);
@@ -67,7 +68,7 @@ export const CustomDropdown = ({
 	}, [searchQuery, options]);
 
 	return (
-		<View style={styles.container}>
+		<View style={[styles.container, disabled && { opacity: 0.5 }]} pointerEvents={disabled ? "none" : "auto"}>
 			{/* Botón principal */}
 			<View
 				style={[
@@ -184,14 +185,9 @@ export const CustomDropdown = ({
 						keyExtractor={(item) => item.value}
 						contentContainerStyle={styles.listContent}
 						keyboardShouldPersistTaps="handled"
-						renderItem={({ item, index }) => {
+						renderItem={({ item }) => {
 							const isSelected = item.value === value;
-							const showGroup = !!item.group && item.group !== filteredOptions[index - 1]?.group;
 							return (
-								<>
-								{showGroup && (
-									<Text style={[styles.groupTitle, { color: colors.textSecondaryLight }]}>{item.group}</Text>
-								)}
 								<TouchableOpacity
 									style={[
 										styles.optionItem,
@@ -224,7 +220,6 @@ export const CustomDropdown = ({
 										/>
 									)}
 								</TouchableOpacity>
-								</>
 							);
 						}}
 						ListEmptyComponent={
@@ -304,14 +299,6 @@ const styles = StyleSheet.create({
 	optionText: {
 		fontSize: FontSize.md,
 		flex: 1,
-	},
-	groupTitle: {
-		fontSize: FontSize.sm,
-		fontWeight: "700",
-		textTransform: "uppercase",
-		paddingHorizontal: Spacing.md,
-		paddingTop: Spacing.md,
-		paddingBottom: Spacing.xs,
 	},
 	emptyContainer: {
 		padding: Spacing.lg,

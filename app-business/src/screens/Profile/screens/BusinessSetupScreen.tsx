@@ -42,7 +42,7 @@ import {
 } from "@coco/shared/components";
 
 type FormErrors = Partial<
-	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost", string>
+	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost" | "category", string>
 >;
 const FORM_ERROR_KEY: Partial<Record<string, keyof FormErrors>> = {
 	name: "name",
@@ -50,6 +50,7 @@ const FORM_ERROR_KEY: Partial<Record<string, keyof FormErrors>> = {
 	prepTimeMinutes: "prep",
 	minOrder: "minOrder",
 	deliveryCost: "deliveryCost",
+	category: "category",
 };
 
 export const BusinessSetupScreen = ({ route, navigation }: any) => {
@@ -110,6 +111,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	);
 	const catalogs = useCatalogs();
 	const categoryGroups = catalogs.categoryGroups(business?.category);
+	// Grupo elegido en el selector; mientras no se toque, es el de la categoría actual.
+	const [pickedGroup, setPickedGroup] = useState<string | null>(null);
+	const groupId = pickedGroup ?? categoryGroups.find((g) => g.categories.some((c) => c.id === form.category))?.id ?? null;
 	const hasDelivery = modes.includes("delivery");
 	const hasService = modes.includes("service");
 	// Un negocio vende productos (envío / recoger) o da servicios con cita: son flujos distintos y no se mezclan.
@@ -212,6 +216,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		const prepTime = Number(form.prepTimeMinutes);
 		const found: FormErrors = {};
 		if (!form.name.trim()) found.name = "Escribe el nombre de tu negocio.";
+		if (!form.category) found.category = "Elige la categoría de tu negocio.";
 		if (!form.phone.trim()) found.phone = "Escribe el WhatsApp de tu negocio.";
 		else if (phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos, sin lada del país.";
 		const addressProblems = validateAddressFields(addressParts);
@@ -565,11 +570,26 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						Categoría
 					</Text>
 					<CustomDropdown
-						placeholder="Categoría"
+						placeholder="Grupo"
 						colors={colors}
 						clearable={false}
-						options={categoryGroups.flatMap((g) => g.categories.map((c) => ({ label: c.label, value: c.id, group: g.title })))}
-						value={form.category}
+						options={categoryGroups.map((g) => ({ label: g.title, value: g.id }))}
+						value={groupId}
+						onChange={(id) => {
+							if (loading || !id || id === groupId) return;
+							setPickedGroup(id);
+							// Al cambiar de grupo hay que elegir de nuevo la categoría.
+							handleInputChange("category", "");
+						}}
+					/>
+					<View style={{ height: Spacing.sm }} />
+					<CustomDropdown
+						placeholder={groupId ? "Categoría" : "Primero elige un grupo"}
+						colors={colors}
+						clearable={false}
+						disabled={!groupId}
+						options={(categoryGroups.find((g) => g.id === groupId)?.categories ?? []).map((c) => ({ label: c.label, value: c.id }))}
+						value={form.category || null}
 						onChange={(id) => {
 							const cat = categoryGroups.flatMap((g) => g.categories).find((c) => c.id === id);
 							if (loading || !cat) return;
@@ -581,6 +601,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							}
 						}}
 					/>
+					{!!errors.category && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.category}</Text>}
 				</View>
 
 				<View style={styles.divider}>
