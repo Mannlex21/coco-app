@@ -77,6 +77,8 @@ interface MultiProps {
 	/** Claves de zona elegidas (todas del mismo municipio). */
 	values: string[];
 	onChange: (keys: string[]) => void;
+	/** Zonas que ya se tienen: aparecen marcadas (sin poder quitarse) y no entran en `values`. */
+	existing?: string[];
 }
 
 /**
@@ -84,15 +86,19 @@ interface MultiProps {
  * y sus localidades foráneas), para no agregarlas una por una. Elegir el municipio deja marcada su zona base. Para
  * vaciarlo tras agregar, cambiar su `key` desde quien lo usa.
  */
-export const ZoneMultiPicker = ({ values, onChange }: MultiProps) => {
+export const ZoneMultiPicker = ({ values, onChange, existing = [] }: MultiProps) => {
 	const { colors } = useTheme();
 	const first = values[0] ? splitZoneKey(values[0]) : null;
-	const [pendingState, setPendingState] = useState<string | null>(null);
-	const [pendingMunicipality, setPendingMunicipality] = useState<string | null>(null);
+	const [pendingState, setPendingState] = useState<string | null>(first?.state || null);
+	const [pendingMunicipality, setPendingMunicipality] = useState<string | null>(first?.municipality || null);
 	const state = first?.state || pendingState;
 	const municipality = first?.municipality || pendingMunicipality;
 	const zones = state && municipality ? zonesOf(state, municipality) : [];
 	const baseKey = state && municipality ? `${state}|${municipality}` : null;
+	// Las ya agregadas de este municipio salen marcadas; solo las nuevas se emiten.
+	const owned = baseKey ? existing.filter((k) => k === baseKey || k.startsWith(`${baseKey}|`)) : [];
+	const shown = [...new Set([...owned, ...values])];
+	const onlyNew = (keys: string[]) => keys.filter((k) => !existing.includes(k));
 
 	const label = (text: string) => <Text style={[styles.label, { color: colors.textSecondaryLight }]}>{text}</Text>;
 
@@ -118,7 +124,7 @@ export const ZoneMultiPicker = ({ values, onChange }: MultiProps) => {
 				value={municipality}
 				onChange={(v) => {
 					setPendingMunicipality(v);
-					onChange(state && v ? [`${state}|${v}`] : []);
+					onChange(state && v ? onlyNew([`${state}|${v}`]) : []);
 				}}
 				colors={colors}
 			/>
@@ -129,8 +135,8 @@ export const ZoneMultiPicker = ({ values, onChange }: MultiProps) => {
 						placeholder="Selecciona las zonas"
 						allLabel="Todas"
 						options={[{ label: municipality ?? "", value: BASE }, ...zones.map((z) => ({ label: z, value: z }))]}
-						values={values.map((k) => splitZoneKey(k).zone || BASE)}
-						onChange={(picked) => onChange(picked.map((v) => (v === BASE ? baseKey : `${baseKey}|${v}`)))}
+						values={shown.map((k) => splitZoneKey(k).zone || BASE)}
+						onChange={(picked) => onChange(onlyNew(picked.map((v) => (v === BASE ? baseKey : `${baseKey}|${v}`))))}
 						colors={colors}
 					/>
 				</>

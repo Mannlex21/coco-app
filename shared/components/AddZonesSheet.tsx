@@ -16,6 +16,8 @@ interface Props {
 	saving?: boolean;
 	/** Zonas marcadas al abrir (p. ej. la de la dirección del usuario). */
 	initial?: string[];
+	/** Zonas que ya se tienen: salen marcadas al elegir su municipio (no se vuelven a agregar). */
+	existing?: string[];
 	/** Campos extra bajo el selector (p. ej. el costo de envío del negocio). Reciben las zonas marcadas. */
 	renderExtra?: (picked: string[]) => React.ReactNode;
 }
@@ -24,15 +26,17 @@ interface Props {
  * Hoja inferior «Agregar zonas»: estado, municipio y zonas (una, varias o todas) en un solo paso. Se monta al abrir y se
  * desmonta al cerrar (AnimatedModal), así el selector arranca vacío cada vez.
  */
-export const AddZonesSheet = ({ visible, onClose, onAdd, saving, initial, renderExtra }: Props) => (
+export const AddZonesSheet = ({ visible, onClose, onAdd, saving, initial, existing, renderExtra }: Props) => (
 	<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
-		<Sheet onClose={onClose} onAdd={onAdd} saving={saving} initial={initial} renderExtra={renderExtra} />
+		<Sheet onClose={onClose} onAdd={onAdd} saving={saving} initial={initial} existing={existing} renderExtra={renderExtra} />
 	</AnimatedModal>
 );
 
-const Sheet = ({ onClose, onAdd, saving, initial, renderExtra }: Omit<Props, "visible">) => {
+const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra }: Omit<Props, "visible">) => {
 	const { colors } = useTheme();
 	const [picked, setPicked] = useState<string[]>(initial ?? []);
+	// Lo ya agregado (p. ej. la zona sugerida) no cuenta como nuevo.
+	const fresh = picked.filter((k) => !existing?.includes(k));
 
 	return (
 		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
@@ -44,13 +48,13 @@ const Sheet = ({ onClose, onAdd, saving, initial, renderExtra }: Omit<Props, "vi
 			</View>
 			{/* Con el teclado abierto la hoja se encoge y esto se desplaza; el botón sigue visible. */}
 			<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
-				<ZoneMultiPicker values={picked} onChange={setPicked} />
+				<ZoneMultiPicker values={picked} onChange={setPicked} existing={existing} />
 				{renderExtra?.(picked)}
 			</ScrollView>
 			<PrimaryButton
-				title={picked.length > 1 ? `Agregar ${picked.length} zonas` : "Agregar"}
+				title={fresh.length > 1 ? `Agregar ${fresh.length} zonas` : "Agregar"}
 				loading={saving}
-				disabled={picked.length === 0}
+				disabled={fresh.length === 0}
 				onPress={async () => {
 					if (await onAdd(picked)) onClose();
 				}}

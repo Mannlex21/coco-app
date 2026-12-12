@@ -145,6 +145,7 @@ export const CoverageScreen = () => {
 				onClose={() => setAdding(false)}
 				onAdd={add}
 				saving={saving}
+				existing={keys}
 				// Estado, municipio y zona de su dirección predeterminada ya vienen llenos (las que ya tiene se omiten).
 				initial={homeKey ? [homeKey] : []}
 			/>
