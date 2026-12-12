@@ -400,7 +400,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
-				title={isEditing ? "Editar Negocio" : "Registrar Negocio"}
+				title={isEditing ? `Editando ${business.name}` : "Cuéntanos sobre tu negocio"}
+				subtitle="Esta información será visible para tus clientes."
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
@@ -414,15 +415,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<Text style={[styles.headerTitle, { color: textColor }]}>
-					{isEditing
-						? `Editando ${business.name}`
-						: "Cuéntanos sobre tu negocio"}
-				</Text>
-				<Text style={[styles.headerSub, { color: subTextColor }]}>
-					Esta información será visible para tus clientes.
-				</Text>
-
 				<View style={[styles.section, { borderColor }]}>
 				<Text style={[styles.sectionTitle, { color: textColor }]}>Datos del negocio</Text>
 				<Text style={[styles.label, { color: subTextColor, marginTop: 0, marginBottom: 0 }]}>
@@ -910,16 +902,6 @@ const styles = StyleSheet.create({
 	scrollContent: {
 		paddingHorizontal: 16,
 		paddingBottom: 20,
-	},
-	headerTitle: {
-		fontSize: FontSize.lg,
-		fontWeight: "800",
-		marginTop: 10,
-	},
-	headerSub: {
-		fontSize: FontSize.md,
-		marginBottom: 20,
-		marginTop: 4,
 	},
 	label: {
 		fontSize: FontSize.md,

@@ -12,6 +12,8 @@ import { memo, ReactNode } from "react";
 
 interface SectionHeaderProps {
 	title: string;
+	/** Texto de apoyo bajo el título. */
+	subtitle?: string;
 	onBack: () => void;
 	fontSizeTitle?: number;
 	rightActions?: ReactNode;
@@ -20,6 +22,7 @@ interface SectionHeaderProps {
 export const ScreenHeader = memo(
 	({
 		title,
+		subtitle,
 		onBack,
 		fontSizeTitle = FontSize.title,
 		rightActions,
@@ -43,19 +46,24 @@ export const ScreenHeader = memo(
 						/>
 					</TouchableOpacity>
 
-					<Text
-						style={[
-							styles.headerTitle,
-							{
-								color: textColor,
-								fontSize: fontSizeTitle,
-							},
-						]}
-						numberOfLines={1}
-						ellipsizeMode="tail"
-					>
-						{title}
-					</Text>
+					<View style={styles.titleBlock}>
+						<Text
+							style={[
+								styles.headerTitle,
+								{
+									color: textColor,
+									fontSize: fontSizeTitle,
+								},
+							]}
+							numberOfLines={1}
+							ellipsizeMode="tail"
+						>
+							{title}
+						</Text>
+						{!!subtitle && (
+							<Text style={[styles.headerSubtitle, { color: colors.textSecondaryLight }]}>{subtitle}</Text>
+						)}
+					</View>
 
 					{/* Contenedor para acciones en el extremo derecho */}
 					{rightActions && (
@@ -89,10 +97,11 @@ const styles = StyleSheet.create({
 		paddingVertical: 8,
 		paddingRight: 16, // Devolvemos su espacio original
 	},
+	titleBlock: { flex: 1 },
 	headerTitle: {
 		fontWeight: "800",
-		flex: 1,
 	},
+	headerSubtitle: { fontSize: FontSize.md, marginTop: 2 },
 	rightActionsContainer: {
 		flexDirection: "row",
 		alignItems: "center",
