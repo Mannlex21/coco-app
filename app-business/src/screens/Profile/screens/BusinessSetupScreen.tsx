@@ -23,7 +23,7 @@ import type {
 } from "@coco/shared/core/entities";
 import { AddressFields } from "@coco/shared/components/AddressFields";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
+import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
 import { AddressField, AddressParts, formatAddress, parseAddressParts, validateAddressFields } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -352,16 +352,22 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				}
 			}
 
+			// El aviso sale cuando el loader termina su vuelta, no encima de él.
+			await finishLoaderCycle();
+			setLoading(false);
 			showDialog({
 				title: isEditing ? "Cambios guardados" : "¡Bienvenido a Coco!",
 				message: isEditing
 					? "La información se actualizó con éxito."
 					: `${form.name} ha sido registrado. Ya puedes configurar tu catálogo.`,
 				intent: "success",
-				onConfirm: () => navigation.goBack(),
+				// Editando se queda en Información; al registrar por primera vez vuelve a la pantalla anterior.
+				onConfirm: isEditing ? undefined : () => navigation.goBack(),
 			});
 		} catch (error: any) {
 			console.error("Error al guardar negocio:", error);
+			await finishLoaderCycle();
+			setLoading(false);
 			showDialog({
 				title: "Error",
 				message: "No pudimos guardar los cambios. Inténtalo de nuevo.",
