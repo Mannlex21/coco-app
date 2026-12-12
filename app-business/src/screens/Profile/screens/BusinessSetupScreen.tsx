@@ -211,6 +211,12 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		if (errorKey) clearError(errorKey);
 	};
 
+	// Los avisos del guardado salen cuando el loader termina su vuelta, no encima de él.
+	const endLoading = async () => {
+		await finishLoaderCycle();
+		setLoading(false);
+	};
+
 	const handleSave = async () => {
 		// Validaciones (igual para ambos casos): cada error se muestra bajo su campo.
 		const phoneDigits = form.phone.replace(/\D/g, "");
@@ -245,6 +251,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			for (const [uri, label] of [[logoUri, "el logo"], [coverUri, "la portada"]] as const) {
 				const problem = uri ? await storage.checkImage(uri) : null;
 				if (problem) {
+					await endLoading();
 					return showDialog({
 						title: `No se pudo usar ${label}`,
 						message: problem,
@@ -341,6 +348,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				} catch (imgError: any) {
 					// No se presenta como éxito ni se sale: el formulario conserva todo y «Guardar» reintenta.
 					console.error("Error al subir imágenes:", imgError);
+					await endLoading();
 					return showDialog({
 						title: "No se pudo subir la imagen",
 						message:
@@ -352,9 +360,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				}
 			}
 
-			// El aviso sale cuando el loader termina su vuelta, no encima de él.
-			await finishLoaderCycle();
-			setLoading(false);
+			await endLoading();
 			showDialog({
 				title: isEditing ? "Cambios guardados" : "¡Bienvenido a Coco!",
 				message: isEditing
@@ -366,8 +372,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			});
 		} catch (error: any) {
 			console.error("Error al guardar negocio:", error);
-			await finishLoaderCycle();
-			setLoading(false);
+			await endLoading();
 			showDialog({
 				title: "Error",
 				message: "No pudimos guardar los cambios. Inténtalo de nuevo.",
