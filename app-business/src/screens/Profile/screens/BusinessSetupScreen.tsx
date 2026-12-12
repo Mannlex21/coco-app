@@ -20,7 +20,6 @@ import {
 import type {
 	FulfillmentMode,
 	ServicePlace,
-	VehicleType,
 } from "@coco/shared/core/entities";
 import { AddressFields } from "@coco/shared/components/AddressFields";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
@@ -28,6 +27,7 @@ import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { AddressField, AddressParts, formatAddress, parseAddressParts, validateAddressFields } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { MultiDropdown } from "@coco/shared/components/MultiDropdown";
 import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useDialog } from "@coco/shared/providers/DialogContext";
@@ -42,7 +42,7 @@ import {
 } from "@coco/shared/components";
 
 type FormErrors = Partial<
-	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost" | "category", string>
+	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost" | "category" | "vehicles", string>
 >;
 const FORM_ERROR_KEY: Partial<Record<string, keyof FormErrors>> = {
 	name: "name",
@@ -106,10 +106,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const [capacity, setCapacity] = useState<number>(
 		business?.serviceCapacity ?? 1,
 	);
-	const [minVehicle, setMinVehicle] = useState<VehicleType | null>(
-		business?.deliveryMinVehicle ?? null,
-	);
 	const catalogs = useCatalogs();
+	// Vehículos con los que acepta entregas: mientras no se toque, los guardados (o todos si no hay lista).
+	const [pickedVehicles, setPickedVehicles] = useState<string[] | null>(null);
+	const vehicleOptions = catalogs.vehicleTypes.map((v) => ({ label: v.label, value: v.id }));
+	const vehicles = pickedVehicles ?? business?.deliveryVehicles ?? vehicleOptions.map((o) => o.value);
 	const categoryGroups = catalogs.categoryGroups(business?.category);
 	// Grupo elegido en el selector; mientras no se toque, es el de la categoría actual.
 	const [pickedGroup, setPickedGroup] = useState<string | null>(null);
@@ -229,6 +230,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
 			found.free = "Escribe desde qué monto el envío es gratis (0 = siempre gratis).";
 		}
+		if (hasDelivery && vehicles.length === 0) found.vehicles = "Elige al menos un tipo de vehículo para tus entregas.";
 		if (hasDelivery && ownPricing && (Number.isNaN(Number(form.deliveryCost)) || Number(form.deliveryCost) < 0)) {
 			found.deliveryCost = "El costo de envío debe ser un número válido.";
 		}
@@ -274,7 +276,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					service_places: hasService ? places : ["at_business"],
 					service_slot_minutes: slotMinutes,
 					service_capacity: capacity,
-					delivery_min_vehicle: hasDelivery ? minVehicle : null,
+					delivery_vehicles: hasDelivery ? vehicles : null,
 				});
 			} else {
 				// CASO CREACIÓN DESDE CERO
@@ -295,7 +297,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					service_places: hasService ? places : ["at_business"],
 					service_slot_minutes: slotMinutes,
 					service_capacity: capacity,
-					delivery_min_vehicle: hasDelivery ? minVehicle : null,
+					delivery_vehicles: hasDelivery ? vehicles : null,
 				});
 			}
 
@@ -693,18 +695,23 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									{ color: subTextColor, marginTop: 22 },
 								]}
 							>
-								Vehículo mínimo para tus entregas
+								Vehículos para tus entregas
 							</Text>
-							<View style={styles.chipWrapper}>
-								{chip("Cualquiera", minVehicle === null, () =>
-									setMinVehicle(null),
-								)}
-								{catalogs.vehicleTypes.map((v) =>
-									chip(v.label, minVehicle === v.id, () =>
-										setMinVehicle(v.id),
-									),
-								)}
-							</View>
+							<MultiDropdown
+								placeholder="Elige uno o varios"
+								allLabel="Todos"
+								colors={colors}
+								options={vehicleOptions}
+								values={vehicles}
+								onChange={(v) => {
+									setPickedVehicles(v);
+									clearError("vehicles");
+								}}
+							/>
+							{!!errors.vehicles && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.vehicles}</Text>}
+							<Text style={[styles.hint, { color: subTextColor }]}>
+								Solo repartidores con alguno de estos vehículos activos reciben tus pedidos.
+							</Text>
 						</>
 					)}
 				</View>

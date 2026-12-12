@@ -86,7 +86,8 @@ export interface Order {
 	depositRefund?: "pending" | "refunded" | "forfeited";
 	depositRefundDueAt?: Date; // límite del negocio para devolverlo antes de que el cliente pueda reportar
 	refundEvidenceUrl?: string; // comprobante de la transferencia de devolución
-	minVehicle?: VehicleType; // vehículo mínimo que exige el pedido
+	minVehicle?: VehicleType; // vehículo mínimo que exige el pedido (mandados)
+	allowedVehicles?: VehicleType[]; // tipos de vehículo que puede llevarlo (pedidos de negocio); sin valor = cualquiera
 	vehicleId?: string; // vehículo con el que lo lleva el repartidor
 
 	// Solo mandados. En un mandado `subtotal` es el dinero que se adelanta o recoge y

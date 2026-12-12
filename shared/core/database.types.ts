@@ -480,7 +480,7 @@ export type Database = {
           coverUrl: string | null
           createdAt: string | null
           deactivatedFrom: string | null
-          delivery_min_vehicle: string | null
+          delivery_vehicles: string[] | null
           deliveryCost: number | null
           deposit_amount: number
           deposit_hold_minutes: number
@@ -530,7 +530,7 @@ export type Database = {
           coverUrl?: string | null
           createdAt?: string | null
           deactivatedFrom?: string | null
-          delivery_min_vehicle?: string | null
+          delivery_vehicles?: string[] | null
           deliveryCost?: number | null
           deposit_amount?: number
           deposit_hold_minutes?: number
@@ -579,7 +579,7 @@ export type Database = {
           coverUrl?: string | null
           createdAt?: string | null
           deactivatedFrom?: string | null
-          delivery_min_vehicle?: string | null
+          delivery_vehicles?: string[] | null
           deliveryCost?: number | null
           deposit_amount?: number
           deposit_hold_minutes?: number
@@ -624,13 +624,6 @@ export type Database = {
             columns: ["category"]
             isOneToOne: false
             referencedRelation: "business_categories"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "businesses_delivery_min_vehicle_fkey"
-            columns: ["delivery_min_vehicle"]
-            isOneToOne: false
-            referencedRelation: "vehicle_types"
             referencedColumns: ["id"]
           },
           {
@@ -1498,6 +1491,7 @@ export type Database = {
           accepted_at: string | null
           address_id: string | null
           advance_collected_at: string | null
+          allowed_vehicles: string[] | null
           business_id: string | null
           cancellation_reason: string | null
           cancelled_by: string | null
@@ -1565,6 +1559,7 @@ export type Database = {
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
+          allowed_vehicles?: string[] | null
           business_id?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
@@ -1631,6 +1626,7 @@ export type Database = {
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
+          allowed_vehicles?: string[] | null
           business_id?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
@@ -2916,7 +2912,7 @@ export type Database = {
           coverUrl: string | null
           createdAt: string | null
           deactivatedFrom: string | null
-          delivery_min_vehicle: string | null
+          delivery_vehicles: string[] | null
           deliveryCost: number | null
           deposit_amount: number
           deposit_hold_minutes: number
@@ -3072,6 +3068,7 @@ export type Database = {
       driver_offers: {
         Args: { p_order_id?: string }
         Returns: {
+          allowed_vehicles: string[]
           business_address: string
           business_id: string
           business_location: Json
@@ -3133,10 +3130,12 @@ export type Database = {
         Returns: undefined
       }
       driver_stats: { Args: Record<PropertyKey, never>; Returns: Json }
-      driver_vehicle_ok: {
-        Args: { p_driver_id: string; p_min: string }
-        Returns: boolean
-      }
+      driver_vehicle_ok:
+        | { Args: { p_driver_id: string; p_min: string }; Returns: boolean }
+        | {
+            Args: { p_allowed: string[]; p_driver_id: string; p_min: string }
+            Returns: boolean
+          }
       driver_withdraw_counteroffer: {
         Args: { p_order_id: string }
         Returns: undefined

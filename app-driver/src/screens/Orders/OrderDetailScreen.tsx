@@ -202,6 +202,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		!offer ||
 		order.deliveryDistanceKm !== undefined ||
 		!!order.minVehicle ||
+		!!order.allowedVehicles ||
 		(errand ? order.subtotal > 0 : order.freeShipping);
 	const toCollect = amountToCollect(order);
 	const needsAdvance =

@@ -69,7 +69,7 @@ export interface Business {
 	servicePlaces: ServicePlace[]; // solo si ofrece "service"
 	serviceSlotMinutes: number; // duración de una cita (15 a 480)
 	serviceCapacity: number; // citas que puede atender a la vez (1 a 50)
-	deliveryMinVehicle?: VehicleType; // vehículo mínimo para sus entregas (ej. muebles)
+	deliveryVehicles?: VehicleType[]; // tipos de vehículo con los que acepta entregas; sin valor = todos
 	depositHoldMinutes: number; // tiempo para pagar el apartado antes de liberar el horario
 	depositRefundDays: number; // días de anticipación con los que el cliente que cancela recupera su apartado
 	depositAmount: number; // apartado de una cita: se conserva si el cliente no asiste (nunca mayor al subtotal)

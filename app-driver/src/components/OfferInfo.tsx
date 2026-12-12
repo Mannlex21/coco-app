@@ -26,7 +26,7 @@ export const OfferInfo = ({
 	const countdown = useCountdown(order.offerExpiresAt);
 	const km = order.deliveryDistanceKm;
 	const remaining = showTimer ? countdown : null;
-	if (km === undefined && remaining === null && !order.minVehicle) return null;
+	if (km === undefined && remaining === null && !order.minVehicle && !order.allowedVehicles) return null;
 
 	return (
 		<View style={styles.row}>
@@ -38,11 +38,13 @@ export const OfferInfo = ({
 					</Text>
 				</View>
 			)}
-			{order.minVehicle && (
+			{(order.minVehicle || order.allowedVehicles) && (
 				<View style={styles.item}>
 					<Ionicons name="car-outline" size={14} color={colors.textSecondaryLight} />
 					<Text style={[styles.text, { color: colors.textSecondaryLight }]}>
-						Requiere {vehicleLabel(order.minVehicle).toLowerCase()} o mayor
+						{order.minVehicle
+							? `Requiere ${vehicleLabel(order.minVehicle).toLowerCase()} o mayor`
+							: `Solo ${order.allowedVehicles?.map((v) => vehicleLabel(v).toLowerCase()).join(", ")}`}
 					</Text>
 				</View>
 			)}

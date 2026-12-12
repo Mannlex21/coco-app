@@ -908,6 +908,8 @@ Cuentas: `admin`, un negocio con repartidores propios y un repartidor independie
 | S28-HP9 | HP | app-client → Direcciones → Nueva dirección con ubicación permitida | Pide el permiso al entrar y rellena código postal, estado, municipio y colonia (y calle/número si vienen); todo editable; no pisa lo ya escrito | UI | ⬜ |
 | S28-EC2 | EC | Cerrar el diálogo de permiso y tocar el botón de ubicación (izquierda de *Guardar dirección*) | Vuelve a pedir el permiso; si sigue negado, aviso «La ubicación está desactivada» con *Ir a ajustes* (Cancelar solo cierra); al volver con la ubicación activa se rellena sola | UI | ⬜ |
 | S28-EC3 | EC | Ubicación en un ejido sin calle ni colonia en el geocodificador | Solo se rellena lo que encaja con SEPOMEX; el resto se captura a mano | UI | ⬜ |
+| S28-HP10 | HP | Información del negocio → «Vehículos para tus entregas» (selector múltiple): elegir solo Bicicleta y Moto, guardar y reabrir | Queda marcado lo elegido; «Todos» marca todo; sin ninguno no deja guardar | UI | ⬜ |
+| S28-HP11 | HP | Pedido a domicilio de ese negocio con repartidores: uno con solo auto y otro con moto | Solo el de moto recibe la oferta/puede aceptar; la oferta dice «Solo bicicleta, moto» (`driver_vehicle_ok` probado por SQL 12-Dic) | UI | 🟡 |
 | S28-EC4 | EC | app-driver y app-business: Zonas donde trabajas / atiendo → Agregar zonas | La hoja abre con estado y municipio de la dirección (o del negocio) ya elegidos; «Zonas» muestra las localidades foráneas del municipio | UI | ⬜ |
 
 ## 7. Matriz de cobertura por tipo de caso

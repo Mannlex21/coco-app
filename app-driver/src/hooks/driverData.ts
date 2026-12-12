@@ -70,6 +70,7 @@ interface OfferRow {
 	errand_payment: ErrandPayment | null;
 	my_counteroffer: number | null;
 	min_vehicle: VehicleType | null;
+	allowed_vehicles: VehicleType[] | null;
 	driver_fee: number;
 	free_shipping: boolean;
 	delivery_area: string;
@@ -117,6 +118,7 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	errandPayment: row.errand_payment ?? undefined,
 	myCounteroffer: row.my_counteroffer ?? undefined,
 	minVehicle: row.min_vehicle ?? undefined,
+	allowedVehicles: row.allowed_vehicles ?? undefined,
 });
 
 const fetchOffers = async (
