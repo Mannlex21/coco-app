@@ -266,6 +266,8 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 				onClose={() => setAdding(false)}
 				onAdd={add}
 				saving={saving}
+				// Estado y municipio del negocio ya vienen llenos: casi siempre atiende zonas cercanas.
+				initial={ownKey ? [ownKey] : []}
 				renderExtra={(picked) =>
 					ownMode ? (
 						<InputField

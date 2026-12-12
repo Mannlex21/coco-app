@@ -4,7 +4,6 @@ export interface DriverAccount {
 	driverId: string;
 	type: "business" | "independent";
 	businessId?: string;
-	maxActiveOrders: number;
 	activeOrdersCount: number;
 	weeklyFeeOwed: number;
 	lastPaymentDate?: Date;

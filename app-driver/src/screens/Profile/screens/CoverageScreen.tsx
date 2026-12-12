@@ -145,8 +145,8 @@ export const CoverageScreen = () => {
 				onClose={() => setAdding(false)}
 				onAdd={add}
 				saving={saving}
-				// Sin ninguna zona se sugiere la de su dirección predeterminada.
-				initial={keys.length === 0 && homeKey ? [homeKey] : []}
+				// Estado, municipio y zona de su dirección predeterminada ya vienen llenos (las que ya tiene se omiten).
+				initial={homeKey ? [homeKey] : []}
 			/>
 		</View>
 	);

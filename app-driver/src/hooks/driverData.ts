@@ -199,7 +199,7 @@ export const fetchDriverLinks = async (
 		supabase
 			.from(TABLES.BUSINESS_DRIVERS)
 			.select(
-				"id, business_id, status, paused, schedule, max_active_orders, created_at, business:businesses(name, address, logoUrl)",
+				"id, business_id, status, paused, schedule, created_at, business:businesses(name, address, logoUrl)",
 			)
 			.eq("driver_id", driverId)
 			.order("created_at", { ascending: false }),
@@ -222,7 +222,6 @@ export const fetchDriverLinks = async (
 		status: row.status,
 		paused: row.paused,
 		schedule: row.schedule ?? null,
-		maxActiveOrders: row.max_active_orders ?? 1,
 		onShift: shifts.get(row.business_id) ?? null,
 		createdAt: new Date(row.created_at),
 	}));
@@ -234,14 +233,13 @@ export const fetchDriverAvailability = async (
 ) => {
 	const { data, error } = await supabase
 		.from("driver_availability")
-		.select("is_online, independent_mode, independent_max_orders")
+		.select("is_online, independent_mode")
 		.eq("driver_id", driverId)
 		.maybeSingle();
 	if (error) throw error;
 	return {
 		isOnline: data?.is_online ?? false,
 		independentMode: data?.independent_mode ?? false,
-		independentMaxOrders: data?.independent_max_orders ?? 1,
 	};
 };
 

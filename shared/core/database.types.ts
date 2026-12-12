@@ -224,7 +224,6 @@ export type Database = {
           created_at: string
           driver_id: string
           id: string
-          max_active_orders: number
           paused: boolean
           schedule: Json | null
           status: string
@@ -236,7 +235,6 @@ export type Database = {
           created_at?: string
           driver_id: string
           id?: string
-          max_active_orders?: number
           paused?: boolean
           schedule?: Json | null
           status?: string
@@ -247,7 +245,6 @@ export type Database = {
           created_at?: string
           driver_id?: string
           id?: string
-          max_active_orders?: number
           paused?: boolean
           schedule?: Json | null
           status?: string
@@ -730,7 +727,6 @@ export type Database = {
       driver_availability: {
         Row: {
           driver_id: string
-          independent_max_orders: number
           independent_mode: boolean
           is_online: boolean
           orders_changed_at: string | null
@@ -739,7 +735,6 @@ export type Database = {
         ComputedFields: never
         Insert: {
           driver_id: string
-          independent_max_orders?: number
           independent_mode?: boolean
           is_online?: boolean
           orders_changed_at?: string | null
@@ -747,7 +742,6 @@ export type Database = {
         }
         Update: {
           driver_id?: string
-          independent_max_orders?: number
           independent_mode?: boolean
           is_online?: boolean
           orders_changed_at?: string | null
@@ -3115,7 +3109,6 @@ export type Database = {
       update_business_driver: {
         Args: {
           p_link_id: string
-          p_max_active_orders?: number
           p_paused: boolean
           p_schedule: Json
         }

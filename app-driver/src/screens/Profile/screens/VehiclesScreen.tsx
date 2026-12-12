@@ -83,7 +83,14 @@ export const VehiclesScreen = ({ navigation }: any) => {
 		});
 
 	const handleDelete = (v: Vehicle) =>
-		showDialog({
+		// El único vehículo no se borra: ni se pregunta, solo se explica.
+		vehicles.length <= 1
+			? showDialog({
+					title: "No se puede borrar",
+					message: "Es tu único vehículo. Agrega otro antes de borrarlo, o edítalo si cambiaste de vehículo.",
+					intent: "info",
+				})
+			: showDialog({
 			title: "Borrar vehículo",
 			message: `¿Quitar ${vehicleLabel(v.type)}${v.plate ? ` (${v.plate})` : ""} de tu cuenta?`,
 			type: "options",

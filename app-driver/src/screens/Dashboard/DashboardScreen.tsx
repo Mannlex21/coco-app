@@ -5,7 +5,6 @@ import {
 	View,
 	ScrollView,
 	StyleSheet,
-	Switch,
 	TouchableOpacity,
 	RefreshControl,
 } from "react-native";
@@ -31,7 +30,7 @@ import { useDailyGoal } from "@/hooks/useDailyGoal";
 import { useDriverApproval } from "@/hooks/useDriverApproval";
 import { useVehicles } from "@/hooks/useVehicles";
 import { goalProgress, MAX_DAILY_GOAL } from "@/utils/goals";
-import { NumberStepper } from "@coco/shared/components";
+import { ToggleField } from "@coco/shared/components";
 import { useDriverActions } from "@/hooks/useDriverActions";
 import {
 	isActive,
@@ -57,14 +56,12 @@ export const DashboardScreen = () => {
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
 	const user = useAppStore((state) => state.user);
-	const { setOnline, setIndependentMode, setIndependentMaxOrders } =
-		useDriverActions();
+	const { setOnline, setIndependentMode } = useDriverActions();
 
 	const orders = useDriverStore((state) => state.orders);
 	const links = useDriverStore((state) => state.links);
 	const isOnline = useDriverStore((state) => state.isOnline);
 	const independentMode = useDriverStore((state) => state.independentMode);
-	const independentMax = useDriverStore((state) => state.independentMaxOrders);
 	const stats = useDriverStore((state) => state.stats);
 	const rating = useDriverStore((state) => state.rating);
 	const { goal, setGoal } = useDailyGoal();
@@ -152,82 +149,44 @@ export const DashboardScreen = () => {
 				isOnline && { borderColor: colors.success },
 			]}
 		>
-			<View style={styles.rowBetween}>
-				<View style={{ flex: 1 }}>
-					<Text style={[styles.cardTitle, { color: colors.textPrimaryLight }]}>
-						{isOnline ? "En línea" : "Fuera de línea"}
-					</Text>
-					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-						{isOnline
-							? "Recibes pedidos de tus negocios y ofertas disponibles."
-							: "Conéctate para que te asignen pedidos y recibir ofertas."}
-					</Text>
-					{!!blockedReason && (
-						<Text style={[styles.hint, { color: colors.warning, fontWeight: FontWeight.semibold }]}>
-							{blockedReason}
-						</Text>
-					)}
-					{shiftLinks.length > 0 && (
-						<Text
-							style={[
-								styles.hint,
-								{
-									color: onShift ? colors.success : colors.textSecondaryLight,
-									fontWeight: FontWeight.semibold,
-								},
-							]}
-						>
-							{onShift
-								? "En turno con tu negocio"
-								: "Fuera de turno: puedes tomar ofertas"}
-						</Text>
-					)}
-				</View>
-				<Switch
-					value={isOnline}
-					disabled={saving || (!isOnline && !!blockedReason)}
-					onValueChange={(v) => toggle(() => setOnline(v))}
-					trackColor={{ false: colors.borderLight, true: colors.success }}
-				/>
-			</View>
-
-			{hasBusinesses && (
-				<View
+			<ToggleField
+				label={isOnline ? "En línea" : "Fuera de línea"}
+				activeDescription="Recibes pedidos de tus negocios y ofertas disponibles."
+				inactiveDescription="Conéctate para que te asignen pedidos y recibir ofertas."
+				value={isOnline}
+				disabled={saving || (!isOnline && !!blockedReason)}
+				onValueChange={(v) => toggle(() => setOnline(v))}
+			/>
+			{!!blockedReason && (
+				<Text style={[styles.hint, { color: colors.warning, fontWeight: FontWeight.semibold }]}>
+					{blockedReason}
+				</Text>
+			)}
+			{shiftLinks.length > 0 && (
+				<Text
 					style={[
-						styles.rowBetween,
-						styles.divider,
-						{ borderTopColor: colors.borderLight },
+						styles.hint,
+						{
+							color: onShift ? colors.success : colors.textSecondaryLight,
+							fontWeight: FontWeight.semibold,
+						},
 					]}
 				>
-					<View style={{ flex: 1 }}>
-						<Text style={[styles.label, { color: colors.textPrimaryLight }]}>
-							Modo independiente
-						</Text>
-						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-							Recibe ofertas de otros negocios cuando no estés en tu turno.
-						</Text>
-					</View>
-					<Switch
-						value={independentMode}
-						disabled={saving}
-						onValueChange={(v) => toggle(() => setIndependentMode(v))}
-						trackColor={{ false: colors.borderLight, true: colors.driverBg }}
-					/>
-				</View>
+					{onShift ? "En turno con tu negocio" : "Fuera de turno: puedes tomar ofertas"}
+				</Text>
+			)}
+			{hasBusinesses && (
+				<ToggleField
+					label="Modo independiente"
+					activeDescription="Recibes ofertas de otros negocios cuando no estés en tu turno."
+					inactiveDescription="Recibe ofertas de otros negocios cuando no estés en tu turno."
+					value={independentMode}
+					disabled={saving}
+					onValueChange={(v) => toggle(() => setIndependentMode(v))}
+				/>
 			)}
 		</View>,
 
-		<NumberStepper
-			key="max"
-			style={styles.flushTop}
-			label="Pedidos a la vez"
-			description="Cuántos pedidos aceptas a la vez como independiente. En turno con un negocio manda el límite del negocio."
-			value={independentMax}
-			min={1}
-			max={5}
-			disabled={saving}
-			onChange={(v) => toggle(() => setIndependentMaxOrders(v))}
-		/>,
 
 		/* Entregas en curso */
 		activeOrders.length > 0 && (
@@ -487,7 +446,7 @@ const styles = StyleSheet.create({
 	},
 	section: { gap: Spacing.sm },
 	stack: { gap: Spacing.sm },
-	flushTop: { marginTop: 0 },
+
 	columns: { flexDirection: "row", gap: Spacing.md, alignItems: "flex-start" },
 	column: { flex: 1, gap: Spacing.md },
 	sectionTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },

@@ -32,8 +32,6 @@ export interface DriverLink {
 	status: "pending" | "active";
 	paused: boolean;
 	schedule: WeeklySchedule | null;
-	// Pedidos a la vez que el negocio le asigna en automático mientras está de turno.
-	maxActiveOrders: number;
 	// Solo vínculos activos y sin pausa: ¿está ahora dentro de su horario? null = no aplica.
 	onShift: boolean | null;
 	createdAt: Date;
@@ -58,8 +56,6 @@ interface DriverState {
 	links: DriverLink[];
 	isOnline: boolean;
 	independentMode: boolean;
-	// Pedidos en curso a la vez que acepta como independiente (fuera de turno).
-	independentMaxOrders: number;
 	stats: DriverStats | null;
 	rating: DriverRating | null;
 	historyDone: boolean;
@@ -72,7 +68,6 @@ interface DriverState {
 	expireOffers: (now?: number) => void;
 	setLinks: (links: DriverLink[]) => void;
 	setAvailability: (isOnline: boolean, independentMode: boolean) => void;
-	setIndependentMaxOrders: (max: number) => void;
 	setStats: (stats: DriverStats) => void;
 	setRating: (rating: DriverRating) => void;
 	setHistoryDone: (done: boolean) => void;
@@ -88,7 +83,6 @@ const initial = {
 	links: [] as DriverLink[],
 	isOnline: false,
 	independentMode: false,
-	independentMaxOrders: 1,
 	stats: null as DriverStats | null,
 	rating: null as DriverRating | null,
 	historyDone: false,
@@ -125,8 +119,6 @@ export const useDriverStore = create<DriverState>((set) => ({
 	setLinks: (links) => set({ links }),
 	setAvailability: (isOnline, independentMode) =>
 		set({ isOnline, independentMode }),
-	setIndependentMaxOrders: (independentMaxOrders) =>
-		set({ independentMaxOrders }),
 	setStats: (stats) => set({ stats }),
 	setRating: (rating) => set({ rating }),
 	setHistoryDone: (historyDone) => set({ historyDone }),

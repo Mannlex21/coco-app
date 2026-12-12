@@ -11,7 +11,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 const DRIVER_SELECT =
-	"id, driver_id, status, paused, schedule, max_active_orders, created_at, driver:users!business_drivers_driver_id_fkey(name, phone)";
+	"id, driver_id, status, paused, schedule, created_at, driver:users!business_drivers_driver_id_fkey(name, phone)";
 
 // RLS: el dueño ve sus vínculos y, por users_select_related, el nombre y teléfono
 // de cada repartidor (invitado o activo).
@@ -34,7 +34,6 @@ export const fetchBusinessDrivers = async (
 		status: row.status,
 		paused: row.paused,
 		schedule: row.schedule ?? null,
-		maxActiveOrders: row.max_active_orders ?? 1,
 		createdAt: new Date(row.created_at),
 	}));
 };
@@ -143,14 +142,12 @@ export const useBusinessDrivers = () => {
 		[supabase],
 	);
 
-	// Pausa o reanuda al repartidor y fija su horario (null = sin horario fijo) y su límite de
-	// pedidos en curso (lo usa la asignación automática).
+	// Pausa o reanuda al repartidor y fija su horario (null = sin horario fijo).
 	const updateDriver = useCallback(
 		async (
 			linkId: string,
 			paused: boolean,
 			schedule: WeeklySchedule | null,
-			maxActiveOrders: number,
 		) => {
 			const { error: rpcError } = await supabase.rpc(
 				"update_business_driver",
@@ -158,14 +155,13 @@ export const useBusinessDrivers = () => {
 					p_link_id: linkId,
 					p_paused: paused,
 					p_schedule: schedule as unknown as Json,
-					p_max_active_orders: maxActiveOrders,
 				},
 			);
 			if (rpcError) throw rpcError;
 			setDrivers((prev) =>
 				prev.map((d) =>
 					d.id === linkId
-						? { ...d, paused, schedule, maxActiveOrders }
+						? { ...d, paused, schedule }
 						: d,
 				),
 			);

@@ -194,22 +194,6 @@ export const useDriverActions = () => {
 	const setIndependentMode = (value: boolean) =>
 		saveAvailability({ independent_mode: value });
 
-	// Límite de pedidos en curso como independiente; en turno con un negocio manda el del negocio.
-	const setIndependentMaxOrders = async (value: number) => {
-		if (!userId) return;
-		const store = useDriverStore.getState();
-		const previous = store.independentMaxOrders;
-		store.setIndependentMaxOrders(value);
-		const { error } = await supabase.from("driver_availability").upsert(
-			{ driver_id: userId, independent_max_orders: value },
-			{ onConflict: "driver_id" },
-		);
-		if (error) {
-			store.setIndependentMaxOrders(previous);
-			throw error;
-		}
-	};
-
 	const respondInvitation = async (linkId: string, accept: boolean) => {
 		const { error } = await supabase.rpc("respond_driver_invitation", {
 			p_id: linkId,
@@ -247,7 +231,6 @@ export const useDriverActions = () => {
 		loadMoreHistory,
 		setOnline,
 		setIndependentMode,
-		setIndependentMaxOrders,
 		respondInvitation,
 		leaveBusiness,
 		generateCode,

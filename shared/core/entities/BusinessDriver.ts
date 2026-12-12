@@ -12,6 +12,5 @@ export interface BusinessDriver {
 	status: BusinessDriverStatus;
 	paused: boolean; // el dueño lo pausó sin borrarlo: no recibe asignaciones
 	schedule: WeeklySchedule | null; // null = sin horario fijo
-	maxActiveOrders: number; // pedidos en curso a la vez que se le pueden asignar en automático
 	createdAt: Date;
 }

@@ -89,9 +89,6 @@ export const useDriverSync = () => {
 							availability.isOnline,
 							availability.independentMode,
 						);
-					store
-						.getState()
-						.setIndependentMaxOrders(availability.independentMaxOrders);
 				}
 				// Después de leer la disponibilidad: al abrir la app ya En línea, el latido sale al momento
 				// (y si la presencia había vencido, la base le ofrece lo que esté esperando).
@@ -171,7 +168,6 @@ export const useDriverSync = () => {
 					fetchDriverAvailability(supabase, userId)
 						.then((a) => {
 							store.getState().setAvailability(a.isOnline, a.independentMode);
-							store.getState().setIndependentMaxOrders(a.independentMaxOrders);
 						})
 						.catch(() => {});
 				},
