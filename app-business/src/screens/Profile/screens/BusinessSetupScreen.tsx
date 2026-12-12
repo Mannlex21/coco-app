@@ -423,7 +423,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					Esta información será visible para tus clientes.
 				</Text>
 
-				<Text style={[styles.label, { color: subTextColor }]}>
+				<View style={[styles.section, { borderColor }]}>
+				<Text style={[styles.sectionTitle, { color: textColor }]}>Datos del negocio</Text>
+				<Text style={[styles.label, { color: subTextColor, marginTop: 0, marginBottom: 0 }]}>
 					Portada y logo
 				</Text>
 				<TouchableOpacity
@@ -545,8 +547,10 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					showLabel={true}
 				/>
+				</View>
 
-				<Text style={{ color: textColor, fontWeight: FontWeight.bold, fontSize: FontSize.md }}>
+				<View style={[styles.section, { borderColor }]}>
+				<Text style={[styles.sectionTitle, { color: textColor }]}>
 					Dirección del negocio
 				</Text>
 				{!business?.addressParts && !!business?.address && (
@@ -564,6 +568,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					singleColumn
 				/>
+				</View>
 
 				<ColumnBreak />
 				<View style={[styles.section, { borderColor }]}>
