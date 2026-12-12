@@ -3009,6 +3009,15 @@ export type Database = {
           on_shift: boolean
         }[]
       }
+      business_report_transit_problem: {
+        Args: {
+          p_action?: string
+          p_kind: string
+          p_note?: string
+          p_order_id: string
+        }
+        Returns: undefined
+      }
       no_independent_reason: { Args: { p_order: string }; Returns: string }
       offer_open_orders_to_driver: {
         Args: { p_driver_id: string }

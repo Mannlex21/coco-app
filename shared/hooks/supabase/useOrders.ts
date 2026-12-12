@@ -49,22 +49,24 @@ export const useOrders = () => {
 		[],
 	);
 
-	// Nombres de repartidor (propio o independiente que tomó el pedido).
+	// Nombre y teléfono de repartidor (propio o independiente que tomó el pedido).
 	// RLS (users_select_related) permite verlos al dueño del negocio.
 	const fetchDriverNames = useCallback(
 		async (rows: OrderRow[]) => {
 			const ids = [
 				...new Set(rows.map((r) => r.driver_id).filter(Boolean)),
 			] as string[];
-			if (ids.length === 0) return new Map<string, string>();
+			if (ids.length === 0) return new Map<string, { name: string; phone: string }>();
 
 			const { data, error: usersError } = await supabase
 				.from("users")
-				.select("id, name")
+				.select("id, name, phone")
 				.in("id", ids);
 			if (usersError) throw usersError;
 
-			return new Map((data ?? []).map((u) => [u.id, u.name ?? ""]));
+			return new Map(
+				(data ?? []).map((u) => [u.id, { name: u.name ?? "", phone: u.phone ?? "" }]),
+			);
 		},
 		[supabase],
 	);
@@ -72,14 +74,18 @@ export const useOrders = () => {
 	const hydrate = useCallback(
 		async (rows: OrderRow[]): Promise<Order[]> => {
 			const names = await fetchDriverNames(rows);
-			return rows.map((row) =>
-				mapOrder(
-					row,
-					row.order_items ?? [],
-					row.driver_id ? names.get(row.driver_id) : undefined,
-					row.order_offers?.[0]?.count ?? 0,
-				),
-			);
+			return rows.map((row) => {
+				const driver = row.driver_id ? names.get(row.driver_id) : undefined;
+				return {
+					...mapOrder(
+						row,
+						row.order_items ?? [],
+						driver?.name,
+						row.order_offers?.[0]?.count ?? 0,
+					),
+					driverPhone: driver?.phone || undefined,
+				};
+			});
 		},
 		[fetchDriverNames],
 	);
@@ -296,6 +302,26 @@ export const useOrders = () => {
 			cancellation_reason: reason.trim(),
 		});
 
+	// El repartidor no entrega un pedido en camino: el negocio lo libera (para enviarlo de nuevo) o lo cancela.
+	const reportTransitProblem = async (
+		orderId: string,
+		kind: "unreachable" | "not_delivered" | "too_late" | "other",
+		action: "release" | "cancel",
+		note?: string,
+	) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc(
+				"business_report_transit_problem",
+				{ p_order_id: orderId, p_kind: kind, p_action: action, p_note: note },
+			);
+			await refreshOrder(orderId);
+			if (rpcError) throw rpcError;
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
 	// Avisa a los independientes disponibles; el primero que acepte se queda el pedido.
 	const offerToIndependents = async (orderId: string) => {
 		setFunctionLoading("action", true);
@@ -383,6 +409,7 @@ export const useOrders = () => {
 		startOwnDelivery,
 		confirmOwnDelivery,
 		offerToIndependents,
+		reportTransitProblem,
 		releaseDriver,
 		fetchOwnDrivers,
 	};

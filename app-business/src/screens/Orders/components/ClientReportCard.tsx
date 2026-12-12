@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { InputField, PrimaryButton } from "@coco/shared/components";
 
 const MAX_EVIDENCE = 5;
@@ -141,7 +141,7 @@ export const ClientReportCard = ({ order, loading, onReport }: Props) => {
 };
 
 const styles = StyleSheet.create({
-	card: { borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.md },
+	card: { borderRadius: BorderRadius.lg, borderWidth: 1, padding: Spacing.md, gap: Spacing.sm },
 	title: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 0.5 },
 	thumbs: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
 	thumb: { width: 72, height: 72, borderRadius: 8 },

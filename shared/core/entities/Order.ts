@@ -52,6 +52,7 @@ export interface Order {
 
 	driverId?: string;
 	driverName?: string;
+	driverPhone?: string;
 	driverType?: DriverType;
 
 	items: OrderItem[];

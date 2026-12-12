@@ -15,7 +15,7 @@ import {
 	googleMapsUrl,
 	wazeUrl,
 	type MapTarget,
-} from "@/utils/geo";
+} from "@coco/shared/utils/maps";
 
 interface Props {
 	/** Destino a abrir; `null` mantiene la hoja cerrada. */

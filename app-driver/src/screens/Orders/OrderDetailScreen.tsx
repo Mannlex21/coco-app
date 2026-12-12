@@ -34,7 +34,8 @@ import { fetchErrandSettings, type ErrandSettings } from "@/hooks/driverData";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { useCountdown } from "@/hooks/useCountdown";
 import { formatCountdown } from "@/utils/countdown";
-import { MapPickerSheet } from "@/components/MapPickerSheet";
+import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
+import { LinkRow } from "@coco/shared/components/LinkRow";
 import {
 	haversineKm,
 	isValidGeo,
@@ -759,7 +760,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			{/* Los botones de acción quedan flotando abajo; el scroll termina justo encima. */}
 			{hasFooter && (
 				<View
-					style={[styles.footer, { paddingBottom: insets.bottom + Spacing.sm }]}
+					style={[
+						styles.footer,
+						{ paddingBottom: insets.bottom + (isTablet ? Spacing.xl : Spacing.sm) },
+					]}
 					onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
 				>
 					{order.status === "assigned" && (
@@ -1030,70 +1034,6 @@ const Card = ({ children, colors }: { children: React.ReactNode; colors: any }) 
 		]}
 	>
 		{children}
-	</View>
-);
-
-const LinkRow = ({
-	icon,
-	text,
-	color,
-	onPress,
-	action,
-	actionColor,
-	onAction,
-}: {
-	icon: React.ComponentProps<typeof Ionicons>["name"];
-	text: string;
-	color: string;
-	onPress?: () => void;
-	action?: string;
-	actionColor?: string;
-	// Si se indica, la acción es un botón aparte (ej. WhatsApp junto a la llamada).
-	onAction?: () => void;
-}) => (
-	<View style={{ gap: 4 }}>
-		<TouchableOpacity
-			style={styles.linkRow}
-			onPress={onPress}
-			disabled={!onPress}
-			activeOpacity={0.6}
-		>
-			<Ionicons name={icon} size={16} color={color} />
-			<Text style={{ color, fontSize: FontSize.md, flex: 1 }}>{text}</Text>
-			{action && onPress && !onAction ? (
-				<>
-					<Ionicons name="navigate" size={14} color={actionColor} />
-					<Text
-						style={{
-							color: actionColor,
-							fontSize: FontSize.sm,
-							fontWeight: FontWeight.semibold,
-						}}
-					>
-						{action}
-					</Text>
-				</>
-			) : null}
-		</TouchableOpacity>
-		{/* El botón aparte (WhatsApp) va debajo del número. */}
-		{action && onAction ? (
-			<TouchableOpacity
-				style={styles.linkRow}
-				onPress={onAction}
-				hitSlop={8}
-			>
-				<Ionicons name="logo-whatsapp" size={16} color={actionColor} />
-				<Text
-					style={{
-						color: actionColor,
-						fontSize: FontSize.sm,
-						fontWeight: FontWeight.semibold,
-					}}
-				>
-					{action}
-				</Text>
-			</TouchableOpacity>
-		) : null}
 	</View>
 );
 

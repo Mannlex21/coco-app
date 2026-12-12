@@ -11,7 +11,7 @@ import * as ImagePicker from "expo-image-picker";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton } from "@coco/shared/components";
 import { formatMoney } from "@/screens/Orders/orderUi";
 
@@ -80,7 +80,7 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 };
 
 const styles = StyleSheet.create({
-	card: { borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.md },
+	card: { borderRadius: BorderRadius.lg, borderWidth: 1, padding: Spacing.md, gap: Spacing.sm },
 	title: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 0.5 },
 	strong: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	evidence: { width: "100%", height: 160, borderRadius: 8 },
