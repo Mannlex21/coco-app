@@ -120,7 +120,8 @@ const DriverSheet = ({
 		);
 	};
 
-	const anyAvailable = drivers.some((d) => d.onShift);
+	// «El que tenga menos pedidos» solo tiene sentido si hay con quién comparar.
+	const canPickLeastBusy = drivers.filter((d) => d.onShift).length > 1;
 
 	return (
 		<View
@@ -147,13 +148,10 @@ const DriverSheet = ({
 				</Text>
 			) : (
 				<ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-					{option(
-						LEAST_BUSY,
-						"people-outline",
-						"El que tenga menos pedidos",
-						[{ text: "Se asigna directo al repartidor disponible con menos pedidos en curso." }],
-						!anyAvailable,
-					)}
+					{canPickLeastBusy &&
+						option(LEAST_BUSY, "people-outline", "El que tenga menos pedidos", [
+							{ text: "Se asigna directo al repartidor disponible con menos pedidos en curso." },
+						])}
 					{drivers.map((d) =>
 						option(
 							d.id,

@@ -95,6 +95,7 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	subtotal: row.subtotal,
 	deliveryCost: row.delivery_cost,
 	driverFee: row.driver_fee ?? 0,
+	driverFeeExtra: 0,
 	freeShipping: row.free_shipping ?? false,
 	shippingCredit: 0,
 	platformFee: 0,

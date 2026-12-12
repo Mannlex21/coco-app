@@ -26,6 +26,7 @@ const make = (over: Partial<DriverOrder>): DriverOrder => ({
 	subtotal: 100,
 	deliveryCost: 20,
 	driverFee: 20,
+	driverFeeExtra: 0,
 	freeShipping: false,
 	shippingCredit: 0,
 	platformFee: 0,

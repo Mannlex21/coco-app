@@ -28,6 +28,7 @@ import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { AddressField, AddressParts, formatAddress, parseAddressParts, validateAddressFields } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useBusiness, useCatalogs, usePlatformSettings } from "@coco/shared/hooks/supabase";
@@ -108,6 +109,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		business?.deliveryMinVehicle ?? null,
 	);
 	const catalogs = useCatalogs();
+	const categoryGroups = catalogs.categoryGroups(business?.category);
 	const hasDelivery = modes.includes("delivery");
 	const hasService = modes.includes("service");
 	// Un negocio vende productos (envío / recoger) o da servicios con cita: son flujos distintos y no se mezclan.
@@ -554,6 +556,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					}}
 					errors={addressErrors}
 					editable={!loading}
+					singleColumn
 				/>
 
 				<ColumnBreak />
@@ -561,60 +564,23 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					<Text style={[styles.label, { color: subTextColor }]}>
 						Categoría
 					</Text>
-					{catalogs.categoryGroups(business?.category).map((group) => (
-					<View key={group.id}>
-						<Text style={[styles.label, { color: subTextColor, marginTop: 8 }]}>
-							{group.title}
-						</Text>
-						<View style={styles.chipWrapper}>
-						{group.categories.map((cat) => {
-							const item = { id: cat.id, name: cat.label };
-							const isActive = form.category === item.id;
-							return (
-								<TouchableOpacity
-									key={item.id}
-									style={[
-										styles.customChip,
-										{
-											borderColor: borderColor,
-											backgroundColor:
-												colors.surfaceLight,
-										},
-										isActive && {
-											backgroundColor: colors.businessBg,
-											borderColor: colors.businessBg,
-										},
-									]}
-									onPress={() => {
-										if (loading) return;
-										handleInputChange("category", item.id);
-										// Solo al registrar: sugiere cómo suele atender ese giro.
-										if (!isEditing) {
-											setModes(cat.defaultModes);
-											setPlaces(cat.defaultPlaces);
-										}
-									}}
-									disabled={loading}
-									activeOpacity={0.7}
-								>
-									<Text
-										style={[
-											styles.customChipText,
-											{ color: subTextColor },
-											isActive && {
-												color: colors.textOnPrimary,
-												fontWeight: "600",
-											},
-										]}
-									>
-										{item.name}
-									</Text>
-								</TouchableOpacity>
-							);
-						})}
-						</View>
-					</View>
-					))}
+					<CustomDropdown
+						placeholder="Categoría"
+						colors={colors}
+						clearable={false}
+						options={categoryGroups.flatMap((g) => g.categories.map((c) => ({ label: c.label, value: c.id, group: g.title })))}
+						value={form.category}
+						onChange={(id) => {
+							const cat = categoryGroups.flatMap((g) => g.categories).find((c) => c.id === id);
+							if (loading || !cat) return;
+							handleInputChange("category", cat.id);
+							// Solo al registrar: sugiere cómo suele atender ese giro.
+							if (!isEditing) {
+								setModes(cat.defaultModes);
+								setPlaces(cat.defaultPlaces);
+							}
+						}}
+					/>
 				</View>
 
 				<View style={styles.divider}>
@@ -727,12 +693,12 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				{hasDelivery && (
 					<View style={{ gap: Spacing.sm }}>
 						<ToggleField
-							label="Tarifas de envío propias"
+							label="Cobrar mis propias tarifas de envío"
 							value={ownPricing}
 							onValueChange={setOwnPricing}
 							disabled={loading}
-							activeDescription="Cobras tus propias tarifas de envío por zona. Al repartir con un independiente tú fijas lo que le ofreces."
-							inactiveDescription="Se usa la tarifa de la app según la zona del cliente."
+							activeDescription="El cliente paga las tarifas de envío que fijas por zona en «Zonas que atiendes»."
+							inactiveDescription="El cliente paga la tarifa de la app según su zona."
 						/>
 						{ownPricing ? (
 							<>

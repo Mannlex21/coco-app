@@ -239,6 +239,7 @@ export const mapOrder = (
 	subtotal: row.subtotal,
 	deliveryCost: row.delivery_cost,
 	driverFee: row.driver_fee ?? 0,
+	driverFeeExtra: row.driver_fee_extra ?? 0,
 	freeShipping: row.free_shipping ?? false,
 	shippingSponsor: (row.shipping_sponsor as "business" | "coco" | null) ?? undefined,
 	shippingCredit: row.shipping_credit ?? 0,

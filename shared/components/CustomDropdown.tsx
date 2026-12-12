@@ -20,6 +20,8 @@ import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 interface DropdownOption {
 	label: string;
 	value: string;
+	/** Subsección visual: un encabezado antes de la primera opción de cada grupo (sigue siendo un solo selector). */
+	group?: string;
 }
 
 interface CustomDropdownProps {
@@ -28,6 +30,8 @@ interface CustomDropdownProps {
 	value: string | null;
 	onChange: (value: string | null) => void;
 	colors: any;
+	/** Con false no hay botón para limpiar la selección (campos obligatorios). */
+	clearable?: boolean;
 }
 
 export const CustomDropdown = ({
@@ -36,6 +40,7 @@ export const CustomDropdown = ({
 	value,
 	onChange,
 	colors,
+	clearable = true,
 }: CustomDropdownProps) => {
 	const { height: windowHeight } = useWindowDimensions();
 	const [isOpen, setIsOpen] = useState(false);
@@ -93,7 +98,7 @@ export const CustomDropdown = ({
 					</Text>
 				</TouchableOpacity>
 
-				{selectedOption ? (
+				{selectedOption && clearable ? (
 					<TouchableOpacity
 						onPress={handleClearSelection}
 						style={styles.actionIcon}
@@ -179,9 +184,14 @@ export const CustomDropdown = ({
 						keyExtractor={(item) => item.value}
 						contentContainerStyle={styles.listContent}
 						keyboardShouldPersistTaps="handled"
-						renderItem={({ item }) => {
+						renderItem={({ item, index }) => {
 							const isSelected = item.value === value;
+							const showGroup = !!item.group && item.group !== filteredOptions[index - 1]?.group;
 							return (
+								<>
+								{showGroup && (
+									<Text style={[styles.groupTitle, { color: colors.textSecondaryLight }]}>{item.group}</Text>
+								)}
 								<TouchableOpacity
 									style={[
 										styles.optionItem,
@@ -214,6 +224,7 @@ export const CustomDropdown = ({
 										/>
 									)}
 								</TouchableOpacity>
+								</>
 							);
 						}}
 						ListEmptyComponent={
@@ -293,6 +304,14 @@ const styles = StyleSheet.create({
 	optionText: {
 		fontSize: FontSize.md,
 		flex: 1,
+	},
+	groupTitle: {
+		fontSize: FontSize.sm,
+		fontWeight: "700",
+		textTransform: "uppercase",
+		paddingHorizontal: Spacing.md,
+		paddingTop: Spacing.md,
+		paddingBottom: Spacing.xs,
 	},
 	emptyContainer: {
 		padding: Spacing.lg,

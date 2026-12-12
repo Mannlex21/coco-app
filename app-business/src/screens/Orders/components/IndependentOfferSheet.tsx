@@ -12,14 +12,14 @@ interface Props {
 	visible: boolean;
 	/** Envío configurado: lo que se ofrece por defecto al repartidor. */
 	defaultPrice: number;
-	/** Lo que pagó el cliente por el envío (0 si fue gratis). */
-	clientPaid: number;
+	/** Envío pactado con el cliente: es el mínimo que se puede ofrecer (menos afectaría al repartidor). */
+	agreedPrice: number;
 	loading?: boolean;
 	onClose: () => void;
 	onOffer: (price: number) => void;
 }
 
-/** Con tarifas propias, el negocio fija lo que ofrece al repartidor independiente; el repartidor lo acepta o no. */
+/** El negocio fija lo que ofrece al repartidor independiente (lo pactado o más; lo de más lo cubre él); el repartidor lo acepta o no. */
 export const IndependentOfferSheet = ({ visible, ...rest }: Props) => (
 	<AnimatedModal visible={visible} onRequestClose={rest.onClose} variant="sheet">
 		{/* Se desmonta al cerrar: cada apertura vuelve a empezar con el precio configurado. */}
@@ -27,19 +27,20 @@ export const IndependentOfferSheet = ({ visible, ...rest }: Props) => (
 	</AnimatedModal>
 );
 
-const Sheet = ({ defaultPrice, clientPaid, loading, onClose, onOffer }: Omit<Props, "visible">) => {
+const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Props, "visible">) => {
 	const { colors } = useTheme();
 	const [text, setText] = useState(defaultPrice > 0 ? String(defaultPrice) : "");
 	const [error, setError] = useState<string | null>(null);
 	const price = Number(text.replace(",", "."));
-	const valid = text.trim() !== "" && Number.isFinite(price) && price > 0 && price <= 1000;
-	const covered = valid ? Math.max(Math.round((price - clientPaid) * 100) / 100, 0) : 0;
+	const min = Math.max(agreedPrice, 0.01);
+	const valid = text.trim() !== "" && Number.isFinite(price) && price >= min && price <= 1000;
+	const covered = valid ? Math.max(Math.round((price - agreedPrice) * 100) / 100, 0) : 0;
 
 	return (
 		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Ofrecer a repartidores independientes</Text>
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-				Este es el envío que le ofreces al repartidor. Si ninguno lo acepta en el tiempo de espera, podrás ofrecerlo de nuevo con otro precio.
+				Este es el envío que le ofreces al repartidor. Puedes ofrecer lo pactado con el cliente o más para agilizar la entrega, nunca menos. Si ninguno lo acepta en el tiempo de espera, podrás ofrecerlo de nuevo con otro precio.
 			</Text>
 			<InputField
 				label="Envío que ofreces (MXN)"
@@ -55,12 +56,12 @@ const Sheet = ({ defaultPrice, clientPaid, loading, onClose, onOffer }: Omit<Pro
 				}}
 			/>
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-				El cliente pagó {formatMoney(clientPaid)} de envío.
+				Pactado con el cliente: {formatMoney(agreedPrice)} (mínimo).
 			</Text>
 			{covered > 0 && (
 				<View style={[styles.note, { borderColor: colors.warning }]}>
 					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
-						Tú cubres {formatMoney(covered)}: el repartidor se queda con su parte del efectivo y tú recibes el pedido menos esa diferencia.
+						Tú cubres {formatMoney(covered)} de más: el repartidor se queda con su parte del efectivo y tú recibes el pedido menos esa diferencia.
 					</Text>
 				</View>
 			)}
@@ -71,7 +72,7 @@ const Sheet = ({ defaultPrice, clientPaid, loading, onClose, onOffer }: Omit<Pro
 				disabled={!valid}
 				onCancel={onClose}
 				onConfirm={() => {
-					if (!valid) return setError("Escribe un monto entre $0.01 y $1,000.");
+					if (!valid) return setError(`Escribe un monto entre ${formatMoney(min)} y $1,000.`);
 					onOffer(Math.round(price * 100) / 100);
 				}}
 			/>

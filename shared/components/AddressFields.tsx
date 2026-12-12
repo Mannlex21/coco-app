@@ -20,6 +20,8 @@ interface Props {
 	value: AddressParts;
 	onChange: (next: AddressParts) => void;
 	editable?: boolean;
+	/** Sin partir en dos columnas en tablet (p. ej. cuando el formulario que lo contiene ya está en columnas). */
+	singleColumn?: boolean;
 	/** Errores por campo (de validateAddressFields): se muestran bajo cada campo. */
 	errors?: Partial<Record<AddressField, string>>;
 }
@@ -38,7 +40,7 @@ const BASE_ZONE = "__base__";
  * La zona de entrega es la localidad lejos de la cabecera donde queda la dirección (ej. Coamiles, en Tuxpan): se asigna
  * sola cuando la colonia elegida es una de esas localidades y, si la colonia se escribe a mano, se elige de la lista.
  */
-export const AddressFields = ({ value, onChange, editable = true, errors = {} }: Props) => {
+export const AddressFields = ({ value, onChange, editable = true, singleColumn = false, errors = {} }: Props) => {
 	const { colors } = useTheme();
 	const set = (patch: Partial<AddressParts>) => onChange({ ...value, ...patch });
 	// El usuario eligió "Otra" para escribir una colonia que no está en la lista de su código postal.
@@ -118,7 +120,7 @@ export const AddressFields = ({ value, onChange, editable = true, errors = {} }:
 				{!!errors.municipality && <Text style={[styles.error, { color: colors.error }]}>{errors.municipality}</Text>}
 			</View>
 
-			<ColumnBreak />
+			{!singleColumn && <ColumnBreak />}
 			{postal && (
 				<View style={styles.field}>
 					{label("Colonia o localidad")}

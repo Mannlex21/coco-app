@@ -101,6 +101,7 @@ export interface Order {
 	subtotal: number;
 	deliveryCost: number; // lo que paga el cliente por el envío (0 si es gratis)
 	driverFee: number; // parte del repartidor independiente: la toma del efectivo que cobra
+	driverFeeExtra: number; // parte de driverFee que el negocio puso de más al anunciar (lo pactado con el cliente es driverFee - driverFeeExtra)
 	freeShipping: boolean; // el cliente no paga envío (el repartidor aun se queda con su parte)
 	shippingSponsor?: "business" | "coco"; // quién paga el envío gratis
 	shippingCredit: number; // abono de Coco al negocio por ese envío (se descuenta en su corte)

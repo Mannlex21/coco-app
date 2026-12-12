@@ -120,10 +120,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const timezone = useBusinessTimezone();
 	// Comprobante del cliente: ruta del bucket privado (o URL pública antigua) → URL firmada.
 	const depositProofUrl = usePrivateMediaUrl(order?.depositPaidAt ? undefined : order?.depositProofUrl);
-	// Con tarifas propias el negocio fija lo que ofrece al repartidor independiente.
-	const ownPricing = useAppStore(
-		(state) => state.activeBusiness?.ownDeliveryPricing ?? false,
-	);
 
 	// Permisos del trabajador (el dueño tiene todos); la base los vuelve a validar.
 	const isOwner = useIsOwner();
@@ -282,10 +278,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			id: "announce",
 			icon: "megaphone-outline" as const,
 			label: "Anunciar entrega",
-			description: ownPricing
-				? "Fijas lo que ofreces a repartidores independientes de tu zona."
-				: "Se ofrece a repartidores independientes de tu zona.",
-			onSelect: () => (ownPricing ? setOfferVisible(true) : run(() => offerToIndependents(order.id))),
+			description: "Ofreces el envío a repartidores independientes de tu zona: lo pactado con el cliente o más.",
+			onSelect: () => setOfferVisible(true),
 		},
 	];
 
@@ -1171,7 +1165,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			<IndependentOfferSheet
 				visible={offerVisible}
 				defaultPrice={order.driverFee}
-				clientPaid={order.deliveryCost}
+				agreedPrice={order.driverFee - order.driverFeeExtra}
 				loading={loadings.action}
 				onClose={() => setOfferVisible(false)}
 				onOffer={(price) =>

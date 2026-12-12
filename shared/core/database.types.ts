@@ -1519,6 +1519,7 @@ export type Database = {
           deposit_refunded_at: string | null
           deposit_reported_at: string | null
           driver_fee: number
+          driver_fee_extra: number
           driver_id: string | null
           driver_type: string | null
           duration_minutes: number | null
@@ -1585,6 +1586,7 @@ export type Database = {
           deposit_refunded_at?: string | null
           deposit_reported_at?: string | null
           driver_fee?: number
+          driver_fee_extra?: number
           driver_id?: string | null
           driver_type?: string | null
           duration_minutes?: number | null
@@ -1650,6 +1652,7 @@ export type Database = {
           deposit_refunded_at?: string | null
           deposit_reported_at?: string | null
           driver_fee?: number
+          driver_fee_extra?: number
           driver_id?: string | null
           driver_type?: string | null
           duration_minutes?: number | null
