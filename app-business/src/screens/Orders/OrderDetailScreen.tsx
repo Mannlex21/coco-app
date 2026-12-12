@@ -42,9 +42,11 @@ import {
 import { OrderCountdown } from "@/screens/Orders/components/OrderCountdown";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import { CancelOrderModal } from "@/screens/Orders/components/CancelOrderModal";
-import { AssignDriverModal } from "@/screens/Orders/components/AssignDriverModal";
+import { AssignDriverModal, LEAST_BUSY } from "@/screens/Orders/components/AssignDriverModal";
 import { DeliveryOptionsSheet, type DeliveryOption } from "@/screens/Orders/components/DeliveryOptionsSheet";
 import { ReportDriverProblemSheet } from "@/screens/Orders/components/ReportDriverProblemSheet";
+import { IndependentOfferSheet } from "@/screens/Orders/components/IndependentOfferSheet";
+import { SearchingDriverSheet } from "@/screens/Orders/components/SearchingDriverSheet";
 import { RefundCard } from "@/screens/Orders/components/RefundCard";
 import { ClientReportCard } from "@/screens/Orders/components/ClientReportCard";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
@@ -91,6 +93,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		startOwnDelivery,
 		confirmOwnDelivery,
 		offerToIndependents,
+		assignLeastBusyDriver,
 		reportTransitProblem,
 		releaseDriver,
 		fetchOwnDrivers,
@@ -105,20 +108,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
 	const [deliveryVisible, setDeliveryVisible] = useState(false);
 	const [reportVisible, setReportVisible] = useState(false);
+	const [offerVisible, setOfferVisible] = useState(false);
+	const [searchingVisible, setSearchingVisible] = useState(false);
 	const [routeTo, setRouteTo] = useState<MapTarget | null>(null);
 	const [barHeight, setBarHeight] = useState(0);
 	// Con una propuesta de horario en espera el plazo original ya no corre: manda el de la propuesta.
 	const remaining = useOrderCountdown(order?.proposedFor ? undefined : order?.expiresAt);
+	// Espera de la oferta a independientes y tiempo para poder reportar al repartidor en camino.
+	const searchRemaining = useOrderCountdown(order?.offerUntil);
+	const reportRemaining = useOrderCountdown(order?.reportAvailableAt);
 	const timezone = useBusinessTimezone();
 	// Comprobante del cliente: ruta del bucket privado (o URL pública antigua) → URL firmada.
 	const depositProofUrl = usePrivateMediaUrl(order?.depositPaidAt ? undefined : order?.depositProofUrl);
-	const autoAssign = useAppStore(
-		(state) => state.activeBusiness?.autoAssignDrivers ?? false,
-	);
-	// Con reparto solo propio el pedido no se ofrece a independientes. La oferta manual sirve aun con autoasignación:
-	// la autoasignación solo corre al aceptar el pedido.
-	const ownOnly = useAppStore(
-		(state) => state.activeBusiness?.deliveryMode === "own",
+	// Con tarifas propias el negocio fija lo que ofrece al repartidor independiente.
+	const ownPricing = useAppStore(
+		(state) => state.activeBusiness?.ownDeliveryPricing ?? false,
 	);
 
 	// Permisos del trabajador (el dueño tiene todos); la base los vuelve a validar.
@@ -170,6 +174,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 	const isPending = order.status === "pending";
 	const offered = order.offeredCount;
+	// Buscando repartidor independiente: la oferta sigue vigente.
+	const searching = order.status === "accepted" && searchRemaining !== null && searchRemaining > 0;
 	// Recoger en el negocio y las citas no llevan repartidor: las cierra el propio negocio.
 	const hasDriver = order.fulfillment === "delivery";
 	const isService = order.fulfillment === "service";
@@ -187,20 +193,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		? isService
 			? "Atiende al cliente en la fecha acordada y, al terminar, marca la cita como realizada. Si necesitas moverla, reprográmala."
 			: "Cuando el cliente recoja su pedido, márcalo como entregado."
-		: [
-		autoAssign ? "No hay repartidores propios disponibles." : null,
-		ownOnly
-			? null
+		: searching
+			? "Buscando repartidor independiente. Mientras dura la espera no puedes repartirlo de otra forma."
 			: offered > 0
-				? `Ofrecido a ${offered} repartidor${offered === 1 ? "" : "es"} independiente${offered === 1 ? "" : "s"}; el primero que acepte se queda el pedido.`
-				: "Aún no se ofrece a ningún repartidor independiente: solo lo reciben los que trabajan en tu zona y en la de entrega.",
-		// La autoasignación solo corre al aceptar: si no había nadie, el dueño lo asigna a mano.
-		"Puedes asignarlo a uno de tus repartidores cuando esté disponible.",
-	]
-		.filter(Boolean)
-		.join(" ");
+				? "Ningún repartidor independiente aceptó a tiempo. Puedes ofrecerlo de nuevo (con otro precio si usas tarifas propias) o repartirlo de otra forma."
+				: "Elige cómo repartirlo: tú mismo, uno de tus repartidores o un repartidor independiente.";
 
 	const missed = isMissedOrder(order);
+	const searchClock = (() => {
+		const total = Math.max(Math.ceil((searchRemaining ?? 0) / 1000), 0);
+		return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+	})();
 	const expired = isPending && remaining !== null && remaining <= 0;
 	// El PIN lo da el cliente al repartidor; si no lo recuerda, el negocio lo libera desde aquí.
 	const pinOnTheWay =
@@ -275,17 +278,15 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			description: "Elige a uno de tus repartidores.",
 			onSelect: () => setAssignVisible(true),
 		},
-		...(!ownOnly
-			? [
-					{
-						id: "announce",
-						icon: "megaphone-outline" as const,
-						label: "Anunciar entrega",
-						description: "Se ofrece a repartidores independientes de tu zona.",
-						onSelect: () => run(() => offerToIndependents(order.id)),
-					},
-				]
-			: []),
+		{
+			id: "announce",
+			icon: "megaphone-outline" as const,
+			label: "Anunciar entrega",
+			description: ownPricing
+				? "Fijas lo que ofreces a repartidores independientes de tu zona."
+				: "Se ofrece a repartidores independientes de tu zona.",
+			onSelect: () => (ownPricing ? setOfferVisible(true) : run(() => offerToIndependents(order.id))),
+		},
 	];
 
 	// El repartidor no entrega: solo con el pedido en camino y un repartidor que no sea el propio dueño.
@@ -294,7 +295,15 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		hasDriver &&
 		!!order.driverId &&
 		!isMine &&
+		order.driverType === "independent" &&
+		!!order.reportAvailableAt &&
 		(canAssign || canCancelOrders);
+	// Antes de que pase la entrega esperada más la gracia el botón espera, con la cuenta regresiva.
+	const reportWait = reportRemaining !== null && reportRemaining > 0 ? reportRemaining : 0;
+	const reportWaitText = (() => {
+		const total = Math.ceil(reportWait / 1000);
+		return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+	})();
 
 	// Todos los botones de acción flotan abajo; la barra existe si hay al menos uno.
 	const hasBar =
@@ -315,13 +324,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						<TouchableOpacity
 							style={[
 								styles.headerButton,
-								{ backgroundColor: colors.inputBg },
-								isTablet && styles.headerButtonWide,
+								{ backgroundColor: colors.inputBg, opacity: reportWait > 0 ? 0.6 : 1 },
+								(isTablet || reportWait > 0) && styles.headerButtonWide,
 							]}
-							disabled={loadings.action}
+							disabled={loadings.action || reportWait > 0}
 							onPress={() => setReportVisible(true)}
 							accessibilityRole="button"
-							accessibilityLabel="Reportar un problema"
+							accessibilityLabel={reportWait > 0 ? `Reportar un problema en ${reportWaitText}` : "Reportar un problema"}
 							hitSlop={8}
 						>
 							<Ionicons
@@ -329,14 +338,18 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								size={20}
 								color={colors.textPrimaryLight}
 							/>
-							{isTablet && (
+							{(isTablet || reportWait > 0) && (
 								<Text
 									style={{
 										color: colors.textPrimaryLight,
 										fontWeight: FontWeight.semibold,
 									}}
 								>
-									Reportar un problema
+									{reportWait > 0
+										? isTablet
+											? `Reportar un problema en ${reportWaitText}`
+											: reportWaitText
+										: "Reportar un problema"}
 								</Text>
 							)}
 						</TouchableOpacity>
@@ -1003,12 +1016,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => releaseDriver(order.id))}
 						/>
 					)}
-					{canOffer && (
+					{canOffer && !searching && (
 						<PrimaryButton
 							title="Repartir"
 							disabled={loadings.action}
 							style={styles.pairPrimary}
 							onPress={() => setDeliveryVisible(true)}
+						/>
+					)}
+					{canOffer && searching && (
+						<PrimaryButton
+							title="Buscando repartidor"
+							leftIcon="timer-outline"
+							leftLabel={searchClock}
+							style={styles.pairPrimary}
+							onPress={() => setSearchingVisible(true)}
 						/>
 					)}
 					{isPending && canRespond && (
@@ -1136,10 +1158,35 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			<AssignDriverModal
 				visible={assignVisible}
 				loadDrivers={fetchOwnDrivers}
+				loading={loadings.action}
 				onClose={() => setAssignVisible(false)}
-				onSelect={(driver: OwnDriver) =>
-					run(() => assignOwnDriver(order.id, driver.id))
+				onAssign={(choice) =>
+					run(async () => {
+						if (choice === LEAST_BUSY) await assignLeastBusyDriver(order.id);
+						else await assignOwnDriver(order.id, choice);
+						setAssignVisible(false);
+					})
 				}
+			/>
+			<IndependentOfferSheet
+				visible={offerVisible}
+				defaultPrice={order.driverFee}
+				clientPaid={order.deliveryCost}
+				loading={loadings.action}
+				onClose={() => setOfferVisible(false)}
+				onOffer={(price) =>
+					run(async () => {
+						await offerToIndependents(order.id, price);
+						setOfferVisible(false);
+					})
+				}
+			/>
+			<SearchingDriverSheet
+				visible={searchingVisible && searching}
+				remainingMs={searchRemaining ?? 0}
+				offeredCount={offered}
+				price={order.driverFee}
+				onClose={() => setSearchingVisible(false)}
 			/>
 		</View>
 	);

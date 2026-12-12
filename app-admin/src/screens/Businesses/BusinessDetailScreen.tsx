@@ -32,7 +32,6 @@ const LEDGER_KIND: Record<string, string> = {
 	charge: "Cargo",
 	adjustment: "Ajuste",
 };
-const DELIVERY_MODE: Record<string, string> = { own: "Repartidores propios", independent: "Independientes", both: "Propios e independientes" };
 
 export const BusinessDetailScreen = ({ navigation, route }: any) => {
 	const id: string = route.params.id;
@@ -130,7 +129,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 
 					<SectionTitle>Envío</SectionTitle>
 					<Card>
-						<InfoLine label="Reparte con" value={DELIVERY_MODE[b.delivery_mode] ?? b.delivery_mode} />
+						<InfoLine label="Tarifa de envío" value={b.own_delivery_pricing ? "Propia del negocio" : "De la app"} />
 						<InfoLine label="Envío gratis" value={b.free_shipping_min === null ? "No ofrece" : b.free_shipping_min === 0 ? "Siempre" : `Desde ${money(b.free_shipping_min)}`} />
 						{b.free_shipping_min !== null && (
 							<InfoLine label="Lo paga" value={b.free_shipping_sponsor === "coco" ? "Coco (se abona a su saldo)" : "El negocio"} />
@@ -139,7 +138,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 							<ActionButton
 								label={b.free_shipping_sponsor === "coco" ? "Que lo pague el negocio" : "Que lo pague Coco"}
 								icon="gift-outline"
-								disabled={busy || b.delivery_mode === "own"}
+								disabled={busy || b.own_delivery_pricing}
 								onPress={() =>
 									confirm({
 										title: "Envío gratis",

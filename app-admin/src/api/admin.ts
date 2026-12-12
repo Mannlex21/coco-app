@@ -70,7 +70,7 @@ export interface BusinessDetail {
 	timezone: string;
 	rating: number | null;
 	weekly_debt: number;
-	delivery_mode: "own" | "independent" | "both";
+	own_delivery_pricing: boolean;
 	free_shipping_min: number | null;
 	free_shipping_sponsor: "business" | "coco";
 	last_payment_date: string | null;
@@ -371,24 +371,51 @@ export const resolveReport = (a: {
 export const setSetting = (key: string, value: number) =>
 	call<void>("app_admin_set_setting", { p_key: key, p_value: value });
 
-/** Pareja de zonas (claves "Estado|Municipio" o "Estado|Municipio|Localidad", a < b) y su recargo de envío; amount null = sin tarifa. */
+/**
+ * Pareja de zonas (claves "Estado|Municipio" o "Estado|Municipio|Localidad", a <= b; a = b es la misma zona): su envío
+ * (monto fijo, o % del pedido con mínimo y máximo), el tiempo de entrega esperado y la gracia para poder reportar al
+ * repartidor. fee_kind null = sin tarifa.
+ */
 export interface MunicipalityFee {
 	municipality_a: string;
 	municipality_b: string;
-	amount: number | null;
+	fee_kind: "fixed" | "percent" | null;
+	fee_value: number | null;
+	fee_min: number | null;
+	fee_max: number | null;
+	delivery_minutes: number | null;
+	grace_percent: number | null;
 	updated_at: string | null;
-	/** Algún negocio con repartidor de la plataforma está en uno y atiende el otro. */
+	/** Algún negocio está en una zona de la pareja y atiende la otra (o la misma). */
 	needed: boolean;
 }
 
-/** Mismo tope que valida la base (migración 9000). */
+/** Mismo tope que valida la base (migración 11000). */
 export const MUNICIPALITY_FEE_MAX = 1000;
 
 export const listMunicipalityFees = () => call<MunicipalityFee[]>("app_admin_municipality_fees");
 
-/** amount null quita la tarifa de la pareja. */
-export const setMunicipalityFee = (a: string, b: string, amount: number | null) =>
-	call<void>("app_admin_set_municipality_fee", { p_a: a, p_b: b, p_amount: amount });
+export interface MunicipalityFeeInput {
+	kind: "fixed" | "percent";
+	value: number;
+	min: number;
+	max: number;
+	minutes: number;
+	grace: number;
+}
+
+/** input null quita la tarifa de la pareja. */
+export const setMunicipalityFee = (a: string, b: string, input: MunicipalityFeeInput | null) =>
+	call<void>("app_admin_set_municipality_fee", {
+		p_a: a,
+		p_b: b,
+		p_kind: input?.kind ?? null,
+		p_value: input?.value ?? null,
+		p_min: input?.min ?? 0,
+		p_max: input?.max ?? MUNICIPALITY_FEE_MAX,
+		p_minutes: input?.minutes ?? 45,
+		p_grace: input?.grace ?? 25,
+	});
 
 export const saveGroup = (g: CategoryGroup) =>
 	call<void>("app_admin_save_group", {

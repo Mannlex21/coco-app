@@ -7,7 +7,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { FULFILLMENT_LABELS } from "@coco/shared/constants";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
-import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { usePlatformSettings, shippingSummary, useDeliveryFeeHints } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "./format";
@@ -31,6 +31,7 @@ export const StorefrontHeader = ({ business, topInset, left, right }: Props) => 
 	const avatarSize = isTablet ? 128 : 80;
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
+	const feeHints = useDeliveryFeeHints([business.id]);
 	const modes = business.fulfillmentModes;
 	const sellsProducts = modes.includes("delivery") || modes.includes("pickup");
 	const sellsServices = modes.includes("service");
@@ -73,7 +74,7 @@ export const StorefrontHeader = ({ business, topInset, left, right }: Props) => 
 						<Chip key={m} text={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
 					))}
 					{modes.includes("delivery") && (
-						<Chip text={shippingSummary(business, deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip text={shippingSummary(business, feeHints[business.id], deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
 					{business.minOrder > 0 && (
 						<Chip text={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />

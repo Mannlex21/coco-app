@@ -17,7 +17,7 @@ import { useNavigation } from "@react-navigation/native";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
-import { usePlatformSettings, shippingBadge } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { usePlatformSettings, shippingBadge, useDeliveryFeeHints } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { EmptyState } from "@coco/shared/components/EmptyState";
@@ -84,7 +84,7 @@ const BusinessCard = ({
 }: {
 	business: Business;
 	categoryName: string;
-	shipping: { label: string; hint?: string; free: boolean } | null;
+	shipping: { label: string; hint?: string; free: boolean; unavailable?: boolean } | null;
 	onPress: () => void;
 }) => {
 	const { colors } = useTheme();
@@ -153,6 +153,7 @@ export const HomeScreen = () => {
 	const { categoryGroups, categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
 	const { businesses, loading, error, refetch } = useBusinessDirectory();
+	const feeHints = useDeliveryFeeHints(businesses.map((b) => b.id));
 	// Primera carga tras entrar: el loader de Coco cubre Inicio hasta que llegan los negocios (sin que se acomoden a la vista).
 	const firstLoad = useFirstLoad(loading);
 
@@ -281,7 +282,7 @@ export const HomeScreen = () => {
 		<BusinessCard
 			business={item}
 			categoryName={categoryLabel(item.category)}
-			shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, deliverySettings) : null}
+			shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, feeHints[item.id], deliverySettings) : null}
 			onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
 		/>
 		</View>

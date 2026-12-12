@@ -15,7 +15,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
-import { usePlatformSettings, shippingSummary } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { usePlatformSettings, shippingSummary, useDeliveryFeeHints } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ReviewsSection } from "@coco/shared/components/ReviewsSection";
@@ -75,6 +75,7 @@ const Info = ({ business }: { business: Business }) => {
 	const { colors } = useTheme();
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
+	const feeHints = useDeliveryFeeHints([business.id]);
 	const modes = business.fulfillmentModes;
 	const phone = business.phone?.replace(/\D/g, "") ?? "";
 	const hoursByDay = new Map(business.openingHours.map((d) => [d.day, d]));
@@ -144,7 +145,7 @@ const Info = ({ business }: { business: Business }) => {
 					</Text>
 				))}
 				{modes.includes("delivery") && (
-					<Text style={{ color: colors.textSecondaryLight }}>{shippingSummary(business, deliverySettings)}</Text>
+					<Text style={{ color: colors.textSecondaryLight }}>{shippingSummary(business, feeHints[business.id], deliverySettings)}</Text>
 				)}
 				{(modes.includes("delivery") || modes.includes("pickup")) && (
 					<Text style={{ color: colors.textSecondaryLight }}>Preparación: unos {business.prepTimeMinutes} min</Text>

@@ -322,19 +322,32 @@ export const useOrders = () => {
 		}
 	};
 
-	// Avisa a los independientes disponibles; el primero que acepte se queda el pedido.
-	const offerToIndependents = async (orderId: string) => {
+	// Avisa a los independientes disponibles; el primero que acepte se queda el pedido. Con tarifas propias el
+	// negocio fija lo que ofrece al repartidor (`price`); si no, se ofrece la tarifa del pedido.
+	const offerToIndependents = async (orderId: string, price?: number) => {
 		setFunctionLoading("action", true);
 		try {
 			const { error: rpcError } = await supabase.rpc(
 				"offer_order_to_independents",
-				{ p_order_id: orderId },
+				{ p_order_id: orderId, p_price: price },
 			);
 			if (rpcError) {
 				await refreshOrder(orderId);
 				throw rpcError;
 			}
 			await refreshOrder(orderId);
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
+	// Asigna el pedido al repartidor propio disponible con menos pedidos en curso.
+	const assignLeastBusyDriver = async (orderId: string) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc("business_assign_least_busy", { p_order_id: orderId });
+			await refreshOrder(orderId);
+			if (rpcError) throw rpcError;
 		} finally {
 			setFunctionLoading("action", false);
 		}
@@ -409,6 +422,7 @@ export const useOrders = () => {
 		startOwnDelivery,
 		confirmOwnDelivery,
 		offerToIndependents,
+		assignLeastBusyDriver,
 		reportTransitProblem,
 		releaseDriver,
 		fetchOwnDrivers,

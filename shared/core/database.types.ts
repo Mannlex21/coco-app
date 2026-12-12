@@ -481,7 +481,6 @@ export type Database = {
           createdAt: string | null
           deactivatedFrom: string | null
           delivery_min_vehicle: string | null
-          delivery_mode: string
           deliveryCost: number | null
           deposit_amount: number
           deposit_hold_minutes: number
@@ -501,6 +500,7 @@ export type Database = {
           municipality_key: string | null
           name: string
           openingHours: NonNullable<Json>
+          own_delivery_pricing: boolean
           ownerId: string
           paymentDeadline: string | null
           phone: string
@@ -531,7 +531,6 @@ export type Database = {
           createdAt?: string | null
           deactivatedFrom?: string | null
           delivery_min_vehicle?: string | null
-          delivery_mode?: string
           deliveryCost?: number | null
           deposit_amount?: number
           deposit_hold_minutes?: number
@@ -551,6 +550,7 @@ export type Database = {
           municipality_key?: string | null
           name: string
           openingHours?: NonNullable<Json>
+          own_delivery_pricing?: boolean
           ownerId: string
           paymentDeadline?: string | null
           phone: string
@@ -580,7 +580,6 @@ export type Database = {
           createdAt?: string | null
           deactivatedFrom?: string | null
           delivery_min_vehicle?: string | null
-          delivery_mode?: string
           deliveryCost?: number | null
           deposit_amount?: number
           deposit_hold_minutes?: number
@@ -600,6 +599,7 @@ export type Database = {
           municipality_key?: string | null
           name?: string
           openingHours?: NonNullable<Json>
+          own_delivery_pricing?: boolean
           ownerId?: string
           paymentDeadline?: string | null
           phone?: string
@@ -897,6 +897,40 @@ export type Database = {
           },
         ]
       }
+      modifier_group_options: {
+        Row: {
+          group_id: string
+          option_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          option_id: string
+          position?: number
+        }
+        Update: {
+          group_id?: string
+          option_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modifier_group_options_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "modifier_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modifier_group_options_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "modifier_options"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modifier_groups: {
         Row: {
           business_id: string | null
@@ -942,40 +976,6 @@ export type Database = {
           },
         ]
       }
-      modifier_group_options: {
-        Row: {
-          group_id: string
-          option_id: string
-          position: number
-        }
-        ComputedFields: never
-        Insert: {
-          group_id: string
-          option_id: string
-          position?: number
-        }
-        Update: {
-          group_id?: string
-          option_id?: string
-          position?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "modifier_group_options_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "modifier_groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "modifier_group_options_option_id_fkey"
-            columns: ["option_id"]
-            isOneToOne: false
-            referencedRelation: "modifier_options"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       modifier_options: {
         Row: {
           business_id: string
@@ -1005,6 +1005,68 @@ export type Database = {
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      municipality_fees: {
+        Row: {
+          delivery_minutes: number
+          fee_kind: string
+          fee_max: number
+          fee_min: number
+          fee_value: number
+          grace_percent: number
+          municipality_a: string
+          municipality_b: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          delivery_minutes?: number
+          fee_kind?: string
+          fee_max?: number
+          fee_min?: number
+          fee_value?: number
+          grace_percent?: number
+          municipality_a: string
+          municipality_b: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          delivery_minutes?: number
+          fee_kind?: string
+          fee_max?: number
+          fee_min?: number
+          fee_value?: number
+          grace_percent?: number
+          municipality_a?: string
+          municipality_b?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "municipality_fees_municipality_a_fkey"
+            columns: ["municipality_a"]
+            isOneToOne: false
+            referencedRelation: "mx_zones"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "municipality_fees_municipality_b_fkey"
+            columns: ["municipality_b"]
+            isOneToOne: false
+            referencedRelation: "mx_zones"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "municipality_fees_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -1061,6 +1123,72 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "mx_municipalities"
             referencedColumns: ["key"]
+          },
+        ]
+      }
+      order_business_reports: {
+        Row: {
+          action: string
+          business_id: string
+          created_at: string
+          driver_id: string
+          id: string
+          kind: string
+          note: string | null
+          order_id: string
+          reported_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          business_id: string
+          created_at?: string
+          driver_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          order_id: string
+          reported_by: string
+        }
+        Update: {
+          action?: string
+          business_id?: string
+          created_at?: string
+          driver_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          order_id?: string
+          reported_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_business_reports_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_business_reports_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_business_reports_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_business_reports_reported_by_fkey"
+            columns: ["reported_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1401,10 +1529,12 @@ export type Database = {
           free_shipping: boolean
           fulfillment: string
           id: string
+          in_transit_at: string | null
           kind: string
           min_vehicle: string | null
           no_show: boolean
           notes: string | null
+          offer_until: string | null
           payment_status: string
           pickup_address: string | null
           pickup_location: Json | null
@@ -1416,6 +1546,7 @@ export type Database = {
           proposal_note: string | null
           proposed_for: string | null
           refund_evidence_url: string | null
+          report_available_at: string | null
           request_id: string | null
           scheduled_for: string | null
           service_place: string | null
@@ -1464,10 +1595,12 @@ export type Database = {
           free_shipping?: boolean
           fulfillment?: string
           id?: string
+          in_transit_at?: string | null
           kind?: string
           min_vehicle?: string | null
           no_show?: boolean
           notes?: string | null
+          offer_until?: string | null
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
@@ -1479,6 +1612,7 @@ export type Database = {
           proposal_note?: string | null
           proposed_for?: string | null
           refund_evidence_url?: string | null
+          report_available_at?: string | null
           request_id?: string | null
           scheduled_for?: string | null
           service_place?: string | null
@@ -1526,10 +1660,12 @@ export type Database = {
           free_shipping?: boolean
           fulfillment?: string
           id?: string
+          in_transit_at?: string | null
           kind?: string
           min_vehicle?: string | null
           no_show?: boolean
           notes?: string | null
+          offer_until?: string | null
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
@@ -1541,6 +1677,7 @@ export type Database = {
           proposal_note?: string | null
           proposed_for?: string | null
           refund_evidence_url?: string | null
+          report_available_at?: string | null
           request_id?: string | null
           scheduled_for?: string | null
           service_place?: string | null
@@ -1739,21 +1876,21 @@ export type Database = {
       product_sections: {
         Row: {
           created_at: string
-          product_id: string
           position: number
+          product_id: string
           section_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          product_id: string
           position?: number
+          product_id: string
           section_id: string
         }
         Update: {
           created_at?: string
-          product_id?: string
           position?: number
+          product_id?: string
           section_id?: string
         }
         Relationships: [
@@ -1783,13 +1920,13 @@ export type Database = {
           duration_minutes: number | null
           id: string
           image_url: string | null
-          show_image: boolean
           is_available: boolean
           kind: string
           max_per_order: number | null
           name: string
           price: number
           price_type: string
+          show_image: boolean
           sold_out_until: string | null
           stock: number | null
           tags: string[]
@@ -1805,13 +1942,13 @@ export type Database = {
           duration_minutes?: number | null
           id?: string
           image_url?: string | null
-          show_image?: boolean
           is_available?: boolean
           kind?: string
           max_per_order?: number | null
           name: string
           price?: number
           price_type?: string
+          show_image?: boolean
           sold_out_until?: string | null
           stock?: number | null
           tags?: string[]
@@ -1826,13 +1963,13 @@ export type Database = {
           duration_minutes?: number | null
           id?: string
           image_url?: string | null
-          show_image?: boolean
           is_available?: boolean
           kind?: string
           max_per_order?: number | null
           name?: string
           price?: number
           price_type?: string
+          show_image?: boolean
           sold_out_until?: string | null
           stock?: number | null
           tags?: string[]
@@ -1899,9 +2036,9 @@ export type Database = {
           name: string
           position: number | null
           schedule: Json | null
+          scroll_direction: string
           updated_at: string | null
           visualization_type: Database["public"]["Enums"]["section_visualization_type"]
-          scroll_direction: string
         }
         ComputedFields: never
         Insert: {
@@ -1913,9 +2050,9 @@ export type Database = {
           name: string
           position?: number | null
           schedule?: Json | null
+          scroll_direction?: string
           updated_at?: string | null
           visualization_type?: Database["public"]["Enums"]["section_visualization_type"]
-          scroll_direction?: string
         }
         Update: {
           business_id?: string | null
@@ -1926,9 +2063,9 @@ export type Database = {
           name?: string
           position?: number | null
           schedule?: Json | null
+          scroll_direction?: string
           updated_at?: string | null
           visualization_type?: Database["public"]["Enums"]["section_visualization_type"]
-          scroll_direction?: string
         }
         Relationships: [
           {
@@ -2373,6 +2510,19 @@ export type Database = {
         }[]
       }
       app_admin_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      app_admin_driver_requests: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          approval: string
+          created_at: string
+          email: string
+          name: string
+          phone: string
+          reject_reason: string
+          user_id: string
+          vehicles: string
+        }[]
+      }
       app_admin_ledger: {
         Args: { p_business: string; p_limit?: number; p_offset?: number }
         Returns: {
@@ -2383,6 +2533,21 @@ export type Database = {
           kind: string
           note: string
           order_id: string
+        }[]
+      }
+      app_admin_municipality_fees: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          delivery_minutes: number
+          fee_kind: string
+          fee_max: number
+          fee_min: number
+          fee_value: number
+          grace_percent: number
+          municipality_a: string
+          municipality_b: string
+          needed: boolean
+          updated_at: string
         }[]
       }
       app_admin_orders: {
@@ -2457,6 +2622,10 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      app_admin_review_driver: {
+        Args: { p_approve: boolean; p_reason?: string; p_user: string }
+        Returns: undefined
+      }
       app_admin_save_category: {
         Args: {
           p_active: boolean
@@ -2491,12 +2660,35 @@ export type Database = {
         }
         Returns: undefined
       }
+      app_admin_send_push: {
+        Args: {
+          p_audience: string
+          p_body: string
+          p_roles: string[]
+          p_title: string
+          p_users: string[]
+        }
+        Returns: number
+      }
       app_admin_set_business_status: {
         Args: { p_id: string; p_status: string }
         Returns: undefined
       }
       app_admin_set_free_shipping_sponsor: {
         Args: { p_business: string; p_sponsor: string }
+        Returns: undefined
+      }
+      app_admin_set_municipality_fee: {
+        Args: {
+          p_a: string
+          p_b: string
+          p_grace?: number
+          p_kind: string
+          p_max?: number
+          p_min?: number
+          p_minutes?: number
+          p_value?: number
+        }
         Returns: undefined
       }
       app_admin_set_setting: {
@@ -2542,6 +2734,7 @@ export type Database = {
       app_admin_user_roles: {
         Args: { p_id: string }
         Returns: {
+          approval: string
           role: string
           status: string
         }[]
@@ -2557,6 +2750,7 @@ export type Database = {
         Returns: {
           avatar_url: string
           created_at: string
+          driver_approval: string
           email: string
           id: string
           is_online: boolean
@@ -2564,6 +2758,7 @@ export type Database = {
           orders_count: number
           phone: string
           role: string
+          roles: string[]
           status: string
         }[]
       }
@@ -2591,6 +2786,10 @@ export type Database = {
           p_request_id?: string
           p_scheduled_for: string
         }
+        Returns: string
+      }
+      business_assign_least_busy: {
+        Args: { p_order_id: string }
         Returns: string
       }
       business_complete_service: {
@@ -2629,6 +2828,15 @@ export type Database = {
           p_reason: string
         }
         Returns: string
+      }
+      business_report_transit_problem: {
+        Args: {
+          p_action?: string
+          p_kind: string
+          p_note?: string
+          p_order_id: string
+        }
+        Returns: undefined
       }
       business_reschedule_service: {
         Args: { p_at: string; p_order_id: string }
@@ -2706,7 +2914,6 @@ export type Database = {
           createdAt: string | null
           deactivatedFrom: string | null
           delivery_min_vehicle: string | null
-          delivery_mode: string
           deliveryCost: number | null
           deposit_amount: number
           deposit_hold_minutes: number
@@ -2726,6 +2933,7 @@ export type Database = {
           municipality_key: string | null
           name: string
           openingHours: NonNullable<Json>
+          own_delivery_pricing: boolean
           ownerId: string
           paymentDeadline: string | null
           phone: string
@@ -2793,6 +3001,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      delivery_fee_hints: {
+        Args: { p_address_id?: string; p_business_ids: string[] }
+        Returns: {
+          business_id: string
+          fee_kind: string
+          fee_max: number
+          fee_min: number
+          fee_value: number
+          unavailable: boolean
+        }[]
+      }
       delivery_pin_required: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -2822,10 +3041,10 @@ export type Database = {
           p_subtotal: number
         }
         Returns: {
-          delivery_cost: number | null
+          delivery_cost: number
           free_shipping: boolean
-          surcharge: number | null
-          unavailable: string | null
+          surcharge: number
+          unavailable: string
         }[]
       }
       discard_empty_order: { Args: { p_order_id: string }; Returns: undefined }
@@ -2857,6 +3076,7 @@ export type Database = {
           business_name: string
           business_phone: string
           created_at: string
+          delivery_area: string
           delivery_cost: number
           delivery_distance_km: number
           driver_fee: number
@@ -2905,6 +3125,10 @@ export type Database = {
         Returns: string
       }
       driver_set_active_vehicle: { Args: { p_id: string }; Returns: undefined }
+      driver_set_vehicle_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
       driver_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       driver_vehicle_ok: {
         Args: { p_driver_id: string; p_min: string }
@@ -3003,22 +3227,13 @@ export type Database = {
           on_shift: boolean
         }[]
       }
-      business_report_transit_problem: {
-        Args: {
-          p_action?: string
-          p_kind: string
-          p_note?: string
-          p_order_id: string
-        }
-        Returns: undefined
-      }
       no_independent_reason: { Args: { p_order: string }; Returns: string }
       offer_open_orders_to_driver: {
         Args: { p_driver_id: string }
         Returns: undefined
       }
       offer_order_to_independents: {
-        Args: { p_order_id: string }
+        Args: { p_order_id: string; p_price?: number }
         Returns: number
       }
       offer_to_independents: { Args: { p_order_id: string }; Returns: number }
@@ -3107,11 +3322,7 @@ export type Database = {
       }
       timezone_for_state: { Args: { p_state: string }; Returns: string }
       update_business_driver: {
-        Args: {
-          p_link_id: string
-          p_paused: boolean
-          p_schedule: Json
-        }
+        Args: { p_link_id: string; p_paused: boolean; p_schedule: Json }
         Returns: undefined
       }
       user_scope_key: { Args: { p_user: string }; Returns: string }
@@ -3121,6 +3332,12 @@ export type Database = {
       within_opening_hours: {
         Args: { p_at?: string; p_hours: Json; p_timezone: string }
         Returns: boolean
+      }
+      zone_label: { Args: { p_key: string }; Returns: string }
+      zone_norm: { Args: { p_text: string }; Returns: string }
+      zone_pair_fee: {
+        Args: { p_a: string; p_b: string; p_subtotal: number }
+        Returns: number
       }
     }
     Enums: {

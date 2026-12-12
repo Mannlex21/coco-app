@@ -80,6 +80,8 @@ export interface Order {
 	noShow: boolean; // el cliente no asistió (la cita queda cancelada)
 	pinRequired: boolean; // la entrega pide el PIN del cliente (lo decide el negocio al crearse el pedido; los mandados siempre)
 	pinReleasedAt?: Date; // el negocio liberó el PIN: el repartidor ya no lo necesita
+	offerUntil?: Date; // hasta cuándo se busca repartidor independiente (mientras dura no se puede repartir de otra forma)
+	reportAvailableAt?: Date; // desde cuándo se puede reportar al repartidor independiente en camino (entrega esperada + gracia)
 	// Apartado de una cita cancelada: por devolver, devuelto (con comprobante) o perdido por el cliente.
 	depositRefund?: "pending" | "refunded" | "forfeited";
 	depositRefundDueAt?: Date; // límite del negocio para devolverlo antes de que el cliente pueda reportar

@@ -29,7 +29,6 @@ export interface OpeningDay {
 
 // Datos para que el cliente transfiera el apartado. Solo los ven el dueño y sus clientes.
 /** Quién reparte los pedidos de un negocio. */
-export type DeliveryMode = "own" | "independent" | "both";
 
 export interface BusinessPaymentInfo {
 	businessId: string;
@@ -64,8 +63,6 @@ export interface Business {
 	autoSchedule: boolean; // Se abre y cierra solo según openingHours
 	openingHours: OpeningDay[]; // Horario de atención, informativo (abrir/cerrar sigue siendo manual)
 	timezone: string; // Zona IANA con la que se leen los horarios de sus repartidores
-	autoAssignIndependents: boolean; // Al aceptar un pedido sin repartidor propio, se ofrece a independientes disponibles
-	autoAssignDrivers: boolean; // Al aceptar un pedido se asigna solo a un repartidor propio
 
 	// Cómo atiende el negocio (ver FulfillmentMode)
 	fulfillmentModes: FulfillmentMode[];
@@ -79,8 +76,8 @@ export interface Business {
 	depositRequired: boolean; // false = el negocio atiende sin apartado (y reporta las inasistencias al administrador)
 
 	// Configuración de Logística
-	deliveryMode: DeliveryMode; // quién reparte: repartidores propios, independientes o ambos
-	deliveryCost: number; // Envío que fija el negocio (solo aplica con repartidor propio)
+	ownDeliveryPricing: boolean; // true = cobra sus tarifas propias por zona; false = las tarifas de la app
+	deliveryCost: number; // Envío de su propia zona con tarifas propias
 	requireDeliveryPin: boolean; // los pedidos a domicilio piden el PIN del cliente al entregar (se puede liberar por pedido)
 	freeShippingMin?: number; // subtotal desde el que el envío es gratis (sin valor = no ofrece envío gratis)
 	freeShippingSponsor: "business" | "coco"; // quién paga el envío gratis (lo fija el administrador)

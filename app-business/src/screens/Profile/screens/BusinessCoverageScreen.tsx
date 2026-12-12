@@ -12,7 +12,7 @@ import { splitZoneKey, zoneLabel } from "@coco/shared/utils/address";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
-import type { Business, DeliveryMode } from "@coco/shared/core/entities";
+import type { Business } from "@coco/shared/core/entities";
 import { formatMoney } from "@/screens/Orders/orderUi";
 
 /** Costo de envío válido (0 a 1,000, mismo límite que la base) o null. */
@@ -40,7 +40,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	const { updateBusiness } = useBusiness();
 	const { showDialog } = useDialog();
 	const [ownKey, setOwnKey] = useState<string | null>(null);
-	const [mode, setMode] = useState<DeliveryMode | null>(null);
+	const [ownMode, setOwnMode] = useState(false);
 	const [ownCost, setOwnCost] = useState(0);
 	const [rows, setRows] = useState<Row[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -52,11 +52,10 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	const [editing, setEditing] = useState<string | null>(null);
 	const [editValue, setEditValue] = useState("");
 	const [editError, setEditError] = useState<string | null>(null);
-	const ownMode = mode === "own";
 
 	const load = useCallback(async () => {
 		const [biz, coverage] = await Promise.all([
-			supabase.from("businesses").select('municipality_key, delivery_mode, "deliveryCost"').eq("id", business.id).maybeSingle(),
+			supabase.from("businesses").select('municipality_key, own_delivery_pricing, "deliveryCost"').eq("id", business.id).maybeSingle(),
 			supabase
 				.from("business_coverage")
 				.select("municipality_key, delivery_cost")
@@ -67,7 +66,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 			showDialog({ title: "No se pudo cargar", message: "Revisa tu conexión e inténtalo de nuevo.", intent: "error" });
 		} else {
 			setOwnKey(biz.data?.municipality_key ?? null);
-			setMode((biz.data?.delivery_mode as DeliveryMode) ?? null);
+			setOwnMode(biz.data?.own_delivery_pricing ?? false);
 			setOwnCost(Number(biz.data?.deliveryCost ?? 0));
 			setRows(
 				(coverage.data ?? []).map((c) => ({

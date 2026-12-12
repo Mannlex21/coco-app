@@ -18,7 +18,6 @@ import {
 	SERVICE_PLACE_LABELS,
 } from "@coco/shared/constants";
 import type {
-	DeliveryMode,
 	FulfillmentMode,
 	ServicePlace,
 	VehicleType,
@@ -28,7 +27,8 @@ import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { AddressField, AddressParts, formatAddress, parseAddressParts, validateAddressFields } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useBusiness, useCatalogs, usePlatformSettings } from "@coco/shared/hooks/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,6 +37,7 @@ import {
 	ScreenHeader,
 	InputField,
 	NumberStepper,
+	ToggleField,
 } from "@coco/shared/components";
 
 type FormErrors = Partial<
@@ -64,6 +65,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const [createdId, setCreatedId] = useState<string | null>(null);
 	const { showDialog } = useDialog();
 	const { colors } = useTheme();
+	const isTablet = useIsTablet();
 	const insets = useSafeAreaInsets();
 
 	const textColor = colors.textPrimaryLight;
@@ -82,7 +84,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	// Dirección por campos (país → estado → municipio → calle). Un negocio anterior solo tiene el texto libre.
 	const [addressParts, setAddressParts] = useState<AddressParts>(() => parseAddressParts(business?.addressParts));
 	// Quién reparte y envío gratis. Con repartidor independiente la tarifa la fija Coco.
-	const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(business?.deliveryMode ?? "both");
+	const [ownPricing, setOwnPricing] = useState(business?.ownDeliveryPricing ?? false);
+
 	const [freeOn, setFreeOn] = useState(business?.freeShippingMin !== undefined);
 	const [freeMin, setFreeMin] = useState(business?.freeShippingMin?.toString() ?? "200");
 	// PIN de entrega: el cliente lo da al repartidor. Si lo olvida, el negocio lo libera desde el pedido.
@@ -218,7 +221,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
 			found.free = "Escribe desde qué monto el envío es gratis (0 = siempre gratis).";
 		}
-		if (hasDelivery && deliveryMode === "own" && (Number.isNaN(Number(form.deliveryCost)) || Number(form.deliveryCost) < 0)) {
+		if (hasDelivery && ownPricing && (Number.isNaN(Number(form.deliveryCost)) || Number(form.deliveryCost) < 0)) {
 			found.deliveryCost = "El costo de envío debe ser un número válido.";
 		}
 		setErrors(found);
@@ -254,7 +257,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					address_parts: addressParts,
 					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost) || 0,
-					delivery_mode: deliveryMode,
+					own_delivery_pricing: ownPricing,
 					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
 					require_delivery_pin: requirePin,
 					prepTimeMinutes: prepTime,
@@ -275,7 +278,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					address_parts: addressParts,
 					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost) || 0,
-					delivery_mode: deliveryMode,
+					own_delivery_pricing: ownPricing,
 					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
 					require_delivery_pin: requirePin,
 					prepTimeMinutes: prepTime,
@@ -535,6 +538,25 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					showLabel={true}
 				/>
 
+				<Text style={{ color: textColor, fontWeight: FontWeight.bold, fontSize: FontSize.md }}>
+					Dirección del negocio
+				</Text>
+				{!business?.addressParts && !!business?.address && (
+					<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+						Dirección actual: {business.address}. Complétala con los campos de abajo.
+					</Text>
+				)}
+				<AddressFields
+					value={addressParts}
+					onChange={(v) => {
+						setAddressParts(v);
+						setAddressErrors({});
+					}}
+					errors={addressErrors}
+					editable={!loading}
+				/>
+
+				<ColumnBreak />
 				<View style={styles.divider}>
 					<Text style={[styles.label, { color: subTextColor }]}>
 						Categoría
@@ -702,36 +724,17 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					)}
 				</View>
 
-				<Text style={{ color: textColor, fontWeight: FontWeight.bold, fontSize: FontSize.md }}>
-					Dirección del negocio
-				</Text>
-				{!business?.addressParts && !!business?.address && (
-					<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
-						Dirección actual: {business.address}. Complétala con los campos de abajo.
-					</Text>
-				)}
-				<AddressFields
-					value={addressParts}
-					onChange={(v) => {
-						setAddressParts(v);
-						setAddressErrors({});
-					}}
-					errors={addressErrors}
-					editable={!loading}
-				/>
-
-				<ColumnBreak />
 				{hasDelivery && (
 					<View style={{ gap: Spacing.sm }}>
-						<Text style={{ color: subTextColor, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
-							¿Quién reparte tus pedidos?
-						</Text>
-						<View style={styles.chipWrapper}>
-							{chip("Mis repartidores", deliveryMode === "own", () => setDeliveryMode("own"))}
-							{chip("Independientes", deliveryMode === "independent", () => setDeliveryMode("independent"))}
-							{chip("Ambos", deliveryMode === "both", () => setDeliveryMode("both"))}
-						</View>
-						{deliveryMode === "own" ? (
+						<ToggleField
+							label="Tarifas de envío propias"
+							value={ownPricing}
+							onValueChange={setOwnPricing}
+							disabled={loading}
+							activeDescription="Cobras tus propias tarifas de envío por zona. Al repartir con un independiente tú fijas lo que le ofreces."
+							inactiveDescription="Se usa la tarifa de la app según la zona del cliente."
+						/>
+						{ownPricing ? (
 							<>
 								<InputField
 									label="Costo de envío en tu zona (MXN)"
@@ -763,11 +766,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							</>
 						) : (
 							<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
-								El cliente paga la tarifa de Coco (desde ${(deliverySettings?.delivery_base_fee ?? 0).toFixed(0)}, según
-								la distancia) y el repartidor independiente se queda con ella.
-								{deliveryMode === "both"
-									? " Si lo lleva uno de tus repartidores, ese dinero es tuyo."
-									: ""}
+								El cliente paga la tarifa de la app para la zona donde está (la ves en las tarjetas de tu negocio) y, si lo lleva un
+								repartidor independiente, él se queda con ella. Si lo lleva uno de tus repartidores, ese dinero es tuyo.
 							</Text>
 						)}
 						<View style={styles.chipWrapper}>
@@ -791,15 +791,15 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									showLabel={true}
 								/>
 								<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
-									{deliveryMode === "own"
+									{ownPricing
 										? "El envío gratis corre por tu cuenta."
 										: business?.freeShippingSponsor === "coco"
 											? "Coco te abona el envío gratis (con un tope semanal) y se descuenta de lo que pagas en el corte."
 											: "El envío gratis corre por tu cuenta: el repartidor cobra su parte del efectivo y tú recibes el pedido menos esa parte."}
 								</Text>
-								{deliveryMode !== "own" && deliverySettings?.delivery_free_requires_fee_cover !== 0 && (
+								{!ownPricing && deliverySettings?.delivery_free_requires_fee_cover !== 0 && (
 									<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
-										{`Con repartidor independiente el envío solo es gratis si el subtotal alcanza la tarifa del repartidor (hoy $${deliverySettings?.delivery_base_fee ?? 20}): con menos, el cliente paga el envío.`}
+										Con tarifa de la app el envío solo es gratis si el subtotal alcanza la tarifa de la zona del cliente: con menos, el cliente paga el envío.
 									</Text>
 								)}
 							</>
@@ -842,41 +842,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					showLabel={true}
 				/>
 
-				{isEditing && business.status !== "suspended" && (
-					<TouchableOpacity
-						style={[
-							styles.dangerRow,
-							{
-								borderColor: isInactive
-									? colors.businessBg
-									: colors.error,
-							},
-						]}
-						onPress={handleToggleActive}
-						disabled={loading}
-						activeOpacity={0.7}
-					>
-						<Ionicons
-							name={isInactive ? "play-circle" : "pause-circle"}
-							size={22}
-							color={
-								isInactive ? colors.businessBg : colors.error
-							}
-						/>
-						<Text
-							style={{
-								color: isInactive
-									? colors.businessBg
-									: colors.error,
-								fontWeight: FontWeight.bold,
-							}}
-						>
-							{isInactive
-								? "Reactivar negocio"
-								: "Desactivar negocio"}
-						</Text>
-					</TouchableOpacity>
-				)}
 				</FormColumns>
 			</KeyboardAwareScrollView>
 			<View
@@ -893,12 +858,40 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						Revisa los campos marcados en rojo para continuar.
 					</Text>
 				)}
-				<PrimaryButton
-					title="Guardar Cambios"
-					onPress={handleSave}
-					loading={loading}
-					marginBottom={Math.max(insets.bottom, 12)}
-				/>
+				<View style={[styles.actions, { marginBottom: Math.max(insets.bottom, 12) }]}>
+					{isEditing && business.status !== "suspended" && (
+						<TouchableOpacity
+							style={[
+								styles.deactivate,
+								isTablet ? styles.deactivateWide : styles.deactivateIcon,
+								{ borderColor: isInactive ? colors.businessBg : colors.error, backgroundColor: colors.surfaceLight },
+							]}
+							onPress={handleToggleActive}
+							disabled={loading}
+							activeOpacity={0.8}
+							accessibilityRole="button"
+							accessibilityLabel={isInactive ? "Reactivar negocio" : "Desactivar negocio"}
+						>
+							{isTablet ? (
+								<Text style={{ color: isInactive ? colors.businessBg : colors.error, fontWeight: FontWeight.semibold }}>
+									{isInactive ? "Reactivar negocio" : "Desactivar negocio"}
+								</Text>
+							) : (
+								<Ionicons
+									name={isInactive ? "play-circle-outline" : "pause-circle-outline"}
+									size={24}
+									color={isInactive ? colors.businessBg : colors.error}
+								/>
+							)}
+						</TouchableOpacity>
+					)}
+					<PrimaryButton
+						title="Guardar Cambios"
+						onPress={handleSave}
+						loading={loading}
+						style={styles.save}
+					/>
+				</View>
 			</View>
 			<CocoLoader overlay visible={loading} color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />
 		</View>
@@ -930,6 +923,11 @@ const styles = StyleSheet.create({
 	divider: {
 		marginVertical: 5,
 	},
+	actions: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
+	deactivate: { borderWidth: 1, borderRadius: BorderRadius.md, minHeight: 48, alignItems: "center", justifyContent: "center" },
+	deactivateWide: { paddingHorizontal: Spacing.lg },
+	deactivateIcon: { width: 48 },
+	save: { flex: 1, width: "auto", maxWidth: 420 },
 	bottomContainer: {
 		padding: 16,
 		borderTopWidth: 1,
@@ -988,16 +986,6 @@ const styles = StyleSheet.create({
 		borderRadius: 8,
 		alignItems: "center",
 		justifyContent: "center",
-	},
-	dangerRow: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-		borderWidth: 1,
-		borderRadius: 8,
-		paddingVertical: 14,
-		marginTop: 28,
 	},
 	customChipText: {
 		fontSize: 14,

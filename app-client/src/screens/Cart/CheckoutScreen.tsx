@@ -69,9 +69,9 @@ export const CheckoutScreen = () => {
 
 	// El envío lo calcula la base (tarifa del admin o la del negocio, y envío gratis por monto mínimo).
 	const supabase = useSupabaseContext();
-	// Incluye el recargo entre el municipio del negocio y el de la dirección elegida; `unavailable` = sin envío ahí.
+	// Tarifa de la pareja de zonas (negocio ↔ dirección elegida); `unavailable` = sin envío ahí.
 	// Es la ÚNICA fuente del envío en pantalla (sin respaldo local: el costo depende del municipio de entrega).
-	const [quote, setQuote] = useState<{ deliveryCost: number; freeShipping: boolean; surcharge: number; unavailable: string | null } | null>(null);
+	const [quote, setQuote] = useState<{ deliveryCost: number; freeShipping: boolean; unavailable: string | null } | null>(null);
 	const [quoteFailed, setQuoteFailed] = useState(false);
 	const [quoteAttempt, setQuoteAttempt] = useState(0);
 	const cartSubtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
@@ -91,7 +91,7 @@ export const CheckoutScreen = () => {
 					setQuoteFailed(true);
 					return;
 				}
-				setQuote({ deliveryCost: Number(row.delivery_cost ?? 0), freeShipping: row.free_shipping, surcharge: Number(row.surcharge ?? 0), unavailable: row.unavailable });
+				setQuote({ deliveryCost: Number(row.delivery_cost ?? 0), freeShipping: row.free_shipping, unavailable: row.unavailable });
 			});
 		return () => {
 			cancelled = true;
@@ -278,11 +278,6 @@ export const CheckoutScreen = () => {
 								</Text>
 							)}
 						</View>
-					)}
-					{fulfillment === "delivery" && !quote?.unavailable && !quote?.freeShipping && (quote?.surcharge ?? 0) > 0 && (
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Incluye {formatMoney(quote!.surcharge)} por envío entre zonas.
-						</Text>
 					)}
 					<View style={styles.sumRow}>
 						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>

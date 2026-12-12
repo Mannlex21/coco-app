@@ -62,7 +62,7 @@ export const MoreScreen = () => {
 				<SectionTitle>Configuración</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Ajustes de la plataforma" subtitle="Tarifas mínimas, comisiones, plazos y límites" leading={icon("options-outline")} onPress={() => navigation.navigate("Settings")} />
-					<Row title="Tarifas entre zonas" subtitle="Recargo de envío entre municipios y localidades" leading={icon("map-outline")} onPress={() => navigation.navigate("MunicipalityFees")} />
+					<Row title="Tarifas entre zonas" subtitle="Envío, tiempo de entrega y gracia por pareja de zonas" leading={icon("map-outline")} onPress={() => navigation.navigate("MunicipalityFees")} />
 					<Row last title="Catálogos" subtitle="Giros de negocio, grupos y vehículos" leading={icon("list-outline")} onPress={() => navigation.navigate("Catalogs")} />
 				</Card>
 
