@@ -150,7 +150,7 @@ const Info = ({ business }: { business: Business }) => {
 				{(modes.includes("delivery") || modes.includes("pickup")) && (
 					<Text style={{ color: colors.textSecondaryLight }}>Preparación: unos {business.prepTimeMinutes} min</Text>
 				)}
-				{business.minOrder > 0 && (
+				{!modes.includes("service") && business.minOrder > 0 && (
 					<Text style={{ color: colors.textSecondaryLight }}>Pedido mínimo: {formatMoney(business.minOrder)}</Text>
 				)}
 				{modes.includes("service") && (

@@ -76,7 +76,7 @@ export const StorefrontHeader = ({ business, topInset, left, right }: Props) => 
 					{modes.includes("delivery") && (
 						<Chip text={shippingSummary(business, feeHints[business.id], deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
-					{business.minOrder > 0 && (
+					{sellsProducts && business.minOrder > 0 && (
 						<Chip text={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
 					{sellsProducts && (
