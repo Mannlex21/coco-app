@@ -566,8 +566,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				/>
 
 				<ColumnBreak />
-				<View style={styles.divider}>
-					<Text style={[styles.label, { color: subTextColor }]}>
+				<View style={[styles.section, { borderColor }]}>
+					<Text style={[styles.sectionTitle, { color: textColor }]}>
 						Categoría
 					</Text>
 					<CustomDropdown
@@ -925,8 +925,8 @@ const styles = StyleSheet.create({
 	divider: {
 		marginVertical: 5,
 	},
-	// Bloque con título y raya arriba: separa temas distintos para que un texto de ayuda no parezca del campo de abajo.
-	section: { marginTop: Spacing.lg, paddingTop: Spacing.md, borderTopWidth: 1, gap: Spacing.sm },
+	// Bloque encerrado con título: separa temas distintos para que un texto de ayuda no parezca del campo de abajo.
+	section: { marginTop: Spacing.lg, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md, gap: Spacing.sm },
 	sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	// Ayuda de un campo: pegada a él, más chica y con aire.
 	hint: { fontSize: FontSize.sm, lineHeight: 19, marginTop: 6 },
