@@ -221,8 +221,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		else if (phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos, sin lada del país.";
 		const addressProblems = validateAddressFields(addressParts);
 		setAddressErrors(addressProblems);
-		if (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180) found.prep = "Escribe un número de minutos entre 5 y 180.";
-		if (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0) found.minOrder = "El pedido mínimo debe ser 0 o mayor.";
+		// Pedido mínimo y tiempo de preparación solo aplican a quien vende productos.
+		if (!hasService && (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180)) found.prep = "Escribe un número de minutos entre 5 y 180.";
+		if (!hasService && (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0)) found.minOrder = "El pedido mínimo debe ser 0 o mayor.";
 		if (modes.length === 0) found.modes = "Elige al menos una forma de entregar tus productos.";
 		if (hasService && places.length === 0) found.places = "Indica dónde atiendes: en tu negocio o con visita a domicilio.";
 		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
@@ -803,6 +804,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					</View>
 				)}
 
+				{!hasService && (
+				<>
 				<InputField
 					label="Pedido mínimo (MXN, 0 = sin mínimo)"
 					placeholder="0"
@@ -828,6 +831,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					showLabel={true}
 				/>
+				</>
+				)}
 
 				</FormColumns>
 			</KeyboardAwareScrollView>
