@@ -160,17 +160,17 @@ export const useAddresses = () => {
 		useAddressStore.getState().set(await fetchAddresses(supabase, userId));
 	}, [supabase, userId]);
 
-	// Sin GPS aún: la ubicación queda en (0,0) y el repartidor se guía por el texto (igual que el resto de la app).
+	// Sin ubicación del teléfono la dirección queda en (0,0) y el repartidor se guía por el texto.
 	// La base decide si es la predeterminada (la primera lo es) y calcula su municipio.
 	const add = useCallback(
-		async (name: string, parts: AddressParts) => {
+		async (name: string, parts: AddressParts, location?: { lat: number; lng: number }) => {
 			if (!userId) throw new Error("Sesión no válida");
 			const { error } = await supabase.from("user_addresses").insert({
 				user_id: userId,
 				name: name.trim(),
 				address: formatAddress(parts),
 				address_parts: parts,
-				location: { lat: 0, lng: 0 },
+				location: location ?? { lat: 0, lng: 0 },
 			});
 			if (error) throw error;
 			await reload();
@@ -179,10 +179,15 @@ export const useAddresses = () => {
 	);
 
 	const update = useCallback(
-		async (id: string, name: string, parts: AddressParts) => {
+		async (id: string, name: string, parts: AddressParts, location?: { lat: number; lng: number }) => {
 			const { error } = await supabase
 				.from("user_addresses")
-				.update({ name: name.trim(), address: formatAddress(parts), address_parts: parts })
+				.update({
+					name: name.trim(),
+					address: formatAddress(parts),
+					address_parts: parts,
+					...(location ? { location } : {}),
+				})
 				.eq("id", id);
 			if (error) throw error;
 			await reload();

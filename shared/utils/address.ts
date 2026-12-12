@@ -150,3 +150,73 @@ export const lookupPostalCode = (postalCode: string): PostalCodeInfo | null => {
 	const [name, municipalities] = MX_STATES[row[0]];
 	return { state: name, municipality: municipalities[row[1]], localities: row[2].split("|") };
 };
+
+/** Resultado de la geocodificación inversa del teléfono (forma de `Location.reverseGeocodeAsync`). */
+export interface GeocodedPlace {
+	postalCode?: string | null;
+	street?: string | null;
+	streetNumber?: string | null;
+	/** Colonia o barrio. */
+	district?: string | null;
+	/** Nombre del lugar (a veces la colonia, a veces "calle número"). */
+	name?: string | null;
+	/** Municipio (en México suele venir aquí). */
+	subregion?: string | null;
+	city?: string | null;
+	region?: string | null;
+}
+
+/**
+ * Campos de dirección que se pueden rellenar con un lugar geocodificado. Se confía en el código postal (el catálogo
+ * SEPOMEX da estado, municipio y colonias); la geocodificación en zonas rurales suele traer la calle y la colonia mal
+ * o vacías, así que solo se usan si encajan con el catálogo. Todo queda editable.
+ */
+export const partsFromPlace = (place: GeocodedPlace): Partial<AddressParts> => {
+	const fill: Partial<AddressParts> = {};
+	const postal = (place.postalCode ?? "").trim();
+	const found = lookupPostalCode(postal);
+	if (found) {
+		fill.postalCode = postal;
+		fill.state = found.state;
+		fill.municipality = found.municipality;
+		const wanted = [place.district, place.name].map((v) => plain(v ?? "")).filter(Boolean);
+		const locality = found.localities.find((l) => wanted.includes(plain(l)));
+		if (locality) {
+			fill.locality = locality;
+			fill.zone = matchZone(found.state, found.municipality, locality);
+		}
+	} else {
+		const state = STATE_NAMES.find((s) => plain(s) === plain(place.region ?? ""));
+		if (state) {
+			fill.state = state;
+			const municipality = municipalitiesOf(state).find((m) =>
+				[place.subregion, place.city].some((v) => !!v && plain(v) === plain(m)),
+			);
+			if (municipality) fill.municipality = municipality;
+		}
+	}
+	const street = (place.street ?? "").trim();
+	if (street) fill.street = street;
+	const number = (place.streetNumber ?? "").trim();
+	if (/^\d{1,6}[A-Za-z]?$/.test(number)) fill.extNumber = number;
+	return fill;
+};
+
+/**
+ * Mezcla lo detectado con lo que el usuario ya capturó: solo se llenan campos vacíos. Si ya eligió otro estado o
+ * municipio, no se le cambia la zona (solo se completan calle y número).
+ */
+export const mergeDetected = (current: AddressParts, detected: Partial<AddressParts>): AddressParts => {
+	const sameZone =
+		!current.state ||
+		!current.municipality ||
+		(detected.state === current.state && detected.municipality === current.municipality);
+	const geo: (keyof AddressParts)[] = ["state", "municipality", "locality", "zone", "postalCode"];
+	const next = { ...current };
+	for (const [key, value] of Object.entries(detected) as [keyof AddressParts, string][]) {
+		if (!value || next[key]) continue;
+		if (geo.includes(key) && !sameZone) continue;
+		next[key] = value;
+	}
+	return next;
+};

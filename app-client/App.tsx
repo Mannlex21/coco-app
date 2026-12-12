@@ -11,6 +11,8 @@ import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
+import { AddressLocatorContext } from "@coco/shared/hooks/useAddressLocator";
+import { useExpoAddressLocator } from "@/hooks/useExpoAddressLocator";
 import { useAppFonts, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
@@ -21,6 +23,7 @@ function AppContent() {
 	const [isRegistering, setIsRegistering] = useState(false);
 	const [splashDone, setSplashDone] = useState(false);
 	const fontsReady = useAppFonts();
+	const addressLocator = useExpoAddressLocator();
 
 	const currentColors = Colors[themeMode];
 	const headerBgColor = currentColors.surfaceLight;
@@ -78,16 +81,18 @@ function AppContent() {
 					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 					<ContextMenuProvider>
 						<DialogProvider>
-							<NavigationContainer theme={CocoAppTheme}>
-								{user ? (
-									<MainNavigator />
-								) : (
-									<AuthStack
-										isRegistering={isRegistering}
-										setIsRegistering={setIsRegistering}
-									/>
-								)}
-							</NavigationContainer>
+							<AddressLocatorContext.Provider value={addressLocator}>
+								<NavigationContainer theme={CocoAppTheme}>
+									{user ? (
+										<MainNavigator />
+									) : (
+										<AuthStack
+											isRegistering={isRegistering}
+											setIsRegistering={setIsRegistering}
+										/>
+									)}
+								</NavigationContainer>
+							</AddressLocatorContext.Provider>
 						</DialogProvider>
 					</ContextMenuProvider>
 				</SafeAreaView>

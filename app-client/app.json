@@ -33,6 +33,12 @@
     "plugins": [
       "expo-asset",
       "expo-image-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Coco usa tu ubicación para llenar tu dirección de entrega."
+        }
+      ],
       "expo-status-bar",
       "expo-notifications",
       "expo-secure-store"

@@ -887,6 +887,29 @@ Los loaders de Coco duran lo que tarde la carga real, nunca menos de una vuelta 
 | S27-NEG3 | NEG | Elegir «Todas» cuando ya se atienden algunas | Solo se agregan las que faltan; si ya están todas: «Ya las atiendes» / «Ya están en tu lista» | UI | ⬜ |
 | S27-UI1 | UI | Diálogo de zonas con municipio de muchas zonas (Culiacán, 100+) | Aparece el buscador, «Todas (N)» marca y desmarca todas, «Listo (n)» cierra; nada se corta en 360×640 ni en tema oscuro | UI | ⬜ |
 
+### S28 — Envío por pareja de zonas, reparto desde el pedido, reporte con tiempo y ubicación (migraciones 10900–11000, 12-Dic)
+
+Cuentas: `admin`, un negocio con repartidores propios y un repartidor independiente, un cliente. Verificado con SQL (rollback) el 12-Dic: borrar vehículo usado en pedidos, tarifa por % con mín/máx, ventana del reporte (57 min con 45 min + 25 %), bloqueo antes de tiempo, a un repartidor propio y sin tarifa de pareja. **Nada probado aún en dispositivo.**
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S28-HP1 | HP | app-admin → Tarifas entre zonas: poner a Tuxpan ↔ Tuxpan 10 % (mín $15, máx $40), 40 min y gracia 25 % | La pareja lista «10 % ($15–$40) · 40 min»; el cliente de Tuxpan ve «Envío desde $15» en las tarjetas y en el checkout paga el % del subtotal entre $15 y $40 | UI | ⬜ |
+| S28-NEG1 | NEG | Cliente con dirección en una zona sin pareja con la del negocio | La tarjeta dice «Sin envío a tu zona» y el checkout no deja pedir a domicilio («Envío no disponible») | UI | ⬜ |
+| S28-HP2 | HP | Pedido aceptado → *Repartir* → *Asignar repartidor propio* → «El que tenga menos pedidos» → Asignar | Queda asignado directo al propio disponible con menos pedidos en curso; sin ninguno: «No hay repartidores propios disponibles ahora» | UI | ⬜ |
+| S28-HP3 | HP | Negocio con tarifas propias: *Anunciar entrega* | Hoja para fijar el envío que se ofrece (por defecto el configurado); si es mayor a lo que pagó el cliente avisa cuánto cubre el negocio | UI | ⬜ |
+| S28-EC1 | EC | Tras ofrecer, mientras dura la espera | El botón dice «Buscando repartidor» con cuenta regresiva y abre la hoja de espera; no se puede repartir de otra forma. Al vencer sin que nadie acepte vuelve «Repartir» y se puede ofrecer con otro precio | UI | ⬜ |
+| S28-HP4 | HP | Pedido en camino con repartidor independiente: botón de reportar en el encabezado | Desactivado con cuenta regresiva hasta cumplir entrega esperada + gracia; después abre la hoja de reporte | UI | ⬜ |
+| S28-SEC1 | SEC | Llamar `business_report_transit_problem` antes de tiempo, a un repartidor propio o con la pareja sin tarifa | Rechazado con mensaje claro en los tres casos (probado por SQL) | API | ✅ 12-Dic (SQL) |
+| S28-HP5 | HP | Información del negocio en tablet | Columna 1: portada, nombre, reseña, teléfono y dirección; columna 2: categorías y lo demás; *Desactivar negocio* a la izquierda de *Guardar cambios* (ícono en móvil) | UI | ⬜ |
+| S28-HP6 | HP | Activar *Tarifas de envío propias* y fijar costos por zona | El cliente paga el costo propio de su zona; zona sin costo = envío no disponible | UI | ⬜ |
+| S28-HP7 | HP | app-driver: borrar un vehículo que ya se usó en pedidos (hay otro registrado) | Se borra sin error; el pedido conserva su historial | UI | ✅ 12-Dic (SQL) |
+| S28-NEG2 | NEG | app-driver: borrar el único vehículo | Aviso «Es tu único vehículo…» sin pedir confirmación | UI | ⬜ |
+| S28-HP8 | HP | app-driver → Inicio | «En línea» y «Modo independiente» con el estilo de los interruptores del resto de la app; ya no hay «Pedidos a la vez» (ni en Mis repartidores del negocio) | UI | ⬜ |
+| S28-HP9 | HP | app-client → Direcciones → Nueva dirección con ubicación permitida | Pide el permiso al entrar y rellena código postal, estado, municipio y colonia (y calle/número si vienen); todo editable; no pisa lo ya escrito | UI | ⬜ |
+| S28-EC2 | EC | Cerrar el diálogo de permiso y tocar el botón de ubicación (izquierda de *Guardar dirección*) | Vuelve a pedir el permiso; si sigue negado, aviso «La ubicación está desactivada» con *Ir a ajustes* (Cancelar solo cierra); al volver con la ubicación activa se rellena sola | UI | ⬜ |
+| S28-EC3 | EC | Ubicación en un ejido sin calle ni colonia en el geocodificador | Solo se rellena lo que encaja con SEPOMEX; el resto se captura a mano | UI | ⬜ |
+| S28-EC4 | EC | app-driver y app-business: Zonas donde trabajas / atiendo → Agregar zonas | La hoja abre con estado y municipio de la dirección (o del negocio) ya elegidos; «Zonas» muestra las localidades foráneas del municipio | UI | ⬜ |
+
 ## 7. Matriz de cobertura por tipo de caso
 
 Dónde se ejerce cada tipo (para detectar huecos entre sesiones):
