@@ -550,7 +550,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					Dirección del negocio
 				</Text>
 				{!business?.addressParts && !!business?.address && (
-					<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+					<Text style={[styles.hint, { color: subTextColor }]}>
 						Dirección actual: {business.address}. Complétala con los campos de abajo.
 					</Text>
 				)}
@@ -605,22 +605,22 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					{!!errors.category && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.category}</Text>}
 				</View>
 
-				<View style={styles.divider}>
-					<Text style={[styles.label, { color: subTextColor }]}>
+				<View style={[styles.section, { borderColor, gap: 0 }]}>
+					<Text style={[styles.sectionTitle, { color: textColor }]}>
 						Tipo de negocio
 					</Text>
 					<View style={styles.chipWrapper}>
 						{chip("Vendo productos", kind === "products", () => chooseKind("products"))}
 						{chip("Doy servicios con cita", kind === "services", () => chooseKind("services"))}
 					</View>
-					<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+					<Text style={[styles.hint, { color: subTextColor }]}>
 						{kind === "services"
 							? "Tus clientes agendan una cita en el horario que atiendes."
 							: "Tus clientes piden por la app y recogen o reciben su pedido."}
 					</Text>
 					{kind === "products" && (
 						<>
-							<Text style={[styles.label, { color: subTextColor, marginTop: 14 }]}>
+							<Text style={[styles.label, { color: subTextColor, marginTop: 22 }]}>
 								Cómo entregas tus productos
 							</Text>
 							<View style={styles.chipWrapper}>
@@ -639,7 +639,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							<Text
 								style={[
 									styles.label,
-									{ color: subTextColor, marginTop: 14 },
+									{ color: subTextColor, marginTop: 22 },
 								]}
 							>
 								Dónde atiendes
@@ -661,7 +661,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								)}
 							</View>
 							{!!errors.places && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.places}</Text>}
-							<Text style={[styles.label, { color: subTextColor }]}>
+							<Text style={[styles.label, { color: subTextColor, marginTop: 22 }]}>
 								Cada cuánto puede empezar una cita
 							</Text>
 							<View style={styles.chipWrapper}>
@@ -675,7 +675,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 										),
 									)}
 							</View>
-							<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+							<Text style={[styles.hint, { color: subTextColor }]}>
 								{`El cliente verá horarios cada ${slotMinutes} minutos dentro de tu horario de atención. Cada servicio dura lo que le fijes en su ficha.`}
 							</Text>
 							<NumberStepper
@@ -693,7 +693,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							<Text
 								style={[
 									styles.label,
-									{ color: subTextColor, marginTop: 14 },
+									{ color: subTextColor, marginTop: 22 },
 								]}
 							>
 								Vehículo mínimo para tus entregas
@@ -713,7 +713,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				</View>
 
 				{hasDelivery && (
-					<View style={{ gap: Spacing.sm }}>
+					<>
+					<View style={[styles.section, { borderColor }]}>
+						<Text style={[styles.sectionTitle, { color: textColor }]}>Envío a domicilio</Text>
 						<ToggleField
 							label="Cobrar mis propias tarifas de envío"
 							value={ownPricing}
@@ -735,7 +737,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									editable={!loading}
 									showLabel={true}
 								/>
-								<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+								<Text style={[styles.hint, { color: subTextColor }]}>
 									Cada zona adicional que atiendes (otro municipio o una localidad fuera de la ciudad) tiene su propio costo; sin costo no recibe pedidos a
 									domicilio.
 								</Text>
@@ -753,11 +755,14 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								)}
 							</>
 						) : (
-							<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+							<Text style={[styles.hint, { color: subTextColor }]}>
 								El cliente paga la tarifa de la app para la zona donde está (la ves en las tarjetas de tu negocio) y, si lo lleva un
 								repartidor independiente, él se queda con ella. Si lo lleva uno de tus repartidores, ese dinero es tuyo.
 							</Text>
 						)}
+					</View>
+					<View style={[styles.section, { borderColor }]}>
+						<Text style={[styles.sectionTitle, { color: textColor }]}>Envío gratis</Text>
 						<View style={styles.chipWrapper}>
 							{chip("Sin envío gratis", !freeOn, () => setFreeOn(false))}
 							{chip("Envío gratis desde un monto", freeOn, () => setFreeOn(true))}
@@ -778,7 +783,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									editable={!loading}
 									showLabel={true}
 								/>
-								<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+								<Text style={[styles.hint, { color: subTextColor }]}>
 									{ownPricing
 										? "El envío gratis corre por tu cuenta."
 										: business?.freeShippingSponsor === "coco"
@@ -786,26 +791,31 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 											: "El envío gratis corre por tu cuenta: el repartidor cobra su parte del efectivo y tú recibes el pedido menos esa parte."}
 								</Text>
 								{!ownPricing && deliverySettings?.delivery_free_requires_fee_cover !== 0 && (
-									<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+									<Text style={[styles.hint, { color: subTextColor }]}>
 										Con tarifa de la app el envío solo es gratis si el subtotal alcanza la tarifa de la zona del cliente: con menos, el cliente paga el envío.
 									</Text>
 								)}
 							</>
 						)}
+					</View>
+					<View style={[styles.section, { borderColor }]}>
+						<Text style={[styles.sectionTitle, { color: textColor }]}>Entrega con PIN</Text>
 						<View style={styles.chipWrapper}>
 							{chip("Pedir PIN al entregar", requirePin, () => setRequirePin(true))}
 							{chip("Sin PIN", !requirePin, () => setRequirePin(false))}
 						</View>
-						<Text style={{ color: subTextColor, fontSize: FontSize.sm }}>
+						<Text style={[styles.hint, { color: subTextColor }]}>
 							{requirePin
 								? "El cliente da un PIN de 4 dígitos al repartidor al recibir. Si no lo recuerda, el repartidor te llama y tú lo liberas desde el pedido."
 								: "El repartidor confirma la entrega sin pedir PIN. Aplica a los pedidos nuevos."}
 						</Text>
 					</View>
+					</>
 				)}
 
 				{!hasService && (
-				<>
+				<View style={[styles.section, { borderColor }]}>
+				<Text style={[styles.sectionTitle, { color: textColor }]}>Pedidos</Text>
 				<InputField
 					label="Pedido mínimo (MXN, 0 = sin mínimo)"
 					placeholder="0"
@@ -831,7 +841,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					showLabel={true}
 				/>
-				</>
+				</View>
 				)}
 
 				</FormColumns>
@@ -915,6 +925,11 @@ const styles = StyleSheet.create({
 	divider: {
 		marginVertical: 5,
 	},
+	// Bloque con título y raya arriba: separa temas distintos para que un texto de ayuda no parezca del campo de abajo.
+	section: { marginTop: Spacing.lg, paddingTop: Spacing.md, borderTopWidth: 1, gap: Spacing.sm },
+	sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	// Ayuda de un campo: pegada a él, más chica y con aire.
+	hint: { fontSize: FontSize.sm, lineHeight: 19, marginTop: 6 },
 	actions: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
 	deactivate: { borderWidth: 1, borderRadius: BorderRadius.md, minHeight: 48, alignItems: "center", justifyContent: "center" },
 	deactivateWide: { paddingHorizontal: Spacing.lg },
