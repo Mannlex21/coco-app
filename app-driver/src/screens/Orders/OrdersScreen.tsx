@@ -31,6 +31,7 @@ import {
 	type DriverOrder,
 } from "@/hooks/useDriverStore";
 import { OrderCard } from "@/components/OrderCard";
+import { DriverCashDue } from "@/components/DriverCashDue";
 
 type OrdersTab = "offers" | "active" | "history";
 
@@ -178,6 +179,7 @@ export const OrdersScreen = () => {
 
 			<FlatList
 				data={byTab[activeTab]}
+				ListHeaderComponent={activeTab === "history" ? <DriverCashDue /> : undefined}
 				keyExtractor={(item) => item.id}
 				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				ItemSeparatorComponent={() => (

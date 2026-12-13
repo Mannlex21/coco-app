@@ -19,6 +19,7 @@ import Animated, {
 	withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "../hooks/useTheme";
+import glyphs from "../config/cocoGlyphs.json";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -33,6 +34,8 @@ const D_C1 = "M 82.05 49 A 22 22 0 1 0 82.05 71";
 const D_O = "M 121 38 A 22 22 0 1 1 121 82 A 22 22 0 1 1 121 38";
 const D_C2 = "M 198.05 49 A 22 22 0 1 0 198.05 71";
 const D_RING = "M 237 38 A 22 22 0 1 1 237 82 A 22 22 0 1 1 237 38";
+// Símbolo propio de cada app dentro del anillo (caja de 100 x 100; ver shared/config/cocoGlyphs.json).
+const GLYPH_SIZE = 17;
 const D_LEAF = "M0 0 C -7.2 -6 -6.7 -17.3 0 -24 C 6.7 -17.3 7.2 -6 0 0 Z";
 
 const DRAW_EASE = Easing.bezier(0.5, 0, 0.2, 1);
@@ -50,9 +53,13 @@ const T = {
 	end: 4700,
 };
 
+export type CocoGlyphKey = keyof typeof glyphs;
+
 interface Props {
 	/** Color del rol: última letra, etiqueta y fondo de salida. */
 	color: string;
+	/** Símbolo de la app dentro del anillo. */
+	glyph: CocoGlyphKey;
 	/** Nombre del rol que se muestra bajo el logo (ej. "Negocios"). */
 	label: string;
 	/** Se llama cuando termina la animación. */
@@ -73,7 +80,7 @@ const usePhase = (delay: number, duration: number, skip: boolean) => {
 	return v;
 };
 
-export const CocoSplash: React.FC<Props> = ({ color, label, onFinish }) => {
+export const CocoSplash: React.FC<Props> = ({ color, label, glyph, onFinish }) => {
 	const { colors, isDark } = useTheme();
 	const { width: winW } = useWindowDimensions();
 	const reduced = useReducedMotion();
@@ -121,6 +128,11 @@ export const CocoSplash: React.FC<Props> = ({ color, label, onFinish }) => {
 	const ringProps = useAnimatedProps(() => ({
 		strokeDashoffset: LEN_O * (1 - ring.value),
 		stroke: interpolateColor(exit.value, [0, 1], [color, colors.textOnPrimary]),
+	}));
+
+	const glyphProps = useAnimatedProps(() => ({
+		fill: interpolateColor(exit.value, [0, 1], [color, colors.textOnPrimary]),
+		opacity: Math.min(leaf.value, 1),
 	}));
 
 	const screenStyle = useAnimatedStyle(() => ({
@@ -208,6 +220,12 @@ export const CocoSplash: React.FC<Props> = ({ color, label, onFinish }) => {
 							strokeLinecap="round"
 							fill="none"
 							strokeDasharray={[LEN_O, LEN_O]}
+						/>
+						<AnimatedPath
+							d={glyphs[glyph]}
+							animatedProps={glyphProps}
+							fillRule="evenodd"
+							transform={`translate(${RING_CENTER.x - GLYPH_SIZE / 2} ${RING_CENTER.y - GLYPH_SIZE / 2}) scale(${GLYPH_SIZE / 100})`}
 						/>
 					</Svg>
 					<Animated.View

@@ -28,6 +28,7 @@ export interface Product {
 	priceType: PriceType;
 	durationMinutes: number | null; // tiempo máximo de ejecución de un servicio
 	imageUrl?: string;
+	allowNote: boolean; // El cliente puede dejar instrucciones especiales para este producto (cuenta como un modificador)
 	showImage: boolean; // false: sin imagen (ni la de relleno) en la app de clientes
 	isAvailable: boolean;
 	soldOutUntil: Date | null; // "Agotado por hoy": no se vende hasta esa hora; luego vuelve solo

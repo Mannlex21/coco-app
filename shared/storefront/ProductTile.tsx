@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { controlShadow } from "./controlShadow";
 import { formatMoney } from "./format";
-import type { CatalogProduct } from "./useBusinessCatalog";
+import { productHasOptions, type CatalogProduct } from "./useBusinessCatalog";
 
 interface Props {
 	product: CatalogProduct;
@@ -18,15 +20,31 @@ interface Props {
 	onStepDown?: () => void;
 }
 
-/** Tarjeta de producto para las secciones en cuadrícula: la imagen manda (estilo apps de comida a domicilio). */
+/**
+ * Tarjeta de producto para las secciones en cuadrícula, al estilo Uber Eats: imagen redondeada arriba con el «+»
+ * encima y, debajo, nombre (1 línea), precio y descripción (hasta 2 líneas) sin marco. Todas las tarjetas miden
+ * lo mismo, con o sin imagen o descripción: sin imagen se muestra un relleno gris con un ícono de producto, y el texto
+ * reserva siempre sus líneas. El motivo de bloqueo (agotado, pausado…) va como etiqueta sobre la imagen.
+ */
 export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
 	const { colors } = useTheme();
-	const hasImage = !!product.imageUrl;
+	// URL cuya imagen no cargó: se muestra el relleno gris en vez de un cuadro en blanco.
+	const [failedImage, setFailedImage] = useState<string | null>(null);
 	const showSale = product.compareAtPrice != null && product.compareAtPrice > product.price;
 
 	const control =
-		blocked || !onAdd ? null : quantity > 0 ? (
-			<View style={[styles.stepper, { backgroundColor: colors.clientBg }]}>
+		blocked || !onAdd ? null : quantity > 0 && productHasOptions(product) ? (
+			// Con extras no se suma aquí: tocar abre el detalle para elegir otra variante.
+			<TouchableOpacity
+				onPress={onAdd}
+				hitSlop={8}
+				accessibilityLabel={`${quantity} en el carrito. Agregar otra variante de ${product.name}`}
+				style={[styles.plus, controlShadow(colors), { backgroundColor: colors.clientBg, borderColor: colors.clientBg }]}
+			>
+				<Text style={[styles.stepQty, { color: colors.textOnPrimary }]}>{quantity}</Text>
+			</TouchableOpacity>
+		) : quantity > 0 ? (
+			<View style={[styles.stepper, controlShadow(colors), { backgroundColor: colors.clientBg }]}>
 				<TouchableOpacity onPress={onStepDown} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Quitar uno de ${product.name}`}>
 					<Ionicons name="remove" size={20} color={colors.textOnPrimary} />
 				</TouchableOpacity>
@@ -40,26 +58,33 @@ export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onS
 				onPress={onAdd}
 				hitSlop={8}
 				accessibilityLabel={`Agregar ${product.name}`}
-				style={[styles.plus, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+				style={[styles.plus, controlShadow(colors), { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 			>
 				<Ionicons name="add" size={22} color={colors.textPrimaryLight} />
 			</TouchableOpacity>
 		);
 
 	return (
-		<TouchableOpacity
-			style={[styles.tile, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight, opacity: blocked ? 0.55 : 1 }]}
-			onPress={onOpen}
-			activeOpacity={0.8}
-		>
-			{hasImage && (
-				<View style={styles.imageBox}>
-					<Image source={{ uri: product.imageUrl }} style={styles.image} />
-					{!!control && <View style={styles.controlOnImage}>{control}</View>}
-				</View>
-			)}
+		<TouchableOpacity style={[styles.tile, { opacity: blocked ? 0.55 : 1 }]} onPress={onOpen} activeOpacity={0.8}>
+			<View style={[styles.imageBox, { backgroundColor: colors.inputBg }]}>
+				{product.imageUrl && product.imageUrl !== failedImage ? (
+					<Image source={{ uri: product.imageUrl }} style={styles.image} onError={() => setFailedImage(product.imageUrl ?? null)} />
+				) : (
+					<View style={styles.placeholder}>
+						<Ionicons name="cube-outline" size={40} color={colors.textSecondaryLight} />
+					</View>
+				)}
+				{!!control && <View style={styles.controlOnImage}>{control}</View>}
+				{!!blocked && (
+					<View style={[styles.blockedBadge, { backgroundColor: colors.surfaceLight }]}>
+						<Text style={[styles.blocked, { color: colors.error }]} numberOfLines={1}>
+							{blocked}
+						</Text>
+					</View>
+				)}
+			</View>
 			<View style={styles.body}>
-				<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={2}>
+				<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
 					{product.name}
 				</Text>
 				<View style={styles.priceRow}>
@@ -68,30 +93,33 @@ export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onS
 						{formatMoney(product.price)}
 					</Text>
 					{showSale && (
-						<Text style={[styles.compare, { color: colors.textSecondaryLight }]}>{formatMoney(product.compareAtPrice!)}</Text>
+						<Text style={[styles.compare, { color: colors.error }]}>{formatMoney(product.compareAtPrice!)}</Text>
 					)}
 				</View>
-				{!!blocked && <Text style={[styles.blocked, { color: colors.error }]}>{blocked}</Text>}
-				{!hasImage && !!control && <View style={styles.controlInline}>{control}</View>}
+				<Text style={[styles.description, { color: colors.textSecondaryLight }]} numberOfLines={2}>
+					{product.description ?? ""}
+				</Text>
 			</View>
 		</TouchableOpacity>
 	);
 };
 
 const styles = StyleSheet.create({
-	tile: { flex: 1, borderWidth: 1, borderRadius: BorderRadius.lg, overflow: "hidden" },
-	imageBox: { width: "100%", aspectRatio: 1.15 },
+	tile: { flex: 1 },
+	imageBox: { width: "100%", aspectRatio: 1, borderRadius: BorderRadius.lg, overflow: "hidden" },
 	image: { width: "100%", height: "100%" },
-	controlOnImage: { position: "absolute", right: Spacing.sm, bottom: Spacing.sm },
-	controlInline: { alignItems: "flex-start", marginTop: Spacing.xs },
-	body: { padding: Spacing.sm, gap: 2 },
-	name: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
-	priceRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, flexWrap: "wrap" },
-	price: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	placeholder: { flex: 1, alignItems: "center", justifyContent: "center" },
+	controlOnImage: { position: "absolute", right: 5, bottom: 5 },
+	body: { paddingTop: Spacing.sm },
+	name: { fontSize: FontSize.md, lineHeight: 18, height: 18, fontWeight: FontWeight.semibold },
+	priceRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, height: 20 },
+	price: { fontSize: FontSize.md, lineHeight: 18, fontWeight: FontWeight.bold },
 	compare: { fontSize: FontSize.sm, textDecorationLine: "line-through" },
+	description: { fontSize: FontSize.sm, lineHeight: 17, height: 34 },
+	blockedBadge: { position: "absolute", left: Spacing.sm, top: Spacing.sm, maxWidth: "80%", paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: BorderRadius.sm },
 	blocked: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
-	plus: { width: 34, height: 34, borderRadius: BorderRadius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-	stepper: { flexDirection: "row", alignItems: "center", height: 34, borderRadius: BorderRadius.md },
-	stepBtn: { width: 30, height: 34, alignItems: "center", justifyContent: "center" },
+	plus: { width: 36, height: 36, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
+	stepper: { flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, paddingHorizontal: Spacing.xs },
+	stepBtn: { width: 28, height: 36, alignItems: "center", justifyContent: "center" },
 	stepQty: { minWidth: 18, textAlign: "center", fontWeight: FontWeight.bold },
 });

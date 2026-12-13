@@ -13,6 +13,9 @@ import {
 	FieldError,
 	PrimaryButton,
 	PasswordInput,
+	BiometricLoginCard,
+	FadeSlide,
+	useQuickLogin,
 } from "@coco/shared/components";
 import {
 	BorderRadius,
@@ -22,6 +25,7 @@ import {
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { useBiometricStore } from "@coco/shared/hooks/useBiometricLock";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
@@ -40,6 +44,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 	};
 	const { showDialog } = useDialog();
 	const [loading, setLoading] = useState(false);
+	const { quickLogin, otherAccount, setOtherAccount } = useQuickLogin();
 	const supabase = useSupabaseContext();
 	const { authError, setAuthError } = useAppStore();
 
@@ -72,6 +77,8 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 			});
 
 			if (error) throw error;
+			// Acaba de poner la contraseña: no se pide también la huella.
+			useBiometricStore.getState().unlock();
 
 			// ¡Listo! No hacemos nada más aquí.
 			// El listener de App.tsx captará la sesión y hará el resto.
@@ -118,7 +125,12 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 					Administración
 				</Text>
 
-				<View style={styles.inputContainer}>
+				{quickLogin ? (
+					<View style={styles.inputContainer}>
+						<BiometricLoginCard onOther={() => setOtherAccount(true)} />
+					</View>
+				) : (
+				<FadeSlide animate={otherAccount} style={styles.inputContainer}>
 					<TextInput
 						style={[styles.input, fieldColors]}
 						placeholder="Correo electrónico"
@@ -165,7 +177,8 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 						onPress={handleLogin}
 						loading={loading}
 					/>
-				</View>
+				</FadeSlide>
+				)}
 			</ScrollView>
 		</KeyboardAvoidingView>
 	);

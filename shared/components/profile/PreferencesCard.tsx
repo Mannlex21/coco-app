@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { Spacing } from "@coco/shared/config/theme";
+import { BiometricRow } from "@coco/shared/components/profile/BiometricRow";
 import { MenuCard, MenuRow, MenuSectionTitle } from "@coco/shared/components/MenuKit";
 
 interface Props {
@@ -36,6 +37,7 @@ export const PreferencesCard = ({ addressesRoute }: Props) => {
 				{addressesRoute && (
 					<MenuRow title="Direcciones" leading={icon("location")} onPress={() => navigation.navigate(addressesRoute)} />
 				)}
+				<BiometricRow />
 				<MenuRow title="Notificaciones" leading={icon("notifications")} onPress={() => navigation.navigate("Inbox")} last />
 			</MenuCard>
 		</View>

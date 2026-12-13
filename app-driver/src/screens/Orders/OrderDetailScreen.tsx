@@ -28,7 +28,8 @@ import { useDriverActions } from "@/hooks/useDriverActions";
 import { isOffer, useDriverStore } from "@/hooks/useDriverStore";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { OfferInfo } from "@/components/OfferInfo";
-import { ChoiceSheet } from "@/components/ChoiceSheet";
+import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
+import { cashProblemChoices } from "@coco/shared/utils/cashReport";
 import { CounterOfferSheet } from "@/components/CounterOfferSheet";
 import { fetchErrandSettings, type ErrandSettings } from "@/hooks/driverData";
 import { useMyLocation } from "@/hooks/useMyLocation";
@@ -36,6 +37,7 @@ import { useCountdown } from "@/hooks/useCountdown";
 import { formatCountdown } from "@/utils/countdown";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { LinkRow } from "@coco/shared/components/LinkRow";
+import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import {
 	haversineKm,
 	isValidGeo,
@@ -53,6 +55,7 @@ import {
 	formatMoney,
 	formatTimeAgo,
 	isErrand,
+	owesCash,
 	shortOrderId,
 } from "@/utils/orderUi";
 
@@ -98,14 +101,26 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		counterOffer,
 		withdrawCounterOffer,
 		collectAdvance,
+		handCash,
+		reportCashProblem,
 	} = useDriverActions();
 	const supabase = useSupabaseContext();
 	const { location: here, locate } = useMyLocation();
+	// La distancia se calcula al entrar: un solo intento de ubicación (pide el permiso si hace falta).
+	const [locState, setLocState] = useState<"loading" | "ok" | "failed">("loading");
+	useEffect(() => {
+		let alive = true;
+		locate().then((found) => alive && setLocState(found ? "ok" : "failed"));
+		return () => {
+			alive = false;
+		};
+	}, [locate]);
 	const [busy, setBusy] = useState(false);
 	const [footerHeight, setFooterHeight] = useState(0);
 	const remaining = useCountdown(order?.offerExpiresAt);
 	const [releasing, setReleasing] = useState(false);
 	const [reporting, setReporting] = useState(false);
+	const [reportingCash, setReportingCash] = useState(false);
 	const [paid, setPaid] = useState("");
 	const [pin, setPin] = useState("");
 	const [countering, setCountering] = useState(false);
@@ -190,13 +205,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		location: order.deliveryLocation,
 		text: order.deliveryAddress,
 	};
-	const fromHere =
+	const fromBusiness =
 		here && isValidGeo(order.businessLocation)
 			? haversineKm(here, order.businessLocation)
 			: null;
+	const fromClient =
+		here && isValidGeo(order.deliveryLocation)
+			? haversineKm(here, order.deliveryLocation)
+			: null;
 	const errand = isErrand(order);
+	const cashDue = owesCash(order);
 	const hasFooter =
-		offer || order.status === "assigned" || order.status === "in_transit";
+		offer ||
+		order.status === "assigned" ||
+		order.status === "in_transit" ||
+		(cashDue && !order.cashHandedAt && !order.cashReportOpenAt);
 	// Una oferta sin nada que mostrar en la tarjeta de montos no la dibuja (quedaría vacía).
 	const showMoneyCard =
 		!offer ||
@@ -352,44 +375,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					>
 						{order.businessName}
 					</Text>
-					<LinkRow
-						icon="storefront-outline"
-						text={order.businessAddress || "Sin dirección"}
-						color={colors.textPrimaryLight}
-						onPress={
+					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
+						{order.businessAddress || "Sin dirección"}
+					</Text>
+					<DistanceText km={fromBusiness} state={locState} hasTarget={isValidGeo(order.businessLocation)} />
+					<ContactButtons
+						role="driver"
+						centered
+						onRoute={
 							order.businessAddress || order.businessLocation
 								? () => setRouteTo(businessTarget)
 								: undefined
 						}
-						action="Cómo llegar"
-						actionColor={colors.driverBg}
+						onCall={order.businessPhone ? () => call(order.businessPhone) : undefined}
+						onWhatsapp={order.businessPhone ? () => chat(order.businessPhone) : undefined}
 					/>
-					{order.businessPhone ? (
-						<LinkRow
-							icon="call-outline"
-							text={order.businessPhone}
-							color={colors.driverBg}
-							onPress={() => call(order.businessPhone)}
-							action="WhatsApp"
-							actionColor={colors.success}
-							onAction={() => chat(order.businessPhone)}
-						/>
-					) : null}
-					{order.businessLocation && (
-						<TouchableOpacity onPress={locate}>
-							<Text
-								style={{
-									color: colors.driverBg,
-									fontSize: FontSize.sm,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								{fromHere !== null
-									? `A ${fromHere.toFixed(1)} km de ti`
-									: "¿A qué distancia estoy?"}
-							</Text>
-						</TouchableOpacity>
-					)}
 				</Card>
 				)}
 
@@ -413,25 +413,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						</Text>
 					)}
 					{/* Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa. */}
-					<LinkRow
-						icon="location-outline"
-						text={mine ? order.deliveryAddress : order.deliveryArea || "—"}
-						color={colors.textPrimaryLight}
-						onPress={mine ? () => setRouteTo(clientTarget) : undefined}
-						action="Cómo llegar"
-						actionColor={colors.driverBg}
-					/>
-					{mine && order.clientPhone ? (
-						<LinkRow
-							icon="call-outline"
-							text={order.clientPhone}
-							color={colors.driverBg}
-							onPress={() => call(order.clientPhone)}
-							action="WhatsApp"
-							actionColor={colors.success}
-							onAction={() => chat(order.clientPhone)}
-						/>
-					) : null}
+					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
+						{mine ? order.deliveryAddress : order.deliveryArea || "—"}
+					</Text>
+					{mine && (
+						<>
+							<DistanceText km={fromClient} state={locState} hasTarget={isValidGeo(order.deliveryLocation)} />
+							<ContactButtons
+								role="driver"
+								centered
+								onRoute={() => setRouteTo(clientTarget)}
+								onCall={order.clientPhone ? () => call(order.clientPhone) : undefined}
+								onWhatsapp={order.clientPhone ? () => chat(order.clientPhone) : undefined}
+							/>
+						</>
+					)}
 					{!mine && (
 						<Text
 							style={{
@@ -524,6 +520,26 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</Text>
 							<Text style={{ color: colors.textPrimaryLight }}>
 								{order.notes}
+							</Text>
+						</View>
+					) : null}
+					{mine && order.driverNotes ? (
+						<View
+							style={[
+								styles.notes,
+								{ backgroundColor: colors.backgroundLight },
+							]}
+						>
+							<Text
+								style={{
+									color: colors.textSecondaryLight,
+									fontSize: FontSize.xs,
+								}}
+							>
+								Nota para el repartidor
+							</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>
+								{order.driverNotes}
 							</Text>
 						</View>
 					) : null}
@@ -644,6 +660,41 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									? "Cobrado"
 									: "Se cobra al cliente al entregar."}
 							</Text>
+							{cashDue && (
+								<Text
+									style={{
+										color: order.cashHandedAt
+											? colors.success
+											: colors.warning,
+										fontSize: FontSize.sm,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									{order.cashReportOpenAt
+										? "Reportaste un problema con el efectivo. El administrador lo está revisando."
+										: order.cashHandedAt
+											? `Marcaste el efectivo como entregado. Falta que ${order.businessName} confirme que lo recibió.`
+											: `Aún debes entregar ${formatMoney(cashToBusiness(order))} a ${order.businessName}.`}
+								</Text>
+							)}
+							{cashDue && !order.cashReportOpenAt && (
+								<TouchableOpacity
+									onPress={() => setReportingCash(true)}
+									disabled={busy}
+									accessibilityRole="button"
+									hitSlop={8}
+								>
+									<Text
+										style={{
+											color: colors.error,
+											fontSize: FontSize.sm,
+											fontWeight: FontWeight.semibold,
+										}}
+									>
+										Reportar un problema con el efectivo
+									</Text>
+								</TouchableOpacity>
+							)}
 						</>
 					)}
 				</Card>
@@ -868,9 +919,23 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							}
 						/>
 					)}
+					{cashDue && !order.cashHandedAt && !order.cashReportOpenAt && (
+						<PrimaryButton
+							title="Ya entregué el efectivo"
+							rightLabel={formatMoney(cashToBusiness(order))}
+							loading={busy}
+							onPress={() =>
+								confirm(
+									"Entregar el efectivo",
+									`¿Le entregaste ${formatMoney(cashToBusiness(order))} en efectivo a ${order.businessName}? El negocio deberá confirmarlo.`,
+									() => handCash([order.id]),
+								)
+							}
+						/>
+					)}
 					{offer && (
 						<PrimaryButton
-							title={errand ? "Aceptar mandado" : "Aceptar pedido"}
+							title={errand ? "Aceptar mandado": "Aceptar pedido"}
 							rightLabel={formatMoney(
 								errand ? order.deliveryCost : driverShare(order),
 							)}
@@ -1020,6 +1085,26 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					});
 				}}
 			/>
+			<ChoiceSheet
+				visible={reportingCash}
+				title="¿Qué problema hay con el efectivo?"
+				choices={cashProblemChoices("driver")}
+				notePlaceholder="Cuéntale al administrador (obligatorio si es otro problema)"
+				noteRequiredFor="other"
+				confirmLabel="Enviar reporte"
+				onCancel={() => setReportingCash(false)}
+				onConfirm={(kind, note) => {
+					setReportingCash(false);
+					run(async () => {
+						await reportCashProblem(order.id, kind, note || undefined);
+						showDialog({
+							title: "Reporte enviado",
+							message: "El administrador revisará el caso y te avisará. Mientras tanto no podrás marcar el efectivo como entregado.",
+							intent: "success",
+						});
+					});
+				}}
+			/>
 		</View>
 	);
 };
@@ -1070,6 +1155,21 @@ const Line = ({
 		</Text>
 	</View>
 );
+
+/** Distancia desde el repartidor hasta un punto, como texto; explica por qué cuando no se puede calcular. */
+const DistanceText = ({ km, state, hasTarget }: { km: number | null; state: "loading" | "ok" | "failed"; hasTarget: boolean }) => {
+	const { colors } = useTheme();
+	const text = !hasTarget
+		? "Distancia no disponible"
+		: km !== null
+			? `A ${km.toFixed(1)} km de ti`
+			: state === "loading"
+				? "Calculando distancia…"
+				: "Activa tu ubicación para ver la distancia";
+	return (
+		<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>{text}</Text>
+	);
+};
 
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.md },

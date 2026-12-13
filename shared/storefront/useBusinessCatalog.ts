@@ -44,6 +44,12 @@ export interface CatalogProduct extends Product {
 	groups: ModifierGroup[];
 }
 
+/**
+ * El producto se personaliza (extras u instrucciones especiales): su «+» abre el detalle y cada variante es una línea
+ * propia del carrito. Sin eso, el «+» suma unidades a una sola línea.
+ */
+export const productHasOptions = (p: CatalogProduct) => p.groups.length > 0 || (p.allowNote && p.kind === "product");
+
 /** Producto con sus grupos disponibles (los que tienen al menos una opción), en el orden del negocio. */
 export const toCatalogProduct = (p: ProductRow): CatalogProduct => {
 	const groups = [...(p.product_modifiers ?? [])]

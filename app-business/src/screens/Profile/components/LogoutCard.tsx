@@ -16,6 +16,7 @@ import {
 } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
+import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
 export const LogoutCard = () => {
 	const supabase = useSupabaseContext();
@@ -36,7 +37,7 @@ export const LogoutCard = () => {
 				(async () => {
 					try {
 						await unregisterPushToken(supabase);
-						const { error } = await supabase.auth.signOut();
+						const { error } = await signOutKeepingBiometric(supabase);
 						if (error) throw error;
 						setActiveBusiness(null);
 						setUser(null);

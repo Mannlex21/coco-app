@@ -10,6 +10,8 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
+import { AddressLocatorContext } from "@coco/shared/hooks/useAddressLocator";
+import { useExpoAddressLocator } from "@coco/shared/hooks/useExpoAddressLocator";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { useAppFonts, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
@@ -21,6 +23,7 @@ function AppContent() {
 	const [isRegistering, setIsRegistering] = useState(false);
 	const [splashDone, setSplashDone] = useState(false);
 	const fontsReady = useAppFonts();
+	const addressLocator = useExpoAddressLocator();
 
 	const currentColors = Colors[themeMode];
 	const headerBgColor = currentColors.surfaceLight;
@@ -50,6 +53,7 @@ function AppContent() {
 		return (
 			<CocoSplash
 				color={currentColors.driverBg}
+				glyph="driver"
 				label="Repartidores"
 				onFinish={() => setSplashDone(true)}
 			/>
@@ -58,7 +62,7 @@ function AppContent() {
 
 	// Un solo loader durante toda la espera (sesión y carga de la primera pantalla): siempre es el mismo elemento, en la
 	// misma posición, así que no se desmonta ni se reinicia al pasar de una fase a otra (eso producía un microcorte).
-	const loader = <CocoLoader overlay root visible={holdLoader} color={currentColors.driverBg} />;
+	const loader = <CocoLoader overlay root glyph="driver" visible={holdLoader} color={currentColors.driverBg} />;
 
 	// Cargas posteriores (p. ej. al iniciar sesión): solo el loader.
 	if (isLoadingAuth) return <>{null}{loader}</>;
@@ -78,16 +82,18 @@ function AppContent() {
 					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 					<ContextMenuProvider>
 						<DialogProvider>
-							<NavigationContainer theme={CocoAppTheme}>
-								{user ? (
-									<MainNavigator />
-								) : (
-									<AuthStack
-										isRegistering={isRegistering}
-										setIsRegistering={setIsRegistering}
-									/>
-								)}
-							</NavigationContainer>
+							<AddressLocatorContext.Provider value={addressLocator}>
+								<NavigationContainer theme={CocoAppTheme}>
+									{user ? (
+										<MainNavigator />
+									) : (
+										<AuthStack
+											isRegistering={isRegistering}
+											setIsRegistering={setIsRegistering}
+										/>
+									)}
+								</NavigationContainer>
+							</AddressLocatorContext.Provider>
 						</DialogProvider>
 					</ContextMenuProvider>
 				</SafeAreaView>

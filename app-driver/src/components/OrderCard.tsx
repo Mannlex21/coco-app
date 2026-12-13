@@ -23,6 +23,8 @@ import {
 	isErrand,
 	orderTitle,
 	shortOrderId,
+	cashToBusiness,
+	owesCash,
 } from "@/utils/orderUi";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { OfferInfo } from "./OfferInfo";
@@ -137,6 +139,12 @@ export const OrderCard = ({ order, onPress }: Props) => {
 							: `Tu parte ${formatMoney(driverShare(order))}`
 						: order.status === "cancelled"
 							? "Cancelado"
+							: owesCash(order)
+							? order.cashReportOpenAt
+								? "En revisión"
+								: order.cashHandedAt
+								? "Esperando confirmación"
+								: `Entregar ${formatMoney(cashToBusiness(order))}`
 							: `Cobrar ${formatMoney(amountToCollect(order))}`}
 				</Text>
 			</View>

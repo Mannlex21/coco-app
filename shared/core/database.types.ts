@@ -1512,6 +1512,9 @@ export type Database = {
           deposit_refund_due_at: string | null
           deposit_refunded_at: string | null
           deposit_reported_at: string | null
+          cash_handed_at: string | null
+          cash_confirmed_at: string | null
+          cash_report_open_at: string | null
           driver_fee: number
           driver_fee_extra: number
           driver_id: string | null
@@ -1528,6 +1531,7 @@ export type Database = {
           kind: string
           min_vehicle: string | null
           no_show: boolean
+          driver_notes: string | null
           notes: string | null
           offer_until: string | null
           payment_status: string
@@ -1580,6 +1584,9 @@ export type Database = {
           deposit_refund_due_at?: string | null
           deposit_refunded_at?: string | null
           deposit_reported_at?: string | null
+          cash_handed_at?: string | null
+          cash_confirmed_at?: string | null
+          cash_report_open_at?: string | null
           driver_fee?: number
           driver_fee_extra?: number
           driver_id?: string | null
@@ -1596,6 +1603,7 @@ export type Database = {
           kind?: string
           min_vehicle?: string | null
           no_show?: boolean
+          driver_notes?: string | null
           notes?: string | null
           offer_until?: string | null
           payment_status?: string
@@ -1647,6 +1655,9 @@ export type Database = {
           deposit_refund_due_at?: string | null
           deposit_refunded_at?: string | null
           deposit_reported_at?: string | null
+          cash_handed_at?: string | null
+          cash_confirmed_at?: string | null
+          cash_report_open_at?: string | null
           driver_fee?: number
           driver_fee_extra?: number
           driver_id?: string | null
@@ -1663,6 +1674,7 @@ export type Database = {
           kind?: string
           min_vehicle?: string | null
           no_show?: boolean
+          driver_notes?: string | null
           notes?: string | null
           offer_until?: string | null
           payment_status?: string
@@ -1925,6 +1937,7 @@ export type Database = {
           name: string
           price: number
           price_type: string
+          allow_note: boolean
           show_image: boolean
           sold_out_until: string | null
           stock: number | null
@@ -1947,6 +1960,7 @@ export type Database = {
           name: string
           price?: number
           price_type?: string
+          allow_note?: boolean
           show_image?: boolean
           sold_out_until?: string | null
           stock?: number | null
@@ -1968,6 +1982,7 @@ export type Database = {
           name?: string
           price?: number
           price_type?: string
+          allow_note?: boolean
           show_image?: boolean
           sold_out_until?: string | null
           stock?: number | null
@@ -2816,6 +2831,10 @@ export type Database = {
         Args: { p_at: string; p_note?: string; p_order_id: string }
         Returns: undefined
       }
+      business_confirm_cash: {
+        Args: { p_orders: string[] }
+        Returns: number
+      }
       business_release_delivery_pin: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -3050,6 +3069,14 @@ export type Database = {
       driver_assert_can_take_order: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      report_cash_problem: {
+        Args: { p_kind: string; p_note?: string; p_order_id: string }
+        Returns: undefined
+      }
+      driver_hand_cash: {
+        Args: { p_orders: string[] }
+        Returns: number
       }
       driver_collect_advance: {
         Args: { p_order_id: string }

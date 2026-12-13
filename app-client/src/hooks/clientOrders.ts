@@ -150,6 +150,10 @@ export interface NewOrderInput {
 	/** Dirección guardada de entrega (obligatoria a domicilio: la base valida su municipio con el alcance). */
 	addressId: string | null;
 	notes: string;
+	/** Ubicación de la dirección de entrega (si se guardó con GPS): el repartidor calcula su distancia con ella. */
+	location?: { lat: number; lng: number } | null;
+	/** Nota para el repartidor (solo a domicilio). */
+	driverNotes?: string;
 	/** Marca de la solicitud: se reutiliza en los reintentos para no crear el pedido dos veces. */
 	requestId?: string;
 }
@@ -243,7 +247,7 @@ export const useClientActions = () => {
 		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
 
-	const createOrder = async ({ business, cart, fulfillment, address, addressId, notes, requestId }: NewOrderInput) => {
+	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
 		await assertCartIsCurrent(cart, business.id, fulfillment);
 
@@ -258,7 +262,7 @@ export const useClientActions = () => {
 				// En recoger en tienda la base pone la dirección del negocio.
 				delivery_address_text: fulfillment === "delivery" ? address.trim() : business.address,
 				address_id: fulfillment === "delivery" ? addressId : null,
-				delivery_location: NO_LOCATION,
+				delivery_location: (fulfillment === "delivery" && location) || NO_LOCATION,
 				subtotal,
 				delivery_cost: 0,
 				platform_fee: 0,
@@ -267,6 +271,7 @@ export const useClientActions = () => {
 				payment_status: "pending",
 				fulfillment,
 				notes: notes.trim() || null,
+				driver_notes: fulfillment === "delivery" ? driverNotes.trim() || null : null,
 				request_id: requestId,
 			})
 			.select("id")

@@ -7,6 +7,27 @@ import type { AddressLocator, LocateResult } from "@coco/shared/hooks/useAddress
  * Localizador de direcciones con la ubicación del teléfono (expo-location). La geocodificación inversa usa el servicio
  * del sistema (Android / Apple): sin clave ni costo.
  */
+const LOCATE_TIMEOUT_MS = 20000;
+
+/** Sin respuesta del GPS o de la geocodificación en `ms`, falla para que el botón no se quede cargando. */
+const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> =>
+	new Promise<T>((resolve, reject) => {
+		const timer = setTimeout(
+			() => reject(new Error("Tardó demasiado en obtener tu ubicación. Inténtalo de nuevo o llena los campos a mano.")),
+			ms,
+		);
+		work.then(
+			(value) => {
+				clearTimeout(timer);
+				resolve(value);
+			},
+			(err) => {
+				clearTimeout(timer);
+				reject(err);
+			},
+		);
+	});
+
 const locate = async ({ ask }: { ask: boolean }): Promise<LocateResult> => {
 	try {
 		let permission = await Location.getForegroundPermissionsAsync();
@@ -16,9 +37,15 @@ const locate = async ({ ask }: { ask: boolean }): Promise<LocateResult> => {
 		if (!permission.granted) return { status: "denied", canAskAgain: permission.canAskAgain };
 		if (!(await Location.hasServicesEnabledAsync())) return { status: "disabled" };
 
-		const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-		const { latitude, longitude } = position.coords;
-		const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
+		const { latitude, longitude, place } = await withTimeout(
+			(async () => {
+				const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+				const { latitude, longitude } = position.coords;
+				const [found] = await Location.reverseGeocodeAsync({ latitude, longitude });
+				return { latitude, longitude, place: found };
+			})(),
+			LOCATE_TIMEOUT_MS,
+		);
 		return {
 			status: "ok",
 			coords: { lat: latitude, lng: longitude },

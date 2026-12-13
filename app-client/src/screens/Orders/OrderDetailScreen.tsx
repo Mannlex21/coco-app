@@ -8,6 +8,7 @@ import {
 	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
@@ -314,7 +315,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			{driver && (
 				<Section title="Tu repartidor">
 					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{driver.name}</Text>
-					<ActionRow onCall={() => call(driver.phone)} onWhatsapp={() => whatsapp(driver.phone)} disabled={!driver.phone} />
+					<ContactButtons role="client" onCall={() => call(driver.phone)} onWhatsapp={() => whatsapp(driver.phone)} disabled={!driver.phone} />
 				</Section>
 			)}
 
@@ -452,7 +453,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 
 			{!isErrand && (
 			<Section title="Contactar al negocio">
-				<ActionRow onCall={() => call(bizPhone)} onWhatsapp={() => whatsapp(bizPhone)} disabled={!bizPhone} />
+				<ContactButtons role="client" onCall={() => call(bizPhone)} onWhatsapp={() => whatsapp(bizPhone)} disabled={!bizPhone} />
 				{!isService && open && (
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						Para cancelar o cambiar tu pedido, comunícate con el negocio.
@@ -541,22 +542,6 @@ const Note = ({ icon, color, children }: { icon: keyof typeof Ionicons.glyphMap;
 	</View>
 );
 
-const ActionRow = ({ onCall, onWhatsapp, disabled }: { onCall: () => void; onWhatsapp: () => void; disabled?: boolean }) => {
-	const { colors } = useTheme();
-	return (
-		<View style={styles.actions}>
-			<TouchableOpacity style={[styles.action, { backgroundColor: colors.clientLight, opacity: disabled ? 0.5 : 1 }]} onPress={onCall} disabled={disabled}>
-				<Ionicons name="call-outline" size={18} color={colors.clientBg} />
-				<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Llamar</Text>
-			</TouchableOpacity>
-			<TouchableOpacity style={[styles.action, { backgroundColor: colors.clientLight, opacity: disabled ? 0.5 : 1 }]} onPress={onWhatsapp} disabled={disabled}>
-				<Ionicons name="logo-whatsapp" size={18} color={colors.clientBg} />
-				<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>WhatsApp</Text>
-			</TouchableOpacity>
-		</View>
-	);
-};
-
 const styles = StyleSheet.create({
 	buttonRow: { flexDirection: "row", gap: Spacing.sm },
 	flex: { flex: 1 },
@@ -573,6 +558,5 @@ const styles = StyleSheet.create({
 	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
 	sep: { height: StyleSheet.hairlineWidth },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
-	actions: { flexDirection: "row", gap: Spacing.sm },
 	action: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 });

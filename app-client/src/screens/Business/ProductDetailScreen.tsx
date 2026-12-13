@@ -1,47 +1,74 @@
 import { useState } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ProductDetailView } from "@coco/shared/storefront/ProductDetailView";
 import { useProductSelection } from "@coco/shared/storefront/useProductSelection";
-import type { CatalogProduct } from "@/hooks/useBusinessCatalog";
+import { productHasOptions, type CatalogProduct } from "@/hooks/useBusinessCatalog";
 import { useAddToCart } from "@/hooks/useAddToCart";
+import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import { toCartItem } from "@/utils/cartItem";
 import { formatMoney } from "@/utils/orderUi";
+import { shareProduct } from "@/utils/share";
 import { productBlockReason } from "@/utils/productAvailability";
 
 interface RouteParams {
-	business: Business;
+	/** Si falta (enlace compartido) se carga por `businessId`. */
+	business?: Business;
+	businessId?: string;
 	productId: string;
+	/** Línea del carrito que se edita: la página arranca con sus extras, nota y cantidad, y «Actualizar» la reemplaza. */
+	editLineId?: string;
 }
 
 /** Página de un producto: la vista compartida (foto, datos, opciones, nota, recomendados) más cantidad y «Agregar al carrito». */
 export const ProductDetailScreen = () => {
 	const navigation = useNavigation<any>();
-	const { business, productId } = useRoute<any>().params as RouteParams;
+	const { business: given, businessId, productId, editLineId } = useRoute<any>().params as RouteParams;
+	const fetched = useBusinessById(given ? null : businessId);
+	const business = given ?? fetched.business;
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { product, crossSells, loading, error } = useProductDetail(productId);
-	const addToCart = useAddToCart(business.id);
-	const selection = useProductSelection(product);
+	const addToCart = useAddToCart(business?.id ?? "");
+	const editing = useAppStore((s) => (editLineId ? s.cart.find((c) => c.lineId === editLineId) : undefined));
+	// Solo lo que tenía la línea al abrir: el carrito cambia al editar y no debe reiniciar la selección.
+	const [initial] = useState(() => (editing ? { modifiers: editing.modifiers, note: editing.note ?? "" } : undefined));
+	const selection = useProductSelection(product, initial);
 
-	const [quantity, setQuantity] = useState(1);
+	const [quantity, setQuantity] = useState(editing?.quantity ?? 1);
 	// Recomendados que ya se agregaron desde esta página (para mostrar la palomita).
 	const [added, setAdded] = useState<string[]>([]);
 
 	const goBack = () => navigation.goBack();
 
+	// Entró por un enlace compartido: falta cargar el negocio antes de mostrar el producto.
+	if (!business) {
+		return (
+			<View style={[styles.pending, { backgroundColor: colors.surfaceLight }]}>
+				{fetched.loading ? (
+					<ActivityIndicator size="large" color={colors.clientBg} />
+				) : (
+					<Text style={{ color: colors.textSecondaryLight, textAlign: "center", padding: Spacing.lg }}>
+						{fetched.error ?? "Este producto no está disponible para tu dirección."}
+					</Text>
+				)}
+			</View>
+		);
+	}
+
 	const openSuggested = (p: CatalogProduct) => navigation.push("ProductDetail", { business, productId: p.id });
 
 	// «+» de un recomendado: sin opciones se agrega directo; con opciones se abre su página para elegirlas.
 	const quickAdd = (p: CatalogProduct) => {
-		if (p.groups.length > 0) return openSuggested(p);
+		if (productHasOptions(p)) return openSuggested(p);
 		addToCart(toCartItem(p), () => setAdded((prev) => (prev.includes(p.id) ? prev : [...prev, p.id])));
 	};
 
@@ -52,7 +79,11 @@ export const ProductDetailScreen = () => {
 		// 99 es el tope de la plataforma cuando el negocio no fija uno; el inventario también limita.
 		const maxQty = Math.min(product.maxPerOrder ?? 99, product.stock ?? 99);
 		const canAdd = !blocked && !selection.missing;
-		const submit = () => addToCart(toCartItem(product, quantity, selection.modifiers, selection.note), goBack);
+		const item = () => toCartItem(product, quantity, selection.modifiers, selection.note);
+		const submit = () =>
+			editing
+				? (useAppStore.getState().replaceCartLine(editing.lineId, item()), goBack())
+				: addToCart(item(), goBack);
 
 		footer = (
 			<View
@@ -102,7 +133,7 @@ export const ProductDetailScreen = () => {
 						activeOpacity={0.8}
 					>
 						<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
-							{blocked ?? `Agregar ${quantity} al carrito · ${formatMoney(unit * quantity)}`}
+							{blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(unit * quantity)}`}
 						</Text>
 					</TouchableOpacity>
 				</View>
@@ -119,6 +150,7 @@ export const ProductDetailScreen = () => {
 			error={error}
 			selection={selection}
 			onBack={goBack}
+			onShare={product ? () => shareProduct(business, product) : undefined}
 			onOpenSuggested={openSuggested}
 			onQuickAdd={quickAdd}
 			added={added}
@@ -128,9 +160,11 @@ export const ProductDetailScreen = () => {
 };
 
 const styles = StyleSheet.create({
+	pending: { flex: 1, alignItems: "center", justifyContent: "center" },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, gap: Spacing.xs },
 	footerRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-	stepper: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
+	// Misma altura que el botón de agregar (addBtn).
+	stepper: { flexDirection: "row", alignItems: "center", height: 48, gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
 	stepBtn: { padding: Spacing.xs },
 	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, minWidth: 24, textAlign: "center" },
 	addBtn: { flex: 1, height: 48, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
@@ -12,6 +12,8 @@ import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "./format";
 
+const SHEET_RADIUS = 24;
+
 interface Props {
 	business: Business;
 	/** Inset superior de la pantalla (la portada se estira bajo la barra de estado). */
@@ -20,15 +22,22 @@ interface Props {
 	left?: ReactNode;
 	/** Acciones a la derecha de la portada. */
 	right?: ReactNode;
+	/** Distancia desde el inicio del encabezado hasta donde arranca el título (junto a la foto de perfil). */
+	onTitleY?: (y: number) => void;
 }
 
 /** Portada, foto, nombre, giro, descripción y datos del negocio: lo primero que ve el cliente. */
-export const StorefrontHeader = ({ business, topInset, left, right }: Props) => {
+export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: Props) => {
 	const { colors } = useTheme();
 	const isTablet = useIsTablet();
 	// En tablet la portada y la foto de perfil son más grandes: en una pantalla ancha las de teléfono se ven pequeñas.
 	const coverHeight = isTablet ? 220 : 108;
-	const avatarSize = isTablet ? 128 : 80;
+	const avatarSize = isTablet ? 80 : 56;
+	// La fila de foto y título arranca justo donde termina la portada (la hoja sube SHEET_RADIUS y su relleno superior lo compensa).
+	const titleY = coverHeight + topInset;
+	useEffect(() => {
+		onTitleY?.(titleY);
+	}, [onTitleY, titleY]);
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
 	const feeHints = useDeliveryFeeHints([business.id]);
@@ -45,24 +54,27 @@ export const StorefrontHeader = ({ business, topInset, left, right }: Props) => 
 					<View style={styles.coverActions}>{right}</View>
 				</View>
 			</View>
-			<View style={styles.info}>
-				{/* Foto de perfil: sobresale de la portada. */}
-				<View style={[
-						styles.avatar,
-						{
-							width: avatarSize,
-							height: avatarSize,
-							marginTop: -(Spacing.lg + avatarSize / 2),
-							borderColor: colors.backgroundLight,
-							backgroundColor: colors.backgroundLight,
-						},
-					]}>
-					<BusinessImage kind="logo" uri={business.logoUrl} style={StyleSheet.absoluteFill} />
+			<View style={[styles.info, { backgroundColor: colors.backgroundLight }]}>
+				<View style={styles.identity}>
+					{/* Foto de perfil: dentro de la hoja, con el mismo margen arriba y a la izquierda y el mismo redondeo que la hoja. */}
+					<View style={[
+							styles.avatar,
+							{
+								width: avatarSize,
+								height: avatarSize,
+								borderRadius: SHEET_RADIUS,
+								backgroundColor: colors.backgroundLight,
+							},
+						]}>
+						<BusinessImage kind="logo" uri={business.logoUrl} style={StyleSheet.absoluteFill} />
+					</View>
+					<View style={styles.identityText}>
+						<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>{business.name}</Text>
+						<Text numberOfLines={1} style={{ color: colors.textSecondaryLight }}>{categoryLabel(business.category)}</Text>
+					</View>
 				</View>
-				<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{business.name}</Text>
-				<Text style={{ color: colors.textSecondaryLight }}>{categoryLabel(business.category)}</Text>
 				{!!business.description && (
-					<Text style={{ color: colors.textSecondaryLight, marginTop: Spacing.xs }}>{business.description}</Text>
+					<Text numberOfLines={2} style={{ color: colors.textSecondaryLight }}>{business.description}</Text>
 				)}
 				<View style={styles.chips}>
 					<Chip
@@ -133,12 +145,19 @@ const styles = StyleSheet.create({
 	coverBar: { flexDirection: "row", justifyContent: "space-between", padding: Spacing.md },
 	coverActions: { flexDirection: "row", gap: Spacing.sm },
 	round: { width: 36, height: 36, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
-	info: { padding: Spacing.lg, gap: 2 },
+	// La hoja blanca sube sobre la portada con las esquinas superiores redondeadas.
+	info: {
+		padding: Spacing.lg,
+		paddingTop: Spacing.lg,
+		gap: 2,
+		marginTop: -SHEET_RADIUS,
+		borderTopLeftRadius: SHEET_RADIUS,
+		borderTopRightRadius: SHEET_RADIUS,
+	},
 	avatar: {
 		width: 80,
 		height: 80,
 		borderRadius: BorderRadius.xl,
-		borderWidth: 4,
 		overflow: "hidden",
 		// Sombra para que se separe de la portada (sobre todo cuando ambas son las imágenes por defecto).
 		elevation: 4,
@@ -146,9 +165,9 @@ const styles = StyleSheet.create({
 		shadowOpacity: 0.18,
 		shadowRadius: 6,
 		shadowOffset: { width: 0, height: 2 },
-		marginTop: -(Spacing.lg + 40),
-		marginBottom: Spacing.sm,
 	},
+	identity: { flexDirection: "row", alignItems: "center", gap: Spacing.md, marginBottom: Spacing.xs },
+	identityText: { flex: 1, gap: 2 },
 	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
 	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 3, borderRadius: BorderRadius.md },

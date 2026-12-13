@@ -8,6 +8,7 @@ import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers";
+import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
 const whatsappUrl = (phone: string) => {
 	const digits = phone.replace(/\D/g, "");
@@ -27,7 +28,7 @@ export const SuspendedScreen = () => {
 
 	const logout = async () => {
 		await unregisterPushToken(supabase).catch(() => null);
-		await supabase.auth.signOut();
+		await signOutKeepingBiometric(supabase);
 		setUser(null);
 	};
 

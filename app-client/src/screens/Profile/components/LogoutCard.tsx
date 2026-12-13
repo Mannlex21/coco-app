@@ -19,6 +19,7 @@ import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { isActiveOrder } from "@/utils/orderUi";
 import { useClientStore } from "@/hooks/useClientStore";
 import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
+import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
 export const LogoutCard = () => {
 	const supabase = useSupabaseContext();
@@ -45,7 +46,7 @@ export const LogoutCard = () => {
 				(async () => {
 					try {
 						await unregisterPushToken(supabase);
-						const { error } = await supabase.auth.signOut();
+						const { error } = await signOutKeepingBiometric(supabase);
 						if (error) throw error;
 						// El carrito y los pedidos son de esta cuenta: no pasan a la siguiente sesión.
 						useAppStore.getState().clearCart();

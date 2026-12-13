@@ -20,9 +20,11 @@ export interface SavedAddress {
 	isDefault: boolean;
 	/** Clave de zona del catálogo ("Estado|Municipio" o "Estado|Municipio|Localidad", la calcula la base); null si la dirección no tiene municipio válido. */
 	municipalityKey: string | null;
+	/** Ubicación guardada con el botón de ubicación; null si la dirección se escribió a mano ((0,0) en la base). */
+	location: { lat: number; lng: number } | null;
 }
 
-const COLUMNS = "id, name, address, address_parts, is_default, municipality_key";
+const COLUMNS = "id, name, address, address_parts, is_default, municipality_key, location";
 type Row = {
 	id: string;
 	name: string;
@@ -30,7 +32,14 @@ type Row = {
 	address_parts: unknown;
 	is_default: boolean;
 	municipality_key: string | null;
+	location: unknown;
 };
+/** Ubicación guardada o null si falta o es (0,0), el valor "vacío". */
+const parseLocation = (raw: unknown): { lat: number; lng: number } | null => {
+	const { lat, lng } = (raw ?? {}) as { lat?: unknown; lng?: unknown };
+	return typeof lat === "number" && typeof lng === "number" && (lat !== 0 || lng !== 0) ? { lat, lng } : null;
+};
+
 const toSaved = (a: Row): SavedAddress => ({
 	id: a.id,
 	name: a.name,
@@ -38,6 +47,7 @@ const toSaved = (a: Row): SavedAddress => ({
 	parts: parseAddressParts(a.address_parts),
 	isDefault: a.is_default,
 	municipalityKey: a.municipality_key,
+	location: parseLocation(a.location),
 });
 
 interface AddressState {

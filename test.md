@@ -912,6 +912,44 @@ Cuentas: `admin`, un negocio con repartidores propios y un repartidor independie
 | S28-HP11 | HP | Pedido a domicilio de ese negocio con repartidores: uno con solo auto y otro con moto | Solo el de moto recibe la oferta/puede aceptar; la oferta dice «Solo bicicleta, moto» (`driver_vehicle_ok` probado por SQL 12-Dic) | UI | 🟡 |
 | S28-EC4 | EC | app-driver y app-business: Zonas donde trabajas / atiendo → Agregar zonas | La hoja abre con estado y municipio de la dirección (o del negocio) ya elegidos; «Zonas» muestra las localidades foráneas del municipio | UI | ⬜ |
 
+### S29 — Rendición del efectivo y reportes de dinero (migraciones 11500–11600, 12-Dic)
+
+Cuentas: `admin`, un negocio con un repartidor independiente que entregó 2+ pedidos en efectivo (total > tarifa del repartidor), un negocio con repartidor propio. Requiere aplicar las migraciones 11500 y 11600 y compilar app-driver, app-business y app-admin.
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S29-HP1 | HP | Independiente entrega un pedido en efectivo (confirm_delivery) y abre Inicio y Pedidos → Historial | Fila neutra «Efectivo por entregar · $X» con conteo de pedidos en Inicio y arriba del Historial (no en Ofertas ni En curso); el detalle del pedido dice «Aún debes entregar $X»; la tarjeta dice «Entregar $X» | UI | ⬜ |
+| S29-HP2 | HP | Con 2 pedidos del mismo negocio, abrir la fila y tocar «Ya entregué el efectivo · $X» | La hoja lista cada pedido con casilla (preseleccionados); el botón suma lo elegido; quitar uno marca solo el otro; ambos quedan «Marcaste el efectivo como entregado…» y la tarjeta «Esperando confirmación»; el negocio recibe push «Efectivo por confirmar» | UI | ⬜ |
+| S29-HP3 | HP | app-business → Inicio (tarjeta «Efectivo por recibir») o Pedidos → Historial → «Recibí el efectivo» | Rendición cerrada: la fila desaparece, el repartidor recibe push «Efectivo confirmado» y ya no ve el aviso en su pedido | UI | ⬜ |
+| S29-HP4 | HP | El negocio confirma desde el detalle un pedido que el repartidor NO había marcado | Se cierra igual (queda también `cash_handed_at`) | UI | ⬜ |
+| S29-NEG1 | NEG | Pedido con repartidor propio, recoger en tienda o mandado | Nunca aparece rendición, banner ni botones | UI | ⬜ |
+| S29-NEG2 | NEG | Pedido entregado antes de aplicar 11500 | No aparece como pendiente (backfill) | UI | ⬜ |
+| S29-SEC1 | SEC | UPDATE directo a `cash_handed_at`, `cash_confirmed_at` o `cash_report_open_at` desde la API (repartidor y dueño) | Rechazado: «La entrega del efectivo se registra desde su pantalla» | API | ⬜ |
+| S29-SEC2 | SEC | `driver_hand_cash` con pedidos de otro repartidor, de dos negocios distintos o ya confirmados; `business_confirm_cash` de un negocio ajeno o sin permiso `orders_advance` | Cero filas actualizadas o error claro; nada cambia | API | ⬜ |
+| S29-HP5 | HP | Repartidor: «Reportar un problema con el efectivo» → «El monto no coincide» | Rendición en revisión: texto «El administrador lo está revisando», sin botón de entregar, tarjeta «En revisión», la línea en la hoja aparece bloqueada con «En revisión por un reporte»; el negocio recibe push `cash_report` | UI | ⬜ |
+| S29-HP6 | HP | Negocio: mismo reporte («El repartidor no me entregó el efectivo») | Igual: sin botón «Recibí el efectivo», línea bloqueada «en revisión» en la hoja; el repartidor recibe push | UI | ⬜ |
+| S29-NEG3 | NEG | Reportar «Otro problema» sin nota; reportar con un reporte ya abierto; reportar una rendición ya cerrada | Pide la nota / «Ya hay un reporte abierto» / «no tiene efectivo pendiente» | UI | ⬜ |
+| S29-HP7 | HP | Mientras hay reporte abierto, llamar `driver_hand_cash` o `business_confirm_cash` por API | Rechazado: «…está en revisión por un reporte de dinero» | API | ⬜ |
+| S29-HP8 | HP | app-admin → Pendientes → Efectivo | La pestaña cuenta los abiertos; cada tarjeta muestra negocio, repartidor, quién reportó, motivo, monto a entregar, total/tarifa y si fue marcado | UI | ⬜ |
+| S29-HP9 | HP | Admin resuelve «El efectivo sí se entregó» con nota | Rendición cerrada (`cash_confirmed_at`), sale de revisión, push `cash_report_resolved` a repartidor y negocio, entrada en `admin_log` | UI | ⬜ |
+| S29-HP10 | HP | Admin resuelve «No procede» | La rendición se reabre (vuelven los botones) y se avisa a ambos; sin nota no deja resolver | UI | ⬜ |
+| S29-EC1 | EC | Efectivo pendiente con 2+ negocios (repartidor) o 2+ repartidores (negocio) | Una sola fila; la hoja agrupa por negocio/repartidor. El repartidor solo selecciona de un negocio a la vez (elegir en otro reemplaza); el negocio puede confirmar de varios, incluso lo no marcado («Aún no lo marca como entregado») | UI | ⬜ |
+| S29-EC2 | EC | Personal del negocio sin `orders_advance` | Ve la rendición y el estado pero no los botones de confirmar ni de reportar | UI | ⬜ |
+
+### S30 — Notas, huella y estadísticas (migraciones 11300, 11400, 11700, 13-Dic)
+
+Cuentas: negocio con productos, cliente, repartidor independiente y `admin`; teléfono con huella registrada. Requiere aplicar 11300, 11400 y 11700.
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S30-HP1 | HP | Negocio activa «Instrucciones especiales» en un producto sin extras; el cliente lo abre | Aparece el campo de nota; sin activar, el «+» lo agrega directo | UI | ⬜ |
+| S30-HP2 | HP | Cliente deja nota al repartidor en un envío a domicilio y el repartidor acepta | La nota (≤ 300) se ve en el detalle del pedido; más de 300 es rechazada por la base | UI | ⬜ |
+| S30-HP3 | HP | Repartidor: Inicio → «Tus entregas» tras un pedido con extra del negocio o envío gratis | Suma `driver_fee` (no lo que pagó el cliente); un mandado suma la tarifa acordada | UI | ⬜ |
+| S30-HP4 | HP | Activar la huella en Perfil, cerrar sesión y volver a abrir | El acceso muestra «Entrar como …»; la huella entra sin contraseña; «Ingresar con otra cuenta» muestra el formulario | UI | ⬜ |
+| S30-HP5 | HP | app-admin con huella activada: segundo plano más de 60 s y volver | Pantalla de huella encima; al validar vuelve donde estaba | UI | ⬜ |
+| S30-NEG1 | NEG | Cancelar o fallar la huella; huella desactivada en el teléfono | No entra; ofrece contraseña; sin cuenta recordada no muestra «Entrar como …» | UI | ⬜ |
+
+
 ## 7. Matriz de cobertura por tipo de caso
 
 Dónde se ejerce cada tipo (para detectar huecos entre sesiones):

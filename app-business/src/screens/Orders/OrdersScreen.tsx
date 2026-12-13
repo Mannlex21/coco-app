@@ -24,6 +24,7 @@ import {
 } from "@coco/shared/config/theme";
 import { EmptyState } from "@coco/shared/components";
 import { OrderCard } from "@/screens/Orders/components/OrderCard";
+import { BusinessCashDue } from "@/screens/Orders/components/BusinessCashDue";
 import { ORDER_TABS, type OrdersTab } from "@/screens/Orders/orderUi";
 
 const EMPTY_COPY: Record<OrdersTab, { title: string; description: string }> = {
@@ -167,8 +168,10 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 
 			<FlatList
 				data={visibleOrders}
+				ListHeaderComponent={activeTab === "history" ? <BusinessCashDue /> : undefined}
 				keyExtractor={(item) => item.id}
 				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
+				ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
 				renderItem={({ item }) => (
 					<OrderCard
 						order={item}
@@ -240,7 +243,7 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.bold,
 	},
 	listContent: {
-		paddingTop: Spacing.md,
+		padding: Spacing.md,
 		flexGrow: 1,
 	},
 	loader: {

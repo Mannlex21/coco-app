@@ -132,6 +132,20 @@ export const CANCEL_REASONS = [
 	"Sin repartidor disponible",
 ];
 
+/**
+ * Efectivo que un repartidor independiente aun debe entregarle al negocio: lo cobrado menos su tarifa. El pedido ya
+ * termino con el cliente; la rendicion se cierra cuando el negocio confirma que lo recibio (cashConfirmedAt).
+ */
+export const cashDueFromDriver = (order: Order) =>
+	order.status === "delivered" &&
+	order.kind === "business" &&
+	order.fulfillment === "delivery" &&
+	order.driverType === "independent" &&
+	order.paymentStatus === "paid" &&
+	!order.cashConfirmedAt
+		? Math.max(0, order.total - order.driverFee)
+		: 0;
+
 export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();

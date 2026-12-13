@@ -1,15 +1,17 @@
-import { useEffect, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
 	View,
 	StyleSheet,
 	TouchableOpacity,
+	ScrollView,
+	useWindowDimensions,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useCatalogs } from "@coco/shared/hooks/supabase";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { InputField } from "@coco/shared/components";
+import { AnimatedModal, InputField, SecondaryButton } from "@coco/shared/components";
 import type { VehicleForm } from "@/hooks/useVehicles";
 
 // El tipo se elige al abrir el formulario (el primero que ofrezca la base, prefiriendo moto).
@@ -28,6 +30,8 @@ interface Props {
 export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 	const { colors } = useTheme();
 	const { vehicleTypes, vehicle } = useCatalogs();
+	const [pickerOpen, setPickerOpen] = useState(false);
+	const maxSheetHeight = useWindowDimensions().height * 0.85;
 	// Alta nueva: preselecciona un tipo en cuanto hay catálogo.
 	useEffect(() => {
 		if (!form.type && vehicleTypes.length > 0) {
@@ -39,40 +43,69 @@ export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 	const options = vehicleTypes.some((v) => v.id === form.type) || !vehicle(form.type)
 		? vehicleTypes
 		: [...vehicleTypes, vehicle(form.type)!];
+	const selected = options.find((t) => t.id === form.type);
 	return (
 		<>
 			<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Tipo de vehículo</Text>
-			<View style={{ gap: Spacing.sm }}>
-				{options.map((t) => {
-					const active = form.type === t.id;
-					return (
-						<TouchableOpacity
-							key={t.id}
-							style={[
-								styles.option,
-								{ borderColor: colors.borderLight, backgroundColor: colors.surfaceLight },
-								active && { borderColor: colors.driverBg, backgroundColor: colors.infoLight },
-							]}
-							onPress={() => setForm((f) => ({ ...f, type: t.id }))}
-							disabled={busy}
-							activeOpacity={0.8}
-						>
-							<Ionicons
-								name={vehicleIcon(t.icon)}
-								size={26}
-								color={active ? colors.driverBg : colors.textSecondaryLight}
-							/>
-							<View style={{ flex: 1 }}>
-								<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{t.label}</Text>
-								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-									{t.description}
-								</Text>
-							</View>
-							{active && <Ionicons name="checkmark-circle" size={22} color={colors.driverBg} />}
-						</TouchableOpacity>
-					);
-				})}
-			</View>
+			{/* Botón con el tipo elegido; la lista completa se abre en una hoja inferior. */}
+			<TouchableOpacity
+				style={[styles.option, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}
+				onPress={() => setPickerOpen(true)}
+				disabled={busy}
+				activeOpacity={0.8}
+				accessibilityRole="button"
+				accessibilityLabel="Elegir tipo de vehículo"
+			>
+				<Ionicons name={vehicleIcon(selected?.icon)} size={26} color={colors.driverBg} />
+				<View style={{ flex: 1 }}>
+					<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{selected?.label ?? "Elegir tipo"}</Text>
+					{!!selected?.description && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
+							{selected.description}
+						</Text>
+					)}
+				</View>
+				<Ionicons name="chevron-down" size={20} color={colors.textSecondaryLight} />
+			</TouchableOpacity>
+			<AnimatedModal visible={pickerOpen} onRequestClose={() => setPickerOpen(false)} variant="sheet">
+				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight, maxHeight: maxSheetHeight }]}>
+					<Text style={[styles.sheetTitle, { color: colors.textPrimaryLight }]}>Tipo de vehículo</Text>
+					<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>
+						{options.map((t) => {
+							const active = form.type === t.id;
+							return (
+								<TouchableOpacity
+									key={t.id}
+									style={[
+										styles.option,
+										{ borderColor: colors.borderLight, backgroundColor: colors.surfaceLight },
+										active && { borderColor: colors.driverBg, backgroundColor: colors.infoLight },
+									]}
+									onPress={() => {
+										setForm((f) => ({ ...f, type: t.id }));
+										setPickerOpen(false);
+									}}
+									activeOpacity={0.8}
+								>
+									<Ionicons
+										name={vehicleIcon(t.icon)}
+										size={26}
+										color={active ? colors.driverBg : colors.textSecondaryLight}
+									/>
+									<View style={{ flex: 1 }}>
+										<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{t.label}</Text>
+										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+											{t.description}
+										</Text>
+									</View>
+									{active && <Ionicons name="checkmark-circle" size={22} color={colors.driverBg} />}
+								</TouchableOpacity>
+							);
+						})}
+					</ScrollView>
+					<SecondaryButton title="Cancelar" onPress={() => setPickerOpen(false)} />
+				</View>
+			</AnimatedModal>
 			<InputField label="Marca" placeholder="Ej. Nissan" maxLength={40} value={form.brand}
 				onChangeText={(v) => setForm((f) => ({ ...f, brand: v }))} editable={!busy} showLabel />
 			<InputField label="Modelo" placeholder="Ej. NP300" maxLength={40} value={form.model}
@@ -98,4 +131,6 @@ const styles = StyleSheet.create({
 		padding: Spacing.md,
 	},
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+	sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

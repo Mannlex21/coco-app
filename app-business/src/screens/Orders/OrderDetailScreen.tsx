@@ -14,6 +14,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { NoteButton } from "@coco/shared/components/NoteButton";
+import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { LinkRow } from "@coco/shared/components/LinkRow";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { whatsappUrl, type MapTarget } from "@coco/shared/utils/maps";
@@ -51,8 +53,11 @@ import { RefundCard } from "@/screens/Orders/components/RefundCard";
 import { ClientReportCard } from "@/screens/Orders/components/ClientReportCard";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { formatTimeIn } from "@coco/shared/utils/calendar";
+import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
+import { cashProblemChoices } from "@coco/shared/utils/cashReport";
 import { FinalPriceModal } from "@/screens/Orders/components/FinalPriceModal";
 import {
+	cashDueFromDriver,
 	formatAppointment,
 	formatMoney,
 	formatTimeAgo,
@@ -88,6 +93,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		reportNoShowClient,
 		completeService,
 		releaseDeliveryPin,
+		confirmCash,
+		reportCashProblem,
 		cancelOrder,
 		assignOwnDriver,
 		startOwnDelivery,
@@ -100,6 +107,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	} = useOrders();
 
 	const [cancelVisible, setCancelVisible] = useState(false);
+	const [cashReportVisible, setCashReportVisible] = useState(false);
 	const [assignVisible, setAssignVisible] = useState(false);
 	const [pin, setPin] = useState("");
 	const userId = useAppStore((state) => state.user?.id);
@@ -208,6 +216,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		["assigned", "in_transit"].includes(order.status) &&
 		order.pinRequired;
 	// El PIN solo se pide al entregar: se libera únicamente con el pedido en camino.
+	const cashDue = cashDueFromDriver(order);
 	const canReleasePin =
 		pinOnTheWay && !order.pinReleasedAt && order.status === "in_transit";
 	// Tercera forma de repartir: el propio dueño se quedó el pedido y lo entrega desde esta app.
@@ -558,31 +567,19 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						{order.clientName}
 					</Text>
 					{(hasDriver || order.servicePlace === "at_client") && (
-						<LinkRow
-							icon="location-outline"
-							text={order.deliveryAddress}
-							color={colors.textPrimaryLight}
-							onPress={() =>
-								setRouteTo({
-									location: order.deliveryLocation,
-									text: order.deliveryAddress,
-								})
-							}
-							action="Cómo llegar"
-							actionColor={colors.businessBg}
-						/>
+						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
 					)}
-					{order.clientPhone ? (
-						<LinkRow
-							icon="call-outline"
-							text={order.clientPhone}
-							color={colors.businessBg}
-							onPress={() => Linking.openURL(`tel:${order.clientPhone}`)}
-							action="WhatsApp"
-							actionColor={colors.success}
-							onAction={() => Linking.openURL(whatsappUrl(order.clientPhone))}
-						/>
-					) : null}
+					<ContactButtons
+						role="business"
+						centered
+						onRoute={
+							hasDriver || order.servicePlace === "at_client"
+								? () => setRouteTo({ location: order.deliveryLocation, text: order.deliveryAddress })
+								: undefined
+						}
+						onCall={order.clientPhone ? () => Linking.openURL(`tel:${order.clientPhone}`) : undefined}
+						onWhatsapp={order.clientPhone ? () => Linking.openURL(whatsappUrl(order.clientPhone!)) : undefined}
+					/>
 				</Card>
 
 				<Card colors={colors}>
@@ -633,17 +630,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 												: ""}
 										</Text>
 									))}
-									{item.note ? (
-										<Text
-											style={{
-												color: colors.textPrimaryLight,
-												fontSize: FontSize.sm,
-												fontStyle: "italic",
-											}}
-										>
-											“{item.note}”
-										</Text>
-									) : null}
+									<NoteButton title={`Instrucciones: ${item.productName}`} value={item.note ?? ""} />
 								</View>
 								<Text
 									style={{
@@ -656,28 +643,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</View>
 						))
 					)}
-					{order.notes ? (
-						<View
-							style={[
-								styles.notes,
-								{ backgroundColor: colors.warningLight },
-							]}
-						>
-							<Ionicons
-								name="chatbox-ellipses-outline"
-								size={16}
-								color={colors.warning}
-							/>
-							<Text
-								style={{
-									color: colors.textPrimaryLight,
-									flex: 1,
-								}}
-							>
-								{order.notes}
-							</Text>
-						</View>
-					) : null}
+					<NoteButton title="Notas del pedido" value={order.notes ?? ""} />
 				</Card>
 
 				<Card colors={colors}>
@@ -703,6 +669,42 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						colors={colors}
 						bold
 					/>
+					{order.driverType === "independent" && order.driverFee > 0 && (
+						<>
+							<View
+								style={[
+									styles.divider,
+									{ backgroundColor: colors.borderLight },
+								]}
+							/>
+							<AmountRow
+								label="Tarifa del repartidor (se la queda)"
+								value={order.driverFee}
+								colors={colors}
+							/>
+							{order.driverFeeExtra > 0 && (
+								<AmountRow
+									label="Incluye extra que pusiste tú"
+									value={order.driverFeeExtra}
+									colors={colors}
+								/>
+							)}
+							<AmountRow
+								label="Recibirás del repartidor"
+								value={Math.max(0, order.total - order.driverFee)}
+								colors={colors}
+								bold
+							/>
+							{order.driverFee > order.total && (
+								<AmountRow
+									label="Le debes al repartidor"
+									value={order.driverFee - order.total}
+									colors={colors}
+									bold
+								/>
+							)}
+						</>
+					)}
 					<Text
 						style={{
 							color: colors.textSecondaryLight,
@@ -754,6 +756,59 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								onAction={() => Linking.openURL(whatsappUrl(order.driverPhone!))}
 							/>
 						) : null}
+						{cashDue > 0 && (
+							<>
+								<Text
+									style={{
+										color: order.cashHandedAt ? colors.success : colors.warning,
+										fontSize: FontSize.sm,
+										fontWeight: FontWeight.semibold,
+									}}
+								>
+									{order.cashReportOpenAt
+										? "Hay un reporte de dinero abierto. El administrador lo está revisando."
+										: order.cashHandedAt
+											? `El repartidor dice que ya te entregó ${formatMoney(cashDue)}. Confirma cuando lo tengas.`
+											: `Te debe ${formatMoney(cashDue)} en efectivo (lo cobrado menos su tarifa).`}
+								</Text>
+								{canAdvance && !order.cashReportOpenAt && (
+									<PrimaryButton
+										title="Recibí el efectivo"
+										rightLabel={formatMoney(cashDue)}
+										loading={loadings.action}
+										onPress={() =>
+											showDialog({
+												title: "Confirmar efectivo",
+												message: `¿Recibiste ${formatMoney(cashDue)} en efectivo del repartidor? Esto cierra la cuenta de este pedido.`,
+												type: "options",
+												confirmText: "Sí, lo recibí",
+												cancelText: "Cancelar",
+												intent: "primary",
+												onConfirm: () => run(() => confirmCash([order.id])),
+											})
+										}
+									/>
+								)}
+								{canAdvance && !order.cashReportOpenAt && (
+									<TouchableOpacity
+										onPress={() => setCashReportVisible(true)}
+										disabled={loadings.action}
+										accessibilityRole="button"
+										hitSlop={8}
+									>
+										<Text
+											style={{
+												color: colors.error,
+												fontSize: FontSize.sm,
+												fontWeight: FontWeight.semibold,
+											}}
+										>
+											Reportar un problema con el efectivo
+										</Text>
+									</TouchableOpacity>
+								)}
+							</>
+						)}
 						{canReleasePin && canAdvance && (
 							<>
 								<Text
@@ -1065,6 +1120,26 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</View>
 			)}
 
+			<ChoiceSheet
+				visible={cashReportVisible}
+				title="¿Qué problema hay con el efectivo?"
+				choices={cashProblemChoices("business")}
+				notePlaceholder="Cuéntale al administrador (obligatorio si es otro problema)"
+				noteRequiredFor="other"
+				confirmLabel="Enviar reporte"
+				onCancel={() => setCashReportVisible(false)}
+				onConfirm={(kind, note) => {
+					setCashReportVisible(false);
+					run(async () => {
+						await reportCashProblem(order.id, kind, note || undefined);
+						showDialog({
+							title: "Reporte enviado",
+							message: "El administrador revisará el caso y les avisará. Mientras tanto no se puede confirmar el efectivo.",
+							intent: "success",
+						});
+					});
+				}}
+			/>
 			<ReportDriverProblemSheet
 				visible={reportVisible}
 				canRelease={canAssign}
@@ -1274,12 +1349,6 @@ const styles = StyleSheet.create({
 		alignItems: "flex-start",
 	},
 	qty: { fontSize: FontSize.md, fontWeight: FontWeight.bold, minWidth: 28 },
-	notes: {
-		flexDirection: "row",
-		gap: 8,
-		padding: Spacing.sm + 2,
-		borderRadius: BorderRadius.md,
-	},
 	amountRow: { flexDirection: "row", justifyContent: "space-between" },
 	divider: { height: StyleSheet.hairlineWidth },
 	actionBar: {

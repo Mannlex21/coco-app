@@ -20,7 +20,7 @@ interface NotificationOption {
 // Claves = tipo de aviso que manda el servidor (data.type); cada tipo que el servidor manda a un rol
 // tiene aquí su interruptor. Siempre activos A PROPÓSITO (sin interruptor): avisos de cuenta, seguridad
 // y equipo que no se deben poder silenciar — account_status, client_warning, business_warning,
-// staff_invitation, staff_joined, staff_left, staff_removed, staff_status —.
+// staff_invitation, staff_joined, staff_left, staff_removed, staff_status, cash_report, cash_report_resolved —.
 const BUSINESS_OPTIONS: NotificationOption[] = [
 	{
 		key: "new_order",
@@ -76,6 +76,11 @@ const BUSINESS_OPTIONS: NotificationOption[] = [
 		key: "order_released",
 		label: "Pedido soltado",
 		hint: "Cuando un repartidor suelta un pedido que le habías asignado.",
+	},
+	{
+		key: "cash_handed",
+		label: "Efectivo por confirmar",
+		hint: "Cuando un repartidor independiente dice que ya te entregó el efectivo de un pedido.",
 	},
 	{
 		key: "order_incident",
@@ -203,6 +208,11 @@ const CLIENT_OPTIONS: NotificationOption[] = [
 ];
 
 const DRIVER_OPTIONS: NotificationOption[] = [
+	{
+		key: "cash_confirmed",
+		label: "Efectivo confirmado",
+		hint: "Cuando el negocio confirma que recibió el efectivo que le entregaste.",
+	},
 	{
 		key: "order_offer",
 		label: "Pedidos disponibles",

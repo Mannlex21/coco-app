@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { MenuCard, MenuRow } from "@coco/shared/components/MenuKit";
+import { BiometricRow } from "@coco/shared/components/profile/BiometricRow";
 import { ProfileHeader } from "@coco/shared/components/profile/ProfileHeader";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { APP_VERSION_LABEL } from "@coco/shared/config/version";
@@ -14,6 +15,7 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import { Body, Card, Row, SectionTitle } from "@/components/ui";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
+import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -37,7 +39,7 @@ export const MoreScreen = () => {
 			onConfirm: () => {
 				// El token se borra antes de salir: la base necesita la sesión para permitirlo.
 				unregisterPushToken(supabase)
-					.then(() => supabase.auth.signOut())
+					.then(() => signOutKeepingBiometric(supabase))
 					.then(({ error }) => {
 						if (error) throw error;
 						setUser(null);
@@ -86,6 +88,7 @@ export const MoreScreen = () => {
 				</Card>
 
 				<MenuCard>
+					<BiometricRow />
 					<MenuRow
 						title="Cerrar sesión"
 						titleColor={colors.error}

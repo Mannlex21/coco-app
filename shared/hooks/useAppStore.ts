@@ -6,6 +6,8 @@ import { Order } from "@coco/shared/core/entities/Order";
 import { Business } from "@coco/shared/core/entities/Business";
 
 export interface CartItemModifier {
+	/** Opción elegida (para reabrirla al editar la línea); los carritos viejos no lo traen. */
+	optionId?: string;
 	name: string;
 	price: number;
 }
@@ -61,8 +63,13 @@ export interface AppState {
 	/** Nota para el negocio, a nivel pedido (no por producto). */
 	cartNote: string;
 	setCartNote: (note: string) => void;
+	/** Nota para el repartidor (solo envío a domicilio). */
+	cartDriverNote: string;
+	setCartDriverNote: (note: string) => void;
 	addToCart: (item: CartItem, businessId: string) => void;
 	removeFromCart: (lineId: string) => void;
+	/** Cambia una línea por otra (editar extras o nota); si la nueva ya existe, se suman las cantidades. */
+	replaceCartLine: (oldLineId: string, item: CartItem) => void;
 	/** Pone al día el precio de los productos del carrito (por id de producto) cuando el negocio los cambió. */
 	updateCartPrices: (prices: Record<string, number>) => void;
 	incrementItem: (lineId: string) => void;
@@ -116,6 +123,8 @@ export const useAppStore = create<AppState>()(
 			cartBusinessId: null,
 			cartNote: "",
 			setCartNote: (cartNote) => set({ cartNote }),
+			cartDriverNote: "",
+			setCartDriverNote: (cartDriverNote) => set({ cartDriverNote }),
 
 			// El carrito es de un solo negocio y de un solo tipo (productos o servicios): al cambiar
 			// cualquiera de los dos se reemplaza. La pantalla pide confirmación antes de llamar.
@@ -124,7 +133,7 @@ export const useAppStore = create<AppState>()(
 					const sameBusiness = state.cartBusinessId === businessId;
 					const sameKind = state.cart.every((c) => c.kind === item.kind);
 					if (!sameBusiness || !sameKind) {
-						return { cart: [item], cartBusinessId: businessId, cartNote: "" };
+						return { cart: [item], cartBusinessId: businessId, cartNote: "", cartDriverNote: "" };
 					}
 					const existing = state.cart.find((c) => c.lineId === item.lineId);
 					if (existing) {
@@ -147,6 +156,21 @@ export const useAppStore = create<AppState>()(
 					),
 				})),
 
+			replaceCartLine: (oldLineId, item) =>
+				set((state) => {
+					const others = state.cart.filter((c) => c.lineId !== oldLineId);
+					const duplicate = others.some((c) => c.lineId === item.lineId);
+					if (duplicate) {
+						const max = item.maxPerOrder ?? Infinity;
+						return {
+							cart: others.map((c) =>
+								c.lineId === item.lineId ? { ...c, quantity: Math.min(c.quantity + item.quantity, max) } : c,
+							),
+						};
+					}
+					return { cart: state.cart.map((c) => (c.lineId === oldLineId ? item : c)) };
+				}),
+
 			removeFromCart: (lineId) =>
 				set((state) => {
 					const newCart = state.cart.filter((c) => c.lineId !== lineId);
@@ -154,6 +178,7 @@ export const useAppStore = create<AppState>()(
 						cart: newCart,
 						cartBusinessId: newCart.length === 0 ? null : state.cartBusinessId,
 						cartNote: newCart.length === 0 ? "" : state.cartNote,
+						cartDriverNote: newCart.length === 0 ? "" : state.cartDriverNote,
 					};
 				}),
 
@@ -176,6 +201,7 @@ export const useAppStore = create<AppState>()(
 							cart: newCart,
 							cartBusinessId: newCart.length === 0 ? null : state.cartBusinessId,
 						cartNote: newCart.length === 0 ? "" : state.cartNote,
+						cartDriverNote: newCart.length === 0 ? "" : state.cartDriverNote,
 						};
 					}
 					return {
@@ -185,7 +211,7 @@ export const useAppStore = create<AppState>()(
 					};
 				}),
 
-			clearCart: () => set({ cart: [], cartBusinessId: null, cartNote: "" }),
+			clearCart: () => set({ cart: [], cartBusinessId: null, cartNote: "", cartDriverNote: "" }),
 
 			cartTotal: () =>
 				get().cart.reduce(
@@ -207,6 +233,7 @@ export const useAppStore = create<AppState>()(
 				cart: state.cart,
 				cartBusinessId: state.cartBusinessId,
 				cartNote: state.cartNote,
+				cartDriverNote: state.cartDriverNote,
 				themeMode: state.themeMode,
 				accessMode: state.accessMode,
 			}),

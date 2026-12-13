@@ -255,6 +255,22 @@ export const useOrders = () => {
 	const releaseDeliveryPin = (orderId: string) =>
 		callOrderRpc("business_release_delivery_pin", { p_order_id: orderId }, orderId);
 
+	// Rendicion del efectivo: el negocio confirma que el repartidor independiente le entrego lo cobrado.
+	const confirmCash = async (orderIds: string[]) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc("business_confirm_cash", { p_orders: orderIds });
+			if (rpcError) throw rpcError;
+			await Promise.all(orderIds.map((id) => refreshOrder(id)));
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
+	// Problema de dinero con la rendicion del efectivo: lo revisa el administrador.
+	const reportCashProblem = (orderId: string, kind: string, note?: string) =>
+		callOrderRpc("report_cash_problem", { p_order_id: orderId, p_kind: kind, p_note: note }, orderId);
+
 	// El dueño confirma que recibió (o no) la transferencia del apartado.
 	const setDepositPaid = (orderId: string, paid: boolean) =>
 		callOrderRpc("business_set_deposit_paid", { p_order_id: orderId, p_paid: paid }, orderId);
@@ -417,6 +433,8 @@ export const useOrders = () => {
 		reportService,
 		completeService,
 		releaseDeliveryPin,
+		confirmCash,
+		reportCashProblem,
 		cancelOrder,
 		assignOwnDriver,
 		startOwnDelivery,

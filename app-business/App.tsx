@@ -51,6 +51,7 @@ function AppContent() {
 		return (
 			<CocoSplash
 				color={currentColors.businessBg}
+				glyph="business"
 				label="Negocios"
 				onFinish={() => setSplashDone(true)}
 			/>
@@ -59,7 +60,7 @@ function AppContent() {
 
 	// Un solo loader durante toda la espera (sesión y carga de la primera pantalla): siempre es el mismo elemento, en la
 	// misma posición, así que no se desmonta ni se reinicia al pasar de una fase a otra (eso producía un microcorte).
-	const loader = <CocoLoader overlay root visible={holdLoader} color={currentColors.businessBg} />;
+	const loader = <CocoLoader overlay root glyph="business" visible={holdLoader} color={currentColors.businessBg} />;
 
 	// Cargas posteriores (p. ej. al iniciar sesión): solo el loader.
 	if (isLoadingAuth) return <>{null}{loader}</>;

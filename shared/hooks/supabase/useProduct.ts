@@ -188,6 +188,7 @@ export const useProduct = () => {
 			description: string;
 			price: number;
 			showImage?: boolean; // false: no se guarda imagen
+			allowNote?: boolean;
 			imageUrl?: string; // Aquí puede venir un "file://..." de ImagePicker o una URL de red
 			isAvailable: boolean;
 			maxPerOrder: number | null;
@@ -243,6 +244,7 @@ export const useProduct = () => {
 				price: dataToSave.price,
 				image_url: finalImageUrl, // 🎯 Guardamos la URL final
 				show_image: showImage,
+				allow_note: dataToSave.kind === "service" ? false : dataToSave.allowNote === true,
 				is_available: dataToSave.isAvailable,
 				max_per_order: dataToSave.maxPerOrder,
 				stock: dataToSave.kind === "service" ? null : dataToSave.stock,

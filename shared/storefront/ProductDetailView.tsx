@@ -1,17 +1,22 @@
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
+import { NoteButton } from "@coco/shared/components/NoteButton";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PRODUCT_TAGS } from "@coco/shared/core/entities/Product";
 import type { Business } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "./format";
 import { productBlockReason } from "./productAvailability";
+import { StorefrontRoundButton } from "./StorefrontHeader";
 import type { CatalogProduct } from "./useBusinessCatalog";
 import type { CrossSellGroup } from "./useProductDetail";
 import type { ProductSelection } from "./useProductSelection";
+
+/** Lado del botón cuadrado de StorefrontRoundButton. */
+const BACK_SIZE = 36;
 
 interface Props {
 	business: Business;
@@ -21,6 +26,8 @@ interface Props {
 	error: string | null;
 	selection: ProductSelection;
 	onBack: () => void;
+	/** Botón «Compartir» sobre la portada. Sin esto no se muestra (vista previa). */
+	onShare?: () => void;
 	/** Abre la página de un recomendado. */
 	onOpenSuggested: (p: CatalogProduct) => void;
 	/** «+» de un recomendado. Sin esto no hay botones de carrito (vista previa). */
@@ -44,6 +51,7 @@ export const ProductDetailView = ({
 	error,
 	selection,
 	onBack,
+	onShare,
 	onOpenSuggested,
 	onQuickAdd,
 	added = [],
@@ -51,11 +59,15 @@ export const ProductDetailView = ({
 }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
+	// Misma altura que los botones sobre la portada de la página del negocio (StorefrontHeader).
+	const backTop = Math.max(insets.top - 30, Spacing.sm);
+	// URL cuya imagen no cargó: se trata como producto sin imagen (sin hueco en blanco).
+	const [failedImage, setFailedImage] = useState<string | null>(null);
 
 	if (loading || !product) {
 		return (
 			<View style={[styles.centered, { backgroundColor: colors.surfaceLight }]}>
-				<BackButton onPress={onBack} top={insets.top + Spacing.sm} />
+				<BackButton onPress={onBack} top={backTop} />
 				{loading ? (
 					<ActivityIndicator size="large" color={colors.clientBg} />
 				) : (
@@ -82,16 +94,18 @@ export const ProductDetailView = ({
 				contentContainerStyle={{ paddingBottom: Spacing.xl + (footer ? 0 : insets.bottom) }}
 			>
 				<View>
-					{product.imageUrl ? (
-						<Image source={{ uri: product.imageUrl }} style={styles.hero} />
-					) : !product.showImage ? (
-						<View style={{ height: insets.top + 56 }} />
+					{product.imageUrl && product.imageUrl !== failedImage ? (
+						<Image source={{ uri: product.imageUrl }} style={styles.hero} onError={() => setFailedImage(product.imageUrl ?? null)} />
 					) : (
-						<View style={[styles.hero, styles.heroPlain, { backgroundColor: colors.inputBg }]}>
-							<Ionicons name="restaurant-outline" size={48} color={colors.textSecondaryLight} />
+						// Sin imagen no se reserva espacio para ella: solo la franja del botón de regresar.
+						<View style={{ height: backTop + BACK_SIZE + Spacing.sm }} />
+					)}
+					<BackButton onPress={onBack} top={backTop} />
+					{onShare && (
+						<View style={[styles.shareBtn, { top: backTop }]}>
+							<StorefrontRoundButton icon="share-social-outline" label="Compartir producto" onPress={onShare} />
 						</View>
 					)}
-					<BackButton onPress={onBack} top={insets.top + Spacing.sm} />
 				</View>
 
 				<View style={styles.section}>
@@ -164,17 +178,16 @@ export const ProductDetailView = ({
 					</View>
 				))}
 
-				{!isService && (
+				{!isService && product.allowNote && (
 					<View style={[styles.block, { borderTopColor: colors.borderLight }]}>
 						<Text style={[styles.blockTitle, { color: colors.textPrimaryLight }]}>Instrucciones especiales</Text>
-						<TextInput
-							style={[styles.note, { backgroundColor: colors.inputBg, color: colors.textPrimaryLight }]}
+						<NoteButton
+							title="Instrucciones especiales"
 							placeholder="Agrega una nota"
-							placeholderTextColor={colors.textSecondaryLight}
 							value={selection.note}
-							onChangeText={selection.setNote}
+							onChange={selection.setNote}
 							maxLength={200}
-							multiline
+							hint="Es posible que se cobren extras."
 						/>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							Es posible que se cobren extras.
@@ -198,18 +211,12 @@ export const ProductDetailView = ({
 	);
 };
 
-const BackButton = ({ onPress, top }: { onPress: () => void; top: number }) => {
-	const { colors } = useTheme();
-	return (
-		<TouchableOpacity
-			style={[styles.back, { top, backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-			onPress={onPress}
-			accessibilityLabel="Regresar"
-		>
-			<Ionicons name="arrow-back" size={22} color={colors.textPrimaryLight} />
-		</TouchableOpacity>
-	);
-};
+/** Mismo botón que la portada de la página del negocio, flotando arriba a la izquierda. */
+const BackButton = ({ onPress, top }: { onPress: () => void; top: number }) => (
+	<View style={[styles.back, { top }]}>
+		<StorefrontRoundButton icon="arrow-back" label="Regresar" onPress={onPress} />
+	</View>
+);
 
 const CrossSellSection = ({
 	group,
@@ -301,25 +308,16 @@ const CrossSellSection = ({
 
 const styles = StyleSheet.create({
 	centered: { flex: 1, alignItems: "center", justifyContent: "center" },
-	hero: { width: "100%", height: 280 },
-	heroPlain: { alignItems: "center", justifyContent: "center" },
-	back: {
-		position: "absolute",
-		left: Spacing.md,
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		alignItems: "center",
-		justifyContent: "center",
-		borderWidth: StyleSheet.hairlineWidth,
-	},
+	hero: { width: "100%", height: 180 },
+	back: { position: "absolute", left: Spacing.md },
+	shareBtn: { position: "absolute", right: Spacing.md },
 	section: { padding: Spacing.md, gap: Spacing.sm },
 	title: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold },
 	priceRow: { flexDirection: "row", alignItems: "baseline", gap: Spacing.sm },
 	price: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
 	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: BorderRadius.sm },
-	block: { padding: Spacing.md, gap: Spacing.sm, borderTopWidth: 8 },
+	block: { padding: Spacing.md, gap: Spacing.sm, borderTopWidth: 2 },
 	blockTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	option: {
 		flexDirection: "row",
@@ -330,13 +328,6 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 	},
 	optionName: { flex: 1, fontSize: FontSize.md },
-	note: {
-		minHeight: 90,
-		padding: Spacing.md,
-		borderRadius: BorderRadius.md,
-		textAlignVertical: "top",
-		fontSize: FontSize.md,
-	},
 	suggested: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingVertical: Spacing.sm },
 	thumb: { width: 64, height: 64, borderRadius: BorderRadius.sm, overflow: "hidden" },
 	plus: {

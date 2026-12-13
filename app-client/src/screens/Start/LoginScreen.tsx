@@ -14,6 +14,9 @@ import {
 	GoogleButton,
 	PrimaryButton,
 	PasswordInput,
+	BiometricLoginCard,
+	FadeSlide,
+	useQuickLogin,
 } from "@coco/shared/components";
 import {
 	BorderRadius,
@@ -45,6 +48,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 	};
 	const { showDialog } = useDialog();
 	const [loading, setLoading] = useState(false);
+	const { quickLogin, otherAccount, setOtherAccount } = useQuickLogin();
 	const supabase = useSupabaseContext();
 	const { authError, setAuthError } = useAppStore();
 
@@ -123,7 +127,12 @@ export const LoginScreen: React.FC<LoginProps> = ({
 					Cliente
 				</Text>
 
-				<View style={styles.inputContainer}>
+				{quickLogin ? (
+					<View style={styles.inputContainer}>
+						<BiometricLoginCard onOther={() => setOtherAccount(true)} onRegister={onRegister} />
+					</View>
+				) : (
+				<FadeSlide animate={otherAccount} style={styles.inputContainer}>
 					<TextInput
 						style={[styles.input, fieldColors]}
 						placeholder="Correo electrónico"
@@ -204,7 +213,8 @@ export const LoginScreen: React.FC<LoginProps> = ({
 							¿No tienes cuenta? Regístrate
 						</Text>
 					</TouchableOpacity>
-				</View>
+				</FadeSlide>
+				)}
 			</ScrollView>
 		</KeyboardAvoidingView>
 	);

@@ -58,6 +58,7 @@ export interface Order {
 	items: OrderItem[];
 	offeredCount: number; // independientes a quienes se ofreció el pedido
 	notes?: string;
+	driverNotes?: string; // Nota del cliente para el repartidor (solo envío a domicilio)
 
 	deliveryAddress: string;
 	deliveryLocation?: GeoLocation;
@@ -119,4 +120,8 @@ export interface Order {
 	createdAt: Date;
 	updatedAt: Date;
 	deliveredAt?: Date;
+	// Rendición del efectivo (independiente): el repartidor lo entrega al negocio y este confirma. Ver cashToBusiness.
+	cashHandedAt?: Date;
+	cashConfirmedAt?: Date;
+	cashReportOpenAt?: Date; // hay un reporte de dinero abierto: la rendición queda en revisión del administrador
 }

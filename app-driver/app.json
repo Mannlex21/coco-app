@@ -36,7 +36,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente."
+          "locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente, y para llenar tu dirección."
         }
       ],
       [

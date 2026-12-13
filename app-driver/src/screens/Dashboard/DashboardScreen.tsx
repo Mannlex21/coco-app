@@ -39,6 +39,7 @@ import {
 	type StatsPeriod,
 } from "@/hooks/useDriverStore";
 import { OrderCard } from "@/components/OrderCard";
+import { DriverCashDue } from "@/components/DriverCashDue";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
 
@@ -188,6 +189,9 @@ export const DashboardScreen = () => {
 		</View>,
 
 
+		/* Efectivo por entregar a los negocios */
+		<DriverCashDue key="cash" />,
+
 		/* Entregas en curso */
 		activeOrders.length > 0 && (
 			<View key="active" style={styles.section}>
@@ -208,7 +212,7 @@ export const DashboardScreen = () => {
 
 		/* Estadísticas */
 		<View key="stats" style={[styles.card, cardColors, styles.stack]}>
-			<View style={styles.rowBetween}>
+			<View style={[styles.rowBetween, { flexWrap: "wrap" }]}>
 				<Text style={[styles.sectionTitle, { color: colors.textPrimaryLight }]}>
 					Tus entregas
 				</Text>

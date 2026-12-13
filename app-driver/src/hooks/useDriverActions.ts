@@ -121,6 +121,26 @@ export const useDriverActions = () => {
 		if (error) throw error;
 	};
 
+	// Rendicion del efectivo: marca que ya se lo entrego al negocio (el negocio lo confirma despues).
+	const handCash = async (orderIds: string[]) => {
+		const { error } = await supabase.rpc("driver_hand_cash", {
+			p_orders: orderIds,
+		});
+		await Promise.all(orderIds.map((id) => refreshOrder(id).catch(() => null)));
+		if (error) throw error;
+	};
+
+	// Problema de dinero con la rendicion (monto, no se entrego): lo revisa el administrador.
+	const reportCashProblem = async (orderId: string, kind: string, note?: string) => {
+		const { error } = await supabase.rpc("report_cash_problem", {
+			p_order_id: orderId,
+			p_kind: kind,
+			p_note: note,
+		});
+		await refreshOrder(orderId).catch(() => null);
+		if (error) throw error;
+	};
+
 	const releaseOrder = async (orderId: string, reason: string) => {
 		const { error } = await supabase.rpc("driver_release_order", {
 			p_order_id: orderId,
@@ -227,6 +247,8 @@ export const useDriverActions = () => {
 		withdrawCounterOffer,
 		collectAdvance,
 		releaseOrder,
+		handCash,
+		reportCashProblem,
 		reportProblem,
 		loadMoreHistory,
 		setOnline,

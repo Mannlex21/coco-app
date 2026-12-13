@@ -1,13 +1,16 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { StorefrontStickyBar, STICKY_BAR_HEIGHT } from "@coco/shared/storefront/StorefrontStickyBar";
 import { ProductGroup } from "@coco/shared/storefront/ProductGroup";
 import { ProductRow } from "@coco/shared/storefront/ProductRow";
 import { StorefrontHeader, StorefrontRoundButton } from "@coco/shared/storefront/StorefrontHeader";
 import { buildStorefrontData, isGroup } from "@coco/shared/storefront/rows";
 import {
 	ActivityIndicator,
+	Animated,
+	type NativeScrollEvent,
+	type NativeSyntheticEvent,
 	RefreshControl,
 	SectionList,
-	Share,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -32,12 +35,17 @@ import { CartBar } from "@/components/CartBar";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import {
 	useBusinessCatalog,
+	productHasOptions,
 	type CatalogProduct,
 } from "@/hooks/useBusinessCatalog";
 import { useFavorite } from "@/hooks/useFavorites";
 import { toCartItem } from "@/utils/cartItem";
 import { useAddToCart } from "@/hooks/useAddToCart";
+import { shareBusiness } from "@/utils/share";
 import { productBlockReason } from "@/utils/productAvailability";
+
+/** Recorrido de scroll (px) en el que la barra fija pasa de invisible a completa, desde que el título empieza a ocultarse. */
+const FADE_DISTANCE = 60;
 
 export const BusinessDetailScreen = () => {
 	const { colors } = useTheme();
@@ -110,11 +118,51 @@ const Detail = ({ business }: { business: Business }) => {
 	const cart = useAppStore((s) => s.cart);
 	const [searching, setSearching] = useState(false);
 	const [query, setQuery] = useState("");
+	const listRef = useRef<SectionList<any>>(null);
+	const titleY = useRef(0);
+	const [collapsed, setCollapsed] = useState(false);
+	const [activeIndex, setActiveIndex] = useState(0);
+	const onTitleY = useCallback((y: number) => {
+		titleY.current = y;
+	}, []);
+	const fade = useRef(new Animated.Value(0)).current;
+	// Deja los íconos de la barra a la misma distancia de la barra de estado que los botones de la portada:
+	// allí el botón (36) arranca en el inset compensado y aquí la fila de la barra (48) los centra, de ahí el -6.
+	const barInset = Math.max(insets.top - 30, Spacing.sm) - 6;
+	const barTotal = barInset + STICKY_BAR_HEIGHT;
+
+	// La barra fija se desvanece de forma gradual en cuanto el título del negocio empieza a ocultarse bajo la barra de estado.
+	const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+		if (titleY.current <= 0) return;
+		const t = (e.nativeEvent.contentOffset.y - (titleY.current - barInset)) / FADE_DISTANCE;
+		const v = Math.min(1, Math.max(0, t));
+		fade.setValue(v);
+		setCollapsed(v > 0.3);
+	};
+
+	// Tras tocar una categoría se fija como activa: la fila previa queda detrás de la barra pero sigue "visible" y la desplazaría una posición.
+	// Se libera cuando el usuario vuelve a arrastrar la lista.
+	const pinnedIndex = useRef<number | null>(null);
+
+	// La categoría activa es la de la primera fila visible.
+	const onViewable = useRef(({ viewableItems }: { viewableItems: { section?: { title: string } }[] }) => {
+		if (pinnedIndex.current !== null) return;
+		const first = viewableItems.find((v) => v.section)?.section;
+		if (first) setActiveIndex(dataRef.current.findIndex((s) => s.title === first.title));
+	}).current;
+
+	const selectSection = (sectionIndex: number) => {
+		pinnedIndex.current = sectionIndex;
+		setActiveIndex(sectionIndex);
+		listRef.current?.scrollToLocation({ sectionIndex, itemIndex: 0, viewOffset: barTotal, animated: true });
+	};
 
 
 	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 
 	const data = useMemo(() => buildStorefrontData(sections, query), [sections, query]);
+	const dataRef = useRef(data);
+	dataRef.current = data;
 
 	const inCart = useMemo(() => {
 		const counts: Record<string, number> = {};
@@ -126,16 +174,13 @@ const Detail = ({ business }: { business: Business }) => {
 	const openProduct = (p: CatalogProduct) =>
 		navigation.navigate("ProductDetail", { business, productId: p.id });
 
-	// "+" agrega al instante lo que no tiene opciones; con opciones abre su página para elegirlas.
+	// "+" agrega al instante lo que no tiene opciones; con extras o instrucciones abre su página, y ahí se pide cada
+	// variante (también con el producto ya en el carrito, el "+" abre el detalle para otra variante).
 	const quickAdd = (p: CatalogProduct) =>
-		p.groups.length > 0 ? openProduct(p) : addToCart(toCartItem(p));
+		productHasOptions(p) ? openProduct(p) : addToCart(toCartItem(p));
 
-	// Con el producto ya en el carrito: "+" suma una pieza (con opciones abre su página para elegirlas) y "−" quita una
-	// de la última variante agregada, sin tener que entrar al carrito.
-	const stepUp = (p: CatalogProduct) =>
-		p.groups.length > 0
-			? openProduct(p)
-			: incrementItem(toCartItem(p).lineId);
+	// Solo los productos sin opciones tienen stepper: "+" suma a su única línea y "−" le quita una.
+	const stepUp = (p: CatalogProduct) => incrementItem(toCartItem(p).lineId);
 	const stepDown = (p: CatalogProduct) => {
 		const line = [...cart].reverse().find((c) => c.productId === p.id);
 		if (line) decrementItem(line.lineId);
@@ -146,10 +191,7 @@ const Detail = ({ business }: { business: Business }) => {
 		setQuery("");
 	};
 
-	const share = () =>
-		Share.share({
-			message: `Mira ${business.name} en Coco 🥥\n${business.address}`,
-		}).catch((err) => console.error("Error al compartir:", err));
+	const share = () => shareBusiness(business);
 
 	const openMenu = () =>
 		showContextMenu(business.name, [
@@ -163,17 +205,6 @@ const Detail = ({ business }: { business: Business }) => {
 					/>
 				),
 				onPress: toggleLike,
-			},
-			{
-				label: "Compartir",
-				icon: (
-					<Ionicons
-						name="share-outline"
-						size={22}
-						color={colors.clientBg}
-					/>
-				),
-				onPress: share,
 			},
 			{
 				label: "Buscar en la tienda",
@@ -206,9 +237,11 @@ const Detail = ({ business }: { business: Business }) => {
 		<StorefrontHeader
 			business={business}
 			topInset={insets.top}
+			onTitleY={onTitleY}
 			left={<StorefrontRoundButton icon="arrow-back" label="Volver" onPress={() => navigation.goBack()} />}
 			right={
 				<>
+					<StorefrontRoundButton icon="share-social-outline" label="Compartir tienda" onPress={share} />
 					<StorefrontRoundButton icon="search-outline" label="Buscar en la tienda" onPress={() => setSearching(true)} />
 					<StorefrontRoundButton
 						icon={liked ? "heart" : "heart-outline"}
@@ -279,11 +312,36 @@ const Detail = ({ business }: { business: Business }) => {
 					)}
 				</View>
 			)}
+			{!searching && (
+				<StorefrontStickyBar
+					name={business.name}
+					topInset={barInset}
+					opacity={fade}
+					interactive={collapsed}
+					titles={data.map((s) => s.title)}
+					activeIndex={activeIndex}
+					onSelect={selectSection}
+					onBack={() => navigation.goBack()}
+					onSearch={() => setSearching(true)}
+				/>
+			)}
 			<SectionList
+				ref={listRef}
 				sections={data}
 				keyExtractor={(p) => p.id}
 				keyboardShouldPersistTaps="handled"
-				ListHeaderComponent={searching ? undefined : header}
+				onScroll={onScroll}
+				onScrollBeginDrag={() => (pinnedIndex.current = null)}
+				scrollEventThrottle={16}
+				onViewableItemsChanged={onViewable}
+				onScrollToIndexFailed={(info) => {
+					// El destino aún no se ha dibujado: se acerca por la altura media y se reintenta.
+					listRef.current?.getScrollResponder()?.scrollTo({ y: info.averageItemLength * info.index, animated: false });
+					setTimeout(() => listRef.current?.scrollToLocation({ sectionIndex: activeIndex, itemIndex: 0, viewOffset: barTotal, animated: true }), 100);
+				}}
+				ListHeaderComponent={
+					searching ? undefined : header
+				}
 				stickySectionHeadersEnabled={false}
 				refreshControl={
 					<RefreshControl

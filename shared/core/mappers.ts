@@ -138,6 +138,7 @@ export const mapProduct = (
 	durationMinutes: row.duration_minutes,
 	imageUrl: row.show_image === false ? undefined : (row.image_url ?? undefined),
 	showImage: row.show_image !== false,
+	allowNote: row.allow_note === true,
 	isAvailable: row.is_available,
 	soldOutUntil: row.sold_out_until ? new Date(row.sold_out_until) : null,
 	maxPerOrder: row.max_per_order,
@@ -202,6 +203,7 @@ export const mapOrder = (
 	items: items.map(mapOrderItem),
 	offeredCount,
 	notes: row.notes ?? undefined,
+	driverNotes: row.driver_notes ?? undefined,
 	deliveryAddress: row.delivery_address_text,
 	deliveryLocation:
 		(row.delivery_location as unknown as GeoLocation | null) ?? undefined,
@@ -252,4 +254,7 @@ export const mapOrder = (
 	createdAt: toDate(row.created_at),
 	updatedAt: toDate(row.updated_at),
 	deliveredAt: toOptionalDate(row.delivered_at),
+	cashHandedAt: toOptionalDate(row.cash_handed_at),
+	cashConfirmedAt: toOptionalDate(row.cash_confirmed_at),
+	cashReportOpenAt: toOptionalDate(row.cash_report_open_at),
 });

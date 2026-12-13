@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	Keyboard,
 	KeyboardAvoidingView,
+	Linking,
 	ActivityIndicator,
 	ScrollView,
 	StyleSheet,
@@ -18,7 +19,9 @@ import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useDialog } from "@coco/shared/providers";
-import { InputField } from "@coco/shared/components/InputField";
+import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
+import type { MapTarget } from "@coco/shared/utils/maps";
+import { NoteButton } from "@coco/shared/components/NoteButton";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
@@ -58,8 +61,11 @@ export const CheckoutScreen = () => {
 	const [chosen, setChosen] = useState<Fulfillment | null>(null);
 	const fulfillment = chosen && options.includes(chosen) ? chosen : options[0];
 	const [addressOpen, setAddressOpen] = useState(false);
+	const [routeTo, setRouteTo] = useState<MapTarget | null>(null);
 	const notes = useAppStore((s) => s.cartNote);
 	const setNotes = useAppStore((s) => s.setCartNote);
+	const driverNotes = useAppStore((s) => s.cartDriverNote);
+	const setDriverNotes = useAppStore((s) => s.setCartDriverNote);
 	const [place, setPlace] = useState<"at_business" | "at_client" | null>(null);
 	const [at, setAt] = useState<Date | null>(null);
 	const [pickerOpen, setPickerOpen] = useState(false);
@@ -150,7 +156,7 @@ export const CheckoutScreen = () => {
 		try {
 			const orderId = await (fulfillment === "service"
 				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
-				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, notes, requestId: requestId.current }));
+				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current }));
 			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
 			await finishLoaderCycle();
 			navigation.popToTop();
@@ -242,13 +248,38 @@ export const CheckoutScreen = () => {
 				{fulfillment === "pickup" && (
 					<Block title="Recoges en">
 						<Text style={{ color: colors.textPrimaryLight }}>{business.address}</Text>
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Listo en unos {business.prepTimeMinutes} min tras confirmarlo.
-						</Text>
+						<View style={styles.routeRow}>
+							<Text style={{ flex: 1, color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								Listo en ~{business.prepTimeMinutes} min
+							</Text>
+							<TouchableOpacity
+								style={styles.routeBtn}
+								onPress={() => setRouteTo({ location: business.location, text: business.address })}
+								activeOpacity={0.6}
+								accessibilityRole="button"
+							>
+								<Ionicons name="navigate" size={14} color={colors.clientBg} />
+								<Text style={{ color: colors.clientBg, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>Cómo llegar</Text>
+							</TouchableOpacity>
+						</View>
 					</Block>
 				)}
 
-				<InputField label="Notas del pedido (opcional)" value={notes} onChangeText={setNotes} placeholder="Algo que el negocio deba saber" multiline maxLength={300} />
+				<Block title="Notas para el negocio">
+					<NoteButton title="Notas para el negocio" placeholder="Agregar nota para el negocio" value={notes} onChange={setNotes} maxLength={300} />
+				</Block>
+				{fulfillment === "delivery" && (
+					<Block title="Notas para el repartidor">
+						<NoteButton
+							title="Notas para el repartidor"
+							placeholder="Ej. casa azul, toca el timbre"
+							value={driverNotes}
+							onChange={setDriverNotes}
+							maxLength={300}
+							hint="Lo verá el repartidor cuando acepte tu pedido."
+						/>
+					</Block>
+				)}
 
 				<Block title="Resumen">
 					{cart.map((i) => (
@@ -323,6 +354,15 @@ export const CheckoutScreen = () => {
 				/>
 			</View>
 
+			<MapPickerSheet
+				target={routeTo}
+				onClose={() => setRouteTo(null)}
+				onOpen={(url) =>
+					Linking.openURL(url).catch(() =>
+						showDialog({ title: "No se pudo abrir el mapa", message: "Verifica que tengas una app de mapas.", intent: "error" }),
+					)
+				}
+			/>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
 			<ServiceSlotPicker
 				visible={pickerOpen}
@@ -367,6 +407,8 @@ const Pill = ({ text, active, onPress }: { text: string; active: boolean; onPres
 };
 
 const styles = StyleSheet.create({
+	routeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	routeBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
 	flex: { flex: 1 },
 	container: { flex: 1 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },

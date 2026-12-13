@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
+import { BiometricGate } from "@coco/shared/components/BiometricGate";
 import { MainNavigator } from "@/navigation/MainNavigator";
 import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -47,6 +48,7 @@ function AppContent() {
 		return (
 			<CocoSplash
 				color={currentColors.adminBg}
+				glyph="admin"
 				label="Admin"
 				onFinish={() => setSplashDone(true)}
 			/>
@@ -55,7 +57,7 @@ function AppContent() {
 
 	// Un solo loader durante toda la espera (sesión y carga de la primera pantalla): siempre es el mismo elemento, en la
 	// misma posición, así que no se desmonta ni se reinicia al pasar de una fase a otra (eso producía un microcorte).
-	const loader = <CocoLoader overlay root visible={holdLoader} color={currentColors.adminBg} />;
+	const loader = <CocoLoader overlay root glyph="admin" visible={holdLoader} color={currentColors.adminBg} />;
 
 	// Cargas posteriores (p. ej. al iniciar sesión): solo el loader.
 	if (isLoadingAuth) return <>{null}{loader}</>;
@@ -76,7 +78,13 @@ function AppContent() {
 					<ContextMenuProvider>
 						<DialogProvider>
 							<NavigationContainer theme={CocoAppTheme}>
-								{user ? <MainNavigator /> : <AuthStack />}
+								{user ? (
+								<BiometricGate>
+									<MainNavigator />
+								</BiometricGate>
+							) : (
+								<AuthStack />
+							)}
 							</NavigationContainer>
 						</DialogProvider>
 					</ContextMenuProvider>

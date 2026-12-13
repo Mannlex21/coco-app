@@ -111,6 +111,19 @@ export const cashToBusiness = (order: DriverOrder) => Math.max(0, order.total - 
 /** Lo que el negocio le debe al repartidor cuando el efectivo no alcanza para su tarifa (solo con delivery_free_requires_fee_cover = 0). */
 export const businessOwesDriver = (order: DriverOrder) => Math.max(0, driverShare(order) - order.total);
 
+/**
+ * Efectivo que el repartidor independiente aun debe llevarle al negocio: el pedido ya termino con el cliente, pero la
+ * rendicion sigue abierta hasta que el negocio confirma que lo recibio (cashConfirmedAt).
+ */
+export const owesCash = (order: DriverOrder) =>
+	order.status === "delivered" &&
+	!isErrand(order) &&
+	order.fulfillment === "delivery" &&
+	order.driverType === "independent" &&
+	order.paymentStatus === "paid" &&
+	!order.cashConfirmedAt &&
+	cashToBusiness(order) > 0;
+
 export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();

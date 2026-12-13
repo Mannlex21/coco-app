@@ -122,6 +122,7 @@ export const ProductForm = () => {
 		price: "",
 		imageUrl: "",
 		showImage: true,
+		allowNote: false,
 		isAvailable: true,
 		compareAtPrice: "",
 		maxPerOrder: "",
@@ -153,6 +154,7 @@ export const ProductForm = () => {
 						price: currentProduct.price?.toString() || "",
 						imageUrl: currentProduct.imageUrl || "",
 						showImage: currentProduct.showImage,
+						allowNote: currentProduct.allowNote,
 						isAvailable: currentProduct.isAvailable,
 						compareAtPrice:
 							currentProduct.compareAtPrice?.toString() || "",
@@ -255,6 +257,7 @@ export const ProductForm = () => {
 				price: Number.parseFloat(formData.price) || 0,
 				imageUrl: formData.showImage ? formData.imageUrl : "",
 				showImage: formData.showImage,
+				allowNote: formData.allowNote,
 				isAvailable: formData.isAvailable,
 				compareAtPrice,
 				maxPerOrder: toPositiveInt(formData.maxPerOrder),
@@ -710,6 +713,19 @@ export const ProductForm = () => {
 					maxLength={5}
 					editable={!loadings.save}
 				/>
+
+				{formData.kind === "product" && (
+					<View style={[styles.divider]}>
+						<ToggleField
+							label="Instrucciones especiales"
+							activeDescription="El cliente puede dejar una nota para este producto"
+							inactiveDescription="Sin notas del cliente"
+							value={formData.allowNote}
+							onValueChange={(val) => setFormData({ ...formData, allowNote: val })}
+							disabled={loadings.save}
+						/>
+					</View>
+				)}
 
 				<View style={[styles.divider]}>
 					<ToggleField

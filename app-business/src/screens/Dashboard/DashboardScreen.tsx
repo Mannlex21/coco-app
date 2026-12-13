@@ -16,6 +16,7 @@ import {
 	PendingOrdersCard,
 	RatingsCard,
 } from "@/screens/Dashboard/components";
+import { BusinessCashDue } from "@/screens/Orders/components/BusinessCashDue";
 
 export const DashboardScreen = () => {
 	const { colors } = useTheme();
@@ -31,6 +32,7 @@ export const DashboardScreen = () => {
 	const cards = [
 		<StatusCard key="status" />,
 		canOrders && <PendingOrdersCard key="pending" />,
+		canOrders && <BusinessCashDue key="cash" />,
 		canSales && <SummaryCards key="summary" />,
 		canSales && <OrderVolumeCard key="volume" />,
 		canSales && <TopProductsCard key="top" />,

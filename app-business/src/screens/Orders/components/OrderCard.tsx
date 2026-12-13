@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Order } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
+	BorderRadius,
 	FontSize,
 	FontWeight,
 	Spacing,
@@ -39,7 +40,13 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 		<TouchableOpacity
 			activeOpacity={0.8}
 			onPress={() => onPress(order)}
-			style={[styles.card, { borderBottomColor: colors.borderLight }]}
+			style={[
+				styles.card,
+				{
+					backgroundColor: colors.surfaceLight,
+					borderColor: isNew ? colors.businessBg : colors.borderLight,
+				},
+			]}
 		>
 			<View style={styles.topRow}>
 				<Text
@@ -84,7 +91,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 				</Text>
 			</View>
 
-			<View style={styles.bottomRow}>
+			<View style={[styles.bottomRow, { borderTopColor: colors.borderLight }]}>
 				<Text
 					style={[styles.meta, { color: colors.textSecondaryLight }]}
 				>
@@ -105,10 +112,10 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 
 const styles = StyleSheet.create({
 	card: {
-		paddingHorizontal: Spacing.md,
-		paddingVertical: Spacing.md,
-		borderBottomWidth: StyleSheet.hairlineWidth,
-		gap: Spacing.xs + 2,
+		borderRadius: BorderRadius.lg,
+		borderWidth: 1,
+		padding: Spacing.md,
+		gap: Spacing.xs,
 	},
 	topRow: {
 		flexDirection: "row",
@@ -123,7 +130,9 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
+		borderTopWidth: StyleSheet.hairlineWidth,
 		marginTop: Spacing.xs,
+		paddingTop: Spacing.sm,
 	},
 	meta: { fontSize: FontSize.sm },
 	total: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },

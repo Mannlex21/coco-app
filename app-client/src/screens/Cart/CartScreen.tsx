@@ -16,7 +16,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { cartItemUnitPrice, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
-import { InputField } from "@coco/shared/components/InputField";
+import { NoteButton } from "@coco/shared/components/NoteButton";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
@@ -68,8 +68,20 @@ export const CartScreen = () => {
 						keyExtractor={(i) => i.lineId}
 						contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.md }}
 						keyboardShouldPersistTaps="handled"
+						// Android desmonta de la ventana las filas que salen del encuadre al abrirse el teclado; el modal de la nota
+						// vive dentro del pie de esta lista y se cerraba con él (el teclado aparecía y se iba al instante).
+						removeClippedSubviews={false}
 						ListHeaderComponent={
 							<View style={styles.bizRow}>
+								{/* Logo, nombre y giro abren la tienda para agregar más. */}
+								<TouchableOpacity
+									style={styles.bizLink}
+									disabled={!businessId}
+									onPress={() => navigation.navigate("BusinessDetail", { businessId })}
+									activeOpacity={0.7}
+									accessibilityRole="button"
+									accessibilityLabel="Abrir la tienda para agregar más"
+								>
 								<BusinessImage kind="logo" uri={business?.logoUrl} style={styles.bizLogo} />
 								<View style={{ flex: 1 }}>
 									{loading ? (
@@ -83,19 +95,24 @@ export const CartScreen = () => {
 										{isService ? "Servicios por agendar" : "Productos"}
 									</Text>
 								</View>
+								</TouchableOpacity>
 								<Text accessibilityRole="button" onPress={confirmClear} style={{ color: colors.error, fontWeight: FontWeight.semibold }}>
 									Vaciar
 								</Text>
 							</View>
 						}
-						renderItem={({ item }) => <CartLine item={item} />}
+						renderItem={({ item }) => (
+							<CartLine
+								item={item}
+								onOpen={() => navigation.push("ProductDetail", { business, businessId, productId: item.productId, editLineId: item.lineId })}
+							/>
+						)}
 						ListFooterComponent={
-							<InputField
-								label="Notas del pedido (opcional)"
+							<NoteButton
+								title="Notas del pedido"
+								placeholder="Agregar nota para el negocio"
 								value={note}
-								onChangeText={useAppStore.getState().setCartNote}
-								placeholder="Algo que el negocio deba saber"
-								multiline
+								onChange={useAppStore.getState().setCartNote}
 								maxLength={300}
 							/>
 						}
@@ -132,7 +149,7 @@ export const CartScreen = () => {
 	);
 };
 
-const CartLine = ({ item }: { item: CartItem }) => {
+const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 	const { colors } = useTheme();
 	const { incrementItem, decrementItem } = useAppStore.getState();
 	const atMax = item.quantity >= (item.maxPerOrder ?? Infinity);
@@ -146,7 +163,7 @@ const CartLine = ({ item }: { item: CartItem }) => {
 
 	return (
 		<View style={[styles.line, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}>
-			<View style={styles.lineTop}>
+			<TouchableOpacity style={styles.lineTop} onPress={onOpen} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Ver ${item.productName}`}>
 				{item.imageUrl ? (
 					<Image source={{ uri: item.imageUrl }} style={styles.thumb} />
 				) : item.showImage === false ? null : (
@@ -162,6 +179,11 @@ const CartLine = ({ item }: { item: CartItem }) => {
 							{m.price > 0 ? ` (${formatMoney(m.price)})` : ""}
 						</Text>
 					))}
+					{!!item.note && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, fontStyle: "italic" }} numberOfLines={2} ellipsizeMode="tail">
+							{item.note}
+						</Text>
+					)}
 					{details.length > 0 && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{details.join(" · ")}</Text>
 					)}
@@ -172,7 +194,7 @@ const CartLine = ({ item }: { item: CartItem }) => {
 				<Text style={[styles.lineTotal, { color: colors.textPrimaryLight }]}>
 					{formatMoney(cartItemUnitPrice(item) * item.quantity)}
 				</Text>
-			</View>
+			</TouchableOpacity>
 
 			<View style={styles.lineBottom}>
 				<View style={styles.stepper}>
@@ -196,6 +218,7 @@ const CartLine = ({ item }: { item: CartItem }) => {
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	bizRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.xs },
+	bizLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	bizLogo: { width: 40, height: 40, borderRadius: BorderRadius.md },
 	biz: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	line: { padding: Spacing.md, gap: Spacing.sm, borderWidth: 1, borderRadius: BorderRadius.lg },

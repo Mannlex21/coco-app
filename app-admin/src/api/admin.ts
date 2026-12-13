@@ -157,6 +157,27 @@ export interface ClientReport {
 	resolved_at: string | null;
 }
 
+/** Reporte de dinero de la rendición del efectivo (repartidor independiente ↔ negocio). */
+export interface CashReport {
+	report_id: string;
+	order_id: string;
+	business_name: string | null;
+	driver_name: string | null;
+	reporter_role: "driver" | "business";
+	kind: "amount_differs" | "no_cash" | "other";
+	note: string | null;
+	/** Lo que el repartidor debe entregar: total del pedido menos su tarifa. */
+	cash_due: number;
+	driver_fee: number;
+	total: number;
+	cash_handed_at: string | null;
+	delivered_at: string | null;
+	status: "open" | "settled" | "dismissed";
+	admin_note: string | null;
+	created_at: string;
+	resolved_at: string | null;
+}
+
 export interface AdminOrder {
 	id: string;
 	status: string;
@@ -287,6 +308,21 @@ export const listClientReports = (status: ReportStatus | null, offset = 0) =>
 		p_status: status,
 		p_limit: PAGE_SIZE,
 		p_offset: offset,
+	});
+
+export const listCashReports = (status: CashReport["status"] | null, offset = 0) =>
+	call<CashReport[]>("app_admin_cash_reports", {
+		p_status: status,
+		p_limit: PAGE_SIZE,
+		p_offset: offset,
+	});
+
+/** settled = el efectivo sí se entregó (cierra la rendición); false = no procede y la rendición se reabre. */
+export const resolveCashReport = (a: { id: string; settled: boolean; note: string }) =>
+	call<void>("app_admin_resolve_cash_report", {
+		p_id: a.id,
+		p_settled: a.settled,
+		p_note: a.note.trim(),
 	});
 
 export const resolveClientReport = (a: { id: string; upheld: boolean; note: string; action: "warning" | "suspend" | null }) =>

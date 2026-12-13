@@ -7,14 +7,17 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	getDashboard,
 	listBusinesses,
+	listCashReports,
 	listClientReports,
 	listDriverRequests,
 	listReports,
+	resolveCashReport,
 	resolveClientReport,
 	resolveReport,
 	reviewDriver,
 	setBusinessStatus,
 	type AdminBusiness,
+	type CashReport,
 	type ClientReport,
 	type DriverRequest,
 	type ServiceReport,
@@ -27,7 +30,7 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "drivers" | "reports" | "noshows" | "history";
+type Section = "businesses" | "drivers" | "reports" | "noshows" | "cash" | "history";
 
 export const PendingScreen = () => {
 	const route = useRoute<any>();
@@ -38,6 +41,7 @@ export const PendingScreen = () => {
 	}, [route.params?.section, route.params?.nonce]);
 	const { data: counts, reload } = useAdminData(getDashboard, []);
 	const { data: driverRequests, reload: reloadDrivers } = useAdminData(() => listDriverRequests(), []);
+	const { data: openCash, reload: reloadCash } = useAdminData(() => listCashReports("open"), []);
 	const driversPending = driverRequests?.filter((d) => d.approval === "pending").length;
 
 	return (
@@ -50,6 +54,7 @@ export const PendingScreen = () => {
 					{ value: "drivers", label: "Repartidores", count: driversPending },
 					{ value: "reports", label: "Reembolsos", count: counts?.reports_open },
 					{ value: "noshows", label: "Inasistencias", count: counts?.client_reports_open },
+					{ value: "cash", label: "Efectivo", count: openCash?.length },
 					{ value: "history", label: "Historial" },
 				]}
 			/>
@@ -57,6 +62,7 @@ export const PendingScreen = () => {
 			{section === "drivers" && <DriverRequests onChanged={reloadDrivers} />}
 			{(section === "reports" || section === "history") && <Reports openOnly={section === "reports"} onChanged={reload} />}
 			{section === "noshows" && <ClientReports onChanged={reload} />}
+			{section === "cash" && <CashReports onChanged={reloadCash} />}
 		</TabScreen>
 	);
 };
@@ -451,3 +457,99 @@ const styles = StyleSheet.create({
 	reason: { fontSize: FontSize.md, fontStyle: "italic" },
 	note: { fontSize: FontSize.md },
 });
+
+// ------------------------------------------------------------------ efectivo de repartidores independientes
+
+const CASH_KIND_LABEL: Record<CashReport["kind"], string> = {
+	amount_differs: "El monto no coincide",
+	no_cash: "No se entregó / no se recibió el efectivo",
+	other: "Otro problema",
+};
+
+const CashReports = ({ onChanged }: { onChanged: () => void }) => {
+	const { colors } = useTheme();
+	const { busy, run } = useRunAction();
+	const [resolving, setResolving] = useState<CashReport | null>(null);
+	const [showAll, setShowAll] = useState(false);
+	const list = usePagedList((offset) => listCashReports(showAll ? null : "open", offset), [showAll]);
+
+	const fields: FormField[] = [
+		{
+			key: "decision",
+			type: "choice",
+			label: "Resolución",
+			initial: "settled",
+			options: [
+				{ value: "settled", label: "El efectivo sí se entregó (cerrar la cuenta)" },
+				{ value: "dismissed", label: "No procede (sigue pendiente de entregarse)" },
+			],
+		},
+		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, hint: "Se les avisa al repartidor y al negocio y queda en el registro de actividad." },
+	];
+
+	const STATUS = {
+		open: { label: "Abierto", tone: "warning" },
+		settled: { label: "Cuenta cerrada", tone: "success" },
+		dismissed: { label: "Reabierto", tone: "neutral" },
+	} as const;
+
+	return (
+		<>
+			<View style={styles.switchRow}>
+				<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>Incluir ya resueltos</Text>
+				<Switch value={showAll} onValueChange={setShowAll} trackColor={{ true: colors.textPrimaryLight }} />
+			</View>
+			<PagedCards
+				list={list}
+				keyOf={(r) => r.report_id}
+				emptyTitle={showAll ? "Aún no hay reportes" : "Sin reportes abiertos"}
+				emptyText="Aquí llegan los problemas de dinero que reportan repartidores independientes y negocios al entregar el efectivo."
+				render={(r) => (
+					<Card>
+						<View style={styles.head}>
+							<Text style={[styles.title, styles.flex, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+								{r.business_name ?? "Negocio"}
+							</Text>
+							<Badge label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
+						</View>
+						<Text style={[styles.reason, { color: colors.textPrimaryLight }]}>{CASH_KIND_LABEL[r.kind]}</Text>
+						{!!r.note && <Text style={[styles.note, { color: colors.textSecondaryLight }]}>“{r.note}”</Text>}
+						<InfoLine label="Reportó" value={r.reporter_role === "driver" ? "El repartidor" : "El negocio"} />
+						<InfoLine label="Repartidor" value={r.driver_name ?? "—"} />
+						<InfoLine label="Efectivo a entregar" value={money(r.cash_due)} />
+						<InfoLine label="Total / tarifa del repartidor" value={`${money(r.total)} / ${money(r.driver_fee)}`} />
+						<InfoLine label="Marcado como entregado" value={r.cash_handed_at ? fmtDateTime(r.cash_handed_at) : "No"} />
+						{!!r.delivered_at && <InfoLine label="Pedido entregado" value={fmtDateTime(r.delivered_at)} />}
+						<InfoLine label="Reportado" value={fmtDateTime(r.created_at)} />
+						{r.status !== "open" && !!r.admin_note && (
+							<Text style={[styles.note, { color: colors.textSecondaryLight }]}>Nota: {r.admin_note}</Text>
+						)}
+						<ActionBar>
+							{r.status === "open" && <ActionButton label="Resolver" icon="hammer-outline" tone="warning" filled disabled={busy} onPress={() => setResolving(r)} />}
+										</ActionBar>
+					</Card>
+				)}
+			/>
+			<FormModal
+				visible={!!resolving}
+				title="Resolver reporte de efectivo"
+				message={resolving?.business_name ?? undefined}
+				fields={fields}
+				confirmText="Resolver"
+				loading={busy}
+				onClose={() => setResolving(null)}
+				onSubmit={async (v: FormValues) => {
+					if (!resolving) return;
+					const ok = await run(() =>
+						resolveCashReport({ id: resolving.report_id, settled: v.decision === "settled", note: String(v.note) }),
+					);
+					if (ok) {
+						setResolving(null);
+						list.reload();
+						onChanged();
+					}
+				}}
+			/>
+		</>
+	);
+};

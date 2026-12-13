@@ -8,6 +8,7 @@ import { useSupabaseContext } from "@coco/shared/providers";
 import { formatSchedule } from "@coco/shared/utils/weeklySchedule";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton } from "@coco/shared/components";
+import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
 /** Empleado con vínculos activos pero ninguno en horario: no entra hasta que empiece su turno. */
 export const OutOfShiftScreen = () => {
@@ -36,7 +37,7 @@ export const OutOfShiftScreen = () => {
 			</View>
 
 			<View style={styles.actions}>
-				<PrimaryButton title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
+				<PrimaryButton title="Cerrar sesión" onPress={() => signOutKeepingBiometric(supabase)} />
 			</View>
 		</View>
 	);

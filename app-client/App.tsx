@@ -12,10 +12,22 @@ import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { AddressLocatorContext } from "@coco/shared/hooks/useAddressLocator";
-import { useExpoAddressLocator } from "@/hooks/useExpoAddressLocator";
+import { useExpoAddressLocator } from "@coco/shared/hooks/useExpoAddressLocator";
 import { useAppFonts, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
+
+// Enlaces compartidos (ver src/utils/share.ts): abren la tienda o el producto. Sin sesión no hay MainNavigator
+// y el enlace se ignora.
+const LINKING = {
+	prefixes: ["coco-client://"],
+	config: {
+		screens: {
+			BusinessDetail: "business/:businessId",
+			ProductDetail: "product/:businessId/:productId",
+		},
+	},
+};
 
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
@@ -53,6 +65,7 @@ function AppContent() {
 		return (
 			<CocoSplash
 				color={currentColors.clientBg}
+				glyph="client"
 				label="Cliente"
 				onFinish={() => setSplashDone(true)}
 			/>
@@ -61,7 +74,7 @@ function AppContent() {
 
 	// Un solo loader durante toda la espera (sesión y carga de la primera pantalla): siempre es el mismo elemento, en la
 	// misma posición, así que no se desmonta ni se reinicia al pasar de una fase a otra (eso producía un microcorte).
-	const loader = <CocoLoader overlay root visible={holdLoader} color={currentColors.clientBg} />;
+	const loader = <CocoLoader overlay root glyph="client" visible={holdLoader} color={currentColors.clientBg} />;
 
 	// Cargas posteriores (p. ej. al iniciar sesión): solo el loader.
 	if (isLoadingAuth) return <>{null}{loader}</>;
@@ -82,7 +95,7 @@ function AppContent() {
 					<ContextMenuProvider>
 						<DialogProvider>
 							<AddressLocatorContext.Provider value={addressLocator}>
-								<NavigationContainer theme={CocoAppTheme}>
+								<NavigationContainer theme={CocoAppTheme} linking={LINKING}>
 									{user ? (
 										<MainNavigator />
 									) : (
