@@ -24,7 +24,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
-      "package": "com.coco_app.driver",
+      "package": "com.mannlex21.coco_app.driver",
       "googleServicesFile": "./google-services.json"
     },
     "web": {

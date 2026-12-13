@@ -24,7 +24,7 @@
 			},
 			"predictiveBackGestureEnabled": false,
 			"softwareKeyboardLayoutMode": "pan",
-			"package": "com.coco_app.business",
+			"package": "com.mannlex21.coco_app.business",
 			"googleServicesFile": "./google-services.json"
 		},
 		"web": {
