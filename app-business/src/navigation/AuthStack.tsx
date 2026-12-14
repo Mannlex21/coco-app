@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { LoginScreen } from "@/screens/Start/LoginScreen";
 import { ForgotPasswordScreen } from "@coco/shared/screens/ForgotPasswordScreen";
+import { ConfirmEmailScreen } from "@coco/shared/screens/ConfirmEmailScreen";
 import { RegisterScreen } from "@/screens/Start/RegisterScreen";
 
 interface AuthStackProps {
@@ -14,19 +15,39 @@ export const AuthStack: React.FC<AuthStackProps> = ({
 	setIsRegistering,
 }) => {
 	const [isRecovering, setIsRecovering] = useState(false);
+	// Correo por confirmar: al registrarse (el código ya se envió) o al intentar entrar sin confirmar (se reenvía).
+	const [confirming, setConfirming] = useState<{ email: string; resend: boolean } | null>(null);
+
+	if (confirming) {
+		return (
+			<ConfirmEmailScreen
+				role="business"
+				email={confirming.email}
+				resendOnMount={confirming.resend}
+				onBack={() => {
+					setConfirming(null);
+					setIsRegistering(false);
+				}}
+			/>
+		);
+	}
 
 	if (isRecovering) {
 		return <ForgotPasswordScreen role="business" onBack={() => setIsRecovering(false)} />;
 	}
 
 	if (isRegistering) {
-		return <RegisterScreen onBack={() => setIsRegistering(false)} />;
+		return <RegisterScreen
+				onBack={() => setIsRegistering(false)}
+				onConfirmEmail={(email) => setConfirming({ email, resend: false })}
+			/>;
 	}
 
 	return (
 		<LoginScreen
 			onRegister={() => setIsRegistering(true)}
 			onForgotPassword={() => setIsRecovering(true)}
+			onConfirmEmail={(email) => setConfirming({ email, resend: true })}
 		/>
 	);
 };

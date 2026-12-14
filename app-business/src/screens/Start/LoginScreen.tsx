@@ -33,11 +33,13 @@ import { AccessModeSelector } from "@/components/AccessModeSelector";
 interface LoginProps {
 	onRegister: () => void;
 	onForgotPassword: () => void;
+	onConfirmEmail: (email: string) => void;
 }
 
 export const LoginScreen: React.FC<LoginProps> = ({
 	onRegister,
 	onForgotPassword,
+	onConfirmEmail,
 }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -92,8 +94,16 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			if (error.message === "Invalid login credentials") {
 				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google, usa «Continuar con Google».";
 			} else if (error.message === "Email not confirmed") {
-				errorMessage =
-					"Por favor confirma tu correo electrónico primero.";
+				showDialog({
+					title: "Confirma tu correo",
+					message: "Tu cuenta aún no está activa. Te enviaremos un código nuevo para confirmarla.",
+					type: "options",
+					intent: "info",
+					confirmText: "Confirmar ahora",
+					cancelText: "Cerrar",
+					onConfirm: () => onConfirmEmail(cleanEmail),
+				});
+				return;
 			}
 
 			showDialog({

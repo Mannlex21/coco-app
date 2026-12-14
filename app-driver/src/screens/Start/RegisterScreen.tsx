@@ -24,7 +24,13 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
-export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
+export const RegisterScreen = ({
+	onBack,
+	onConfirmEmail,
+}: {
+	onBack: () => void;
+	onConfirmEmail: (email: string) => void;
+}) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -56,11 +62,19 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 			const { data, error } = await supabase.auth.signUp({
 				email: cleanEmail,
 				password: password,
-				options: { data: { role: "driver" } },
+				options: {
+					data: { role: "driver" },
+					emailRedirectTo: "https://coco.mannlex21.dev/correo-confirmado",
+				},
 			});
 			if (error) throw error;
 			// Con un correo ya registrado Supabase no avisa: devuelve un usuario sin identidades.
 			if (data.user && (data.user.identities?.length ?? 0) === 0) throw new Error("User already registered");
+			// Con «Confirm email» activo no hay sesión hasta confirmar: se pide el código del correo.
+			if (!data.session) {
+				onConfirmEmail(cleanEmail);
+				return;
+			}
 			showDialog({
 				title: "¡Éxito!",
 				message: "Cuenta creada",
