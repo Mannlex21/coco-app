@@ -29,7 +29,7 @@ export const RegisterScreen = ({
 	onConfirmEmail,
 }: {
 	onBack: () => void;
-	onConfirmEmail: (email: string) => void;
+	onConfirmEmail: (email: string, password: string) => void;
 }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -70,9 +70,9 @@ export const RegisterScreen = ({
 			if (error) throw error;
 			// Con un correo ya registrado Supabase no avisa: devuelve un usuario sin identidades.
 			if (data.user && (data.user.identities?.length ?? 0) === 0) throw new Error("User already registered");
-			// Con «Confirm email» activo no hay sesión hasta confirmar: se pide el código del correo.
+			// Con «Confirm email» activo no hay sesión hasta confirmar: se espera a que abra el enlace del correo.
 			if (!data.session) {
-				onConfirmEmail(cleanEmail);
+				onConfirmEmail(cleanEmail, password);
 				return;
 			}
 			showDialog({

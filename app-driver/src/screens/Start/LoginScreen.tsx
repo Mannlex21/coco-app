@@ -32,7 +32,7 @@ import { StatusBar } from "expo-status-bar";
 interface LoginProps {
 	onRegister: () => void;
 	onForgotPassword: () => void;
-	onConfirmEmail: (email: string) => void;
+	onConfirmEmail: (email: string, password: string) => void;
 }
 
 export const LoginScreen: React.FC<LoginProps> = ({
@@ -95,12 +95,12 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			} else if (error.message === "Email not confirmed") {
 				showDialog({
 					title: "Confirma tu correo",
-					message: "Tu cuenta aún no está activa. Te enviaremos un código nuevo para confirmarla.",
+					message: "Tu cuenta aún no está activa. Te enviaremos un correo nuevo con el enlace para confirmarla.",
 					type: "options",
 					intent: "info",
 					confirmText: "Confirmar ahora",
 					cancelText: "Cerrar",
-					onConfirm: () => onConfirmEmail(cleanEmail),
+					onConfirm: () => onConfirmEmail(cleanEmail, password),
 				});
 				return;
 			}

@@ -15,14 +15,15 @@ export const AuthStack: React.FC<AuthStackProps> = ({
 	setIsRegistering,
 }) => {
 	const [isRecovering, setIsRecovering] = useState(false);
-	// Correo por confirmar: al registrarse (el código ya se envió) o al intentar entrar sin confirmar (se reenvía).
-	const [confirming, setConfirming] = useState<{ email: string; resend: boolean } | null>(null);
+	// Correo por confirmar: al registrarse (el correo ya se envió) o al intentar entrar sin confirmar (se reenvía).
+	const [confirming, setConfirming] = useState<{ email: string; password: string; resend: boolean } | null>(null);
 
 	if (confirming) {
 		return (
 			<ConfirmEmailScreen
 				role="driver"
 				email={confirming.email}
+					password={confirming.password}
 				resendOnMount={confirming.resend}
 				onBack={() => {
 					setConfirming(null);
@@ -39,7 +40,7 @@ export const AuthStack: React.FC<AuthStackProps> = ({
 	if (isRegistering) {
 		return <RegisterScreen
 				onBack={() => setIsRegistering(false)}
-				onConfirmEmail={(email) => setConfirming({ email, resend: false })}
+				onConfirmEmail={(email, password) => setConfirming({ email, password, resend: false })}
 			/>;
 	}
 
@@ -47,7 +48,7 @@ export const AuthStack: React.FC<AuthStackProps> = ({
 		<LoginScreen
 			onRegister={() => setIsRegistering(true)}
 			onForgotPassword={() => setIsRecovering(true)}
-			onConfirmEmail={(email) => setConfirming({ email, resend: true })}
+			onConfirmEmail={(email, password) => setConfirming({ email, password, resend: true })}
 		/>
 	);
 };

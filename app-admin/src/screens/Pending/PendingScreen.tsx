@@ -273,7 +273,7 @@ const AdminRequests = ({ onChanged }: { onChanged: () => void }) => {
 				list={list}
 				keyOf={(r) => r.user_id}
 				emptyTitle="Sin solicitudes de acceso"
-				emptyText="Las cuentas de Google que pidan entrar a administración aparecerán aquí."
+				emptyText="Las cuentas (nuevas o de otra app) que pidan entrar a administración aparecerán aquí."
 				render={(r) => (
 					<Card>
 						<View style={styles.head}>

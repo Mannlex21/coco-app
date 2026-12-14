@@ -31,10 +31,12 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
 interface LoginProps {
+	onRegister: () => void;
 	onForgotPassword: () => void;
+	onConfirmEmail: (email: string, password: string) => void;
 }
 
-export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
+export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword, onConfirmEmail }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -95,8 +97,16 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 			if (error.message === "Invalid login credentials") {
 				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google, usa «Continuar con Google».";
 			} else if (error.message === "Email not confirmed") {
-				errorMessage =
-					"Por favor confirma tu correo electrónico primero.";
+				showDialog({
+					title: "Confirma tu correo",
+					message: "Tu cuenta aún no está activa. Te enviaremos un correo nuevo con el enlace para confirmarla.",
+					type: "options",
+					intent: "info",
+					confirmText: "Confirmar ahora",
+					cancelText: "Cerrar",
+					onConfirm: () => onConfirmEmail(cleanEmail, password),
+				});
+				return;
 			}
 
 			showDialog({
@@ -133,7 +143,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 
 				{quickLogin ? (
 					<View style={styles.inputContainer}>
-						<BiometricLoginCard onOther={() => setOtherAccount(true)} />
+						<BiometricLoginCard onOther={() => setOtherAccount(true)} onRegister={onRegister} />
 					</View>
 				) : (
 				<FadeSlide animate={otherAccount} style={styles.inputContainer}>
@@ -191,6 +201,15 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 					</View>
 
 					<GoogleButton />
+
+					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+						¿Ya tienes cuenta de cliente, negocio o repartidor? Entra con ella: un administrador debe aprobar tu acceso.
+					</Text>
+					<TouchableOpacity style={styles.registerBtn} onPress={onRegister}>
+						<Text style={[styles.link, { color: colors.adminBg }]}>
+							¿No tienes cuenta? Regístrate
+						</Text>
+					</TouchableOpacity>
 				</FadeSlide>
 				)}
 			</ScrollView>
@@ -231,5 +250,6 @@ const styles = StyleSheet.create({
 	dividerText: { paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
 	forgotBtn: { alignSelf: "flex-end", paddingVertical: Spacing.sm },
 	link: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
-	registerBtn: { marginTop: Spacing.xl, alignItems: "center" },
+	registerBtn: { marginTop: Spacing.lg, alignItems: "center" },
+	hint: { marginTop: Spacing.lg, textAlign: "center", fontSize: FontSize.sm },
 });

@@ -81,6 +81,17 @@ export function useSessionBootstrap(
 				if (dbUser) {
 					if (role === "admin" || dbUser.role === "admin") {
 						hasRole = role === dbUser.role;
+						// Cuenta de otra app que un administrador aprobó: tiene 'admin' en user_roles sin dejar de ser lo que era.
+						if (!hasRole && role === "admin") {
+							const { data: roles } = await supabase
+								.from("user_roles")
+								.select("role, status")
+								.eq("user_id", supabaseUser.id)
+								.eq("role", "admin");
+							const mine = (roles ?? [])[0];
+							hasRole = !!mine;
+							roleSuspended = mine?.status === "suspended";
+						}
 					} else {
 						const { data: roles } = await supabase
 							.from("user_roles")
@@ -100,7 +111,7 @@ export function useSessionBootstrap(
 
 				setSessionLoadFailed(false);
 				if (dbUser && !hasRole && role === "admin") {
-					// Cuenta de Google nueva en la app de administración: queda como solicitud hasta que un admin la apruebe.
+					// Cuenta sin acceso de administración (nueva o de otra app): queda como solicitud hasta que un admin la apruebe.
 					const { data: access } = await supabase.rpc("request_admin_access");
 					await rejectWrongRole(
 						access === "pending"
