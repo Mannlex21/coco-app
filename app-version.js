@@ -1,6 +1,6 @@
 // Versión de cada app. "version" es el número visible (se cambia a mano al lanzar algo importante) y
 // "builds.<app>" lo sube build-apk.ps1 en cada compilación (es también el versionCode de Android).
-// Las apps leen ambos desde app.config.js: ver shared/config/version.ts.
+// app.config.js solo toma "version" (x.y); el build lo lee la app del binario: ver shared/config/version.ts.
 const fs = require("fs");
 const path = require("path");
 

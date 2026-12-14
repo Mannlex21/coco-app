@@ -791,4 +791,4 @@ Detalle de reglas, ajustes del administrador y ejemplos SQL en `COCO_PROJECT.md`
 
 **Citas (migración `7600`):** el negocio puede proponer otro horario (`business_propose_reschedule`; el cliente acepta o rechaza con `client_respond_reschedule` y si no responde `expire_reschedule_proposals` cancela y deja el apartado por devolver), el cliente avisa «Ya deposité» (`client_report_deposit`, `deposit_reported_at`) y el intervalo entre citas se elige con chips. Detalle en `COCO_PROJECT.md` («Citas: otro horario, "Ya deposité" e intervalo») y reglas R36–R40 en `test.md`.
 
-**Versiones:** `versions.json` (raíz) + `app-version.js` alimentan `version`, `versionCode` y `extra.build` de cada app; `build-apk.ps1` sube el build de la app compilada y la app lo muestra en «Acerca de Coco» (`shared/config/version.ts`). Ver «Versión y número de build» en `COCO_PROJECT.md`.
+**Versiones:** `versions.json` (raíz) + `app-version.js` alimentan la `version` (x.y) de cada app; el build es el `versionCode` real (EAS `autoIncrement` o `build-apk.ps1`) y la app muestra «x.y.n» leyéndolo del binario (`shared/config/version.ts`). Ver «Versión y número de build» en `COCO_PROJECT.md`.
