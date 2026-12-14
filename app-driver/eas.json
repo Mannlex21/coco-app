@@ -8,5 +8,13 @@
 		"preview": { "distribution": "internal" },
 		"production": { "autoIncrement": true }
 	},
-	"submit": { "production": {} }
+	"submit": {
+		"production": {
+			"android": {
+				"serviceAccountKeyPath": "../play-service-account.json",
+				"track": "internal",
+				"releaseStatus": "completed"
+			}
+		}
+	}
 }

@@ -64,3 +64,6 @@ coverage/
 # Credenciales y flujos de prueba locales (nunca subir)
 *.local.md
 supabase/seeds/test_data_full.sql
+
+# Clave de la cuenta de servicio de Google Play (secreto)
+play-service-account.json
