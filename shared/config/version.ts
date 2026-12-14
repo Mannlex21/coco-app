@@ -1,8 +1,20 @@
-import Constants from "expo-constants";
+import * as Application from "expo-application";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 
-/** Versión visible y número de build de la app (los fija versions.json mediante app.config.js). */
-export const APP_VERSION: string = Constants.expoConfig?.version ?? "dev";
-export const APP_BUILD: number = Number((Constants.expoConfig?.extra as { build?: number } | undefined)?.build) || 0;
+/**
+ * Un solo número visible: «x.y.n». x.y salen de "version" en versions.json (se cambian a mano al
+ * lanzar algo importante) y n es el versionCode REAL del binario instalado, que sube solo en cada
+ * compilación (autoIncrement de EAS o build-apk.ps1). Así el perfil siempre coincide con Play.
+ * En Expo Go el binario es el de Expo Go, por eso ahí se muestra la versión base tal cual.
+ */
+const base: string = Constants.expoConfig?.version ?? "dev";
+const build =
+	Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+		? 0
+		: Number(Application.nativeBuildVersion) || 0;
+const [major = "1", minor = "0"] = base.split(".");
 
-/** "Versión 1.0.0 (build 7)"; sin número de build (desarrollo) solo "Versión 1.0.0". */
-export const APP_VERSION_LABEL = `Versión ${APP_VERSION}${APP_BUILD > 0 ? ` (build ${APP_BUILD})` : ""}`;
+export const APP_VERSION: string = build > 0 ? `${major}.${minor}.${build}` : base;
+
+/** «Versión 1.0.29». */
+export const APP_VERSION_LABEL = `Versión ${APP_VERSION}`;
