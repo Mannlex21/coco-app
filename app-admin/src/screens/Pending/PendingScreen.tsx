@@ -6,6 +6,7 @@ import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	getDashboard,
+	listAdminAccessRequests,
 	listBusinesses,
 	listCashReports,
 	listClientReports,
@@ -14,8 +15,10 @@ import {
 	resolveCashReport,
 	resolveClientReport,
 	resolveReport,
+	reviewAdminAccess,
 	reviewDriver,
 	setBusinessStatus,
+	type AdminAccessRequest,
 	type AdminBusiness,
 	type CashReport,
 	type ClientReport,
@@ -30,7 +33,7 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "drivers" | "reports" | "noshows" | "cash" | "history";
+type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "cash" | "history";
 
 export const PendingScreen = () => {
 	const route = useRoute<any>();
@@ -43,6 +46,8 @@ export const PendingScreen = () => {
 	const { data: driverRequests, reload: reloadDrivers } = useAdminData(() => listDriverRequests(), []);
 	const { data: openCash, reload: reloadCash } = useAdminData(() => listCashReports("open"), []);
 	const driversPending = driverRequests?.filter((d) => d.approval === "pending").length;
+	const { data: adminRequests, reload: reloadAdmins } = useAdminData(() => listAdminAccessRequests(), []);
+	const adminsPending = adminRequests?.filter((r) => r.status === "pending").length;
 
 	return (
 		<TabScreen title="Pendientes">
@@ -52,6 +57,7 @@ export const PendingScreen = () => {
 				options={[
 					{ value: "businesses", label: "Negocios", count: counts?.businesses_pending },
 					{ value: "drivers", label: "Repartidores", count: driversPending },
+					{ value: "admins", label: "Administradores", count: adminsPending },
 					{ value: "reports", label: "Reembolsos", count: counts?.reports_open },
 					{ value: "noshows", label: "Inasistencias", count: counts?.client_reports_open },
 					{ value: "cash", label: "Efectivo", count: openCash?.length },
@@ -60,6 +66,7 @@ export const PendingScreen = () => {
 			/>
 			{section === "businesses" && <PendingBusinesses onChanged={reload} />}
 			{section === "drivers" && <DriverRequests onChanged={reloadDrivers} />}
+			{section === "admins" && <AdminRequests onChanged={reloadAdmins} />}
 			{(section === "reports" || section === "history") && <Reports openOnly={section === "reports"} onChanged={reload} />}
 			{section === "noshows" && <ClientReports onChanged={reload} />}
 			{section === "cash" && <CashReports onChanged={reloadCash} />}
@@ -229,6 +236,73 @@ const DriverRequests = ({ onChanged }: { onChanged: () => void }) => {
 				onSubmit={async (v: FormValues) => {
 					if (!rejecting) return;
 					const ok = await run(() => reviewDriver(rejecting.user_id, false, String(v.reason)));
+					if (ok) {
+						setRejecting(null);
+						done();
+					}
+				}}
+			/>
+		</>
+	);
+};
+
+// ------------------------------------------------------------------ accesos de administración
+
+const AdminRequests = ({ onChanged }: { onChanged: () => void }) => {
+	const { colors } = useTheme();
+	const { busy, run, confirm } = useRunAction();
+	const [rejecting, setRejecting] = useState<AdminAccessRequest | null>(null);
+	const list = usePagedList((offset) => listAdminAccessRequests(offset), []);
+	const done = () => {
+		list.reload();
+		onChanged();
+	};
+
+	const approve = (r: AdminAccessRequest) =>
+		confirm({
+			title: "Aprobar administrador",
+			message: `${r.name ?? r.email ?? "Esta cuenta"} tendrá acceso completo a la app de administración.`,
+			confirmText: "Aprobar",
+			action: () => reviewAdminAccess(r.user_id, true),
+			onDone: done,
+		});
+
+	return (
+		<>
+			<PagedCards
+				list={list}
+				keyOf={(r) => r.user_id}
+				emptyTitle="Sin solicitudes de acceso"
+				emptyText="Las cuentas de Google que pidan entrar a administración aparecerán aquí."
+				render={(r) => (
+					<Card>
+						<View style={styles.head}>
+							<Text style={[styles.title, styles.flex, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+								{r.name || r.email || "Sin nombre"}
+							</Text>
+							<Badge label={r.status === "pending" ? "Por revisar" : "Rechazado"} tone={r.status === "pending" ? "warning" : "error"} />
+						</View>
+						<InfoLine label="Correo" value={r.email ?? "—"} />
+						<InfoLine label="Solicitó" value={fmtDate(r.created_at)} />
+						{!!r.reject_reason && <Text style={[styles.note, { color: colors.textSecondaryLight }]}>Motivo del rechazo: {r.reject_reason}</Text>}
+						<ActionBar>
+							<ActionButton label="Aprobar" icon="checkmark" tone="success" filled disabled={busy} onPress={() => approve(r)} />
+							{r.status === "pending" && <ActionButton label="Rechazar" icon="close" tone="error" disabled={busy} onPress={() => setRejecting(r)} />}
+						</ActionBar>
+					</Card>
+				)}
+			/>
+			<FormModal
+				visible={!!rejecting}
+				title="Rechazar acceso"
+				message={rejecting?.name ?? rejecting?.email ?? undefined}
+				confirmText="Rechazar"
+				loading={busy}
+				fields={[{ key: "reason", type: "multiline", label: "Motivo", required: true, maxLength: 200 }]}
+				onClose={() => setRejecting(null)}
+				onSubmit={async (v: FormValues) => {
+					if (!rejecting) return;
+					const ok = await run(() => reviewAdminAccess(rejecting.user_id, false, String(v.reason)));
 					if (ok) {
 						setRejecting(null);
 						done();

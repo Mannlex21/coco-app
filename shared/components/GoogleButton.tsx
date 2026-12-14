@@ -39,6 +39,12 @@ const parseAuthParams = (url: string) => {
 	return params;
 };
 
+/** Un correo con cuenta de contraseña no se vincula a Google (migración 11900): el servidor corta el acceso. */
+const friendlyGoogleError = (message: string) =>
+	/identity|database error|server_error|EMAIL_ACCOUNT_EXISTS|already/i.test(message)
+		? "Este correo ya tiene una cuenta con contraseña. Inicia sesión con tu correo y contraseña."
+		: message;
+
 export const GoogleButton = () => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
@@ -82,7 +88,7 @@ export const GoogleButton = () => {
 			console.error(e);
 			showDialog({
 				title: "No se pudo iniciar con Google",
-				message: `${e?.message ?? "Inténtalo de nuevo."}${__DEV__ ? `
+				message: `${friendlyGoogleError(e?.message ?? "Inténtalo de nuevo.")}${__DEV__ ? `
 
 redirect: ${redirectTo}` : ""}`,
 				intent: "error",

@@ -555,6 +555,23 @@ export const listDriverRequests = (offset = 0) =>
 export const reviewDriver = (userId: string, approve: boolean, reason?: string) =>
 	call<void>("app_admin_review_driver", { p_user: userId, p_approve: approve, p_reason: reason ?? null });
 
+export interface AdminAccessRequest {
+	user_id: string;
+	name: string | null;
+	email: string | null;
+	avatar_url: string | null;
+	status: "pending" | "rejected";
+	reject_reason: string | null;
+	created_at: string | null;
+}
+
+/** Cuentas de Google que pidieron entrar a la app de administración. */
+export const listAdminAccessRequests = (offset = 0) =>
+	call<AdminAccessRequest[]>("app_admin_access_requests", { p_limit: PAGE_SIZE, p_offset: offset });
+
+export const reviewAdminAccess = (userId: string, approve: boolean, reason?: string) =>
+	call<void>("app_admin_review_access", { p_user: userId, p_approve: approve, p_reason: reason ?? null });
+
 export type PushAudience = "all" | "roles" | "users";
 
 /** Aviso push del administrador. Devuelve cuántos usuarios con dispositivo registrado lo recibirán. */

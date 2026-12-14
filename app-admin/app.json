@@ -3,6 +3,7 @@
     "name": "Coco Admin",
     "slug": "app-admin",
     "version": "1.0.0",
+    "scheme": "coco-admin",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",

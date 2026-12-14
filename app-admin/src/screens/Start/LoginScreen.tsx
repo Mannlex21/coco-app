@@ -11,6 +11,7 @@ import { Text, TextInput } from "@coco/shared/components/Typography";
 import {
 	CocoWordmark,
 	FieldError,
+	GoogleButton,
 	PrimaryButton,
 	PasswordInput,
 	BiometricLoginCard,
@@ -51,7 +52,12 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 	// Motivo por el que useSessionBootstrap cerró la sesión (cuenta de otra app).
 	useEffect(() => {
 		if (!authError) return;
-		showDialog({ title: "Error", message: authError, intent: "error" });
+		const requested = authError.startsWith("Solicitud enviada");
+		showDialog({
+			title: requested ? "Solicitud enviada" : "Error",
+			message: authError,
+			intent: requested ? "info" : "error",
+		});
 		setAuthError(null);
 	}, [authError, showDialog, setAuthError]);
 
@@ -87,7 +93,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 			let errorMessage = "Revisa tus datos e inténtalo de nuevo.";
 
 			if (error.message === "Invalid login credentials") {
-				errorMessage = "El correo o la contraseña son incorrectos.";
+				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google, usa «Continuar con Google».";
 			} else if (error.message === "Email not confirmed") {
 				errorMessage =
 					"Por favor confirma tu correo electrónico primero.";
@@ -177,6 +183,14 @@ export const LoginScreen: React.FC<LoginProps> = ({ onForgotPassword }) => {
 						onPress={handleLogin}
 						loading={loading}
 					/>
+
+					<View style={styles.dividerContainer}>
+						<View style={[styles.line, { backgroundColor: colors.borderLight }]} />
+						<Text style={[styles.dividerText, { color: colors.textSecondaryLight }]}>o</Text>
+						<View style={[styles.line, { backgroundColor: colors.borderLight }]} />
+					</View>
+
+					<GoogleButton />
 				</FadeSlide>
 				)}
 			</ScrollView>

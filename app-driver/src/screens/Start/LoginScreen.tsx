@@ -89,7 +89,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			let errorMessage = "Revisa tus datos o regístrate.";
 
 			if (error.message === "Invalid login credentials") {
-				errorMessage = "El correo o la contraseña son incorrectos.";
+				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google, usa «Continuar con Google».";
 			} else if (error.message === "Email not confirmed") {
 				errorMessage =
 					"Por favor confirma tu correo electrónico primero.";

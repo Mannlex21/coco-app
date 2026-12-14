@@ -53,12 +53,14 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 
 
 		try {
-			const { error } = await supabase.auth.signUp({
+			const { data, error } = await supabase.auth.signUp({
 				email: cleanEmail,
 				password: password,
 				options: { data: { role: "client" } },
 			});
 			if (error) throw error;
+			// Con un correo ya registrado Supabase no avisa: devuelve un usuario sin identidades.
+			if (data.user && (data.user.identities?.length ?? 0) === 0) throw new Error("User already registered");
 			showDialog({
 				title: "¡Éxito!",
 				message: "Cuenta creada",
@@ -72,7 +74,7 @@ export const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
 			if (error.message === "User already registered") {
 				showDialog({
 					title: "Correo ya registrado",
-					message: "Este correo ya tiene una cuenta. ¿Quieres iniciar sesión?",
+					message: "Este correo ya tiene una cuenta. Inicia sesión con tu contraseña o, si te registraste con Google, con «Continuar con Google».",
 					type: "options",
 					intent: "info",
 					confirmText: "Iniciar sesión",

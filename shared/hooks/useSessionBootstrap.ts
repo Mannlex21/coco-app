@@ -48,9 +48,10 @@ export function useSessionBootstrap(
 		let isMounted = true;
 		let isProcessingAuth = false;
 
-		const rejectWrongRole = async () => {
+		const rejectWrongRole = async (message?: string) => {
 			setAuthError(
-				`Esta cuenta no pertenece a la app de ${ROLE_LABELS[role]}. Usa la app que le corresponde o crea otra cuenta.`,
+				message ??
+					`Esta cuenta no pertenece a la app de ${ROLE_LABELS[role]}. Usa la app que le corresponde o crea otra cuenta.`,
 			);
 			await supabase.auth.signOut();
 			setUser(null);
@@ -98,7 +99,17 @@ export function useSessionBootstrap(
 				}
 
 				setSessionLoadFailed(false);
-				if (dbUser && !hasRole) {
+				if (dbUser && !hasRole && role === "admin") {
+					// Cuenta de Google nueva en la app de administración: queda como solicitud hasta que un admin la apruebe.
+					const { data: access } = await supabase.rpc("request_admin_access");
+					await rejectWrongRole(
+						access === "pending"
+							? "Solicitud enviada. Un administrador debe aprobar tu acceso; intenta de nuevo cuando te lo confirme."
+							: access === "rejected"
+								? "Tu solicitud de acceso a administración fue rechazada."
+								: undefined,
+					);
+				} else if (dbUser && !hasRole) {
 					await rejectWrongRole();
 				} else if (dbUser) {
 					const domainUser: User = {
