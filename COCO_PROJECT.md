@@ -268,6 +268,10 @@ Cada cuenta es completamente independiente entre sí (diferente perfil, diferent
 - **Hoy:** correo + contraseña (y Google) con **Supabase Auth**; el rol (`users.role`) se fija al registrarse y cada app solo acepta su rol
 - 1 número = máximo 1 cuenta por app (a garantizar cuando se active el OTP)
 - Al registrarse se elige el rol y ya no cambia
+- **Un solo método por cuenta (13-Dic-2026, migración `11900`):** un correo con cuenta de contraseña no se puede vincular a Google (trigger `block_cross_method_identity` en `auth.identities`; el error llega a `GoogleButton`, que muestra «Este correo ya tiene una cuenta con contraseña»). Registrar con correo uno que ya existe (también el de Google) avisa «ya tiene una cuenta» (`signUp` sin identidades = ya registrado). Las cuentas que ya tenían ambos métodos no se tocan.
+- **Perfil de Google:** `handle_new_user` guarda el nombre (`full_name`) y la foto (`avatar_url`/`picture`) solo si la cuenta nace por Google. El teléfono no lo da Google sin un permiso sensible que exige verificar la app: lo captura el usuario.
+- **Google en app-admin:** la cuenta nueva no entra; `request_admin_access()` crea una solicitud (`admin_access_requests`, solo cuentas de Google sin roles de cliente/negocio/repartidor) y la app muestra «Solicitud enviada». Un admin la aprueba o rechaza en Pendientes → Administradores (`app_admin_access_requests`, `app_admin_review_access`; queda en `admin_audit_log`). Requiere el scheme `coco-admin` (ya en `app.json`) y `coco-admin://**` en las URL de redirección de Supabase Auth.
+- **Versión visible:** un solo número `x.y.n` (`shared/config/version.ts`): `x.y` de `versions.json` y `n` es el `versionCode` real del binario (`expo-application`), que sube solo con `autoIncrement` de EAS.
 
 ### 8.3 Cambio entre apps/roles
 
