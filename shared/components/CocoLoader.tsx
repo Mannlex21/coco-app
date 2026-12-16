@@ -111,9 +111,11 @@ const LoaderArt = ({ color, size, glyph }: { color: string; size: number; glyph:
 
 	useEffect(() => {
 		if (reduced) return;
-		// Una vuelta exacta: al reiniciar, t vuelve a phase0, que es la misma posición (módulo la vuelta), sin salto.
-		t.value = phase0;
-		t.value = withRepeat(withTiming(phase0 + COCO_LOADER_CYCLE_MS, { duration: COCO_LOADER_CYCLE_MS, easing: Easing.linear }), -1, false);
+		// La posición se toma al arrancar, no al dibujar: si el montaje tardó, no empieza atrasado.
+		// Una vuelta exacta: al reiniciar, t vuelve a `start`, que es la misma posición (módulo la vuelta), sin salto.
+		const start = loaderPhaseMs();
+		t.value = start;
+		t.value = withRepeat(withTiming(start + COCO_LOADER_CYCLE_MS, { duration: COCO_LOADER_CYCLE_MS, easing: Easing.linear }), -1, false);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [reduced]);
 

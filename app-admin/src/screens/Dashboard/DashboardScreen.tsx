@@ -1,8 +1,8 @@
+import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import React from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { useFirstLoad } from "@coco/shared/hooks/useLoaderGate";
 import { Spacing } from "@coco/shared/config/theme";
 import { getDashboard } from "@/api/admin";
@@ -29,6 +29,7 @@ export const DashboardScreen = () => {
 	const { data: d, loading, refreshing, error, refresh, reload } = useAdminData(getDashboard, []);
 	// Primera carga tras entrar: el loader de Coco (no el indicador genérico) hasta que llegue el resumen.
 	const firstLoad = useFirstLoad(loading);
+	useBootPending(firstLoad);
 
 	// Cada acceso lleva a su pantalla ya filtrada; `nonce` fuerza a reaplicar el filtro aunque sea el mismo.
 	const go = (screen: string, params: object = {}) => navigation.navigate(screen, { ...params, nonce: Date.now() });
@@ -95,7 +96,6 @@ export const DashboardScreen = () => {
 					</View>
 				</Body>
 			)}
-			<CocoLoader overlay visible={firstLoad} color={colors.adminBg} />
 		</TabScreen>
 	);
 };

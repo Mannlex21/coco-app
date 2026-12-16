@@ -1,7 +1,7 @@
+import { BootHold } from "@coco/shared/hooks/useBootPending";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -94,7 +94,7 @@ export const AddressRequiredScreen = () => {
  * Mientras useAddressGate aún no sabe si hay dirección (`pending`): se espera aquí en vez de abrir Inicio. Es el
  * loader de Coco (el mismo que lo rodea, sin cambio visible entre uno y otro), no un indicador genérico.
  */
-export const AddressGatePending = () => <CocoLoader color={useRoleColor()} />;
+export const AddressGatePending = () => <BootHold />;
 
 const styles = StyleSheet.create({
 	intro: { gap: Spacing.sm, marginBottom: Spacing.md },
