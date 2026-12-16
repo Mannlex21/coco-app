@@ -64,6 +64,7 @@ export const MoreScreen = () => {
 
 				<SectionTitle>Configuración</SectionTitle>
 				<Card style={styles.flush}>
+					<Row title="Mis avisos" subtitle="Qué notificaciones te llegan" leading={icon("notifications-circle-outline")} onPress={() => navigation.navigate("Notices")} />
 					<Row title="Ajustes de la plataforma" subtitle="Tarifas mínimas, comisiones, plazos y límites" leading={icon("options-outline")} onPress={() => navigation.navigate("Settings")} />
 					<Row title="Apertura y promociones" subtitle="Fecha de apertura y descuentos en la comisión" leading={icon("pricetag-outline")} onPress={() => navigation.navigate("Promotions")} />
 					<Row title="Tarifas entre zonas" subtitle="Envío, tiempo de entrega y gracia por pareja de zonas" leading={icon("map-outline")} onPress={() => navigation.navigate("MunicipalityFees")} />

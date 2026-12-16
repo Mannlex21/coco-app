@@ -645,6 +645,15 @@ export const createPromotion = (a: {
 
 export const endPromotion = (id: string) => call<void>("app_admin_end_promotion", { p_id: id });
 
+// ---------------------------------------------------------------- mis avisos
+
+export type AdminNotice = "admin_approval" | "admin_receipt" | "admin_report" | "admin_access";
+
+/** Solo trae los que se han tocado; el que falta está encendido. */
+export const getNoticePrefs = () => call<Partial<Record<AdminNotice, boolean>>>("app_admin_notice_prefs");
+
+export const setNotice = (type: AdminNotice, on: boolean) => call<void>("app_admin_set_notice", { p_type: type, p_on: on });
+
 // ---------------------------------------------------------------- cobranza
 
 export interface PaymentReceipt {
