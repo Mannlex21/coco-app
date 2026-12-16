@@ -1,3 +1,4 @@
+import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
@@ -27,7 +28,6 @@ import { AddressSheet } from "@/components/AddressSheet";
 import { FilterSheet } from "@/components/FilterSheet";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { useFirstLoad } from "@coco/shared/hooks/useLoaderGate";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
 import { useFavorite, useFavoritesStore } from "@/hooks/useFavorites";
@@ -156,6 +156,7 @@ export const HomeScreen = () => {
 	const feeHints = useDeliveryFeeHints(businesses.map((b) => b.id));
 	// Primera carga tras entrar: el loader de Coco cubre Inicio hasta que llegan los negocios (sin que se acomoden a la vista).
 	const firstLoad = useFirstLoad(loading);
+	useBootPending(firstLoad);
 
 	const [mode, setMode] = useState<Mode>("food");
 	const [category, setCategory] = useState<string | null>(null);
@@ -341,7 +342,6 @@ export const HomeScreen = () => {
 			)}
 			{/* Carrito flotante: solo en Inicio y Pedidos. */}
 			<CartBar variant="floating" />
-			<CocoLoader overlay visible={firstLoad} color={colors.clientBg} />
 		</View>
 	);
 };

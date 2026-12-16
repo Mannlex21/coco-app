@@ -1,7 +1,7 @@
+import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import React, { useEffect, useState } from "react";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -85,6 +85,7 @@ const TabNavigator = () => {
 	);
 	// El loader de Coco cubre las pestañas hasta que llega la primera carga (pedidos, vínculos y disponibilidad).
 	const driverLoaded = useDriverStore((state) => state.loaded);
+	useBootPending(!driverLoaded);
 
 	return (
 		<>
@@ -112,7 +113,6 @@ const TabNavigator = () => {
 			<Tab.Screen name="Pedidos" component={OrdersScreen} />
 			<Tab.Screen name="Perfil" component={ProfileScreen} />
 		</Tab.Navigator>
-		<CocoLoader overlay visible={!driverLoaded} color={colors.driverBg} />
 		</>
 	);
 };

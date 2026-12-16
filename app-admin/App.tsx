@@ -1,3 +1,4 @@
+import { useBooting } from "@coco/shared/hooks/useBootPending";
 import React, { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
@@ -40,7 +41,9 @@ function AppContent() {
 
 	// La espera de la sesión se muestra con el loader de Coco y, al terminar, el velo sigue sobre la app (que ya carga
 	// por debajo) hasta cerrar la vuelta de la animación: dura lo que tarde todo, mínimo una vuelta, sin máximo.
-	const holdLoader = useLoaderGate(isLoadingAuth);
+	// También espera a la primera pantalla (useBootPending).
+	const booting = useBooting();
+	const holdLoader = useLoaderGate(isLoadingAuth || booting);
 
 	if (!fontsReady) return null;
 

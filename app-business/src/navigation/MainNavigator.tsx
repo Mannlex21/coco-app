@@ -1,3 +1,4 @@
+import { BootHold, useBootPending } from "@coco/shared/hooks/useBootPending";
 import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import React, { useEffect } from "react";
@@ -8,7 +9,6 @@ import {
 	StackNavigationOptions,
 } from "@react-navigation/stack";
 import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
-import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { BusinessSetupScreen } from "@/screens/Profile/screens/BusinessSetupScreen";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
@@ -108,6 +108,7 @@ const TabNavigator = () => {
 	// terminada con o sin error) y, mínimo, una vuelta de la animación. Sin negocio activo no hay pedidos que esperar.
 	const hasBusiness = useAppStore((state) => !!state.activeBusiness?.id);
 	const ordersLoaded = useOrderStore((state) => state.loaded);
+	useBootPending(hasBusiness && !ordersLoaded);
 
 	return (
 		<>
@@ -138,7 +139,6 @@ const TabNavigator = () => {
 			{canCatalog && <Tab.Screen name="Catálogo" component={CatalogScreen} />}
 			<Tab.Screen name="Perfil" component={ProfileScreen}></Tab.Screen>
 		</Tab.Navigator>
-		<CocoLoader overlay visible={hasBusiness && !ordersLoaded} color={colors.businessBg} />
 		</>
 	);
 };
@@ -165,9 +165,7 @@ export const MainNavigator = () => {
 	}, [isStaffMode, activeBusinessId, onShiftLinks, businesses, setActiveBusiness, now]);
 	if (suspended) return <SuspendedScreen />;
 	if (isStaffMode && !loaded) {
-		return (
-			<CocoLoader color={colors.businessBg} />
-		);
+		return <BootHold />;
 	}
 	if (blocked) return <OutOfShiftScreen />;
 	if (addressPending) return <AddressGatePending />;

@@ -15,12 +15,8 @@ export const useLoaderGate = (active: boolean): boolean => {
 			return;
 		}
 		if (!hold) return;
-		const ms = msToLoaderCycleEnd();
-		if (ms <= 0) {
-			setHold(false);
-			return;
-		}
-		const id = setTimeout(() => setHold(false), ms);
+		// Un mínimo de margen: la primera pantalla puede tardar un instante en avisar que aún carga.
+		const id = setTimeout(() => setHold(false), Math.max(msToLoaderCycleEnd(), 150));
 		return () => clearTimeout(id);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [active]);
