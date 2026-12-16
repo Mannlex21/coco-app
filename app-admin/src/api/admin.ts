@@ -616,12 +616,19 @@ export const getLaunchDate = () => call<string | null>("app_admin_launch_date");
 
 export const setLaunchDate = (date: string | null) => call<void>("app_admin_set_launch_date", { p_date: date });
 
+/** Última fecha de aprobación que da derecho a los meses gratis; null = indefinido. */
+export const getWelcomeUntil = () => call<string | null>("app_admin_welcome_until");
+
+export const setWelcomeUntil = (date: string | null) => call<void>("app_admin_set_welcome_until", { p_date: date });
+
 export const listPromotions = () => call<Promotion[]>("app_admin_promotions");
 
 export const createPromotion = (a: {
 	audience: PromotionAudience;
 	percent: number;
-	days: number;
+	/** "AAAA-MM-DD", ambas inclusive. */
+	starts: string;
+	ends: string;
 	note: string;
 	businessId?: string;
 	driverId?: string;
@@ -629,7 +636,8 @@ export const createPromotion = (a: {
 	call<string>("app_admin_create_promotion", {
 		p_audience: a.audience,
 		p_percent: a.percent,
-		p_days: a.days,
+		p_starts: a.starts,
+		p_ends: a.ends,
 		p_business_id: a.businessId ?? null,
 		p_driver_id: a.driverId ?? null,
 		p_note: a.note.trim() || null,

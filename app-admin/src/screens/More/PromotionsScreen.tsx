@@ -4,7 +4,15 @@ import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
-import { endPromotion, getLaunchDate, listPromotions, setLaunchDate, type Promotion } from "@/api/admin";
+import {
+	endPromotion,
+	getLaunchDate,
+	getWelcomeUntil,
+	listPromotions,
+	setLaunchDate,
+	setWelcomeUntil,
+	type Promotion,
+} from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionButton, Body, Card, Empty, ErrorState, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
@@ -13,11 +21,11 @@ import { PromotionModal } from "@/components/PromotionModal";
 
 const AUDIENCE = { business: "Todos los negocios", driver: "Todos los repartidores", all: "Negocios y repartidores" };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
 
 const load = async () => {
-	const [launch, promotions] = await Promise.all([getLaunchDate(), listPromotions()]);
-	return { launch, promotions };
+	const [launch, welcomeUntil, promotions] = await Promise.all([getLaunchDate(), getWelcomeUntil(), listPromotions()]);
+	return { launch, welcomeUntil, promotions };
 };
 
 export const PromotionsScreen = ({ navigation }: any) => {
@@ -26,7 +34,7 @@ export const PromotionsScreen = ({ navigation }: any) => {
 	const { busy, run } = useRunAction();
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(load, []);
 	const [creating, setCreating] = useState(false);
-	const [editingDate, setEditingDate] = useState(false);
+	const [editingDate, setEditingDate] = useState<"launch" | "welcome" | null>(null);
 
 	const end = (p: Promotion) =>
 		showDialog({
@@ -53,14 +61,19 @@ export const PromotionsScreen = ({ navigation }: any) => {
 					</Text>
 					<Card style={styles.flush}>
 						<Row
-							last
 							title="Fecha de apertura"
 							subtitle={data.launch ?? "Sin fijar: no se cobra comisión"}
-							onPress={() => setEditingDate(true)}
+							onPress={() => setEditingDate("launch")}
+						/>
+						<Row
+							last
+							title="Meses gratis para cuentas nuevas"
+							subtitle={data.welcomeUntil ? `Aprobadas hasta el ${data.welcomeUntil}` : "Sin fecha límite"}
+							onPress={() => setEditingDate("welcome")}
 						/>
 					</Card>
 
-					<SectionTitle>Promociones vigentes</SectionTitle>
+					<SectionTitle>Promociones vigentes y programadas</SectionTitle>
 					{data.promotions.length === 0 ? (
 						<Empty icon="pricetag-outline" title="Sin promociones" />
 					) : (
@@ -70,7 +83,7 @@ export const PromotionsScreen = ({ navigation }: any) => {
 									key={p.id}
 									last={i === data.promotions.length - 1}
 									title={p.target_name ?? AUDIENCE[p.audience]}
-									subtitle={`Hasta el ${day(p.ends_at)}${p.note ? ` · ${p.note}` : ""}`}
+									subtitle={`Del ${day(p.starts_at)} al ${day(p.ends_at)}${p.note ? ` · ${p.note}` : ""}`}
 									onPress={() => end(p)}
 									right={<Text style={[styles.value, { color: colors.textPrimaryLight }]}>{p.percent} %</Text>}
 								/>
@@ -83,20 +96,33 @@ export const PromotionsScreen = ({ navigation }: any) => {
 
 			<PromotionModal visible={creating} onClose={() => setCreating(false)} onCreated={reload} />
 			<FormModal
-				visible={editingDate}
-				title="Fecha de apertura"
-				message="Formato AAAA-MM-DD. Déjalo vacío si aún no abres."
+				visible={!!editingDate}
+				title={editingDate === "welcome" ? "Meses gratis hasta" : "Fecha de apertura"}
+				message={
+					editingDate === "welcome"
+						? "AAAA-MM-DD. Las cuentas aprobadas hasta ese día reciben sus meses completos. Vacío = sin límite."
+						: "Formato AAAA-MM-DD. Déjalo vacío si aún no abres."
+				}
 				loading={busy}
-				fields={[{ key: "date", type: "text", label: "Fecha", initial: data?.launch ?? "", placeholder: "2027-02-01", maxLength: 10 }]}
-				onClose={() => setEditingDate(false)}
+				fields={[
+					{
+						key: "date",
+						type: "text",
+						label: "Fecha",
+						initial: (editingDate === "welcome" ? data?.welcomeUntil : data?.launch) ?? "",
+						placeholder: "2027-02-01",
+						maxLength: 10,
+					},
+				]}
+				onClose={() => setEditingDate(null)}
 				onSubmit={async (v) => {
 					const date = String(v.date).trim();
 					const ok = await run(async () => {
 						if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Escribe la fecha como AAAA-MM-DD.");
-						await setLaunchDate(date || null);
+						await (editingDate === "welcome" ? setWelcomeUntil : setLaunchDate)(date || null);
 					});
 					if (ok) {
-						setEditingDate(false);
+						setEditingDate(null);
 						reload();
 					}
 				}}

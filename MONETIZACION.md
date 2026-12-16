@@ -23,6 +23,9 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - Pendiente: compilar el AAB, probar un pago de prueba y cambiar a claves y webhook de producción antes de cobrar.
 - Con el token de prueba en remoto un pago ficticio sí abona el adeudo: cambiar a producción antes de cobrar.
 
+## Promociones con fechas
+- Migración `20260101013000_promo_dates` aplicada en la base remota (16-Dic-2026): las promociones del admin se definen con fecha de inicio y fin (ambas inclusive) y pueden programarse a futuro. En app-admin → Más → Apertura y promociones, «Meses gratis para cuentas nuevas» (`fee_config.welcome_until`): vacío = indefinido; las cuentas aprobadas después de esa fecha no reciben los meses gratis y las aprobadas antes los conservan.
+
 ## Por aplicar (decidido, sin construir salvo lo indicado)
 - Cuota fija de $8 por pedido (migración 20260101012300 escrita, sin aplicar en remoto).
 - 3 meses sin comisión desde la fecha de apertura (configurable en app-admin); quien se apruebe después, 3 meses desde su aprobación. Pedidos y citas.
