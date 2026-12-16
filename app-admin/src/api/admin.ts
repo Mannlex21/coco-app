@@ -664,3 +664,13 @@ export const getCocoBank = () => call<CocoBank>("app_admin_bank");
 
 export const setCocoBank = (bank: { name: string; holder: string; clabe: string }) =>
 	call<void>("app_admin_set_bank", { p_name: bank.name, p_holder: bank.holder, p_clabe: bank.clabe });
+
+export interface FeeAlert {
+	order_id: string;
+	name: string;
+	kind: "received_cancelled" | "auto_closed";
+	total: number;
+	happened_at: string;
+}
+
+export const listFeeAlerts = () => call<FeeAlert[]>("app_admin_fee_alerts");

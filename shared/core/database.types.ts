@@ -1488,6 +1488,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          client_says_received_at: string | null
           accepted_at: string | null
           address_id: string | null
           advance_collected_at: string | null
@@ -1560,6 +1561,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_says_received_at?: string | null
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
@@ -1631,6 +1633,7 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
+          client_says_received_at?: string | null
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
@@ -2369,6 +2372,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      client_confirm_received: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       billing_summary: {
         Args: { p_business?: string }
         Returns: Json

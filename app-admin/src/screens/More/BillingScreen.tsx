@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { getCocoBank, listPaymentReceipts, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
+import { getCocoBank, listFeeAlerts, listPaymentReceipts, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Body, Card, Empty, ErrorState, InfoLine, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
@@ -12,8 +12,8 @@ import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDateTime, money } from "@/utils/format";
 
 const load = async () => {
-	const [bank, receipts] = await Promise.all([getCocoBank(), listPaymentReceipts()]);
-	return { bank, receipts };
+	const [bank, receipts, alerts] = await Promise.all([getCocoBank(), listPaymentReceipts(), listFeeAlerts()]);
+	return { bank, receipts, alerts };
 };
 
 export const BillingScreen = ({ navigation }: any) => {
@@ -76,6 +76,18 @@ export const BillingScreen = ({ navigation }: any) => {
 							</Card>
 						))
 					)}
+
+					{data.alerts.length > 0 && <SectionTitle>Alertas (30 días)</SectionTitle>}
+					{data.alerts.map((a) => (
+						<Card key={`${a.kind}-${a.order_id}`}>
+							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{a.name}</Text>
+							<InfoLine
+								label={a.kind === "received_cancelled" ? "Cancelado, pero el cliente sí lo recibió" : "Cerrado solo a las 24 h"}
+								value={money(a.total)}
+							/>
+							<InfoLine label="Fecha" value={fmtDateTime(a.happened_at)} />
+						</Card>
+					))}
 				</Body>
 			)}
 

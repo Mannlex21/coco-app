@@ -6,7 +6,7 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 
 ## Avance
 - [x] Etapa 1 (comisiones y promociones): migración 12400, pantalla en app-admin, aviso en app-business, adeudo visible para todos los negocios. Probada en base local.
-- [x] Etapa 2 (cobranza): construida y probada en base local, pendiente de aplicar en la base remota (migraciones `12500_billing` y `12600_errand_fee_strikes`). [ ] Etapa 3 citas, mandados y fletes. [ ] Etapa 4 pantallas restantes y ocultar datos del cliente, ranking y términos.
+- [x] Etapa 2 (cobranza): construida y probada en base local, pendiente de aplicar en la base remota (migraciones `12500_billing` y `12600_errand_fee_strikes`). [ ] Etapa 3: hechas las reglas de citas y el cierre a las 24 h (`12700`); faltan el tiempo de espera y el formulario y reporte de fletes. [ ] Etapa 4 pantallas restantes y términos (ranking hecho; datos del cliente ocultos solo en pantalla).
 
 - [ ] **Lanzamiento gratis no automático.** Las migraciones `4500` (`fee_order_fixed` = 5) y `3700` (`service_commission_percent` = 10) dejan el cobro activo. Confirmar el valor en la base (app-admin → Ajustes) y ponerlo en 0 durante los meses gratis.
 - [ ] **Negocios sin citas no ven su adeudo.** `PaymentSettings` solo aparece si `hasService` (`app-business/src/screens/Profile/components/TeamCard.tsx`).
