@@ -32,6 +32,7 @@ import { MyCodeScreen } from "@/screens/Profile/screens/MyCodeScreen";
 import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
 import { useVehicles } from "@/hooks/useVehicles";
 import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
+import { BillingScreen } from "@coco/shared/screens/BillingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
 import { CoverageScreen } from "@/screens/Profile/screens/CoverageScreen";
 import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
@@ -172,6 +173,7 @@ export const MainNavigator = () => {
 				component={VehiclesScreen}
 				options={getScreenOptions("Mis vehículos")}
 			/>
+			<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mi cuenta con Coco")} />
 			<RootStack.Screen
 				name="Coverage"
 				component={CoverageScreen}

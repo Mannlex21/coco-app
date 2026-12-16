@@ -87,8 +87,7 @@ Expandirse a otros pueblos similares de México con la misma infraestructura. El
 - La app establece tarifas mínimas por tipo de servicio que el negocio no puede bajar
 - En MVP: máximo 1 pedido activo a la vez
 - En futuro: múltiples pedidos ordenados del más cercano al más lejano
-- Paga fee fijo a la plataforma por cada entrega completada
-- Liquida semanalmente subiendo comprobante de pago (foto)
+- No paga ninguna cuota a la plataforma
 - Verificado por número de celular (1 número = 1 cuenta, sin duplicados)
 
 ---
@@ -127,39 +126,13 @@ Cliente → describe el mandado → define método de pago
 
 ## 5. Modelo de Negocio y Monetización
 
-### 5.1 Fuentes de ingreso
-
-| Fuente | Monto | Cobrado a | Método de cobro |
-|---|---|---|---|
-| Fee por pedido | ~$4 MXN por pedido entregado | Negocio | Liquidación semanal por SPEI |
-| Fee por entrega | ~$2 MXN por entrega completada | Repartidor independiente | Liquidación semanal por SPEI |
-
-> Los montos exactos se configuran globalmente en la app y pueden ajustarse sin cambiar código.
-
-### 5.2 El negocio NO paga fee por los repartidores que él mismo registra (empleados). Solo paga el fee del pedido.
-
-### 5.3 Estrategia de lanzamiento
-
-```
-Meses 1–3   →  Todo gratuito. Objetivo: masa crítica de negocios y usuarios.
-Mes 4       →  Comunicar que se activarán cobros el siguiente mes.
-Mes 5+      →  Activar fees por pedido y por entrega.
-Futuro      →  MercadoPago para automatizar liquidaciones.
-             →  Plan premium para negocios (estadísticas, prioridad en listado).
-```
-
-### 5.4 Proyección de ingresos
-
-| Escenario | Pedidos/día | Fee negocio | Fee repartidor | Total mensual |
-|---|---|---|---|---|
-| Arranque | 20 | $4 | $2 | ~$1,800 MXN |
-| Tracción | 60 | $4 | $2 | ~$5,400 MXN |
-| Madurez | 150 | $4 | $2 | ~$13,500 MXN |
-
-### 5.5 Pagos
-
-- **MVP**: Solo efectivo al entregar. El cliente paga al repartidor en mano.
-- **Futuro Fase 4**: MercadoPago (acepta OXXO, tarjetas, transferencias). Elegido por ser el más conocido y confiable para usuarios en pueblos de México.
+- Cuota fija de $8 MXN por pedido entregado o recogido, la paga el negocio (migración 12300, pendiente de aplicar en remoto). Repartidor y cliente no pagan cuota a Coco.
+- Citas en el código (migración `12400`, probada en local, pendiente de aplicar en remoto): $8 por cita realizada con o sin apartado (`fee_service_fixed`); $8 por inasistencia con apartado pagado (sin apartado, $0); $8 si el negocio cancela una cita confirmada con menos de 24 h.
+- En el código (migración `12400`, probada en local, pendiente de aplicar en remoto): 3 meses sin comisión desde la fecha de apertura (negocios aprobados después: 3 meses desde su aprobación); sin fecha de apertura no se cobra nada. Promociones generales o por negocio (X días al 100 % o % de descuento, no se suman) en app-admin → Más → Apertura y promociones. Envío gratis de Coco apagado. Detalle en MONETIZACION.md.
+- Etapa 2 (cobranza), construida y probada en base local, aplicada en la base remota (migraciones `12500_billing` y `12600_errand_fee_strikes`): corte cada lunes (cron), 7 días para pagar (`billing_due_days`) y mínimo $50 (`billing_min_amount`); menos se acumula. El negocio o repartidor sube comprobante SPEI en bucket privado, carpeta `fees`, y el admin aprueba o rechaza en app-admin → Más → Cobranza, donde también captura banco, titular y CLABE de Coco. Con un corte vencido el negocio sale del directorio y no recibe pedidos, y el repartidor no puede ponerse En línea; se reactiva al aprobar el pago. app-business muestra la cuenta en PaymentSettings y app-driver en Perfil → Mi cuenta con Coco (tablas `fee_statements`, `payment_receipts`, `driver_ledger`, `fee_strikes`). Mandados y fletes entregados cobran al repartidor 10 % de la tarifa final (`fee_errand_percent`). 3 cancelaciones de pedidos aceptados del negocio o mandados soltados del repartidor gratis al mes (`free_cancels_month`), después se cobra. El directorio ordena por pedidos entregados en 30 días.
+- Etapa 3 (completa), probada en local y aplicada en remoto (migraciones `12700_appointment_rules` y `12800_wait_freight`): el cliente cancela sin perder el apartado durante la primera hora si faltan más de 2 h; inasistencia a partir de 10 min; el negocio que cancela tarde 3 citas confirmadas en 30 días queda suspendido; pedidos y citas sin cerrar se dan por hechos y se cobran a las 24 h (un envío sin repartidor no); en pedidos cancelados por el negocio o repartidor el cliente puede marcar «Sí lo recibí»; app-business oculta teléfono y dirección hasta aceptar (solo en pantalla: la base los sigue entregando al negocio). En mandado con espera el cliente elige 20, 30, 40 o 60 min (20 incluidos, $10 por cada 10 min extra); el repartidor sube foto de llegada para iniciar; pedir más tiempo requiere autorización del cliente; el cliente puede terminar la espera o reportarla (se quita el cargo si no se ha entregado). En fletes el cliente describe la carga, piezas, pisos, ayuda y 1 a 3 fotos obligatorias; el repartidor puede reportar con foto que la carga no coincide y cancelar. app-admin → Más → Cobranza revisa esos reportes; si el reporte de carga no procede, se cobra la comisión al repartidor. Pendiente: términos y condiciones en coco-web, capturar fecha de apertura y CLABE en app-admin, aplicar migraciones 12300 a 12800 en la base remota y probar en dispositivos.
+- Cobro fuera de la app (SPEI que el admin registra). Pagos en efectivo del cliente al entregar; MercadoPago a futuro.
+- Proyección mensual a $8 (bruto, 30 días): 20 pedidos/día $4,800; 30 $7,200; 40 $9,600.
 
 ---
 
@@ -177,8 +150,6 @@ Futuro      →  MercadoPago para automatizar liquidaciones.
 ### 6.2 Repartidores independientes
 
 - **1 número de celular = 1 cuenta** (objetivo con OTP por SMS; hoy el acceso es correo y contraseña, ver sección 8.2)
-- Si no liquidan su fee en **7 días** → cuenta suspendida automáticamente
-- Verificación de pago: suben foto del comprobante en la app → el admin aprueba manualmente (en MVP)
 - En futuro: el pago se hará directo desde la app (MercadoPago)
 - **MVP**: máximo 1 pedido activo simultáneo (`maxActiveOrders: 1`)
 - **Futuro**: posibilidad de 2+ pedidos. Cuando se habilite, los pedidos se ordenan del destino más cercano al más lejano usando la Directions API de Mapbox con waypoints
@@ -238,7 +209,7 @@ Sin mapas todavía, la unidad geográfica es el **municipio**, con clave `Estado
 10. Repartidor llega → entrega → confirma entrega en app
     → status: "delivered" y pago "paid" (los fija la base)          [app-driver escrita]
 11. Cliente paga en efectivo al repartidor (producto + envío)
-12. App registra: fee acumulado al negocio + fee acumulado al repartidor [pendiente]
+12. App registra: fee acumulado al negocio [pendiente]
 13. Cada lunes → notificación automática de liquidación semanal      [pendiente]
 ```
 
@@ -358,8 +329,7 @@ En `shared/constants/index.ts`:
 
 ```typescript
 PLATFORM = {
-  FEE_BUSINESS: 4,                  // MXN por pedido al negocio
-  FEE_DRIVER: 2,                    // MXN por entrega al repartidor independiente
+  FEE_BUSINESS: 8,                  // MXN por pedido al negocio
   WEEKLY_DEADLINE_DAYS: 7,          // días para liquidar antes de suspensión
   DRIVER_MAX_ACTIVE_ORDERS_MVP: 1,  // MVP, cambiar a 2+ en el futuro
 }
@@ -972,7 +942,7 @@ Todo cobro ocurre **fuera de la app** (efectivo o SPEI que el admin registra a m
 - **Notas, huella y estadísticas del repartidor (migraciones `11300`, `11400`, `11700`)**: el negocio activa «Instrucciones especiales» por producto (`products.allow_note`, apagado por defecto: sin extras ni nota el producto se agrega directo con el «+»); el cliente puede dejar una nota para el repartidor en envíos a domicilio (`orders.driver_notes`, máx. 300 caracteres, visible al aceptar). «Tus entregas» (`driver_stats`) ahora suma lo que realmente se queda el independiente (`driver_fee`, con extra y contraoferta; en mandados la tarifa acordada) en vez de lo que paga el cliente. Acceso con huella en las cuatro apps: el interruptor del perfil guarda la cuenta (correo, nombre y token de renovación en el almacén seguro, sin contraseña) y, tras cerrar sesión, el acceso ofrece «Entrar como …» con solo la huella; app-admin además se tapa al abrirla y al volver de segundo plano tras 60 s.
 - (Histórico, reemplazado por «Reparto y envío vigentes») **Quién reparte (`businesses.delivery_mode`):** `own` (sus repartidores; el cliente paga el `deliveryCost` del negocio y el sueldo es del negocio), `independent` o `both` (el cliente paga la tarifa del admin: `delivery_base_fee` + `delivery_fee_per_km` × km sobre `delivery_included_km`; la distancia ya está preparada y vale 0 por defecto). En `both`, si lo lleva un repartidor propio ese dinero es del negocio. El modo lo elige el **dueño** (Información del negocio → «Reparte con»); no es dato protegido de `businesses_guard`. `orders_mode_guard` impide asignar quien el modo no permite (si el UPDATE no trae `driver_type` lo deduce del repartidor real: vínculo activo en `business_drivers` o el dueño = propio; si no, independiente; 9200) y `offer_to_independents` no ofrece pedidos de negocios `own`. En `own`, un municipio de entrega que el negocio no atiende no tiene envío («Envío no disponible a tu municipio por ahora», 9200).
 - **Precio en la base:** `delivery_pricing()` (interna) y `delivery_quote()` (la app la consulta al confirmar). El trigger `orders_price` fija `delivery_cost`, `driver_fee`, `free_shipping`, `shipping_sponsor` y `total` al crear el pedido; el cliente ya no manda esos montos.
-- **Cuota del negocio a Coco** por uso de la plataforma, al entregar o al recoger en tienda (`orders_settle_delivered`): una sola, `fee_order_fixed` / `fee_order_percent` (si el fijo es > 0 sustituye al %). Se guarda en `orders.platform_fee`. Las citas siguen con `service_commission_*`. `businesses_normalize_auto_assign` apaga la asignación automática que el modo de reparto no permite.
+- **Cuota del negocio a Coco** por uso de la plataforma, al entregar o al recoger en tienda (`orders_settle_delivered`): una sola, fija de $8 MXN (migración `12300`), `fee_order_fixed` / `fee_order_percent` (si el fijo es > 0 sustituye al %). Se guarda en `orders.platform_fee`. Las citas siguen con `service_commission_*`. `businesses_normalize_auto_assign` apaga la asignación automática que el modo de reparto no permite.
 - **Envío gratis:** el negocio fija `free_shipping_min` (null = no ofrece, 0 = siempre). Lo paga el negocio (absorbe) o Coco (`businesses.free_shipping_sponsor`, solo lo cambia el admin; ajustes `coco_sponsor_enabled` y `coco_sponsor_weekly_cap`). Si patrocina Coco y lo llevó un independiente, se abona `orders.shipping_credit` al saldo del negocio, que se descuenta en su corte.
 - **Saldo:** `businesses."weeklyDebt"` (+ debe, − a favor) y su bitácora `business_ledger` (RLS: el dueño la ve). Todo cambio queda registrado por el trigger `businesses_ledger_log`; `ledger_add` es el camino con motivo. El admin registra pagos, cargos y abonos manuales (`app_admin_*`).
 

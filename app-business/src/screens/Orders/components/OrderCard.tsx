@@ -87,7 +87,9 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 						? `Cita: ${formatAppointment(order.scheduledFor, timezone)}`
 						: order.fulfillment === "pickup"
 							? "Recoge en el negocio"
-							: order.deliveryAddress}
+							: order.status === "pending"
+								? "A domicilio"
+								: order.deliveryAddress}
 				</Text>
 			</View>
 

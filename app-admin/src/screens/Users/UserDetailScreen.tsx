@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -9,6 +9,7 @@ import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Avatar, Badge, Body, Card, ErrorState, InfoLine, Loading, SectionTitle, StackScreen } from "@/components/ui";
 import { fmtDate } from "@/utils/format";
+import { PromotionModal } from "@/components/PromotionModal";
 import { USER_ROLE, USER_STATUS } from "@/utils/labels";
 
 export const UserDetailScreen = ({ navigation, route }: any) => {
@@ -16,6 +17,7 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 	const { colors } = useTheme();
 	const me = useAppStore((s) => s.user?.id);
 	const { busy, confirm } = useRunAction();
+	const [promoting, setPromoting] = useState(false);
 	const { data: u, loading, error, reload } = useAdminData(() => getUser(id), [id]);
 	const { data: roles, reload: reloadRoles } = useAdminData(() => getUserRoles(id), [id]);
 
@@ -118,6 +120,11 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 								{driverApproval === "pending" && <ActionButton label="Rechazar" icon="close" tone="error" disabled={busy} onPress={() => reviewAsDriver(false)} />}
 							</ActionBar>
 						)}
+						{isDriver && driverApproval === "approved" && (
+							<ActionBar>
+								<ActionButton label="Dar promoción" icon="pricetag-outline" disabled={busy} onPress={() => setPromoting(true)} />
+							</ActionBar>
+						)}
 						{!!u.phone && (
 							<ActionBar>
 								<ActionButton label="Llamar" icon="call-outline" onPress={() => Linking.openURL(`tel:${u.phone}`).catch(() => {})} />
@@ -176,6 +183,7 @@ export const UserDetailScreen = ({ navigation, route }: any) => {
 					)}
 				</Body>
 			)}
+			<PromotionModal visible={promoting} target={{ driverId: id, name: u?.name ?? "este repartidor" }} onClose={() => setPromoting(false)} />
 		</StackScreen>
 	);
 };

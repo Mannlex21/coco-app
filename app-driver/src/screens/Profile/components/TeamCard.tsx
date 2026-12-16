@@ -44,6 +44,12 @@ export const TeamCard = () => {
 			route: "Coverage",
 			badge: 0,
 		},
+		{
+			icon: "cash-outline" as const,
+			label: "Mi cuenta con Coco",
+			route: "Billing",
+			badge: 0,
+		},
 	];
 
 	return (

@@ -1,3 +1,4 @@
+import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { useEffect, useState } from "react";
 import {
 	Image,
@@ -19,6 +20,7 @@ import type { Order } from "@coco/shared/core/entities";
 import { useBusinessPaymentInfo } from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { ReceivedPrompt } from "@/screens/Orders/components/ReceivedPrompt";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
@@ -127,7 +129,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	// «Cancelar cita» abre directo la hoja de motivo; el aviso del apartado va dentro de la hoja.
 	const cancelWarning =
 		hasDeposit && order.depositPaidAt
-			? `Si cancelas con menos de ${refundDays ?? 1} día(s) de anticipación, pierdes tu apartado. Con más anticipación el negocio te lo devuelve.`
+			? `Si cancelas con menos de ${refundDays ?? 1} día(s) de anticipación, pierdes tu apartado (salvo en la primera hora después de apartar, si faltan más de 2 horas). Con más anticipación el negocio te lo devuelve.`
 			: "¿Seguro que quieres cancelar tu cita?";
 
 	const confirmCancelErrand = () =>
@@ -221,6 +223,11 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					{order.cancelledBy === "business" ? " (Cancelado por el negocio)" : order.cancelledBy === "client" ? " (Cancelado por ti)" : ""}
 				</Note>
 			)}
+			{order.status === "cancelled" && (order.cancelledBy === "business" || order.cancelledBy === "driver") && (
+				<ReceivedPrompt orderId={order.id} />
+			)}
+
+			{isErrand && <ErrandExtras orderId={order.id} status={order.status} />}
 
 			{isErrand && (
 				<Section title="Tu mandado">

@@ -594,3 +594,99 @@ export const listAllUsers = async () => {
 	}
 	return all;
 };
+
+// ---------------------------------------------------------------- apertura y promociones
+
+export type PromotionAudience = "business" | "driver" | "all";
+
+export interface Promotion {
+	id: string;
+	audience: PromotionAudience;
+	business_id: string | null;
+	driver_id: string | null;
+	target_name: string | null;
+	percent: number;
+	starts_at: string;
+	ends_at: string;
+	note: string | null;
+}
+
+/** Fecha de apertura "AAAA-MM-DD"; null = aún no abre (no se cobra comisión). */
+export const getLaunchDate = () => call<string | null>("app_admin_launch_date");
+
+export const setLaunchDate = (date: string | null) => call<void>("app_admin_set_launch_date", { p_date: date });
+
+export const listPromotions = () => call<Promotion[]>("app_admin_promotions");
+
+export const createPromotion = (a: {
+	audience: PromotionAudience;
+	percent: number;
+	days: number;
+	note: string;
+	businessId?: string;
+	driverId?: string;
+}) =>
+	call<string>("app_admin_create_promotion", {
+		p_audience: a.audience,
+		p_percent: a.percent,
+		p_days: a.days,
+		p_business_id: a.businessId ?? null,
+		p_driver_id: a.driverId ?? null,
+		p_note: a.note.trim() || null,
+	});
+
+export const endPromotion = (id: string) => call<void>("app_admin_end_promotion", { p_id: id });
+
+// ---------------------------------------------------------------- cobranza
+
+export interface PaymentReceipt {
+	id: string;
+	name: string;
+	is_driver: boolean;
+	amount: number;
+	balance: number;
+	image_path: string;
+	created_at: string;
+}
+
+export interface CocoBank {
+	name: string | null;
+	holder: string | null;
+	clabe: string | null;
+}
+
+export const listPaymentReceipts = () => call<PaymentReceipt[]>("app_admin_payment_receipts");
+
+export const reviewReceipt = (id: string, approve: boolean, note = "") =>
+	call<void>("app_admin_review_receipt", { p_id: id, p_approve: approve, p_note: note.trim() || null });
+
+export const getCocoBank = () => call<CocoBank>("app_admin_bank");
+
+export const setCocoBank = (bank: { name: string; holder: string; clabe: string }) =>
+	call<void>("app_admin_set_bank", { p_name: bank.name, p_holder: bank.holder, p_clabe: bank.clabe });
+
+export interface FeeAlert {
+	order_id: string;
+	name: string;
+	kind: "received_cancelled" | "auto_closed";
+	total: number;
+	happened_at: string;
+}
+
+export const listFeeAlerts = () => call<FeeAlert[]>("app_admin_fee_alerts");
+
+export interface DriverReport {
+	id: string;
+	kind: "load" | "wait";
+	order_id: string;
+	driver_name: string;
+	client_name: string | null;
+	note: string;
+	photo: string | null;
+	happened_at: string;
+}
+
+export const listDriverReports = () => call<DriverReport[]>("app_admin_driver_reports");
+
+export const reviewLoadReport = (id: string, uphold: boolean) =>
+	call<void>("app_admin_review_load", { p_id: id, p_uphold: uphold });

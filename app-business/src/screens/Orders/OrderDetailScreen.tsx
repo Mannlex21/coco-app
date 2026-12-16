@@ -189,7 +189,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		isService &&
 		order.status === "accepted" &&
 		!!order.scheduledFor &&
-		order.scheduledFor <= new Date();
+		// 10 minutos de tolerancia (la base lo exige).
+		order.scheduledFor.getTime() + 10 * 60_000 <= Date.now();
 	// Una cita solo se cierra a partir de su hora (la base lo exige en business_complete_service).
 	const serviceStarted =
 		!isService || (!!order.scheduledFor && order.scheduledFor <= new Date());
@@ -566,10 +567,16 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					>
 						{order.clientName}
 					</Text>
-					{(hasDriver || order.servicePlace === "at_client") && (
+					{/* La dirección y el teléfono del cliente se muestran al aceptar. */}
+					{isPending && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Verás su teléfono y dirección al aceptar.
+						</Text>
+					)}
+					{!isPending && (hasDriver || order.servicePlace === "at_client") && (
 						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
 					)}
-					<ContactButtons
+					{!isPending && <ContactButtons
 						role="business"
 						centered
 						onRoute={
@@ -579,7 +586,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						}
 						onCall={order.clientPhone ? () => Linking.openURL(`tel:${order.clientPhone}`) : undefined}
 						onWhatsapp={order.clientPhone ? () => Linking.openURL(whatsappUrl(order.clientPhone!)) : undefined}
-					/>
+					/>}
 				</Card>
 
 				<Card colors={colors}>

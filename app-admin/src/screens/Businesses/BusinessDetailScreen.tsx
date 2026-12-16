@@ -22,6 +22,7 @@ import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Avatar, Badge, Body, Card, ErrorState, InfoLine, Loading, SectionTitle, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
+import { PromotionModal } from "@/components/PromotionModal";
 import { fmtDate, fmtDateTime, money, num, parseAmount } from "@/utils/format";
 import { BUSINESS_STATUS, FULFILLMENT, USER_STATUS } from "@/utils/labels";
 
@@ -38,6 +39,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 	const { colors } = useTheme();
 	const { busy, run, confirm } = useRunAction();
 	const [paying, setPaying] = useState(false);
+	const [promoting, setPromoting] = useState(false);
 	const [adjust, setAdjust] = useState<1 | -1 | null>(null);
 	const [staffLimitOpen, setStaffLimitOpen] = useState(false);
 	const [warning, setWarning] = useState<{ link?: string } | null>(null);
@@ -124,6 +126,9 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 							<ActionButton label="Pago" icon="cash-outline" tone="success" disabled={busy} onPress={() => setPaying(true)} />
 							<ActionButton label="Cargo" icon="add-circle-outline" disabled={busy} onPress={() => setAdjust(1)} />
 							<ActionButton label="Abono" icon="remove-circle-outline" disabled={busy} onPress={() => setAdjust(-1)} />
+						</ActionBar>
+						<ActionBar>
+							<ActionButton label="Dar promoción" icon="pricetag-outline" disabled={busy} onPress={() => setPromoting(true)} />
 						</ActionBar>
 					</Card>
 
@@ -307,6 +312,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 					if (await run(() => warnBusiness(id, message, warning?.link), "Aviso enviado al dueño.")) setWarning(null);
 				}}
 			/>
+			<PromotionModal visible={promoting} target={{ businessId: id, name: b?.name ?? "este negocio" }} onClose={() => setPromoting(false)} />
 			<FormModal
 				visible={paying}
 				title="Registrar pago"

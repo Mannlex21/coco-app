@@ -58,12 +58,14 @@ export const MoreScreen = () => {
 				<Card style={styles.flush}>
 					<Row title="Pedidos" subtitle="Consulta todos los pedidos de la plataforma" leading={icon("receipt-outline")} onPress={() => navigation.navigate("Orders")} />
 					<Row title="Ingresos" subtitle="Cuotas de negocios y citas por periodo" leading={icon("wallet-outline")} onPress={() => navigation.navigate("Revenue")} />
+					<Row title="Cobranza" subtitle="Comprobantes de pago y cuenta donde te depositan" leading={icon("cash-outline")} onPress={() => navigation.navigate("Billing")} />
 					<Row last title="Enviar avisos" subtitle="Notificaciones push a todos, por rol o a un usuario" leading={icon("notifications-outline")} onPress={() => navigation.navigate("Push")} />
 				</Card>
 
 				<SectionTitle>Configuración</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Ajustes de la plataforma" subtitle="Tarifas mínimas, comisiones, plazos y límites" leading={icon("options-outline")} onPress={() => navigation.navigate("Settings")} />
+					<Row title="Apertura y promociones" subtitle="Fecha de apertura y descuentos en la comisión" leading={icon("pricetag-outline")} onPress={() => navigation.navigate("Promotions")} />
 					<Row title="Tarifas entre zonas" subtitle="Envío, tiempo de entrega y gracia por pareja de zonas" leading={icon("map-outline")} onPress={() => navigation.navigate("MunicipalityFees")} />
 					<Row last title="Catálogos" subtitle="Giros de negocio, grupos y vehículos" leading={icon("list-outline")} onPress={() => navigation.navigate("Catalogs")} />
 				</Card>

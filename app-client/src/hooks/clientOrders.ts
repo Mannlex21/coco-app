@@ -410,6 +410,11 @@ export const useClientActions = () => {
 		fee: number;
 		minVehicle?: string;
 		requestId?: string;
+		/** Con espera: minutos que autoriza. */
+		waitMax?: number;
+		/** Flete: datos de la carga y rutas privadas de sus fotos. */
+		freight?: { items: string; count: number; floors: number; helper: boolean };
+		freightPhotos?: string[];
 	}
 
 	// La base valida tipo, tarifa mínima, tope del dinero y mandados abiertos (create_errand).
@@ -428,6 +433,9 @@ export const useClientActions = () => {
 			p_request_id: e.requestId,
 			p_delivery_address_id: e.deliveryAddressId,
 			p_pickup_municipality: e.pickupMunicipality,
+			p_wait_max: e.waitMax,
+			p_freight: e.freight,
+			p_freight_photos: e.freightPhotos,
 		});
 		if (error) throw error;
 		await reload(data as string);

@@ -1488,6 +1488,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          client_says_received_at: string | null
           accepted_at: string | null
           address_id: string | null
           advance_collected_at: string | null
@@ -1560,6 +1561,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_says_received_at?: string | null
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
@@ -1631,6 +1633,7 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
+          client_says_received_at?: string | null
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
@@ -2369,6 +2372,37 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      errand_extras_get: {
+        Args: { p_order: string }
+        Returns: Json
+      }
+      errand_wait: {
+        Args: { p_order: string; p_action: string; p_minutes?: number; p_photo?: string; p_location?: Json }
+        Returns: undefined
+      }
+      driver_report_load: {
+        Args: { p_order: string; p_photo: string; p_note: string }
+        Returns: undefined
+      }
+      client_confirm_received: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
+      billing_summary: {
+        Args: { p_business?: string }
+        Returns: Json
+      }
+      submit_payment_receipt: {
+        Args: { p_amount: number; p_image_path: string; p_business?: string }
+        Returns: string
+      }
+      business_fee_offer: {
+        Args: { p_business: string }
+        Returns: {
+          percent: number
+          ends_at: string | null
+        }[]
+      }
       accept_independent_order: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -3011,6 +3045,9 @@ export type Database = {
           p_pickup_location: Json
           p_pickup_municipality?: string
           p_request_id?: string
+          p_wait_max?: number
+          p_freight?: Json
+          p_freight_photos?: string[]
           p_type: string
         }
         Returns: string

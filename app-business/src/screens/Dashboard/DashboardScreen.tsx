@@ -17,6 +17,7 @@ import {
 	RatingsCard,
 } from "@/screens/Dashboard/components";
 import { BusinessCashDue } from "@/screens/Orders/components/BusinessCashDue";
+import { FeeOfferBanner } from "@/screens/Dashboard/components/FeeOfferBanner";
 
 export const DashboardScreen = () => {
 	const { colors } = useTheme();
@@ -31,6 +32,7 @@ export const DashboardScreen = () => {
 	// Tarjetas en el orden de siempre; en tablet se reparten en columnas contiguas (2, o 3 si hay mucho ancho).
 	const cards = [
 		<StatusCard key="status" />,
+		<FeeOfferBanner key="offer" />,
 		canOrders && <PendingOrdersCard key="pending" />,
 		canOrders && <BusinessCashDue key="cash" />,
 		canSales && <SummaryCards key="summary" />,

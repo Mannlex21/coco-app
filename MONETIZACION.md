@@ -1,0 +1,61 @@
+# Monetización: huecos pendientes
+
+No aplicar hasta que el dueño lo pida. Detectados el 15-Dic-2026.
+
+Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20260101012300, sin aplicar en remoto).
+
+## Avance
+- [x] Etapa 1 (comisiones y promociones): migración 12400, pantalla en app-admin, aviso en app-business, adeudo visible para todos los negocios. Probada en base local.
+- [x] Etapa 2 (cobranza): construida y probada en base local, aplicada en la base remota (migraciones `12500_billing` y `12600_errand_fee_strikes`).
+- [x] Etapa 3: completa, probada en local y aplicada en remoto (migraciones `12700_appointment_rules` y `12800_wait_freight`). Reglas de citas y cierre a las 24 h (`12700`); espera y fletes (`12800`): en mandado con espera el cliente elige 20, 30, 40 o 60 min (20 incluidos y $10 por cada 10 min extra); el repartidor sube foto de llegada para iniciar; pedir más tiempo requiere autorización del cliente; el cliente puede terminar la espera o reportarla (se quita el cargo si no se ha entregado). En fletes el cliente describe la carga, piezas, pisos, ayuda y 1 a 3 fotos obligatorias; el repartidor puede reportar con foto que la carga no coincide y cancelar. app-admin → Más → Cobranza revisa esos reportes; si el reporte de carga no procede, se cobra la comisión al repartidor.
+- [x] Etapa 4: términos escritos en `coco-web` (rama `feat/terminos-monetizacion`, sin publicar; revisar con abogado); ranking hecho; datos del cliente ocultos solo en pantalla.
+
+- [ ] **Lanzamiento gratis no automático.** Las migraciones `4500` (`fee_order_fixed` = 5) y `3700` (`service_commission_percent` = 10) dejan el cobro activo. Confirmar el valor en la base (app-admin → Ajustes) y ponerlo en 0 durante los meses gratis.
+- [ ] **Negocios sin citas no ven su adeudo.** `PaymentSettings` solo aparece si `hasService` (`app-business/src/screens/Profile/components/TeamCard.tsx`).
+- [ ] **Cobranza construida en base local, aplicado en remoto.** Corte cada lunes, 7 días para pagar (`billing_due_days`), mínimo $50 (`billing_min_amount`), comprobante SPEI en bucket privado y aprobación en app-admin → Más → Cobranza.
+- [ ] **Envío gratis patrocinado por Coco** (tope $300 semanales por negocio) puede costar más que la cuota de $8.
+- [ ] **Mandados y fletes ya cobran en local.** 10 % de la tarifa final (`fee_errand_percent`, migración `12600_errand_fee_strikes`, aplicado en remoto).
+- [ ] **`coco-web` en Vercel.** Zona gris, no urgente: el plan Hobby es para uso personal o no comercial (Términos, sección 4) y no define «comercial»; la web solo es informativa y no cobra. Si se quiere quitar el riesgo, mover el sitio a Cloudflare Workers (gratis, el dominio ya está ahí; Next.js con el adaptador OpenNext) o pagar Vercel Pro. Falta probar que el build quepa en el plan gratuito y confirmar los términos de Cloudflare.
+
+## Por aplicar (decidido, sin construir salvo lo indicado)
+- Cuota fija de $8 por pedido (migración 20260101012300 escrita, sin aplicar en remoto).
+- 3 meses sin comisión desde la fecha de apertura (configurable en app-admin); quien se apruebe después, 3 meses desde su aprobación. Pedidos y citas.
+- Promociones generales o por negocio: X días al 100 % o % de descuento; no se suman, gana la mejor. Se administran en app-admin.
+- app-business muestra la oferta con un banner en Inicio o un diálogo al entrar.
+- Citas: $8 por cita realizada con o sin apartado; inasistencia con apartado pagado $8; sin apartado $0. Apartado opcional por negocio; comisión configurable por el admin.
+- Cliente recupera el apartado si cancela 24 h antes (configurable por el negocio, máximo 2 días).
+- Tolerancia de 10 minutos antes de marcar inasistencia.
+- Todos los negocios pueden ver su adeudo.
+- Envío gratis patrocinado por Coco: conservar la función pero apagada (coco_sponsor_enabled = 0).
+
+## Aprobado el 15-Dic-2026 (sin construir)
+- Apartado: 1 hora de gracia tras reservar para cancelar y recuperarlo, si faltan más de 2 horas para la cita.
+- Negocio que cancela una cita con menos de 24 h paga $8; 3 veces en 30 días se suspende hasta revisión (reemplaza el cargo actual).
+- Cobranza: corte cada lunes, 7 días para pagar por SPEI subiendo comprobante, el admin aprueba; vencido deja de verse y no recibe pedidos nuevos (termina los que tiene); al aprobar se reactiva solo; menos de $50 se acumula.
+- Mandados y fletes: se cobra al repartidor el 10 % de la tarifa final (incluye contraoferta, no el dinero adelantado). app-driver tendrá pantalla de adeudo y comprobantes; misma cobranza; vencido no puede ponerse en línea. 3 meses gratis también para repartidores.
+- Cancelar un pedido ya aceptado: 3 gratis al mes por negocio, desde la cuarta $8; sin excepciones por producto agotado. No paga si cancela el cliente, vence solo, se rechaza antes de aceptar o ningún repartidor lo tomó.
+- Cita o pedido sin cerrar: a las 24 h se cierra como realizado y se cobra, salvo cancelación o inasistencia. Preguntar al cliente si recibió lo cancelado y mostrar alertas en app-admin.
+- Fletes: el cliente llena qué y cuántas cosas grandes, 1 a 3 fotos obligatorias, carga/descarga y ayudante, escaleras o pisos; el repartidor lo ve antes de aceptar o contraofertar.
+- Carga que no coincide: para cancelar sin comisión el repartidor debe reportar al cliente con foto; el admin revisa; si no procede, el repartidor paga el 10 %.
+- Soltar mandado: 3 gratis al mes por repartidor, desde la cuarta paga el 10 %.
+- Mandado Con espera: 20 min incluidos, $10 por cada 10 min extra (bloque iniciado), tope 60 min; los tres valores ajustables en app-admin. El 10 % se calcula sobre tarifa más espera.
+- Protección del cliente: elige al pedir su límite de espera (20, 30, 40 o 60) y el repartidor lo ve antes de aceptar; pasar del límite requiere su aprobación (sin respuesta no hay extra y el repartidor puede retirarse); puede detener la espera; recibe aviso al empezar y antes de agotar lo incluido; el repartidor sube foto al llegar; la hora la pone el servidor y se guarda ubicación si está activa; el cliente puede reportar y, si procede, se quita el extra y se sanciona.
+
+## Huecos abiertos
+- Un negocio puede evitar la cuota: cancelar el pedido y entregarlo por fuera, o no marcar la cita como realizada.
+- Facturas (CFDI) e impuestos: confirmar con un contador antes de cobrar.
+- Términos y condiciones deben decir cuota, cobranza, suspensión y reglas de cancelación.
+- Falta la cuenta bancaria (CLABE) de Coco que verá el negocio.
+- A futuro: ofertas segmentadas para clientes frecuentes.
+
+## Pendiente de Etapa 3
+- [ ] Publicar los términos de coco-web (rama `feat/terminos-monetizacion`).
+- [ ] Capturar fecha de apertura y CLABE en app-admin.
+- [x] Migraciones 12100 a 12800 aplicadas en la base remota.
+- [ ] Probar en dispositivos.
+
+## Pendientes antes de abrir (no olvidar)
+- Prueba cerrada de Google Play si la cuenta la requiere; Supabase Pro (respaldos).
+- Migraciones 12100 y 12200 sin aplicar en remoto.
+- Revisar textos legales, número de WhatsApp de soporte y PLAY_URL del enlace de compartir.
+- Vercel Hobby (zona gris).
