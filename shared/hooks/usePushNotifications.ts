@@ -7,6 +7,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
+import { createToneChannels, getTone, saveTone, type ToneRole } from "./useTones";
+
 // Debe coincidir con channelId de supabase/functions/send-push.
 const ANDROID_CHANNEL = "orders";
 
@@ -96,7 +98,7 @@ export const openFromPush = (
  * Si el usuario niega el permiso o el token no se obtiene (por ejemplo, aun no hay
  * google-services.json en la compilacion), se reintenta cada vez que la app vuelve a primer plano.
  */
-export const usePushNotifications = (onOpen: (data: PushData) => void) => {
+export const usePushNotifications = (onOpen: (data: PushData) => void, toneRole?: ToneRole) => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((state) => state.user?.id);
 
@@ -117,6 +119,10 @@ export const usePushNotifications = (onOpen: (data: PushData) => void) => {
 				});
 				if (error) throw error;
 				currentToken = token;
+				if (toneRole) {
+					await createToneChannels(toneRole);
+					await setPushTone(supabase, toneRole, await getTone(toneRole));
+				}
 			} catch (err) {
 				console.error("Error registrando push:", err);
 			} finally {
@@ -132,7 +138,7 @@ export const usePushNotifications = (onOpen: (data: PushData) => void) => {
 			cancelled = true;
 			sub.remove();
 		};
-	}, [supabase, userId]);
+	}, [supabase, userId, toneRole]);
 
 	// Cubre el toque con la app abierta, en segundo plano y al abrirla desde cerrada.
 	const response = Notifications.useLastNotificationResponse();
@@ -142,6 +148,15 @@ export const usePushNotifications = (onOpen: (data: PushData) => void) => {
 		// Solo reacciona a un toque nuevo, no a cambios de identidad del callback.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [response?.notification.request.identifier]);
+};
+
+/** Guarda el tono en el teléfono y se lo dice al servidor para este token. */
+export const setPushTone = async (supabase: SupabaseClient, role: ToneRole, tone: string) => {
+	if (currentToken) {
+		const { error } = await supabase.rpc("set_push_tone", { p_token: currentToken, p_tone: tone });
+		if (error) throw error;
+	}
+	await saveTone(role, tone);
 };
 
 /** Quita el token de este dispositivo; llamar antes de signOut (RLS necesita la sesion). */

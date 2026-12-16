@@ -43,7 +43,10 @@
         "expo-notifications",
         {
           "sounds": [
-            "./assets/sounds/offer.wav"
+            "./assets/sounds/offer.wav",
+            "./assets/sounds/repartidor_1_sube.wav",
+            "./assets/sounds/repartidor_2_alerta.wav",
+            "./assets/sounds/repartidor_3_sirena.wav"
           ]
         }
       ],
