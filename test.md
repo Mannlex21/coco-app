@@ -21,7 +21,7 @@ Reglas adicionales:
 - Contraseñas y datos personales de `TEST_ACCOUNTS.local.md` no se copian a este archivo (se sube a git).
 - Un caso solo pasa a ✅ con evidencia (salida SQL, respuesta de la API o captura/descripción de pantalla).
 - **Flujo de trabajo acordado (09-Dic):** (a) probar y anotar los bugs que no impiden seguir (BUG-nn o L-nn) sin corregirlos; (b) al aparecer un **stopper**, o cuando el dueño lo pida, corregir todo lo pendiente junto, con migración si hace falta y las reglas nuevas en la tabla de reglas (R#) y en `COCO_PROJECT.md`; (c) actualizar este archivo, hacer **commit** y **recompilar los 4 APK**; (d) instalar los APK nuevos y seguir probando. Cuanto se haga debe quedar en este archivo (casos, bugs, bitácora y reglas).
-- **Compilar los APK:** siempre con `build-apk.ps1` de la carpeta `Coco` (es lo que llaman los `.bat`; los `.bat` terminan con `pause`, por eso las compilaciones automáticas llaman al `.ps1`). Por defecto el APK trae `arm64-v8a` + `x86_64`: el mismo archivo se instala en el celular físico del dueño y en el emulador. **Nunca compilar solo `x86_64` para el dueño** (el celular lo rechaza: "App no instalada"). Cada compilación sube el build en `versions.json` y deja `coco-<app>-<x.y.n>.apk` en Descargas; hay que commitear `versions.json`. Instalar siempre el build más alto.
+- **Compilar los APK:** siempre con `build-apk.ps1` de la carpeta `Coco` (es lo que llaman los `.bat`; los `.bat` terminan con `pause`, por eso las compilaciones automáticas llaman al `.ps1`). Por defecto el APK trae `arm64-v8a` + `x86_64`: el mismo archivo se instala en el celular físico del dueño y en el emulador. **Nunca compilar solo `x86_64` para el dueño** (el celular lo rechaza: "App no instalada"). El archivo queda en `deploy/builds` como `coco-<app>-<x.y.n>`. Dos modos: `build-apk-<app>.bat` genera solo el APK y no sube el número; `build-aab-<app>.bat` (o `-Aab`) genera APK y AAB para Play Console con el mismo número, lo sube en `versions.json` y firma el AAB con las llaves de `deploy/keys`. Commitear `versions.json` después de cada AAB.
 
 ---
 
@@ -1248,13 +1248,21 @@ Pendiente de decidir: el cliente no puede cancelar pedidos de envío/recoger (fe
 
 ## Monetización
 
-Casos manuales para probar en el teléfono (requieren migraciones `12300` a `12800` aplicadas en la base):
+Casos manuales para probar en el teléfono (requieren migraciones `12300` a `12900` aplicadas en la base):
 
 - [ ] Cobranza: corte semanal, subir comprobante, aprobación en app-admin → Más → Cobranza y bloqueo del negocio/repartidor con adeudo vencido.
 - [ ] Promociones y fecha de apertura: periodo gratis desde la fecha de apertura y promociones generales o por negocio en app-admin.
 - [ ] Espera: elegir 20, 30, 40 o 60 min, foto de llegada, pedir más tiempo con autorización del cliente, terminar la espera y reportarla.
 - [ ] Flete con fotos: describir carga, piezas, pisos, ayuda y 1 a 3 fotos; reporte del repartidor con foto porque la carga no coincide y cancelación.
 - [ ] Reglas de citas (cancelación en la primera hora, inasistencia a los 10 min, suspensión por cancelar tarde) y ocultar teléfono del cliente hasta aceptar el pedido.
+
+### Pago en línea del adeudo (Mercado Pago, pendientes sin ejecutar)
+
+- [ ] Pago aprobado: el adeudo queda abonado (negocio y repartidor).
+- [ ] Aviso repetido del webhook: no duplica el abono.
+- [ ] Pago en efectivo pendiente: no abona hasta acreditarse.
+- [ ] Devolución: revierte el abono.
+- [ ] Cuenta suspendida por adeudo vencido: se reactiva al pagar.
 
 Nota: no se cobra nada mientras no haya fecha de apertura.
 

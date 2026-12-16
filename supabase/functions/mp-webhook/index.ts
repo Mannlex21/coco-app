@@ -1,0 +1,57 @@
+// Aviso de Mercado Pago. Sin JWT (desplegar con --no-verify-jwt): se autentica con la firma x-signature
+// y ademas no confia en el cuerpo: consulta el pago en la API de Mercado Pago y abona lo que ella diga.
+// Se configura en el panel de Mercado Pago (Webhooks), no con notification_url, para que llegue firmado.
+// Secretos: MP_ACCESS_TOKEN y MP_WEBHOOK_SECRET.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { externalAccount, validSignature } from "./mp.ts";
+
+const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+Deno.serve(async (req) => {
+	if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+	const url = new URL(req.url);
+	const body = await req.json().catch(() => null);
+	const dataId = url.searchParams.get("data.id") ?? String(body?.data?.id ?? "");
+
+	const signed = await validSignature(
+		Deno.env.get("MP_WEBHOOK_SECRET") ?? "",
+		req.headers.get("x-signature") ?? "",
+		req.headers.get("x-request-id") ?? "",
+		dataId,
+	);
+	if (!signed) return new Response("Unauthorized", { status: 401 });
+
+	// Otros eventos (ordenes, etc.): se aceptan para que Mercado Pago no los reintente.
+	const type = url.searchParams.get("type") ?? body?.type;
+	if (type !== "payment" || !/^\d+$/.test(dataId)) return new Response("ignored");
+
+	const res = await fetch(`https://api.mercadopago.com/v1/payments/${dataId}`, {
+		headers: { Authorization: `Bearer ${Deno.env.get("MP_ACCESS_TOKEN")}` },
+	});
+	// La simulacion del panel manda un id que no existe.
+	if (res.status === 404) return new Response("ignored");
+	if (!res.ok) {
+		console.error("Mercado Pago payment", res.status, await res.text());
+		return new Response("retry", { status: 502 });
+	}
+	const payment = await res.json();
+
+	const account = externalAccount(payment.external_reference);
+	const reversed = payment.status === "refunded" || payment.status === "charged_back";
+	if (!account || payment.currency_id !== "MXN" || (payment.status !== "approved" && !reversed)) {
+		return new Response("ignored");
+	}
+
+	const { error } = await supabase.rpc("billing_gateway_payment", {
+		p_payment_id: dataId,
+		p_business: account.business,
+		p_driver: account.driver,
+		p_amount: Math.round(Number(payment.transaction_amount) * 100) / 100,
+		p_reversed: reversed,
+	});
+	if (error) {
+		console.error("billing_gateway_payment", dataId, error.message);
+		return new Response("retry", { status: 500 });
+	}
+	return new Response("ok");
+});

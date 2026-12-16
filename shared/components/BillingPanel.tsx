@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { AppState, Linking, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Text } from "@coco/shared/components/Typography";
 import { InputField } from "@coco/shared/components/InputField";
@@ -29,6 +29,7 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 	const [failed, setFailed] = useState(false);
 	const [amount, setAmount] = useState("");
 	const [sending, setSending] = useState(false);
+	const [paying, setPaying] = useState(false);
 
 	const load = useCallback(async () => {
 		const { data: row, error } = await supabase.rpc("billing_summary", businessId ? { p_business: businessId } : {});
@@ -38,7 +39,26 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 
 	useEffect(() => {
 		load();
+		// Al volver de Mercado Pago el saldo ya puede haber cambiado.
+		const sub = AppState.addEventListener("change", (state) => state === "active" && load());
+		return () => sub.remove();
 	}, [load]);
+
+	const payOnline = async () => {
+		setPaying(true);
+		try {
+			const { data: res, error } = await supabase.functions.invoke("mp-checkout", { body: { businessId } });
+			if (error) {
+				const detail = await error.context?.json?.().catch(() => null);
+				throw new Error(detail?.error ?? "Revisa tu conexión e inténtalo de nuevo.");
+			}
+			await Linking.openURL(res.url);
+		} catch (error: any) {
+			showDialog({ title: "No se pudo abrir el pago", message: error?.message, intent: "error" });
+		} finally {
+			setPaying(false);
+		}
+	};
 
 	const send = async () => {
 		const value = Number(amount.replace(",", "."));
@@ -136,7 +156,13 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 						editable={!sending}
 						showLabel
 					/>
-					<PrimaryButton title="Subir comprobante" loading={sending} onPress={send} />
+					<View style={styles.actions}>
+						<PrimaryButton title="Subir comprobante" loading={sending} disabled={paying} onPress={send} style={styles.action} />
+						<PrimaryButton title="Pagar en línea" loading={paying} disabled={sending} onPress={payOnline} style={styles.action} />
+					</View>
+					<Text style={sub}>
+						En línea pagas tu saldo completo con Mercado Pago (tarjeta, transferencia o efectivo) y se registra solo.
+					</Text>
 				</>
 			)}
 		</View>
@@ -147,4 +173,6 @@ const styles = StyleSheet.create({
 	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.sm },
 	strong: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	sub: { fontSize: FontSize.sm },
+	actions: { flexDirection: "row", gap: Spacing.sm },
+	action: { flex: 1 },
 });

@@ -17,6 +17,12 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - [ ] **Mandados y fletes ya cobran en local.** 10 % de la tarifa final (`fee_errand_percent`, migración `12600_errand_fee_strikes`, aplicado en remoto).
 - [ ] **`coco-web` en Vercel.** Zona gris, no urgente: el plan Hobby es para uso personal o no comercial (Términos, sección 4) y no define «comercial»; la web solo es informativa y no cobra. Si se quiere quitar el riesgo, mover el sitio a Cloudflare Workers (gratis, el dominio ya está ahí; Next.js con el adaptador OpenNext) o pagar Vercel Pro. Falta probar que el build quepa en el plan gratuito y confirmar los términos de Cloudflare.
 
+## Mercado Pago (pago del adeudo)
+- Aplicada en la base remota la migración `20260101012900_mercadopago` (tabla `gateway_payments`, función `billing_gateway_payment` solo `service_role`) y desplegadas en producción las Edge Functions `mp-checkout` (con JWT) y `mp-webhook` (sin JWT, firma `x-signature`). Botón «Pagar en línea» en `shared/components/BillingPanel.tsx` (negocio y repartidor). Convive con el comprobante SPEI.
+- Secretos en Supabase: `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` (puestos con las claves de prueba). Webhook configurado en el panel de Mercado Pago en modo prueba.
+- Pendiente: compilar el AAB, probar un pago de prueba y cambiar a claves y webhook de producción antes de cobrar.
+- Con el token de prueba en remoto un pago ficticio sí abona el adeudo: cambiar a producción antes de cobrar.
+
 ## Por aplicar (decidido, sin construir salvo lo indicado)
 - Cuota fija de $8 por pedido (migración 20260101012300 escrita, sin aplicar en remoto).
 - 3 meses sin comisión desde la fecha de apertura (configurable en app-admin); quien se apruebe después, 3 meses desde su aprobación. Pedidos y citas.
