@@ -365,9 +365,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				contentContainerStyle={[
 					styles.content,
 					{
+						// Aire bajo el último dato: la barra flotante de botones o la del sistema (tablet).
 						paddingBottom: hasBar
-							? barHeight + Spacing.md
-							: Spacing.xl,
+							? barHeight + Spacing.xl
+							: insets.bottom + Spacing.xl * 2,
 					},
 				]}
 			>
@@ -1062,6 +1063,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							)}
 						</View>
 					)}
+					{canOffer && searching && (
+						<View style={[styles.searchClock, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+							<Ionicons name="timer-outline" size={16} color={colors.textSecondaryLight} />
+							<Text style={{ fontSize: FontSize.sm, color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+								Quedan {searchClock}
+							</Text>
+						</View>
+					)}
 					<View style={styles.pairRow}>
 					{cancelButton(!isTablet)}
 					{canAssign && order.status === "assigned" && (
@@ -1083,8 +1092,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					{canOffer && searching && (
 						<PrimaryButton
 							title="Buscando repartidor"
-							leftIcon="timer-outline"
-							leftLabel={searchClock}
 							style={styles.pairPrimary}
 							onPress={() => setSearchingVisible(true)}
 						/>
@@ -1383,6 +1390,15 @@ const styles = StyleSheet.create({
 	pairItem: { flex: 1 },
 	pairPrimary: { flex: 1, width: "auto" },
 	barItem: { width: "100%", maxWidth: 420 },
+	searchClock: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 4,
+		paddingHorizontal: Spacing.md,
+		paddingVertical: Spacing.xs,
+		borderRadius: BorderRadius.md,
+		borderWidth: 1,
+	},
 	tile: {
 		flex: 1,
 		alignItems: "center",

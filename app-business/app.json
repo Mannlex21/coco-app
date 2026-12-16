@@ -34,7 +34,16 @@
 			"expo-asset",
 			"expo-font",
 			"expo-image-picker",
-			"expo-notifications",
+			[
+				"expo-notifications",
+				{
+					"sounds": [
+						"./assets/sounds/negocio_1_timbre.wav",
+						"./assets/sounds/negocio_2_campanitas.wav",
+						"./assets/sounds/negocio_3_mostrador.wav"
+					]
+				}
+			],
 			"expo-secure-store",
 			"expo-status-bar"
 		],

@@ -32,6 +32,7 @@ import { MyCodeScreen } from "@/screens/Profile/screens/MyCodeScreen";
 import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
 import { useVehicles } from "@/hooks/useVehicles";
 import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
+import { ToneScreen } from "@coco/shared/screens/ToneScreen";
 import { BillingScreen } from "@coco/shared/screens/BillingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
 import { CoverageScreen } from "@/screens/Profile/screens/CoverageScreen";
@@ -72,6 +73,7 @@ const TabNavigator = () => {
 			driver_invitation: "Businesses",
 			link_updated: "Businesses",
 		}),
+		"driver",
 	);
 
 	const offersCount = useDriverStore(
@@ -174,6 +176,9 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Mis vehículos")}
 			/>
 			<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mi cuenta con Coco")} />
+			<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
+				{(props) => <ToneScreen {...props} role="driver" />}
+			</RootStack.Screen>
 			<RootStack.Screen
 				name="Coverage"
 				component={CoverageScreen}

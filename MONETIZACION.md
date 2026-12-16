@@ -2,7 +2,7 @@
 
 No aplicar hasta que el dueño lo pida. Detectados el 15-Dic-2026.
 
-Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20260101012300, sin aplicar en remoto).
+Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20260101012300, aplicada en remoto).
 
 ## Avance
 - [x] Etapa 1 (comisiones y promociones): migración 12400, pantalla en app-admin, aviso en app-business, adeudo visible para todos los negocios. Probada en base local.
@@ -24,12 +24,17 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - Con el token de prueba en remoto un pago ficticio sí abona el adeudo: cambiar a producción antes de cobrar.
 
 ## Promociones con fechas
-- Migración `20260101013000_promo_dates` aplicada en la base remota (16-Dic-2026): las promociones del admin se definen con fecha de inicio y fin (ambas inclusive) y pueden programarse a futuro. En app-admin → Más → Apertura y promociones, «Meses gratis para cuentas nuevas» (`fee_config.welcome_until`): vacío = indefinido; las cuentas aprobadas después de esa fecha no reciben los meses gratis y las aprobadas antes los conservan.
+- Migración `20260101013000_promo_dates` aplicada en la base remota (16-Dic-2026): las promociones del admin se definen con fecha de inicio y fin (ambas inclusive) y pueden programarse a futuro. En app-admin → Más → Apertura y promociones, «Último día para ganar meses gratis» (`fee_config.welcome_until`): vacío = indefinido; las cuentas aprobadas después de esa fecha no reciben los meses gratis y las aprobadas antes los conservan.
+
+## Ajustes recientes (16-Dic-2026)
+- Migración `20260101013400_promo_filters`: sin fecha de apertura o con la apertura pausada desde app-admin se cobra todo (con fecha, no se cobra antes de ese día; las promociones siguen aplicando). Promociones: se elige tipo (hoy solo descuento en comisión), «Para» (negocios, repartidores o ambos) y «A quiénes» (todos, uno en específico, mejor calificados con mínimo de reseñas y 4.5 estrellas, más activos en 30 días, nuevos o inactivos); con filtro la lista de destinatarios queda fija al crearla.
+- Migración `20260101013300_admin_limits`: ajustes de la plataforma con nombre, tipo y límites en `platform_settings`; tarifa de envío entre zonas y oferta a repartidores hasta $99,000 (antes $1,000).
+- Migración `20260101013200_push_tone`: negocio y repartidor eligen el tono de sus avisos; se guarda por teléfono (`push_tokens.tone`).
 
 ## Por aplicar (decidido, sin construir salvo lo indicado)
-- Cuota fija de $8 por pedido (migración 20260101012300 escrita, sin aplicar en remoto).
-- 3 meses sin comisión desde la fecha de apertura (configurable en app-admin); quien se apruebe después, 3 meses desde su aprobación. Pedidos y citas.
-- Promociones generales o por negocio: X días al 100 % o % de descuento; no se suman, gana la mejor. Se administran en app-admin.
+- Cuota fija de $8 por pedido (migración 20260101012300, aplicada en remoto).
+- 3 meses sin comisión desde la fecha de apertura (configurable en app-admin); quien se apruebe después, 3 meses desde su aprobación. Pedidos y citas. Sin fecha de apertura o con la apertura pausada desde app-admin se cobra todo; con fecha, no se cobra antes de ese día. Las promociones siguen aplicando.
+- Promociones generales, por negocio o por filtro (mejor calificados, más activos, nuevos, inactivos): X días al 100 % o % de descuento; no se suman, gana la mejor. Se administran en app-admin.
 - app-business muestra la oferta con un banner en Inicio o un diálogo al entrar.
 - Citas: $8 por cita realizada con o sin apartado; inasistencia con apartado pagado $8; sin apartado $0. Apartado opcional por negocio; comisión configurable por el admin.
 - Cliente recupera el apartado si cancela 24 h antes (configurable por el negocio, máximo 2 días).
@@ -65,6 +70,6 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 
 ## Pendientes antes de abrir (no olvidar)
 - Prueba cerrada de Google Play si la cuenta la requiere; Supabase Pro (respaldos).
-- Migraciones 12100 y 12200 sin aplicar en remoto.
+- Migraciones 12100 y 12200 aplicadas en remoto.
 - Revisar textos legales, número de WhatsApp de soporte y PLAY_URL del enlace de compartir.
 - Vercel Hobby (zona gris).

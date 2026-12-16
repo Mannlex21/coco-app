@@ -125,6 +125,7 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 					{
 						key: "value",
 						type: "number",
+						max: MUNICIPALITY_FEE_MAX,
 						label: "Monto (MXN) o porcentaje",
 						initial: editing?.fee_value != null ? String(editing.fee_value) : "",
 						hint: `Monto fijo: entre $0 y ${money(MUNICIPALITY_FEE_MAX)}. Porcentaje: entre 0 y 100.`,
@@ -132,18 +133,25 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 					{
 						key: "min",
 						type: "number",
+						max: MUNICIPALITY_FEE_MAX,
+						visibleIf: (v) => v.kind === "percent",
 						label: "Mínimo (MXN, solo con %)",
 						initial: editing?.fee_kind === "percent" && editing.fee_min != null ? String(editing.fee_min) : "",
 					},
 					{
 						key: "max",
 						type: "number",
+						max: MUNICIPALITY_FEE_MAX,
+						visibleIf: (v) => v.kind === "percent",
 						label: "Máximo (MXN, solo con %)",
 						initial: editing?.fee_kind === "percent" && editing.fee_max != null ? String(editing.fee_max) : "",
 					},
 					{
 						key: "minutes",
 						type: "number",
+						decimals: 0,
+						min: 5,
+						max: 480,
 						label: "Tiempo de entrega (min)",
 						initial: String(editing?.delivery_minutes ?? 45),
 						hint: "Desde que el repartidor recoge el pedido. Entre 5 y 480.",
@@ -151,6 +159,8 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 					{
 						key: "grace",
 						type: "number",
+						decimals: 0,
+						max: 200,
 						label: "Gracia para reportar (%)",
 						initial: String(editing?.grace_percent ?? 25),
 						hint: "Sobre el tiempo de entrega. Con 40 min y 25 %, se puede reportar a los 50 min. Entre 0 y 200.",

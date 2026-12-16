@@ -62,20 +62,20 @@ export const CatalogsScreen = ({ navigation }: any) => {
 		if (editing.kind === "groups") {
 			const g = editing.item;
 			return [
-				{ key: "id", type: "text", label: "Clave", initial: g?.id ?? "", readOnly: !!g, required: true, placeholder: "food_drink", hint: "Minúsculas, números y guion bajo. No se puede cambiar después." },
-				{ key: "title", type: "text", label: "Título", initial: g?.title ?? "", required: true },
-				{ key: "position", type: "number", label: "Orden", initial: String(g?.position ?? 0), hint: "Menor aparece primero." },
+				{ key: "id", type: "text", label: "Clave", initial: g?.id ?? "", readOnly: !!g, required: true, minLength: 2, maxLength: 41, placeholder: "food_drink", hint: "Minúsculas, números y guion bajo. No se puede cambiar después." },
+				{ key: "title", type: "text", label: "Título", initial: g?.title ?? "", required: true, minLength: 2, maxLength: 60 },
+				{ key: "position", type: "number", label: "Orden", initial: String(g?.position ?? 0), decimals: 0, max: 999, hint: "Menor aparece primero." },
 				{ key: "active", type: "switch", label: "Visible", initial: g?.active ?? true },
 			];
 		}
 		if (editing.kind === "vehicles") {
 			const v = editing.item;
 			return [
-				{ key: "id", type: "text", label: "Clave", initial: v?.id ?? "", readOnly: !!v, required: true, placeholder: "tricycle", hint: "No se puede cambiar después." },
-				{ key: "label", type: "text", label: "Nombre", initial: v?.label ?? "", required: true },
-				{ key: "description", type: "text", label: "Descripción", initial: v?.description ?? "" },
+				{ key: "id", type: "text", label: "Clave", initial: v?.id ?? "", readOnly: !!v, required: true, minLength: 2, maxLength: 31, placeholder: "tricycle", hint: "No se puede cambiar después." },
+				{ key: "label", type: "text", label: "Nombre", initial: v?.label ?? "", required: true, minLength: 2, maxLength: 40 },
+				{ key: "description", type: "text", label: "Descripción", initial: v?.description ?? "", maxLength: 120 },
 				{ key: "icon", type: "icon", label: "Ícono", icons: v?.icon && !VEHICLE_ICONS.includes(v.icon as IconName) ? [v.icon as IconName, ...VEHICLE_ICONS] : VEHICLE_ICONS, initial: v?.icon ?? "car-outline" },
-				{ key: "rank", type: "number", label: "Capacidad (rank)", initial: String(v?.rank ?? ""), required: true, hint: "Un vehículo de rank mayor puede hacer lo que pide uno menor." },
+				{ key: "rank", type: "number", label: "Capacidad (rank)", initial: String(v?.rank ?? ""), required: true, decimals: 0, min: 1, max: 100, hint: "Un vehículo de rank mayor puede hacer lo que pide uno menor." },
 				{ key: "requires_plate", type: "switch", label: "Exige placa", initial: v?.requires_plate ?? true },
 				{ key: "allows_freight", type: "switch", label: "Sirve para fletes", initial: v?.allows_freight ?? false },
 				{ key: "active", type: "switch", label: "Disponible", initial: v?.active ?? true },
@@ -83,10 +83,10 @@ export const CatalogsScreen = ({ navigation }: any) => {
 		}
 		const c = editing.item;
 		return [
-			{ key: "id", type: "text", label: "Clave", initial: c?.id ?? "", readOnly: !!c, required: true, placeholder: "optics", hint: "No se puede cambiar después." },
-			{ key: "label", type: "text", label: "Nombre del giro", initial: c?.label ?? "", required: true },
+			{ key: "id", type: "text", label: "Clave", initial: c?.id ?? "", readOnly: !!c, required: true, minLength: 2, maxLength: 41, placeholder: "optics", hint: "No se puede cambiar después." },
+			{ key: "label", type: "text", label: "Nombre del giro", initial: c?.label ?? "", required: true, minLength: 2, maxLength: 80 },
 			{ key: "group_id", type: "choice", label: "Grupo", options: data.groups.map((g) => ({ value: g.id, label: g.title })), initial: c?.group_id ?? data.groups[0]?.id ?? "", required: true },
-			{ key: "position", type: "number", label: "Orden dentro del grupo", initial: String(c?.position ?? 0) },
+			{ key: "position", type: "number", label: "Orden dentro del grupo", initial: String(c?.position ?? 0), decimals: 0, max: 999 },
 			{ key: "modes", type: "multichoice", label: "Formas de atención sugeridas", options: FULFILLMENT_MODES, initial: c?.default_fulfillment_modes ?? ["delivery", "pickup"], required: true },
 			{ key: "places", type: "multichoice", label: "Lugar del servicio sugerido", options: SERVICE_PLACES, initial: c?.default_service_places ?? ["at_business"], required: true },
 			{ key: "active", type: "switch", label: "Visible al registrar negocios", initial: c?.active ?? true, hint: "Ocultarlo no afecta a los negocios que ya lo usan." },

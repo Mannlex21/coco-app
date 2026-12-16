@@ -50,6 +50,12 @@ export const TeamCard = () => {
 			route: "Billing",
 			badge: 0,
 		},
+		{
+			icon: "musical-notes-outline" as const,
+			label: "Tono de avisos",
+			route: "Tone",
+			badge: 0,
+		},
 	];
 
 	return (

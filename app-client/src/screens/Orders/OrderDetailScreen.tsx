@@ -8,6 +8,7 @@ import {
 	TouchableOpacity,
 	View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
 import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { Ionicons } from "@expo/vector-icons";
@@ -70,6 +71,7 @@ interface BodyProps {
 }
 
 const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyProps) => {
+	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
@@ -201,7 +203,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const whatsapp = (phone?: string) => phone && Linking.openURL(`https://wa.me/52${phone.replace(/\D/g, "").slice(-10)}`);
 
 	return (
-		<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>
+		<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl * 2 }}>
 			<View style={{ gap: Spacing.xs }}>
 				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{isErrand ? ERRAND_LABELS[order.errandType ?? "simple"] : (bizName ?? "Negocio")}</Text>
 				<OrderStatusBadge order={order} />

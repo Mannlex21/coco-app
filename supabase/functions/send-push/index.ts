@@ -128,12 +128,18 @@ Deno.serve(async (req) => {
 
 	const { data: rows, error } = await supabase
 		.from("push_tokens")
-		.select("token")
+		.select("token, tone")
 		.in("user_id", payload.user_ids);
 	if (error) return new Response(error.message, { status: 500 });
 
 	const isOffer = payload.data?.type === "order_offer";
 	const tokens = (rows ?? []).map((r) => r.token as string);
+	// Tono elegido en ese teléfono: el de negocio vale para todos sus avisos; el de repartidor, para las ofertas.
+	const tones = new Map((rows ?? []).map((r) => [r.token as string, r.tone as string | null]));
+	const toneOf = (token: string) => {
+		const tone = tones.get(token);
+		return tone && (tone.startsWith("negocio_") || isOffer) ? tone : null;
+	};
 	const dead: string[] = [];
 
 	for (let i = 0; i < tokens.length; i += EXPO_BATCH_SIZE) {
@@ -146,11 +152,11 @@ Deno.serve(async (req) => {
 				data: payload.data ?? {},
 				// Las ofertas para repartidores suenan distinto: canal "offers" (Android, lo crea
 				// app-driver) y archivo offer.wav empaquetado en la app (iOS).
-				sound: isOffer ? "offer.wav" : "default",
+				sound: toneOf(to) ? `${toneOf(to)}.wav` : isOffer ? "offer.wav" : "default",
 				priority: "high",
 				// Una oferta que no se entrega a tiempo ya no sirve (vence en ~90 s).
 				ttl: isOffer ? 120 : 86400,
-				channelId: isOffer ? "offers" : "orders", // canales Android creados por la app
+				channelId: toneOf(to) ?? (isOffer ? "offers" : "orders"), // canales Android creados por la app
 			})),
 		);
 		const accepted: { ticket_id: string; token: string }[] = [];

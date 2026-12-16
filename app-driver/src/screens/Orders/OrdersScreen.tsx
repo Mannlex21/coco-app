@@ -77,8 +77,15 @@ export const OrdersScreen = () => {
 	const loaded = useDriverStore((state) => state.loaded);
 	const historyDone = useDriverStore((state) => state.historyDone);
 	const { loadMoreHistory } = useDriverActions();
-	const [activeTab, setActiveTab] = useState<OrdersTab>("active");
+	// Al entrar a Pedidos: Ofertas si hay alguna esperando; si no, En curso.
+	const entryTab = (): OrdersTab => (useDriverStore.getState().orders.some(isOffer) ? "offers" : "active");
+	const [activeTab, setActiveTab] = useState<OrdersTab>(entryTab);
 	const [refreshing, setRefreshing] = useState(false);
+
+	useEffect(
+		() => navigation.addListener("tabPress", () => setActiveTab(entryTab())),
+		[navigation],
+	);
 
 	// El inicio abre una pestaña concreta con route.params.tab.
 	const requestedTab: OrdersTab | undefined = route.params?.tab;

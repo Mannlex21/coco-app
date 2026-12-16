@@ -212,6 +212,10 @@ export interface PlatformSetting {
 	value: number;
 	description: string;
 	updated_at: string;
+	label: string;
+	kind: "bool" | "int" | "money" | "percent";
+	min_value: number;
+	max_value: number;
 }
 
 export interface AuditEntry {
@@ -281,12 +285,13 @@ export const listUsers = (a: {
 	role?: UserRole | null;
 	status?: UserStatus | null;
 	offset?: number;
+	limit?: number;
 }) =>
 	call<AdminUser[]>("app_admin_users", {
 		p_search: a.search?.trim() || null,
 		p_role: a.role ?? null,
 		p_status: a.status ?? null,
-		p_limit: PAGE_SIZE,
+		p_limit: a.limit ?? PAGE_SIZE,
 		p_offset: a.offset ?? 0,
 	});
 
@@ -427,7 +432,7 @@ export interface MunicipalityFee {
 }
 
 /** Mismo tope que valida la base (migración 11000). */
-export const MUNICIPALITY_FEE_MAX = 1000;
+export const MUNICIPALITY_FEE_MAX = 99000;
 
 export const listMunicipalityFees = () => call<MunicipalityFee[]>("app_admin_municipality_fees");
 
@@ -609,9 +614,14 @@ export interface Promotion {
 	starts_at: string;
 	ends_at: string;
 	note: string | null;
+	/** Filtro con el que se armó la lista; null si es para todos o para uno. */
+	filter_label: string | null;
+	targets: number;
 }
 
-/** Fecha de apertura "AAAA-MM-DD"; null = aún no abre (no se cobra comisión). */
+export type PromotionFilter = "all" | "top_rated" | "most_active" | "new" | "inactive";
+
+/** Fecha de apertura "AAAA-MM-DD"; sin fecha (o en pausa) se cobra todo. */
 export const getLaunchDate = () => call<string | null>("app_admin_launch_date");
 
 export const setLaunchDate = (date: string | null) => call<void>("app_admin_set_launch_date", { p_date: date });
@@ -620,6 +630,13 @@ export const setLaunchDate = (date: string | null) => call<void>("app_admin_set_
 export const getWelcomeUntil = () => call<string | null>("app_admin_welcome_until");
 
 export const setWelcomeUntil = (date: string | null) => call<void>("app_admin_set_welcome_until", { p_date: date });
+
+export const getLaunchPaused = () => call<boolean>("app_admin_launch_paused");
+
+export const setLaunchPaused = (paused: boolean) => call<void>("app_admin_set_launch_paused", { p_paused: paused });
+
+export const countPromoTargets = (audience: PromotionAudience, filter: PromotionFilter, value: number) =>
+	call<number>("app_admin_promo_count", { p_audience: audience, p_filter: filter, p_value: value });
 
 export const listPromotions = () => call<Promotion[]>("app_admin_promotions");
 
@@ -632,8 +649,12 @@ export const createPromotion = (a: {
 	note: string;
 	businessId?: string;
 	driverId?: string;
+	filter?: PromotionFilter;
+	value?: number;
 }) =>
 	call<string>("app_admin_create_promotion", {
+		p_filter: a.filter ?? "all",
+		p_value: a.value ?? null,
 		p_audience: a.audience,
 		p_percent: a.percent,
 		p_starts: a.starts,
@@ -644,6 +665,15 @@ export const createPromotion = (a: {
 	});
 
 export const endPromotion = (id: string) => call<void>("app_admin_end_promotion", { p_id: id });
+
+// ---------------------------------------------------------------- mis avisos
+
+export type AdminNotice = "admin_approval" | "admin_receipt" | "admin_report" | "admin_access";
+
+/** Solo trae los que se han tocado; el que falta está encendido. */
+export const getNoticePrefs = () => call<Partial<Record<AdminNotice, boolean>>>("app_admin_notice_prefs");
+
+export const setNotice = (type: AdminNotice, on: boolean) => call<void>("app_admin_set_notice", { p_type: type, p_on: on });
 
 // ---------------------------------------------------------------- cobranza
 

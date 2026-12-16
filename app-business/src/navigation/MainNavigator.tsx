@@ -36,6 +36,7 @@ import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
+import { ToneScreen } from "@coco/shared/screens/ToneScreen";
 import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
@@ -91,8 +92,7 @@ const TabNavigator = () => {
 				: { staff_joined: "Staff", staff_left: "Staff" }),
 			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
-		}),
-	);
+		}), "business");
 	// Un negocio con citas ve su Agenda en lugar de Pedidos.
 	const hasService = useAppStore(
 		(state) => state.activeBusiness?.fulfillmentModes.includes("service") ?? false,
@@ -313,6 +313,9 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="StaffDetail" component={StaffDetailScreen} options={getScreenOptions("Trabajador")} />
 			<RootStack.Screen name="StaffActivity" component={StaffActivityScreen} options={getScreenOptions("Actividad del equipo")} />
 			<RootStack.Screen name="MyStaff" component={MyStaffScreen} options={getScreenOptions("Trabajar en un negocio")} />
+			<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
+				{(props) => <ToneScreen {...props} role="business" />}
+			</RootStack.Screen>
 			<RootStack.Screen
 				name="PaymentSettings"
 				component={PaymentSettingsScreen}

@@ -26,6 +26,7 @@ import { AuditScreen } from "@/screens/More/AuditScreen";
 import { PushScreen } from "@/screens/More/PushScreen";
 import { BillingScreen } from "@/screens/More/BillingScreen";
 import { PromotionsScreen } from "@/screens/More/PromotionsScreen";
+import { NoticesScreen } from "@/screens/More/NoticesScreen";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -88,8 +89,17 @@ const TabNavigator = () => {
 export const MainNavigator = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
-	// Registra el token de este dispositivo; el aviso del administrador abre la bandeja.
-	usePushNotifications((data) => openFromPush(navigation, data, { admin_notice: "Inbox" }));
+	// Registra el token de este dispositivo y abre la pantalla de cada aviso.
+	usePushNotifications((data) => {
+		const pending = { name: "Tabs", params: { screen: "Pendientes" } };
+		openFromPush(navigation, data, {
+			admin_notice: "Inbox",
+			admin_approval: pending,
+			admin_access: pending,
+			admin_receipt: "Billing",
+			admin_report: "Billing",
+		});
+	});
 	return (
 		<RootStack.Navigator
 			screenOptions={{
@@ -109,6 +119,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Push" component={PushScreen} />
 			<RootStack.Screen name="Billing" component={BillingScreen} />
 			<RootStack.Screen name="Promotions" component={PromotionsScreen} />
+			<RootStack.Screen name="Notices" component={NoticesScreen} />
 			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} />
 			<RootStack.Screen name="UserSetup" component={UserSetupScreen} />
 			<RootStack.Screen name="Inbox" component={InboxScreen} />

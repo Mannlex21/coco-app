@@ -333,9 +333,9 @@ const Reports = ({ openOnly, onChanged }: { openOnly: boolean; onChanged: () => 
 				{ value: "dismissed", label: "No procede" },
 			],
 		},
-		{ key: "sanction", type: "number", label: "Sanción al negocio (MXN)", initial: "0", hint: "Se suma a su adeudo. Solo si el reporte procede." },
+		{ key: "sanction", type: "number", label: "Sanción al negocio (MXN)", initial: "0", max: 100000, hint: "Se suma a su adeudo. Solo si el reporte procede." },
 		{ key: "suspend", type: "switch", label: "Suspender el negocio", initial: false },
-		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, hint: "Queda en el registro de actividad." },
+		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, maxLength: 200, hint: "Queda en el registro de actividad." },
 	];
 
 	const STATUS = {
@@ -433,7 +433,7 @@ const ClientReports = ({ onChanged }: { onChanged: () => void }) => {
 				{ value: "dismissed", label: "No procede" },
 			],
 		},
-		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, hint: "Queda en el registro de actividad." },
+		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, maxLength: 200, hint: "Queda en el registro de actividad." },
 	];
 
 	const STATUS = {
@@ -558,7 +558,7 @@ const CashReports = ({ onChanged }: { onChanged: () => void }) => {
 				{ value: "dismissed", label: "No procede (sigue pendiente de entregarse)" },
 			],
 		},
-		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, hint: "Se les avisa al repartidor y al negocio y queda en el registro de actividad." },
+		{ key: "note", type: "multiline", label: "Nota de la resolución", required: true, maxLength: 200, hint: "Se les avisa al repartidor y al negocio y queda en el registro de actividad." },
 	];
 
 	const STATUS = {

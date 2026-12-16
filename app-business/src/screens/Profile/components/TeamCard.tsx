@@ -24,11 +24,11 @@ export const TeamCard = () => {
 		...(isOwner ? [{ icon: "card-outline", label: hasService ? "Apartado y datos bancarios" : "Mi cuenta con Coco", screen: "PaymentSettings" }] : []),
 		...(isStaffMode ? [{ icon: "briefcase-outline", label: "Trabajar en un negocio", screen: "MyStaff" }] : []),
 	];
-	if (items.length === 0) return null;
+	items.push({ icon: "musical-notes-outline", label: "Tono de avisos", screen: "Tone" });
 
 	return (
 		<View style={styles.wrap}>
-			<MenuSectionTitle>Equipo</MenuSectionTitle>
+			<MenuSectionTitle>Equipo y avisos</MenuSectionTitle>
 			<MenuCard>
 				{items.map((it, i) => (
 					<MenuRow
