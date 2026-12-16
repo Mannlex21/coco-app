@@ -114,7 +114,7 @@ export const ErrandExtras = ({ orderId, status }: { orderId: string; status: str
 	const elapsed = data.started_at
 		? Math.floor(((data.ended_at ? new Date(data.ended_at).getTime() : Date.now() + skew) - new Date(data.started_at).getTime()) / 60000)
 		: 0;
-	const next = [30, 40, 60].find((m) => m > (data.wait_max_minutes ?? 0) && m <= data.cap);
+	const next = [30, 40, data.cap].find((m) => m > (data.wait_max_minutes ?? 0) && m <= data.cap);
 	const mine = data.role === "driver" && active;
 	const sub = [styles.sub, { color: colors.textSecondaryLight }];
 	const strong = [styles.strong, { color: colors.textPrimaryLight }];

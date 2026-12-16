@@ -46,6 +46,7 @@ export const ErrandScreen = () => {
 	const { createErrand } = useClientActions();
 	const { vehicleTypes } = useCatalogs();
 	const settings = usePlatformSettings("errand_");
+	const waitSettings = usePlatformSettings("wait_");
 	const user = useAppStore((s) => s.user);
 	const address = useAddressStore(selectCurrentAddress);
 
@@ -61,7 +62,7 @@ export const ErrandScreen = () => {
 	const [vehicle, setVehicle] = useState<string | null>(null);
 	const [addressOpen, setAddressOpen] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
-	const [waitMax, setWaitMax] = useState(20);
+	const [waitChoice, setWaitMax] = useState(0);
 	const [cargo, setCargo] = useState("");
 	const [pieces, setPieces] = useState("1");
 	const [floors, setFloors] = useState("");
@@ -77,6 +78,13 @@ export const ErrandScreen = () => {
 			</View>
 		);
 	}
+
+	const waitIncluded = waitSettings?.wait_included_minutes ?? 20;
+	const waitCap = waitSettings?.wait_max_minutes ?? 60;
+	const waitOptions = [...new Set([waitIncluded, 30, 40, waitCap])]
+		.filter((m) => m >= waitIncluded && m <= waitCap)
+		.sort((a, b) => a - b);
+	const waitMax = waitOptions.includes(waitChoice) ? waitChoice : waitIncluded;
 
 	const minFee = settings[`errand_min_fee_${type}`] ?? 0;
 	const maxAdvance = settings.errand_max_advance ?? 0;
@@ -229,12 +237,12 @@ export const ErrandScreen = () => {
 				{type === "with_wait" && (
 					<Block title="¿Cuánto puede esperar?">
 						<View style={styles.wrap}>
-							{[20, 30, 40, 60].map((m) => (
+							{waitOptions.map((m) => (
 								<Pill key={m} text={`${m} min`} active={m === waitMax} onPress={() => setWaitMax(m)} />
 							))}
 						</View>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							20 min incluidos; cada 10 min extra cuesta $10. Nunca se cobra más de lo que elijas sin tu permiso.
+							{waitIncluded} min incluidos; cada 10 min extra cuesta {formatMoney(waitSettings?.wait_block_price ?? 10)}. Nunca se cobra más de lo que elijas sin tu permiso.
 						</Text>
 					</Block>
 				)}
