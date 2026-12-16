@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, Switch } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -8,18 +8,18 @@ import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { Body, Card, ErrorState, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
-import { money, parseAmount } from "@/utils/format";
+import { money } from "@/utils/format";
 import { SETTING_GROUPS } from "@/utils/labels";
 import { countOf } from "@coco/shared/utils/plural";
 
-/** Muestra el valor con su unidad según el nombre de la clave. */
-const formatValue = (key: string, value: number) => {
-	if (key.endsWith("_percent")) return `${value} %`;
+/** Muestra el valor con su unidad según el tipo y la clave. */
+const formatValue = ({ key, kind, value }: PlatformSetting) => {
+	if (kind === "money") return money(value);
+	if (kind === "percent") return `${value} %`;
 	if (key.endsWith("_seconds")) return `${value} s`;
-	if (/_(minutes|minute|ttl)$/.test(key) || key.includes("_minutes")) return `${value} min`;
-	if (key.endsWith("_days") || key.includes("_days")) return countOf(value, "día");
+	if (key.includes("_minutes")) return `${value} min`;
+	if (key.includes("_days")) return countOf(value, "día");
 	if (key.endsWith("_hours")) return `${value} h`;
-	if (/(fee|deposit|advance|commission|sanction)/.test(key)) return money(value);
 	return String(value);
 };
 
@@ -28,6 +28,14 @@ export const SettingsScreen = ({ navigation }: any) => {
 	const { busy, run } = useRunAction();
 	const [editing, setEditing] = useState<PlatformSetting | null>(null);
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(listSettings, []);
+
+	const save = async (key: string, value: number) => {
+		const ok = await run(() => setSetting(key, value));
+		if (ok) {
+			setEditing(null);
+			reload();
+		}
+	};
 
 	const groups = (() => {
 		const rest = [...(data ?? [])];
@@ -60,10 +68,24 @@ export const SettingsScreen = ({ navigation }: any) => {
 									<Row
 										key={s.key}
 										last={i === g.items.length - 1}
-										title={s.description}
+										title={s.label}
 										subtitle={s.key}
-										onPress={() => setEditing(s)}
-										right={<Text style={[styles.value, { color: colors.textPrimaryLight }]}>{formatValue(s.key, s.value)}</Text>}
+										meta={s.description}
+										onPress={s.kind === "bool" ? undefined : () => setEditing(s)}
+										right={
+											s.kind === "bool" ? (
+												<Switch
+													accessibilityLabel={s.label}
+													value={s.value === 1}
+													disabled={busy}
+													onValueChange={(on) => save(s.key, on ? 1 : 0)}
+													trackColor={{ false: colors.borderLight, true: colors.adminBg }}
+													thumbColor={colors.textOnPrimary}
+												/>
+											) : (
+												<Text style={[styles.value, { color: colors.textPrimaryLight }]}>{formatValue(s)}</Text>
+											)
+										}
 									/>
 								))}
 							</Card>
@@ -74,27 +96,27 @@ export const SettingsScreen = ({ navigation }: any) => {
 
 			<FormModal
 				visible={!!editing}
-				title="Editar ajuste"
+				title={editing?.label ?? "Editar ajuste"}
 				message={editing?.description}
 				confirmText="Guardar"
 				loading={busy}
-				fields={[{ key: "value", type: "number", label: editing?.key ?? "Valor", initial: editing ? String(editing.value) : "", required: true, hint: editing?.key.endsWith("_percent") ? "Porcentaje entre 0 y 100." : "Número mayor o igual a 0." }]}
+				fields={
+					editing
+						? [{
+								key: "value",
+								type: "number",
+								label: editing.key,
+								initial: String(editing.value),
+								required: true,
+								min: editing.min_value,
+								max: editing.max_value,
+								decimals: editing.kind === "int" ? 0 : 2,
+								hint: `Entre ${editing.min_value} y ${editing.max_value}${editing.kind === "int" ? ", sin decimales" : ""}.`,
+							}]
+						: []
+				}
 				onClose={() => setEditing(null)}
-				onSubmit={async (v) => {
-					if (!editing) return;
-					const value = parseAmount(String(v.value));
-					const max = editing.key.endsWith("_percent") ? 100 : Infinity;
-					if (Number.isNaN(value) || value < 0 || value > max) {
-						return run(async () => {
-							throw new Error(max === 100 ? "Escribe un porcentaje entre 0 y 100." : "Escribe un número mayor o igual a 0.");
-						});
-					}
-					const ok = await run(() => setSetting(editing.key, value));
-					if (ok) {
-						setEditing(null);
-						reload();
-					}
-				}}
+				onSubmit={(v) => editing && save(editing.key, Number(v.value))}
 			/>
 		</StackScreen>
 	);

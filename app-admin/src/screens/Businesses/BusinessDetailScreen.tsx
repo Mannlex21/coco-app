@@ -271,7 +271,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 				message={team ? `Ahora: ${team.max_staff}. Cuenta trabajadores activos e invitaciones pendientes.` : undefined}
 				confirmText="Guardar"
 				loading={busy}
-				fields={[{ key: "limit", type: "number", label: "Máximo de trabajadores (0 a 1000)", required: true, initial: team ? String(team.max_staff) : "100" }]}
+				fields={[{ key: "limit", type: "number", label: "Máximo de trabajadores (0 a 1000)", required: true, decimals: 0, max: 1000, initial: team ? String(team.max_staff) : "100" }]}
 				onClose={() => setStaffLimitOpen(false)}
 				onSubmit={async (v) => {
 					const limit = Number(String(v.limit).trim());
@@ -304,7 +304,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 				message="Le llega una notificación con este mensaje y queda en la auditoría."
 				confirmText="Enviar aviso"
 				loading={busy}
-				fields={[{ key: "message", type: "multiline", label: "Mensaje (5 a 500 caracteres)", required: true, maxLength: 500 }]}
+				fields={[{ key: "message", type: "multiline", label: "Mensaje (5 a 500 caracteres)", required: true, minLength: 5, maxLength: 500 }]}
 				onClose={() => setWarning(null)}
 				onSubmit={async (v) => {
 					const message = String(v.message).trim();
@@ -319,7 +319,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 				message={b ? (b.weekly_debt < 0 ? `Saldo a favor: ${money(-b.weekly_debt)}` : `Adeudo actual: ${money(b.weekly_debt)}`) : undefined}
 				confirmText="Registrar"
 				loading={busy}
-				fields={[{ key: "amount", type: "number", label: "Monto recibido (MXN)", required: true, initial: b && b.weekly_debt > 0 ? String(b.weekly_debt) : "", hint: "Se descuenta del adeudo y queda la fecha del pago." }]}
+				fields={[{ key: "amount", type: "number", label: "Monto recibido (MXN)", required: true, min: 0.01, max: 1000000, initial: b && b.weekly_debt > 0 ? String(b.weekly_debt) : "", hint: "Se descuenta del adeudo y queda la fecha del pago." }]}
 				onClose={() => setPaying(false)}
 				onSubmit={async (v) => {
 					const amount = parseAmount(String(v.amount));
@@ -340,8 +340,8 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 				confirmText="Guardar"
 				loading={busy}
 				fields={[
-					{ key: "amount", type: "number", label: "Monto (MXN)", required: true },
-					{ key: "note", type: "multiline", label: "Motivo", required: true, placeholder: "Ej. Corrección de un envío" },
+					{ key: "amount", type: "number", label: "Monto (MXN)", required: true, min: 0.01, max: 1000000 },
+					{ key: "note", type: "multiline", label: "Motivo", required: true, maxLength: 200, placeholder: "Ej. Corrección de un envío" },
 				]}
 				onClose={() => setAdjust(null)}
 				onSubmit={async (v) => {

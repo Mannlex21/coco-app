@@ -9,14 +9,60 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 type Option = { value: string; label: string };
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
-export type FormField =
-	| { key: string; label: string; type: "text" | "number" | "multiline"; initial?: string; placeholder?: string; hint?: string; required?: boolean; readOnly?: boolean; maxLength?: number }
-	| { key: string; label: string; type: "switch"; initial?: boolean; hint?: string }
-	| { key: string; label: string; type: "choice"; options: Option[]; initial?: string; hint?: string; required?: boolean }
-	| { key: string; label: string; type: "icon"; icons: IconName[]; initial?: string; hint?: string }
-	| { key: string; label: string; type: "multichoice"; options: Option[]; initial?: string[]; hint?: string; required?: boolean };
-
 export type FormValues = Record<string, string | boolean | string[]>;
+
+/** Los límites de cada campo deben coincidir con los de la base de datos. */
+export type FormField = { key: string; label: string; hint?: string; visibleIf?: (values: FormValues) => boolean } & (
+	| { type: "text" | "multiline"; initial?: string; placeholder?: string; required?: boolean; readOnly?: boolean; minLength?: number; maxLength: number }
+	// decimals: 0 = entero o solo dígitos (con maxLength para códigos como la CLABE).
+	| { type: "number"; initial?: string; placeholder?: string; required?: boolean; readOnly?: boolean; min?: number; max?: number; decimals?: 0 | 2; minLength?: number; maxLength?: number }
+	| { type: "date"; initial?: string; placeholder?: string; required?: boolean; readOnly?: boolean }
+	| { type: "switch"; initial?: boolean }
+	| { type: "choice"; options: Option[]; initial?: string; required?: boolean }
+	// Buscador para listas largas: muestra las primeras coincidencias.
+	| { type: "picker"; options: Option[]; initial?: string; required?: boolean }
+	| { type: "icon"; icons: IconName[]; initial?: string }
+	| { type: "multichoice"; options: Option[]; initial?: string[]; required?: boolean }
+);
+
+/** Deja pasar solo lo que el tipo del campo admite. */
+const clean = (f: FormField, raw: string) => {
+	if (f.type === "date") {
+		const d = raw.replace(/\D/g, "").slice(0, 8);
+		return [d.slice(0, 4), d.slice(4, 6), d.slice(6)].filter(Boolean).join("-");
+	}
+	if (f.type !== "number") return raw;
+	if (f.decimals === 0) return raw.replace(/\D/g, "");
+	const [int, ...rest] = raw.replace(/,/g, ".").replace(/[^\d.]/g, "").split(".");
+	return rest.length ? `${int}.${rest.join("").slice(0, 2)}` : int;
+};
+
+const maxLengthOf = (f: FormField) => {
+	if (f.type === "date") return 10;
+	if (f.type === "number") return f.maxLength ?? String(Math.trunc(f.max ?? 1_000_000)).length + (f.decimals === 0 ? 0 : 3);
+	return f.type === "text" || f.type === "multiline" ? f.maxLength : undefined;
+};
+
+/** Primer problema del valor, o null si se puede guardar. */
+const problem = (f: FormField, v: string | boolean | string[]) => {
+	const text = typeof v === "string" ? v.trim() : "";
+	const empty = typeof v === "string" ? text === "" : Array.isArray(v) && v.length === 0;
+	if (empty) return "required" in f && f.required ? `Completa «${f.label}».` : null;
+	if ("minLength" in f && f.minLength && text.length < f.minLength) return `«${f.label}» necesita al menos ${f.minLength} caracteres.`;
+	if (f.type === "number") {
+		const n = Number(text);
+		if (!Number.isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) {
+			return `«${f.label}» debe estar entre ${f.min ?? 0} y ${f.max ?? "lo permitido"}.`;
+		}
+	}
+	if (f.type === "date") {
+		const t = Date.parse(`${text}T00:00:00Z`);
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== text) {
+			return `«${f.label}» debe ser una fecha AAAA-MM-DD.`;
+		}
+	}
+	return null;
+};
 
 interface Props {
 	visible: boolean;
@@ -27,6 +73,8 @@ interface Props {
 	loading?: boolean;
 	/** Contenido libre sobre los campos (p. ej. un resumen de solo lectura). */
 	children?: React.ReactNode;
+	/** Para quien necesita reaccionar a lo que se va escribiendo. */
+	onChange?: (values: FormValues) => void;
 	/** Oculta «Cancelar»: para hojas informativas con un solo botón. */
 	hideCancel?: boolean;
 	onSubmit: (values: FormValues) => unknown;
@@ -45,31 +93,37 @@ const initialValues = (fields: FormField[]): FormValues =>
  * Hoja de formulario genérica: sirve para pedir un motivo, un monto, editar un ajuste o
  * dar de alta un giro. Valida lo obligatorio antes de llamar a onSubmit.
  */
-export const FormModal = ({ visible, title, message, fields, confirmText = "Guardar", loading, children, hideCancel, onSubmit, onClose }: Props) => {
+export const FormModal = ({ visible, title, message, fields, confirmText = "Guardar", loading, children, hideCancel, onChange, onSubmit, onClose }: Props) => {
 	const { colors } = useTheme();
 	// Crece con su contenido hasta este alto; solo entonces se desplaza por dentro.
 	const maxSheetHeight = useWindowDimensions().height * 0.88;
 	const [values, setValues] = useState<FormValues>(() => initialValues(fields));
 	const [error, setError] = useState<string | null>(null);
 	const [pickingIcon, setPickingIcon] = useState<string | null>(null);
+	const [search, setSearch] = useState("");
 
 	useEffect(() => {
 		if (visible) {
-			setValues(initialValues(fields));
+			const initial = initialValues(fields);
+			setValues(initial);
 			setError(null);
+			setSearch("");
+			onChange?.(initial);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [visible]);
 
-	const set = (key: string, v: string | boolean | string[]) => setValues((prev) => ({ ...prev, [key]: v }));
+	const set = (key: string, v: string | boolean | string[]) => {
+		const next = { ...values, [key]: v };
+		setValues(next);
+		onChange?.(next);
+	};
+	const shown = fields.filter((f) => !f.visibleIf || f.visibleIf(values));
 
 	const submit = () => {
-		for (const f of fields) {
-			const v = values[f.key];
-			const required = "required" in f && f.required;
-			if (required && (v === "" || (Array.isArray(v) && v.length === 0))) {
-				return setError(`Completa «${f.label}».`);
-			}
+		for (const f of shown) {
+			const message = problem(f, values[f.key] ?? "");
+			if (message) return setError(message);
 		}
 		setError(null);
 		onSubmit(values);
@@ -83,20 +137,20 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 
 				<ScrollView style={styles.fields} contentContainerStyle={styles.fieldsContent} keyboardShouldPersistTaps="handled">
 					{children}
-					{fields.map((f) => (
+					{shown.map((f) => (
 						<View key={f.key} style={styles.field}>
 							<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{f.label}</Text>
 
-							{(f.type === "text" || f.type === "number" || f.type === "multiline") && (
+							{(f.type === "text" || f.type === "number" || f.type === "multiline" || f.type === "date") && (
 								<TextInput
 									value={String(values[f.key] ?? "")}
-									onChangeText={(t) => set(f.key, t)}
-									placeholder={f.placeholder}
+									onChangeText={(t) => set(f.key, clean(f, t))}
+									placeholder={f.type === "date" ? (f.placeholder ?? "AAAA-MM-DD") : f.placeholder}
 									placeholderTextColor={colors.textSecondaryLight}
-									keyboardType={f.type === "number" ? "decimal-pad" : "default"}
+									keyboardType={f.type === "date" || (f.type === "number" && f.decimals === 0) ? "number-pad" : f.type === "number" ? "decimal-pad" : "default"}
 									multiline={f.type === "multiline"}
 									editable={!f.readOnly}
-									maxLength={f.maxLength}
+									maxLength={maxLengthOf(f)}
 									autoCapitalize="none"
 									style={[
 										styles.input,
@@ -132,16 +186,33 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 								</Pressable>
 							)}
 
-							{(f.type === "choice" || f.type === "multichoice") && (
+							{f.type === "picker" && (
+								<TextInput
+									value={search}
+									onChangeText={setSearch}
+									placeholder="Buscar por nombre"
+									placeholderTextColor={colors.textSecondaryLight}
+									maxLength={80}
+									style={[styles.input, { backgroundColor: colors.inputBg, color: colors.textPrimaryLight }]}
+								/>
+							)}
+
+							{(f.type === "choice" || f.type === "multichoice" || f.type === "picker") && (
 								<View style={styles.chips}>
-									{f.options.map((o) => {
+									{(f.type === "picker"
+										? f.options
+												.filter((o) => o.value === values[f.key] || o.label.toLowerCase().includes(search.trim().toLowerCase()))
+												.sort((a) => (a.value === values[f.key] ? -1 : 0))
+												.slice(0, 8)
+										: f.options
+									).map((o) => {
 										const current = values[f.key];
 										const active = Array.isArray(current) ? current.includes(o.value) : current === o.value;
 										return (
 											<Pressable
 												key={o.value}
 												onPress={() => {
-													if (f.type === "choice") return set(f.key, o.value);
+													if (f.type !== "multichoice") return set(f.key, o.value);
 													const list = (current as string[]) ?? [];
 													set(f.key, active ? list.filter((x) => x !== o.value) : [...list, o.value]);
 												}}

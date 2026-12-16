@@ -33,7 +33,7 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 	const [error, setError] = useState<string | null>(null);
 	const price = Number(text.replace(",", "."));
 	const min = Math.max(agreedPrice, 0.01);
-	const valid = text.trim() !== "" && Number.isFinite(price) && price >= min && price <= 1000;
+	const valid = text.trim() !== "" && Number.isFinite(price) && price >= min && price <= 99000;
 	const covered = valid ? Math.max(Math.round((price - agreedPrice) * 100) / 100, 0) : 0;
 
 	return (
@@ -47,7 +47,7 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 				showLabel
 				placeholder="0.00"
 				keyboardType="numeric"
-				maxLength={7}
+				maxLength={8}
 				value={text}
 				error={error}
 				onChangeText={(v) => {
@@ -72,7 +72,7 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 				disabled={!valid}
 				onCancel={onClose}
 				onConfirm={() => {
-					if (!valid) return setError(`Escribe un monto entre ${formatMoney(min)} y $1,000.`);
+					if (!valid) return setError(`Escribe un monto entre ${formatMoney(min)} y $99,000.`);
 					onOffer(Math.round(price * 100) / 100);
 				}}
 			/>

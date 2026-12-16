@@ -145,7 +145,7 @@ export const BillingScreen = ({ navigation }: any) => {
 				fields={[
 					{ key: "name", type: "text", label: "Banco", initial: data?.bank.name ?? "", required: true, maxLength: 60 },
 					{ key: "holder", type: "text", label: "Titular", initial: data?.bank.holder ?? "", required: true, maxLength: 100 },
-					{ key: "clabe", type: "number", label: "CLABE (18 dígitos)", initial: data?.bank.clabe ?? "", required: true },
+					{ key: "clabe", type: "number", label: "CLABE (18 dígitos)", initial: data?.bank.clabe ?? "", required: true, decimals: 0, minLength: 18, maxLength: 18 },
 				]}
 				onClose={() => setEditingBank(false)}
 				onSubmit={async (v) => {
