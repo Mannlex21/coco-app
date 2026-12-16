@@ -2369,6 +2369,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      business_fee_offer: {
+        Args: { p_business: string }
+        Returns: {
+          percent: number
+          ends_at: string | null
+        }[]
+      }
       accept_independent_order: {
         Args: { p_order_id: string }
         Returns: undefined

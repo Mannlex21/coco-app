@@ -660,13 +660,14 @@ Fuente: `COCO_PROJECT.md` + `shared/constants`:
 ```ts
 PLATFORM = {
   NAME: "Coco",
-  FEE_BUSINESS: 4,          // MXN por pedido al negocio
-  FEE_DRIVER: 2,            // MXN por entrega al independiente
+  FEE_BUSINESS: 8,          // MXN por pedido al negocio
   WEEKLY_DEADLINE_DAYS: 7,
   DRIVER_MAX_ACTIVE_ORDERS_MVP: 1,
 }
 MINIMUM_DRIVER_EARNINGS = { simple: 25, with_wait: 50, document: 30 }
 ```
+
+Precios vigentes y decisiones de monetización: ver COCO_PROJECT.md sección 5 y MONETIZACION.md.
 
 Pedido Modo 1: pending → accepted → assigned → in_transit → delivered. Pago MVP: efectivo al repartidor.  
 Modo 2 mandaditos: Fase 2.  

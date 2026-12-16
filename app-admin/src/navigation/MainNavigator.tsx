@@ -24,6 +24,7 @@ import { MunicipalityFeesScreen } from "@/screens/More/MunicipalityFeesScreen";
 import { CatalogsScreen } from "@/screens/More/CatalogsScreen";
 import { AuditScreen } from "@/screens/More/AuditScreen";
 import { PushScreen } from "@/screens/More/PushScreen";
+import { PromotionsScreen } from "@/screens/More/PromotionsScreen";
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -105,6 +106,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Catalogs" component={CatalogsScreen} />
 			<RootStack.Screen name="Audit" component={AuditScreen} />
 			<RootStack.Screen name="Push" component={PushScreen} />
+			<RootStack.Screen name="Promotions" component={PromotionsScreen} />
 			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} />
 			<RootStack.Screen name="UserSetup" component={UserSetupScreen} />
 			<RootStack.Screen name="Inbox" component={InboxScreen} />

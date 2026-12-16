@@ -21,7 +21,7 @@ export const TeamCard = () => {
 	const items: { icon: any; label: string; screen: string }[] = [
 		...((canManageDrivers || canAssign) ? [{ icon: "bicycle", label: "Mis repartidores", screen: "Drivers" }] : []),
 		...(isOwner ? [{ icon: "people-outline", label: "Trabajadores", screen: "Staff" }] : []),
-		...(isOwner && hasService ? [{ icon: "card-outline", label: "Apartado y datos bancarios", screen: "PaymentSettings" }] : []),
+		...(isOwner ? [{ icon: "card-outline", label: hasService ? "Apartado y datos bancarios" : "Mi cuenta con Coco", screen: "PaymentSettings" }] : []),
 		...(isStaffMode ? [{ icon: "briefcase-outline", label: "Trabajar en un negocio", screen: "MyStaff" }] : []),
 	];
 	if (items.length === 0) return null;

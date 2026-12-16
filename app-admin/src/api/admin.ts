@@ -594,3 +594,45 @@ export const listAllUsers = async () => {
 	}
 	return all;
 };
+
+// ---------------------------------------------------------------- apertura y promociones
+
+export type PromotionAudience = "business" | "driver" | "all";
+
+export interface Promotion {
+	id: string;
+	audience: PromotionAudience;
+	business_id: string | null;
+	driver_id: string | null;
+	target_name: string | null;
+	percent: number;
+	starts_at: string;
+	ends_at: string;
+	note: string | null;
+}
+
+/** Fecha de apertura "AAAA-MM-DD"; null = aún no abre (no se cobra comisión). */
+export const getLaunchDate = () => call<string | null>("app_admin_launch_date");
+
+export const setLaunchDate = (date: string | null) => call<void>("app_admin_set_launch_date", { p_date: date });
+
+export const listPromotions = () => call<Promotion[]>("app_admin_promotions");
+
+export const createPromotion = (a: {
+	audience: PromotionAudience;
+	percent: number;
+	days: number;
+	note: string;
+	businessId?: string;
+	driverId?: string;
+}) =>
+	call<string>("app_admin_create_promotion", {
+		p_audience: a.audience,
+		p_percent: a.percent,
+		p_days: a.days,
+		p_business_id: a.businessId ?? null,
+		p_driver_id: a.driverId ?? null,
+		p_note: a.note.trim() || null,
+	});
+
+export const endPromotion = (id: string) => call<void>("app_admin_end_promotion", { p_id: id });

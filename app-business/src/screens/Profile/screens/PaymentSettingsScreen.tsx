@@ -10,7 +10,6 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import {
-	serviceCommission,
 	useBusiness,
 	useBusinessPaymentInfo,
 	usePlatformSettings,
@@ -28,7 +27,7 @@ const LEDGER_LABEL: Record<string, string> = {
 	adjustment: "Ajuste",
 };
 
-/** Apartado de las citas (costo si el cliente no asiste) y datos bancarios para transferirlo. */
+/** Cuenta con Coco (todos los negocios) y, si atiende citas, apartado y datos bancarios. */
 export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const timezone = useBusinessTimezone();
@@ -36,6 +35,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { showDialog } = useDialog();
 	const business = useAppStore((s) => s.activeBusiness);
 	const { updateBusiness } = useBusiness();
+	const hasService = business?.fulfillmentModes.includes("service") ?? false;
 	const { info, loaded, save } = useBusinessPaymentInfo(business?.id);
 	const settings = usePlatformSettings("service_");
 	const supabase = useSupabaseContext();
@@ -120,7 +120,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title="Apartado y cobros" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title={hasService ? "Apartado y cobros" : "Mi cuenta con Coco"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			<KeyboardAwareScrollView
 				contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm, paddingBottom: 20 }}
 			>
@@ -170,6 +170,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						</View>
 					))}
 				</View>
+				{hasService && (<>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 					El apartado es el costo mínimo que se conserva si el cliente no asiste a su cita. Se
 					paga por transferencia, aparte de la app, y el cliente adjunta su comprobante para que tú
@@ -201,32 +202,17 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 							Comisión de la plataforma
 						</Text>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							{(settings.service_commission_fixed ?? 0) > 0
-								? `$${settings.service_commission_fixed.toFixed(2)} por cada cita cuyo apartado se confirma como recibido.`
-								: `${settings.service_commission_percent ?? 0}% del apartado de cada cita.`}{" "}
-							Se cobra cuando la cita se realiza o el cliente no asiste, y se suma a tu adeudo con la
-							plataforma.
-							{(settings.service_commission_min ?? 0) > 0
-								? ` La comisión mínima por cita es de $${settings.service_commission_min.toFixed(0)}.`
-								: ""}
+							${(fees?.fee_service_fixed ?? 0).toFixed(2)} por cada cita realizada, con o sin apartado, y por
+							cada inasistencia en la que conservas el apartado. Se suma a tu adeudo con la plataforma.
 						</Text>
-						{(settings.service_cancel_fee_percent ?? 0) > 0 && (
-							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-								Cancelar una cita ya aceptada es gratis durante los primeros{" "}
-								{settings.service_cancel_grace_minutes ?? 0} min; después se te cobra{" "}
-								{settings.service_cancel_fee_percent}% de esa comisión.
-							</Text>
-						)}
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Cancelar una cita confirmada con menos de {settings.service_late_cancel_hours ?? 24} h de
+							anticipación también cobra la comisión.
+						</Text>
 						{(settings.service_unconfirmed_limit ?? 0) > 0 && (
 							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 								Si dejas vencer {countOf(settings.service_unconfirmed_limit, "cita")} sin confirmar en{" "}
 								{countOf(settings.service_unconfirmed_days ?? 0, "día")}, tu negocio se suspende.
-							</Text>
-						)}
-						{required && Number(deposit) > 0 && (
-							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>
-								Con un apartado de ${Number(deposit).toFixed(0)}: comisión de $
-								{serviceCommission(settings, Number(deposit)).toFixed(2)}.
 							</Text>
 						)}
 						{(settings.service_min_deposit ?? 0) > 0 && (
@@ -315,6 +301,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					onPress={handleSave}
 					marginBottom={Math.max(insets.bottom, 12)}
 				/>
+				</>)}
 			</KeyboardAwareScrollView>
 		</View>
 	);

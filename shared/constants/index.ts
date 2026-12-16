@@ -3,8 +3,7 @@ export * from "@coco/shared/constants/roles";
 
 export const PLATFORM = {
 	NAME: "Coco",
-	FEE_BUSINESS: 4,
-	FEE_DRIVER: 2,
+	FEE_BUSINESS: 8,
 	WEEKLY_DEADLINE_DAYS: 7,
 	DRIVER_MAX_ACTIVE_ORDERS_MVP: 1,
 };
