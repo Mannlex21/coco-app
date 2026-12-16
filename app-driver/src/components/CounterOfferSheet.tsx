@@ -4,6 +4,7 @@ import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	BorderRadius,
 	FontSize,
@@ -30,6 +31,7 @@ export const CounterOfferSheet = ({
 	onSubmit,
 }: Props) => {
 	const { colors } = useTheme();
+	const keys = useFormKeys();
 	const [text, setText] = useState("");
 
 	useEffect(() => {
@@ -70,6 +72,7 @@ export const CounterOfferSheet = ({
 					placeholderTextColor={colors.textSecondaryLight}
 					keyboardType="decimal-pad"
 					autoFocus
+					{...keys.last(0)}
 					style={[
 						styles.input,
 						{

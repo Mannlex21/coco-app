@@ -13,12 +13,14 @@ import {
 } from "@coco/shared/components";
 import { useUser, useHasPassword } from "@coco/shared/hooks";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 
 export const ChangePasswordScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { changePassword } = useUser();
 	const hasPassword = useHasPassword();
+	const keys = useFormKeys();
 	const [current, setCurrent] = useState("");
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
@@ -83,6 +85,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					secureTextEntry
 					autoCapitalize="none"
 					editable={!loading}
+					{...keys.next(0)}
 				/>
 				<InputField
 					label="Nueva contraseña"
@@ -93,6 +96,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					secureTextEntry
 					autoCapitalize="none"
 					editable={!loading}
+					{...keys.next(1)}
 				/>
 				<InputField
 					label="Repite la contraseña"
@@ -103,6 +107,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					secureTextEntry
 					autoCapitalize="none"
 					editable={!loading}
+					{...keys.last(2, handleSave, loading)}
 				/>
 				</>
 				)}

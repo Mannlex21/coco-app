@@ -5,6 +5,7 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { AnimatedModal, InputField, SheetActions } from "@coco/shared/components";
 
@@ -26,6 +27,7 @@ export const FinalPriceModal = (props: Props) => (
 
 const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 	const { colors } = useTheme();
+	const keys = useFormKeys();
 	const [value, setValue] = useState(String(estimate));
 	const amount = Number(value);
 	const valid = value.trim() !== "" && !Number.isNaN(amount) && amount >= 0;
@@ -46,6 +48,7 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 				onChangeText={(v) => setValue(v.replace(/[^0-9.]/g, ""))}
 				editable={!loading}
 				showLabel
+				{...keys.last(0)}
 			/>
 			<SheetActions
 				onCancel={onClose}

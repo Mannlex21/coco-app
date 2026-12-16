@@ -15,6 +15,7 @@ import {
 	useAppStore,
 } from "@coco/shared/hooks";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 // Importamos el picker que acabamos de crear
 import {
@@ -51,6 +52,7 @@ export const CrossSellAssociation = () => {
 
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { user } = useAppStore();
 	const [errors, setErrors] = useState<{ name?: string; products?: string }>({});
 	// Si el guardado falla a medias, el grupo ya existe: el reintento debe actualizarlo, no crear otro.
@@ -262,6 +264,7 @@ export const CrossSellAssociation = () => {
 					maxLength={100}
 					error={errors.name}
 					editable={!isSaving}
+					{...keys.last(0, handleSave, isSaving)}
 				/>
 
 				{/* Estilo de visualización y disponibilidad: columna izquierda en tablet */}

@@ -6,6 +6,7 @@ import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { formatMoney } from "@/screens/Orders/orderUi";
 
 interface Props {
@@ -29,6 +30,7 @@ export const IndependentOfferSheet = ({ visible, ...rest }: Props) => (
 
 const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Props, "visible">) => {
 	const { colors } = useTheme();
+	const keys = useFormKeys();
 	const [text, setText] = useState(defaultPrice > 0 ? String(defaultPrice) : "");
 	const [error, setError] = useState<string | null>(null);
 	const price = Number(text.replace(",", "."));
@@ -54,6 +56,7 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 					setText(v);
 					setError(null);
 				}}
+				{...keys.last(0)}
 			/>
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 				Pactado con el cliente: {formatMoney(agreedPrice)} (mínimo).

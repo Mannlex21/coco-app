@@ -8,6 +8,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { newRequestId } from "@coco/shared/utils/uuid";
 
@@ -30,6 +31,7 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 	const [amount, setAmount] = useState("");
 	const [sending, setSending] = useState(false);
 	const [paying, setPaying] = useState(false);
+	const keys = useFormKeys();
 
 	const load = useCallback(async () => {
 		const { data: row, error } = await supabase.rpc("billing_summary", businessId ? { p_business: businessId } : {});
@@ -155,6 +157,7 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 						onChangeText={(v) => setAmount(v.replace(/[^0-9.,]/g, ""))}
 						editable={!sending}
 						showLabel
+						{...keys.last(0)}
 					/>
 					<View style={styles.actions}>
 						<PrimaryButton title="Subir comprobante" loading={sending} disabled={paying} onPress={send} style={styles.action} />

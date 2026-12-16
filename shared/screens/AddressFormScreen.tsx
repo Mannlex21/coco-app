@@ -8,6 +8,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { AddressField, AddressParts, emptyAddress, mergeDetected, partsFromPlace, validateAddressFields } from "@coco/shared/utils/address";
 import { useAddressLocator } from "@coco/shared/hooks/useAddressLocator";
 import { SavedAddress, useAddresses } from "@coco/shared/hooks/useAddresses";
@@ -38,6 +39,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const [customName, setCustomName] = useState(editing && !PRESETS.includes(editing.name) ? editing.name : "");
 	const [parts, setParts] = useState<AddressParts>(editing?.parts ?? emptyAddress());
 	const [saving, setSaving] = useState(false);
+	const keys = useFormKeys();
 
 	const name = preset === "Otra" ? customName.trim() : preset;
 	const [nameError, setNameError] = useState<string | undefined>();
@@ -165,6 +167,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 						placeholder="Ej. Casa de mamá"
 						maxLength={30}
 						error={nameError}
+						{...keys.next(0)}
 					/>
 				)}
 				<AddressFields

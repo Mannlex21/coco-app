@@ -7,6 +7,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
 	ActivityIndicator,
@@ -75,6 +76,7 @@ export const ProductForm = () => {
 	const clearError = (key: keyof ProductErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { saveProduct, getProductById, loadings } = useProduct();
 	const { modifierGroups, refetch: fetchModifierGroups } =
 		useModifiersGroup();
@@ -496,6 +498,7 @@ export const ProductForm = () => {
 					}}
 					error={errors.name}
 					editable={!loadings.save}
+					{...keys.next(0)}
 				/>
 
 				{offersServices && (
@@ -550,6 +553,7 @@ export const ProductForm = () => {
 					error={errors.price}
 					keyboardType="numeric"
 					editable={!loadings.save && canEditPrices}
+					{...keys.next(1)}
 				/>
 
 				{formData.kind === "service" && (
@@ -568,6 +572,7 @@ export const ProductForm = () => {
 						error={errors.duration}
 						keyboardType="number-pad"
 						editable={!loadings.save}
+						{...keys.next(2)}
 					/>
 				)}
 
@@ -583,6 +588,7 @@ export const ProductForm = () => {
 					error={errors.compareAt}
 					keyboardType="numeric"
 					editable={!loadings.save}
+					{...keys.next(3)}
 				/>
 
 				<InputField
@@ -593,7 +599,7 @@ export const ProductForm = () => {
 					onChangeText={(val) =>
 						setFormData({ ...formData, description: val })
 					}
-					multiline
+					{...keys.field(4)} multiline
 					editable={!loadings.save}
 				/>
 
@@ -680,6 +686,7 @@ export const ProductForm = () => {
 					keyboardType="number-pad"
 					maxLength={4}
 					editable={!loadings.save}
+					{...keys.next(5)}
 				/>
 
 				{formData.kind === "product" && (
@@ -696,6 +703,7 @@ export const ProductForm = () => {
 						keyboardType="number-pad"
 						maxLength={6}
 						editable={!loadings.save}
+						{...keys.next(6)}
 					/>
 				)}
 
@@ -712,6 +720,7 @@ export const ProductForm = () => {
 					keyboardType="number-pad"
 					maxLength={5}
 					editable={!loadings.save}
+					{...keys.last(7, handleSave, loadings.save)}
 				/>
 
 				{formData.kind === "product" && (

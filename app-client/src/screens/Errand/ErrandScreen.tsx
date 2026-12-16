@@ -23,6 +23,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import * as ImagePicker from "expo-image-picker";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
@@ -70,6 +71,7 @@ export const ErrandScreen = () => {
 	const [photos, setPhotos] = useState<string[]>([]);
 	const supabase = useSupabaseContext();
 	const requestId = useRef(newRequestId());
+	const keys = useFormKeys();
 
 	if (!settings) {
 		return (
@@ -194,6 +196,7 @@ export const ErrandScreen = () => {
 					onChangeText={setPickup}
 					placeholder="Negocio, banco, oficina o dirección"
 					maxLength={200}
+					{...keys.next(0)}
 				/>
 				<Block title={type === "document" ? "Zona donde se recoge" : "Zona donde se hace"}>
 					<ZonePicker value={pickupKey} onChange={setPickupKeyChoice} />
@@ -249,7 +252,7 @@ export const ErrandScreen = () => {
 
 				{type === "freight" && (
 					<Block title="La carga">
-						<InputField label="Qué es" value={cargo} onChangeText={setCargo} placeholder="Ej. refrigerador y una cama" maxLength={300} />
+						<InputField label="Qué es" value={cargo} onChangeText={setCargo} placeholder="Ej. refrigerador y una cama" maxLength={300} {...keys.next(1)} />
 						<InputField
 							label="Cuántas piezas"
 							value={pieces}
@@ -257,6 +260,7 @@ export const ErrandScreen = () => {
 							keyboardType="number-pad"
 							maxLength={3}
 							showLabel
+							{...keys.next(2)}
 						/>
 						<InputField
 							label="Pisos por escaleras"
@@ -266,6 +270,7 @@ export const ErrandScreen = () => {
 							placeholder="0"
 							maxLength={2}
 							showLabel
+							{...keys.next(3)}
 						/>
 						<View style={styles.sumRow}>
 							<Text style={{ color: colors.textPrimaryLight }}>Necesito ayuda para cargar</Text>
@@ -298,6 +303,7 @@ export const ErrandScreen = () => {
 							placeholder="0"
 							placeholderTextColor={colors.textSecondaryLight}
 							style={{ flex: 1, color: colors.textPrimaryLight, fontSize: FontSize.lg }}
+							{...keys.last(4)}
 						/>
 					</View>
 					{advance > 0 &&

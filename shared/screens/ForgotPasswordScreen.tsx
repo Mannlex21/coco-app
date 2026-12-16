@@ -21,6 +21,7 @@ import {
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { StatusBar } from "expo-status-bar";
 
 interface Props {
@@ -46,6 +47,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 					? colors.adminBg
 					: colors.businessBg;
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const [step, setStep] = useState<"email" | "code">("email");
 	const [email, setEmail] = useState("");
 	const [code, setCode] = useState("");
@@ -139,6 +141,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 							onChangeText={setEmail}
 							autoCapitalize="none"
 							keyboardType="email-address"
+							{...keys.last(0, sendCode, loading)}
 						/>
 					) : (
 						<>
@@ -150,6 +153,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 								onChangeText={setCode}
 								keyboardType="number-pad"
 								maxLength={8}
+								{...keys.next(0)}
 							/>
 							<PasswordInput
 								style={[styles.input, fieldColors]}
@@ -158,6 +162,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 								value={password}
 								onChangeText={setPassword}
 								autoCapitalize="none"
+								{...keys.last(1, resetPassword, loading)}
 							/>
 						</>
 					)}

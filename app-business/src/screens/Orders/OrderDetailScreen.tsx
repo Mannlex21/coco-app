@@ -29,6 +29,7 @@ import {
 } from "@coco/shared/hooks/supabase/useOrders";
 import { useOrderCountdown } from "@/screens/Orders/useOrderCountdown";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	BorderRadius,
 	FontSize,
@@ -77,6 +78,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const isTablet = useIsTablet();
 	const order = useOrderStore((state) =>
 		state.orders.find((o) => o.id === orderId),
@@ -885,6 +887,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										placeholderTextColor={colors.textSecondaryLight}
 										keyboardType="number-pad"
 										maxLength={4}
+										{...keys.last(0)}
 										style={{
 											color: colors.textPrimaryLight,
 											borderColor: colors.borderLight,

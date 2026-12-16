@@ -4,9 +4,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
 import { EmptyState } from "@coco/shared/components/EmptyState";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
+import { shippingBadge, useDeliveryFeeHints, usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { BUSINESS_CARD_VIEWS, BusinessCard, type BusinessCardView } from "@coco/shared/storefront/BusinessCard";
 import { ProductGroup } from "@coco/shared/storefront/ProductGroup";
 import { ProductRow } from "@coco/shared/storefront/ProductRow";
 import { productBlockReason } from "@coco/shared/storefront/productAvailability";
@@ -52,6 +56,25 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 	const open = (p: CatalogProduct) => setStack((prev) => [...prev, p.id]);
 	const openedId = stack[stack.length - 1];
 
+	// La tarjeta del Inicio del cliente, en las tres formas en que puede verla.
+	const [cardView, setCardView] = useState<BusinessCardView>("list");
+	const { categoryLabel } = useCatalogs();
+	const deliverySettings = usePlatformSettings("delivery_");
+	const feeHints = useDeliveryFeeHints([real.id]);
+	const homeCard = (
+		<View style={styles.homeCard}>
+			<SegmentedChoice label="Así apareces en Inicio" value={cardView} options={BUSINESS_CARD_VIEWS} onChange={setCardView} />
+			<View style={cardView === "grid" ? styles.homeGrid : styles.homeWide}>
+				<BusinessCard
+					view={cardView}
+					business={business}
+					categoryName={categoryLabel(business.category)}
+					shipping={business.fulfillmentModes.includes("delivery") ? shippingBadge(business, feeHints[business.id], deliverySettings) : null}
+				/>
+			</View>
+		</View>
+	);
+
 	const data = useMemo(() => buildStorefrontData(sections, ""), [sections]);
 	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 	const note = VISIBILITY_NOTE[business.status];
@@ -74,7 +97,12 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 				sections={data}
 				keyExtractor={(p) => p.id}
 				stickySectionHeadersEnabled={false}
-				ListHeaderComponent={<StorefrontHeader business={business} topInset={0} />}
+				ListHeaderComponent={
+					<>
+						{homeCard}
+						<StorefrontHeader business={business} topInset={0} />
+					</>
+				}
 				refreshControl={
 					<RefreshControl refreshing={loading && sections.length > 0} onRefresh={refetch} colors={[colors.businessBg]} tintColor={colors.businessBg} />
 				}
@@ -141,4 +169,7 @@ const styles = StyleSheet.create({
 		paddingBottom: Spacing.xs,
 	},
 	loading: { paddingVertical: Spacing.xl },
+	homeCard: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md, gap: Spacing.md, width: "100%", maxWidth: 460, alignSelf: "center" },
+	homeWide: { alignSelf: "stretch" },
+	homeGrid: { width: 180, alignSelf: "center" },
 });

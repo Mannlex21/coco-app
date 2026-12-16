@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessStaff } from "@coco/shared/hooks/supabase/useBusinessStaff";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { InputField, PrimaryButton, ScreenHeader } from "@coco/shared/components";
 
@@ -22,6 +23,7 @@ export const StaffAddScreen = () => {
 	const navigation = useNavigation();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { inviteByCode } = useBusinessStaff();
 	const [code, setCode] = useState("");
 	const [sending, setSending] = useState(false);
@@ -65,6 +67,7 @@ export const StaffAddScreen = () => {
 					autoCapitalize="characters"
 					autoCorrect={false}
 					maxLength={9}
+					{...keys.last(0)}
 				/>
 				<PrimaryButton title="Enviar invitación" onPress={handleSend} loading={sending} disabled={!isComplete} />
 			</ScrollView>

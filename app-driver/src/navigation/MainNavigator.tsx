@@ -44,6 +44,12 @@ import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
 import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 
+const TONE_SOUNDS = {
+	repartidor_1_sube: require("../../assets/sounds/repartidor_1_sube.wav"),
+	repartidor_2_alerta: require("../../assets/sounds/repartidor_2_alerta.wav"),
+	repartidor_3_sirena: require("../../assets/sounds/repartidor_3_sirena.wav"),
+};
+
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -177,7 +183,7 @@ export const MainNavigator = () => {
 			/>
 			<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mi cuenta con Coco")} />
 			<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
-				{(props) => <ToneScreen {...props} role="driver" />}
+				{(props) => <ToneScreen {...props} role="driver" sounds={TONE_SOUNDS} />}
 			</RootStack.Screen>
 			<RootStack.Screen
 				name="Coverage"

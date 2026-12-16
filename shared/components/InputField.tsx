@@ -3,7 +3,7 @@ import {
 	StyleSheet,
 	Pressable,
 	TextInputProps,
-} from "react-native";
+	} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -13,7 +13,8 @@ import {
 	FontSize,
 	FontWeight,
 } from "@coco/shared/config/theme";
-import { memo, useState } from "react";
+import { memo, useState, type Ref } from "react";
+import type { InputHandle } from "@coco/shared/hooks/useFormKeys";
 
 interface InputFieldProps extends TextInputProps {
 	label: string;
@@ -22,6 +23,7 @@ interface InputFieldProps extends TextInputProps {
 	error?: string | null;
 	/** Solo multilínea: alto para este número de líneas visibles (sin él, el alto fijo de 100 px). */
 	lines?: number;
+	ref?: Ref<InputHandle>;
 }
 
 const LINE_HEIGHT = 22;

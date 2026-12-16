@@ -41,10 +41,3 @@ export const createToneChannels = async (role: ToneRole) => {
 		});
 	}
 };
-
-/** Aviso local de muestra: suena igual que el real, por el mismo canal. */
-export const previewTone = (id: string, label: string) =>
-	Notifications.scheduleNotificationAsync({
-		content: { title: "Así sonarán tus avisos", body: label, sound: `${id}.wav` },
-		trigger: Platform.OS === "android" ? { channelId: id } : null,
-	});

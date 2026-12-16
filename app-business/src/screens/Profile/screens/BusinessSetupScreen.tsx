@@ -31,6 +31,7 @@ import { MultiDropdown } from "@coco/shared/components/MultiDropdown";
 import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useBusiness, useCatalogs, usePlatformSettings } from "@coco/shared/hooks/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -66,6 +67,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	// Negocio dado de alta en un intento anterior cuya imagen no subió: el reintento lo actualiza, no crea otro.
 	const [createdId, setCreatedId] = useState<string | null>(null);
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { colors } = useTheme();
 	const isTablet = useIsTablet();
 	const insets = useSafeAreaInsets();
@@ -526,6 +528,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					error={errors.name}
 					editable={!loading}
 					showLabel={true}
+					{...keys.next(0)}
 				/>
 
 				<InputField
@@ -536,7 +539,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					onChangeText={(text) =>
 						handleInputChange("description", text)
 					}
-					multiline
+					{...keys.field(1)} multiline
 					editable={!loading}
 					showLabel={true}
 				/>
@@ -551,6 +554,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					onChangeText={(text) => handleInputChange("phone", text)}
 					editable={!loading}
 					showLabel={true}
+					{...keys.next(2)}
 				/>
 				</View>
 
@@ -751,6 +755,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									onChangeText={(text) => handleInputChange("deliveryCost", text)}
 									editable={!loading}
 									showLabel={true}
+									{...keys.next(3)}
 								/>
 								<Text style={[styles.hint, { color: subTextColor }]}>
 									Cada zona adicional que atiendes (otro municipio o una localidad fuera de la ciudad) tiene su propio costo; sin costo no recibe pedidos a
@@ -797,6 +802,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									}}
 									editable={!loading}
 									showLabel={true}
+									{...keys.next(4)}
 								/>
 								<Text style={[styles.hint, { color: subTextColor }]}>
 									{ownPricing
@@ -841,6 +847,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					onChangeText={(text) => handleInputChange("minOrder", text)}
 					editable={!loading}
 					showLabel={true}
+					{...keys.next(5)}
 				/>
 
 				<InputField
@@ -855,6 +862,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					}
 					editable={!loading}
 					showLabel={true}
+					{...keys.last(6, handleSave, loading)}
 				/>
 				</View>
 				)}

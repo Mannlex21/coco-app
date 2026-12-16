@@ -5,6 +5,7 @@ import { CustomDropdown, InputField, PrimaryButton } from "@coco/shared/componen
 import { MultiDropdown } from "@coco/shared/components/MultiDropdown";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listAllUsers, sendPush, type PushAudience } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
@@ -28,6 +29,7 @@ export const PushScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { busy, run } = useRunAction();
+	const keys = useFormKeys();
 	const [audience, setAudience] = useState<PushAudience>("all");
 	const [roles, setRoles] = useState<string[]>([]);
 	const [userIds, setUserIds] = useState<string[]>([]);
@@ -138,8 +140,8 @@ export const PushScreen = ({ navigation }: any) => {
 				)}
 				{!!errors.target && <Text style={[styles.error, { color: colors.error }]}>{errors.target}</Text>}
 
-				<InputField label="Título" value={title} onChangeText={setTitle} maxLength={60} error={errors.title} placeholder="Ej. Mantenimiento programado" />
-				<InputField label="Mensaje" value={body} onChangeText={setBody} maxLength={240} multiline lines={4} error={errors.body} placeholder="Ej. Hoy a las 11 pm la plataforma estará en mantenimiento." />
+				<InputField label="Título" value={title} onChangeText={setTitle} maxLength={60} error={errors.title} placeholder="Ej. Mantenimiento programado" {...keys.next(0)} />
+				<InputField label="Mensaje" value={body} onChangeText={setBody} maxLength={240} {...keys.field(1)} multiline lines={4} error={errors.body} placeholder="Ej. Hoy a las 11 pm la plataforma estará en mantenimiento." />
 
 				<PrimaryButton title="Enviar aviso" loading={busy} onPress={submit} />
 			</Body>

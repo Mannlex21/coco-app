@@ -949,6 +949,18 @@ Cuentas: negocio con productos, cliente, repartidor independiente y `admin`; tel
 | S30-HP5 | HP | app-admin con huella activada: segundo plano más de 60 s y volver | Pantalla de huella encima; al validar vuelve donde estaba | UI | ⬜ |
 | S30-NEG1 | NEG | Cancelar o fallar la huella; huella desactivada en el teléfono | No entra; ofrece contraseña; sin cuenta recordada no muestra «Entrar como …» | UI | ⬜ |
 
+### S31 — Tono de avisos, Enter en formularios y vistas de Inicio (16-Dic)
+
+Código hecho; falta compilar build nativo nuevo y probar en dispositivo.
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S31-HP1 | HP | app-business y app-driver → Perfil → «Tono de avisos»: tocar el altavoz de una opción | Suena el `.wav` directo con `expo-audio` con el volumen multimedia, sin notificación en la barra; suena aunque las notificaciones estén silenciadas | UI | ⬜ |
+| S31-HP2 | HP | Llega un aviso real de pedido/oferta con el tono elegido | Sigue usando canal de notificación y volumen de notificaciones; la app no pide permiso de micrófono | UI | ⬜ |
+| S31-HP3 | HP | Formularios en las 4 apps: Enter en campos de texto | `next` pasa al campo siguiente; `last` ejecuta lo del botón principal (o solo cierra el teclado en reportes de pago, precio final, ofertas/contraofertas, crear mandado, reporte de carga, PIN de entrega, eliminar cuenta e invitar repartidor/trabajador); multilínea hace salto de línea; en app-admin `FormModal` envía con Enter, también montos | UI | ⬜ |
+| S31-HP4 | HP | app-client Inicio: abrir filtros → «Cómo ver los negocios» y cambiar Lista / Grande / Cuadrícula | Cambia la vista; se conserva al reiniciar la app (`home:view`); por omisión Lista en teléfono y Grande (portada, 2–4 columnas) en tablet; tarjetas de igual altura, un dato por línea y «Nuevo» sin calificación | UI | ⬜ |
+| S31-HP5 | HP | app-business → Catálogo → vista previa «Así apareces en Inicio» | Muestra las tres vistas, siempre como abierto y de solo lectura | UI | ⬜ |
+
 
 ## 7. Matriz de cobertura por tipo de caso
 

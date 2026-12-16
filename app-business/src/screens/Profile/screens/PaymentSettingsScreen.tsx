@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	useBusiness,
 	useBusinessPaymentInfo,
@@ -34,6 +35,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const timezone = useBusinessTimezone();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const business = useAppStore((s) => s.activeBusiness);
 	const { updateBusiness } = useBusiness();
 	const hasService = business?.fulfillmentModes.includes("service") ?? false;
@@ -224,6 +226,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					}}
 					editable={!saving}
 					showLabel
+					{...keys.next(0)}
 				/>
 				<InputField
 					label="Tiempo para pagar el apartado (minutos)"
@@ -238,6 +241,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					}}
 					editable={!saving}
 					showLabel
+					{...keys.next(1)}
 				/>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					Si el cliente no paga el apartado en ese tiempo, la cita se cancela sola y el horario
@@ -256,6 +260,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					}}
 					editable={!saving}
 					showLabel
+					{...keys.next(2)}
 				/>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					Si el cliente cancela con al menos esos días de anticipación se le devuelve el apartado (tú lo
@@ -270,18 +275,18 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					Datos para la transferencia
 				</Text>
 				<InputField label="Banco" placeholder="Ej. BBVA" value={bank.bankName}
-					maxLength={60} onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))} editable={!saving && loaded} showLabel />
+					maxLength={60} onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))} editable={!saving && loaded} showLabel {...keys.next(3)} />
 				<InputField label="Titular de la cuenta" placeholder="Nombre completo" value={bank.accountHolder}
-					maxLength={100} onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))} editable={!saving && loaded} showLabel />
+					maxLength={100} onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))} editable={!saving && loaded} showLabel {...keys.next(4)} />
 				<InputField label="CLABE interbancaria (18 dígitos)" placeholder="000000000000000000" value={bank.clabe}
 					keyboardType="number-pad" maxLength={18} error={errors.clabe}
 					onChangeText={(v) => {
 						setBank((b) => ({ ...b, clabe: v.replace(/\D/g, "") }));
 						clearError("clabe");
 					}}
-					editable={!saving && loaded} showLabel />
+					editable={!saving && loaded} showLabel {...keys.next(5)} />
 				<InputField label="Indicaciones (opcional)" placeholder="Ej. Pon tu nombre como concepto" value={bank.notes}
-					maxLength={200} onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel />
+					maxLength={200} onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel {...keys.last(6, handleSave, saving)} />
 				</>)}
 				<PrimaryButton
 					title="Guardar"

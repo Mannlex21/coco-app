@@ -6,6 +6,7 @@ import { InputField } from "@coco/shared/components/InputField";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	AddressField,
 	AddressParts,
@@ -42,6 +43,7 @@ const BASE_ZONE = "__base__";
  */
 export const AddressFields = ({ value, onChange, editable = true, singleColumn = false, errors = {} }: Props) => {
 	const { colors } = useTheme();
+	const keys = useFormKeys();
 	const set = (patch: Partial<AddressParts>) => onChange({ ...value, ...patch });
 	// El usuario eligió "Otra" para escribir una colonia que no está en la lista de su código postal.
 	const [otherLocality, setOtherLocality] = useState(false);
@@ -86,6 +88,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 				maxLength={5}
 				error={errors.postalCode}
 				editable={editable}
+				{...keys.next(0)}
 			/>
 			{complete && !postal && (
 				<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
@@ -150,6 +153,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 					maxLength={40}
 					error={errors.locality}
 					editable={editable}
+					{...keys.next(1)}
 				/>
 			)}
 			{zones.length > 0 &&
@@ -186,6 +190,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 				maxLength={60}
 				error={errors.street}
 				editable={editable}
+				{...keys.next(2)}
 			/>
 			<View style={styles.row}>
 				<View style={styles.half}>
@@ -197,6 +202,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 						maxLength={8}
 						error={errors.extNumber}
 						editable={editable}
+						{...keys.next(3)}
 					/>
 				</View>
 				<View style={styles.half}>
@@ -206,6 +212,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 						onChangeText={(intNumber) => set({ intNumber })}
 						maxLength={8}
 						editable={editable}
+						{...keys.next(4)}
 					/>
 				</View>
 			</View>
@@ -214,7 +221,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 				placeholder="Ej. Portón azul, frente a la tienda"
 				value={value.notes}
 				onChangeText={(notes) => set({ notes })}
-				multiline
+				{...keys.field(5)} multiline
 				maxLength={100}
 				editable={editable}
 			/>

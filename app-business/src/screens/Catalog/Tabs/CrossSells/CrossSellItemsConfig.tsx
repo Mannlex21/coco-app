@@ -17,6 +17,7 @@ import {
 	InputField,
 } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 
 export const CrossSellItemsConfig = () => {
@@ -25,6 +26,7 @@ export const CrossSellItemsConfig = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 
 	const {
 		onSaveConfig,
@@ -174,6 +176,7 @@ export const CrossSellItemsConfig = () => {
 						keyboardType="decimal-pad"
 						editable={isPriceEditable}
 						showLabel={true}
+						{...keys.last(0, handleFinish, !selectedProductId)}
 					/>
 				</View>
 				<ColumnBreak />

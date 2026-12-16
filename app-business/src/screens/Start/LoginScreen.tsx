@@ -27,6 +27,7 @@ import {
 import { useTheme } from "@coco/shared/hooks";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { StatusBar } from "expo-status-bar";
 import { AccessModeSelector } from "@/components/AccessModeSelector";
 
@@ -50,6 +51,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 		color: colors.textPrimaryLight,
 	};
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const [loading, setLoading] = useState(false);
 	const { quickLogin, otherAccount, setOtherAccount } = useQuickLogin();
 	const supabase = useSupabaseContext();
@@ -159,6 +161,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 						autoCapitalize="none"
 						keyboardType="email-address"
 						maxLength={254}
+						{...keys.next(0)}
 					/>
 					<FieldError message={errors.email} />
 					<PasswordInput
@@ -171,6 +174,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 							if (errors.password) setErrors((e) => ({ ...e, password: undefined }));
 						}}
 						maxLength={72}
+						{...keys.last(1, handleLogin, loading)}
 					/>
 					<FieldError message={errors.password} />
 

@@ -24,6 +24,7 @@ import {
 import { useUser, useHasPassword } from "@coco/shared/hooks";
 import type { DeletionSummary } from "@coco/shared/hooks/supabase/useUser";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 
 const CONFIRM_WORD = "ELIMINAR";
 
@@ -42,6 +43,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 	const [loadError, setLoadError] = useState(false);
 	const [password, setPassword] = useState("");
 	const [deleting, setDeleting] = useState(false);
+	const keys = useFormKeys();
 
 	useEffect(() => {
 		getDeletionSummary()
@@ -243,6 +245,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 									secureTextEntry={!!hasPassword}
 									autoCapitalize={hasPassword ? "none" : "characters"}
 									editable={!deleting}
+									{...keys.last(0)}
 								/>
 								<PrimaryButton
 									title="Eliminar mi cuenta definitivamente"

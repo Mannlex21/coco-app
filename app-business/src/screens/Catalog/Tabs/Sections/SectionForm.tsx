@@ -14,6 +14,7 @@ import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useSection } from "@coco/shared/hooks/supabase";
 import { Product, WeeklySchedule } from "@coco/shared/core/entities/";
 import {
@@ -41,6 +42,7 @@ export const SectionForm = () => {
 	const { title, sectionId } = (route.params as RouteParams) || {};
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const insets = useSafeAreaInsets();
 	const { getSectionById, saveSection, loadings } = useSection();
 	const [errors, setErrors] = useState<{ name?: string; schedule?: string }>({});
@@ -224,6 +226,7 @@ export const SectionForm = () => {
 					error={errors.name}
 					editable={!loadings.save} // Bloqueamos por guardado
 					showLabel={true}
+					{...keys.next(0)}
 				/>
 
 				<InputField
@@ -234,7 +237,7 @@ export const SectionForm = () => {
 					onChangeText={(text) =>
 						handleInputChange("description", text)
 					}
-					multiline
+					{...keys.field(1)} multiline
 					editable={!loadings.save} // Bloqueamos por guardado
 					showLabel={true}
 				/>

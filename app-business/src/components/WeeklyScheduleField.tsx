@@ -6,6 +6,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	BorderRadius,
 	FontSize,
@@ -47,6 +48,7 @@ export const WeeklyScheduleField = ({
 	onChange,
 }: Props) => {
 	const { colors } = useTheme();
+	const keys = useFormKeys();
 
 	const toggleDay = (day: number) => {
 		if (!value) return;
@@ -118,6 +120,7 @@ export const WeeklyScheduleField = ({
 								placeholder="09:00"
 								keyboardType="number-pad"
 								maxLength={5}
+								{...keys.next(0)}
 							/>
 						</View>
 						<View style={styles.time}>
@@ -133,6 +136,7 @@ export const WeeklyScheduleField = ({
 								placeholder="17:00"
 								keyboardType="number-pad"
 								maxLength={5}
+								{...keys.last(1)}
 							/>
 						</View>
 					</View>

@@ -22,6 +22,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { User } from "@coco/shared/core/entities";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { ScreenHeader, InputField, FloatingSaveButton, useSaveButtonClearance } from "@coco/shared/components";
 
 export const UserSetupScreen = () => {
@@ -48,6 +49,7 @@ export const UserSetupScreen = () => {
 	const [isSaving, setIsSaving] = useState(false);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
 	const [imageToUpload, setImageToUpload] = useState<string | null>(null);
+	const keys = useFormKeys();
 
 	useEffect(() => {
 		setForm({
@@ -207,6 +209,7 @@ export const UserSetupScreen = () => {
 				maxLength={100}
 				error={errors.name}
 				placeholder="Tu nombre"
+				{...keys.next(0)}
 			/>
 
 			<InputField
@@ -220,6 +223,7 @@ export const UserSetupScreen = () => {
 				error={errors.phone}
 				placeholder="Ej: 5512345678"
 				keyboardType="phone-pad"
+				{...keys.last(1, handleSave, isSaving || isUploadingImage)}
 			/>
 
 			<ColumnBreak />

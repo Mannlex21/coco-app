@@ -1,16 +1,18 @@
 import { useBootPending } from "@coco/shared/hooks/useBootPending";
-import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
+import { useBusinessCardView } from "@coco/shared/hooks/useBusinessCardView";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { BusinessCard } from "@coco/shared/storefront/BusinessCard";
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import React, { useMemo, useState } from "react";
 import {
 	FlatList,
-	Image,
 	RefreshControl,
 	ScrollView,
 	StyleSheet,
 	TouchableOpacity,
 	View,
+	useWindowDimensions,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,7 +28,6 @@ import { SearchInput } from "@coco/shared/components/SearchInput";
 import { CartBar } from "@/components/CartBar";
 import { AddressSheet } from "@/components/AddressSheet";
 import { FilterSheet } from "@/components/FilterSheet";
-import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { useFirstLoad } from "@coco/shared/hooks/useLoaderGate";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
@@ -75,72 +76,10 @@ const matchesFilter = (b: Business, f: FilterId, liked: Set<string>) => {
 	}
 };
 
-/** Tarjeta de un negocio: "Me gusta" y estrellas arriba a la derecha; abierto/cerrado y envío abajo. */
-const BusinessCard = ({
-	business,
-	categoryName,
-	shipping,
-	onPress,
-}: {
-	business: Business;
-	categoryName: string;
-	shipping: { label: string; hint?: string; free: boolean; unavailable?: boolean } | null;
-	onPress: () => void;
-}) => {
-	const { colors } = useTheme();
-	const { liked, toggle } = useFavorite(business.id);
-	return (
-		<TouchableOpacity
-			activeOpacity={0.85}
-			onPress={onPress}
-			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-		>
-			<BusinessImage kind="logo" uri={business.logoUrl} style={styles.logo} />
-			<View style={styles.cardBody}>
-				<View style={styles.nameRow}>
-					<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
-						{business.name}
-					</Text>
-					<View style={styles.likeRow}>
-						{!!business.rating && (
-							<View style={styles.rating}>
-								<Ionicons name="star" size={14} color={colors.warning} />
-								<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
-									{business.rating.toFixed(1)}
-								</Text>
-							</View>
-						)}
-						<TouchableOpacity
-							onPress={toggle}
-							hitSlop={10}
-							accessibilityLabel={liked ? "Quitar Me gusta" : "Me gusta"}
-						>
-							<Ionicons name={liked ? "heart" : "heart-outline"} size={22} color={liked ? colors.error : colors.textSecondaryLight} />
-						</TouchableOpacity>
-					</View>
-				</View>
-				<Text style={[styles.meta, { color: colors.textSecondaryLight }]} numberOfLines={1}>
-					{categoryName}
-				</Text>
-				<View style={styles.footer}>
-					<View style={styles.status}>
-						<View style={[styles.dot, { backgroundColor: business.isOpen ? colors.success : colors.error }]} />
-						<Text style={[styles.statusText, { color: business.isOpen ? colors.success : colors.error }]}>
-							{business.isOpen ? "Abierto" : "Cerrado"}
-						</Text>
-					</View>
-					{shipping && (
-						<View style={styles.shipping}>
-							<Text style={{ color: shipping.free ? colors.success : colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>
-								{shipping.label}
-							</Text>
-							{!!shipping.hint && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{shipping.hint}</Text>}
-						</View>
-					)}
-				</View>
-			</View>
-		</TouchableOpacity>
-	);
+/** Tarjeta de Inicio: la compartida más el «Me gusta» del cliente. */
+const HomeCard = (props: Omit<React.ComponentProps<typeof BusinessCard>, "liked" | "onToggleLike">) => {
+	const { liked, toggle } = useFavorite(props.business.id);
+	return <BusinessCard {...props} liked={liked} onToggleLike={toggle} />;
 };
 
 export const HomeScreen = () => {
@@ -275,17 +214,27 @@ export const HomeScreen = () => {
 		</View>
 	);
 
-	// En tablet los negocios van en columnas para no estirar cada tarjeta a todo el ancho.
-	const columns = useGridColumns(1) > 1 ? 2 : 1;
+	const [view, setView] = useBusinessCardView();
+	const isTablet = useIsTablet();
+	const { width } = useWindowDimensions();
+	// Columnas según la vista; en tablet caben más cuanto más ancha es la pantalla.
+	const columns = !isTablet
+		? view === "grid" ? 2 : 1
+		: view === "list" ? 2
+			: view === "cover" ? Math.max(2, Math.min(4, Math.floor(width / 320)))
+				: Math.max(3, Math.min(6, Math.floor(width / 220)));
+	// Ancho fijo por celda: así la última fila incompleta no se estira.
+	const cellWidth = (width - Spacing.lg * 2 - Spacing.md * (columns - 1)) / columns;
 
 	const renderItem = ({ item }: { item: Business }) => (
-		<View style={columns > 1 ? styles.columnCell : undefined}>
-		<BusinessCard
-			business={item}
-			categoryName={categoryLabel(item.category)}
-			shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, feeHints[item.id], deliverySettings) : null}
-			onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
-		/>
+		<View style={columns > 1 ? { width: cellWidth } : undefined}>
+			<HomeCard
+				view={view}
+				business={item}
+				categoryName={categoryLabel(item.category)}
+				shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, feeHints[item.id], deliverySettings) : null}
+				onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
+			/>
 		</View>
 	);
 
@@ -300,7 +249,7 @@ export const HomeScreen = () => {
 			/>
 
 			<FlatList
-				key={`cols${columns}`}
+				key={`${view}-${columns}`}
 				numColumns={columns}
 				columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
 				data={mode === "errands" ? [] : visible}
@@ -338,6 +287,8 @@ export const HomeScreen = () => {
 					selected={filters}
 					onToggle={(id) => toggleFilter(id as FilterId)}
 					onClear={() => setFilters([])}
+					view={view}
+					onViewChange={setView}
 				/>
 			)}
 			{/* Carrito flotante: solo en Inicio y Pedidos. */}
@@ -348,7 +299,6 @@ export const HomeScreen = () => {
 
 const styles = StyleSheet.create({
 	columnRow: { gap: Spacing.md },
-	columnCell: { flex: 1 },
 	container: { flex: 1 },
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
 	address: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", maxWidth: "100%" },
@@ -375,17 +325,4 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 3,
 	},
 	filter: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: BorderRadius.md },
-	card: { flexDirection: "row", gap: Spacing.md, padding: Spacing.md, borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth },
-	logo: { width: 64, height: 64, borderRadius: BorderRadius.md },
-	cardBody: { flex: 1, justifyContent: "center", gap: 2 },
-	nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-	likeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginLeft: "auto" },
-	rating: { flexDirection: "row", alignItems: "center", gap: 2 },
-	footer: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: Spacing.xs },
-	shipping: { alignItems: "flex-end" },
-	name: { flexShrink: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-	meta: { fontSize: FontSize.sm },
-	status: { flexDirection: "row", alignItems: "center", gap: 6 },
-	dot: { width: 6, height: 6, borderRadius: 3 },
-	statusText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
 });
