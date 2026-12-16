@@ -6,13 +6,13 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 
 ## Avance
 - [x] Etapa 1 (comisiones y promociones): migración 12400, pantalla en app-admin, aviso en app-business, adeudo visible para todos los negocios. Probada en base local.
-- [ ] Etapa 2 cobranza. [ ] Etapa 3 citas, mandados y fletes. [ ] Etapa 4 pantallas restantes y ocultar datos del cliente, ranking y términos.
+- [x] Etapa 2 (cobranza): construida y probada en base local, pendiente de aplicar en la base remota (migraciones `12500_billing` y `12600_errand_fee_strikes`). [ ] Etapa 3 citas, mandados y fletes. [ ] Etapa 4 pantallas restantes y ocultar datos del cliente, ranking y términos.
 
 - [ ] **Lanzamiento gratis no automático.** Las migraciones `4500` (`fee_order_fixed` = 5) y `3700` (`service_commission_percent` = 10) dejan el cobro activo. Confirmar el valor en la base (app-admin → Ajustes) y ponerlo en 0 durante los meses gratis.
 - [ ] **Negocios sin citas no ven su adeudo.** `PaymentSettings` solo aparece si `hasService` (`app-business/src/screens/Profile/components/TeamCard.tsx`).
-- [ ] **No hay suspensión ni cobranza por adeudo.** La regla de 7 días (`COCO_PROJECT.md` 6.1) no está implementada.
+- [ ] **Cobranza construida en base local, pendiente en remoto.** Corte cada lunes, 7 días para pagar (`billing_due_days`), mínimo $50 (`billing_min_amount`), comprobante SPEI en bucket privado y aprobación en app-admin → Más → Cobranza.
 - [ ] **Envío gratis patrocinado por Coco** (tope $300 semanales por negocio) puede costar más que la cuota de $8.
-- [ ] **Mandados y fletes aún no cobran en el código.**
+- [ ] **Mandados y fletes ya cobran en local.** 10 % de la tarifa final (`fee_errand_percent`, migración `12600_errand_fee_strikes`, pendiente en remoto).
 - [ ] **`coco-web` en Vercel.** Zona gris, no urgente: el plan Hobby es para uso personal o no comercial (Términos, sección 4) y no define «comercial»; la web solo es informativa y no cobra. Si se quiere quitar el riesgo, mover el sitio a Cloudflare Workers (gratis, el dominio ya está ahí; Next.js con el adaptador OpenNext) o pagar Vercel Pro. Falta probar que el build quepa en el plan gratuito y confirmar los términos de Cloudflare.
 
 ## Por aplicar (decidido, sin construir salvo lo indicado)

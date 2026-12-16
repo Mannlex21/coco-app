@@ -18,6 +18,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { InputField, PrimaryButton, ScreenHeader, ToggleField } from "@coco/shared/components";
 import { countOf } from "@coco/shared/utils/plural";
+import { BillingPanel } from "@coco/shared/components/BillingPanel";
 
 const LEDGER_LABEL: Record<string, string> = {
 	platform_fee: "Cuota por pedido",
@@ -40,19 +41,12 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const settings = usePlatformSettings("service_");
 	const supabase = useSupabaseContext();
 	const fees = usePlatformSettings("fee_");
-	// Saldo con la plataforma (+ debes · - a tu favor) y sus movimientos, siempre frescos.
-	const [debt, setDebt] = useState<number | null>(null);
+	// Movimientos del saldo con la plataforma (el saldo y el pago los muestra BillingPanel).
 	const [ledger, setLedger] = useState<
 		{ id: string; kind: string; amount: number; note: string | null; created_at: string }[]
 	>([]);
 	useEffect(() => {
 		if (!business) return;
-		supabase
-			.from("businesses")
-			.select("weeklyDebt")
-			.eq("id", business.id)
-			.maybeSingle()
-			.then(({ data }) => setDebt(Number(data?.weeklyDebt ?? 0)));
 		supabase
 			.from("business_ledger")
 			.select("id, kind, amount, note, created_at")
@@ -124,6 +118,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 			<KeyboardAwareScrollView
 				contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm, paddingBottom: 20 }}
 			>
+				{business && <BillingPanel businessId={business.id} />}
 				<View
 					style={{
 						borderRadius: 8,
@@ -135,22 +130,15 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					}}
 				>
 					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
-						Tu cuenta con Coco
+						Movimientos
 					</Text>
-					{debt !== null && (
-						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-							{debt >= 0
-								? `Saldo por pagar: $${debt.toFixed(2)}`
-								: `Saldo a tu favor: $${Math.abs(debt).toFixed(2)}`}
-						</Text>
-					)}
 					{fees && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							Cuota por uso de la plataforma:{" "}
 							{(fees.fee_order_fixed ?? 0) > 0
 								? `$${fees.fee_order_fixed.toFixed(2)}`
 								: `${fees.fee_order_percent ?? 0}% del subtotal`}{" "}
-							por cada pedido entregado o recogido en tienda. Se paga a Coco en el corte, fuera de la app.
+							por cada pedido entregado o recogido en tienda. Se paga a Coco en el corte, por transferencia.
 						</Text>
 					)}
 					{ledger.map((r) => (

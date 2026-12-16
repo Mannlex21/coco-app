@@ -2369,6 +2369,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      billing_summary: {
+        Args: { p_business?: string }
+        Returns: Json
+      }
+      submit_payment_receipt: {
+        Args: { p_amount: number; p_image_path: string; p_business?: string }
+        Returns: string
+      }
       business_fee_offer: {
         Args: { p_business: string }
         Returns: {

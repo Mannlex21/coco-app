@@ -669,6 +669,8 @@ MINIMUM_DRIVER_EARNINGS = { simple: 25, with_wait: 50, document: 30 }
 
 Precios vigentes y decisiones de monetización: ver COCO_PROJECT.md sección 5 y MONETIZACION.md.
 
+Etapa 2 (cobranza), construida y probada en base local, pendiente de aplicar en la base remota (migraciones `12500_billing` y `12600_errand_fee_strikes`): corte cada lunes (cron), 7 días para pagar (`billing_due_days`), mínimo $50 (`billing_min_amount`); el negocio o repartidor sube comprobante SPEI (bucket privado, carpeta `fees`) y el admin aprueba o rechaza en app-admin → Más → Cobranza, donde también captura banco, titular y CLABE de Coco; con corte vencido el negocio sale del directorio y no recibe pedidos y el repartidor no puede ponerse En línea, y se reactiva al aprobar el pago; app-business muestra la cuenta en PaymentSettings y app-driver en Perfil → Mi cuenta con Coco (`fee_statements`, `payment_receipts`, `driver_ledger`, `fee_strikes`); mandados y fletes entregados cobran al repartidor 10 % de la tarifa final (`fee_errand_percent`); 3 cancelaciones de pedidos aceptados del negocio o mandados soltados del repartidor gratis al mes (`free_cancels_month`), después se cobra; el directorio ordena por pedidos entregados en 30 días.
+
 Pedido Modo 1: pending → accepted → assigned → in_transit → delivered. Pago MVP: efectivo al repartidor.  
 Modo 2 mandaditos: Fase 2.  
 No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en código).

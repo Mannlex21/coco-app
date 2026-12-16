@@ -1,0 +1,124 @@
+import React, { useState } from "react";
+import { StyleSheet } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
+import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { getCocoBank, listPaymentReceipts, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
+import { useAdminData } from "@/hooks/useAdminData";
+import { useRunAction } from "@/hooks/useRunAction";
+import { ActionBar, ActionButton, Body, Card, Empty, ErrorState, InfoLine, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
+import { FormModal } from "@/components/FormModal";
+import { ReceiptThumb } from "@/components/ReceiptViewer";
+import { fmtDateTime, money } from "@/utils/format";
+
+const load = async () => {
+	const [bank, receipts] = await Promise.all([getCocoBank(), listPaymentReceipts()]);
+	return { bank, receipts };
+};
+
+export const BillingScreen = ({ navigation }: any) => {
+	const { colors } = useTheme();
+	const { busy, run, confirm } = useRunAction();
+	const { data, loading, error, refreshing, refresh, reload } = useAdminData(load, []);
+	const [editingBank, setEditingBank] = useState(false);
+	const [rejecting, setRejecting] = useState<PaymentReceipt | null>(null);
+
+	return (
+		<StackScreen title="Cobranza" onBack={navigation.goBack}>
+			{loading ? (
+				<Loading />
+			) : error || !data ? (
+				<ErrorState message={error ?? ""} onRetry={reload} />
+			) : (
+				<Body refreshing={refreshing} onRefresh={refresh}>
+					<Card style={styles.flush}>
+						<Row
+							last
+							title="Cuenta donde te pagan"
+							subtitle={data.bank.clabe ? `${data.bank.holder} · ${data.bank.name} · ${data.bank.clabe}` : "Sin capturar: nadie sabe a dónde pagar"}
+							onPress={() => setEditingBank(true)}
+						/>
+					</Card>
+
+					<SectionTitle>Comprobantes por revisar</SectionTitle>
+					{data.receipts.length === 0 ? (
+						<Empty icon="receipt-outline" title="Sin comprobantes" />
+					) : (
+						data.receipts.map((r) => (
+							<Card key={r.id}>
+								<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
+									{r.name} {r.is_driver ? "(repartidor)" : "(negocio)"}
+								</Text>
+								<InfoLine label="Dice que pagó" value={money(r.amount)} strong />
+								<InfoLine label="Saldo actual" value={money(r.balance)} />
+								<InfoLine label="Enviado" value={fmtDateTime(r.created_at)} />
+								<ReceiptThumb src={r.image_path} />
+								<ActionBar>
+									<ActionButton
+										label="Aprobar"
+										icon="checkmark"
+										tone="success"
+										filled
+										disabled={busy}
+										onPress={() =>
+											confirm({
+												title: "Aprobar pago",
+												message: `Se abonan ${money(r.amount)} a ${r.name}. Confirma antes que el dinero llegó a tu cuenta.`,
+												intent: "primary",
+												confirmText: "Aprobar",
+												action: () => reviewReceipt(r.id, true),
+												onDone: reload,
+											})
+										}
+									/>
+									<ActionButton label="Rechazar" icon="close" tone="error" disabled={busy} onPress={() => setRejecting(r)} />
+								</ActionBar>
+							</Card>
+						))
+					)}
+				</Body>
+			)}
+
+			<FormModal
+				visible={editingBank}
+				title="Cuenta donde te pagan"
+				message="La ven los negocios y repartidores que te deben."
+				loading={busy}
+				fields={[
+					{ key: "name", type: "text", label: "Banco", initial: data?.bank.name ?? "", required: true, maxLength: 60 },
+					{ key: "holder", type: "text", label: "Titular", initial: data?.bank.holder ?? "", required: true, maxLength: 100 },
+					{ key: "clabe", type: "number", label: "CLABE (18 dígitos)", initial: data?.bank.clabe ?? "", required: true },
+				]}
+				onClose={() => setEditingBank(false)}
+				onSubmit={async (v) => {
+					const ok = await run(() => setCocoBank({ name: String(v.name), holder: String(v.holder), clabe: String(v.clabe) }));
+					if (ok) {
+						setEditingBank(false);
+						reload();
+					}
+				}}
+			/>
+			<FormModal
+				visible={!!rejecting}
+				title="Rechazar comprobante"
+				message="Le llega este motivo."
+				confirmText="Rechazar"
+				loading={busy}
+				fields={[{ key: "note", type: "multiline", label: "Motivo", required: true, maxLength: 200 }]}
+				onClose={() => setRejecting(null)}
+				onSubmit={async (v) => {
+					if (!rejecting) return;
+					if (await run(() => reviewReceipt(rejecting.id, false, String(v.note)))) {
+						setRejecting(null);
+						reload();
+					}
+				}}
+			/>
+		</StackScreen>
+	);
+};
+
+const styles = StyleSheet.create({
+	flush: { paddingVertical: 0, gap: 0 },
+	name: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+});

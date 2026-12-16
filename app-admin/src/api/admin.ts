@@ -636,3 +636,31 @@ export const createPromotion = (a: {
 	});
 
 export const endPromotion = (id: string) => call<void>("app_admin_end_promotion", { p_id: id });
+
+// ---------------------------------------------------------------- cobranza
+
+export interface PaymentReceipt {
+	id: string;
+	name: string;
+	is_driver: boolean;
+	amount: number;
+	balance: number;
+	image_path: string;
+	created_at: string;
+}
+
+export interface CocoBank {
+	name: string | null;
+	holder: string | null;
+	clabe: string | null;
+}
+
+export const listPaymentReceipts = () => call<PaymentReceipt[]>("app_admin_payment_receipts");
+
+export const reviewReceipt = (id: string, approve: boolean, note = "") =>
+	call<void>("app_admin_review_receipt", { p_id: id, p_approve: approve, p_note: note.trim() || null });
+
+export const getCocoBank = () => call<CocoBank>("app_admin_bank");
+
+export const setCocoBank = (bank: { name: string; holder: string; clabe: string }) =>
+	call<void>("app_admin_set_bank", { p_name: bank.name, p_holder: bank.holder, p_clabe: bank.clabe });
