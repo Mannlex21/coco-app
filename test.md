@@ -1246,3 +1246,15 @@ Cada fila es una regla que el código no tenía o tenía distinta y que se fijó
 
 Pendiente de decidir: el cliente no puede cancelar pedidos de envío/recoger (feature futura, ver `COCO_PROJECT.md`).
 
+## Monetización
+
+Casos manuales para probar en el teléfono (requieren migraciones `12300` a `12800` aplicadas en la base):
+
+- [ ] Cobranza: corte semanal, subir comprobante, aprobación en app-admin → Más → Cobranza y bloqueo del negocio/repartidor con adeudo vencido.
+- [ ] Promociones y fecha de apertura: periodo gratis desde la fecha de apertura y promociones generales o por negocio en app-admin.
+- [ ] Espera: elegir 20, 30, 40 o 60 min, foto de llegada, pedir más tiempo con autorización del cliente, terminar la espera y reportarla.
+- [ ] Flete con fotos: describir carga, piezas, pisos, ayuda y 1 a 3 fotos; reporte del repartidor con foto porque la carga no coincide y cancelación.
+- [ ] Reglas de citas (cancelación en la primera hora, inasistencia a los 10 min, suspensión por cancelar tarde) y ocultar teléfono del cliente hasta aceptar el pedido.
+
+Nota: no se cobra nada mientras no haya fecha de apertura.
+

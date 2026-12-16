@@ -2372,6 +2372,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      errand_extras_get: {
+        Args: { p_order: string }
+        Returns: Json
+      }
+      errand_wait: {
+        Args: { p_order: string; p_action: string; p_minutes?: number; p_photo?: string; p_location?: Json }
+        Returns: undefined
+      }
+      driver_report_load: {
+        Args: { p_order: string; p_photo: string; p_note: string }
+        Returns: undefined
+      }
       client_confirm_received: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -3033,6 +3045,9 @@ export type Database = {
           p_pickup_location: Json
           p_pickup_municipality?: string
           p_request_id?: string
+          p_wait_max?: number
+          p_freight?: Json
+          p_freight_photos?: string[]
           p_type: string
         }
         Returns: string

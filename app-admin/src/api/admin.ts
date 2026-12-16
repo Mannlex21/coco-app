@@ -674,3 +674,19 @@ export interface FeeAlert {
 }
 
 export const listFeeAlerts = () => call<FeeAlert[]>("app_admin_fee_alerts");
+
+export interface DriverReport {
+	id: string;
+	kind: "load" | "wait";
+	order_id: string;
+	driver_name: string;
+	client_name: string | null;
+	note: string;
+	photo: string | null;
+	happened_at: string;
+}
+
+export const listDriverReports = () => call<DriverReport[]>("app_admin_driver_reports");
+
+export const reviewLoadReport = (id: string, uphold: boolean) =>
+	call<void>("app_admin_review_load", { p_id: id, p_uphold: uphold });

@@ -1,3 +1,4 @@
+import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -312,6 +313,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						) : null}
 					</Card>
 				)}
+
+				{errand && <ErrandExtras orderId={order.id} status={order.status} />}
 
 				{errand && (
 					<Card colors={colors}>

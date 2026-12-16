@@ -1,3 +1,4 @@
+import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { useEffect, useState } from "react";
 import {
 	Image,
@@ -225,6 +226,8 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			{order.status === "cancelled" && (order.cancelledBy === "business" || order.cancelledBy === "driver") && (
 				<ReceivedPrompt orderId={order.id} />
 			)}
+
+			{isErrand && <ErrandExtras orderId={order.id} status={order.status} />}
 
 			{isErrand && (
 				<Section title="Tu mandado">

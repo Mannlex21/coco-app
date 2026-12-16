@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { getCocoBank, listFeeAlerts, listPaymentReceipts, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
+import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, reviewLoadReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Body, Card, Empty, ErrorState, InfoLine, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
@@ -12,8 +12,13 @@ import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDateTime, money } from "@/utils/format";
 
 const load = async () => {
-	const [bank, receipts, alerts] = await Promise.all([getCocoBank(), listPaymentReceipts(), listFeeAlerts()]);
-	return { bank, receipts, alerts };
+	const [bank, receipts, alerts, reports] = await Promise.all([
+		getCocoBank(),
+		listPaymentReceipts(),
+		listFeeAlerts(),
+		listDriverReports(),
+	]);
+	return { bank, receipts, alerts, reports };
 };
 
 export const BillingScreen = ({ navigation }: any) => {
@@ -76,6 +81,47 @@ export const BillingScreen = ({ navigation }: any) => {
 							</Card>
 						))
 					)}
+
+					{data.reports.length > 0 && <SectionTitle>Reportes de fletes y esperas</SectionTitle>}
+					{data.reports.map((r) => (
+						<Card key={`${r.kind}-${r.id}`}>
+							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
+								{r.kind === "load" ? `${r.driver_name}: la carga no coincide` : `${r.client_name ?? "Cliente"} reportó a ${r.driver_name}`}
+							</Text>
+							<InfoLine label="Detalle" value={r.note} />
+							<InfoLine label="Fecha" value={fmtDateTime(r.happened_at)} />
+							{!!r.photo && <ReceiptThumb src={r.photo} label="Foto" />}
+							{r.kind === "load" && (
+								<ActionBar>
+									<ActionButton
+										label="Procede"
+										icon="checkmark"
+										tone="success"
+										disabled={busy}
+										onPress={async () => {
+											if (await run(() => reviewLoadReport(r.id, true))) reload();
+										}}
+									/>
+									<ActionButton
+										label="No procede"
+										icon="close"
+										tone="error"
+										disabled={busy}
+										onPress={() =>
+											confirm({
+												title: "Reporte no procedente",
+												message: `Se le cobra a ${r.driver_name} la comisión de ese flete.`,
+												intent: "error",
+												confirmText: "Cobrar",
+												action: () => reviewLoadReport(r.id, false),
+												onDone: reload,
+											})
+										}
+									/>
+								</ActionBar>
+							)}
+						</Card>
+					))}
 
 					{data.alerts.length > 0 && <SectionTitle>Alertas (30 días)</SectionTitle>}
 					{data.alerts.map((a) => (
