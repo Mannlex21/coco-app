@@ -1264,5 +1264,5 @@ Casos manuales para probar en el teléfono (requieren migraciones `12300` a `129
 - [ ] Devolución: revierte el abono.
 - [ ] Cuenta suspendida por adeudo vencido: se reactiva al pagar.
 
-Nota: no se cobra nada mientras no haya fecha de apertura.
+Nota: sin fecha de apertura (o con la apertura pausada) se cobra todo desde la migración `13400`.
 

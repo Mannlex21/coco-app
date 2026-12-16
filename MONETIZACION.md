@@ -2,7 +2,7 @@
 
 No aplicar hasta que el dueño lo pida. Detectados el 15-Dic-2026.
 
-Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20260101012300, sin aplicar en remoto).
+Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20260101012300, aplicada en remoto).
 
 ## Avance
 - [x] Etapa 1 (comisiones y promociones): migración 12400, pantalla en app-admin, aviso en app-business, adeudo visible para todos los negocios. Probada en base local.
@@ -32,7 +32,7 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - Migración `20260101013200_push_tone`: negocio y repartidor eligen el tono de sus avisos; se guarda por teléfono (`push_tokens.tone`).
 
 ## Por aplicar (decidido, sin construir salvo lo indicado)
-- Cuota fija de $8 por pedido (migración 20260101012300 escrita, sin aplicar en remoto).
+- Cuota fija de $8 por pedido (migración 20260101012300, aplicada en remoto).
 - 3 meses sin comisión desde la fecha de apertura (configurable en app-admin); quien se apruebe después, 3 meses desde su aprobación. Pedidos y citas. Sin fecha de apertura o con la apertura pausada desde app-admin se cobra todo; con fecha, no se cobra antes de ese día. Las promociones siguen aplicando.
 - Promociones generales, por negocio o por filtro (mejor calificados, más activos, nuevos, inactivos): X días al 100 % o % de descuento; no se suman, gana la mejor. Se administran en app-admin.
 - app-business muestra la oferta con un banner en Inicio o un diálogo al entrar.
@@ -70,6 +70,6 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 
 ## Pendientes antes de abrir (no olvidar)
 - Prueba cerrada de Google Play si la cuenta la requiere; Supabase Pro (respaldos).
-- Migraciones 12100 y 12200 sin aplicar en remoto.
+- Migraciones 12100 y 12200 aplicadas en remoto.
 - Revisar textos legales, número de WhatsApp de soporte y PLAY_URL del enlace de compartir.
 - Vercel Hobby (zona gris).
