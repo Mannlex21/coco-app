@@ -14,6 +14,9 @@ interface Props {
 
 export const PromotionModal = ({ visible, target, onClose, onCreated }: Props) => {
 	const { busy, run } = useRunAction();
+	// "en-CA" escribe AAAA-MM-DD.
+	const isoDay = (offset: number) =>
+		new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
 	const fields: FormField[] = [
 		...(target
 			? []
@@ -23,7 +26,8 @@ export const PromotionModal = ({ visible, target, onClose, onCreated }: Props) =
 					{ value: "all", label: "Ambos" },
 				] }]),
 		{ key: "percent", type: "number", label: "Descuento en la comisión (%)", initial: "100", required: true, hint: "100 = sin comisión." },
-		{ key: "days", type: "number", label: "Días", initial: "30", required: true, hint: "De 1 a 365, a partir de ahora." },
+		{ key: "starts", type: "text", label: "Empieza", initial: isoDay(0), required: true, maxLength: 10, hint: "AAAA-MM-DD" },
+		{ key: "ends", type: "text", label: "Termina", initial: isoDay(30), required: true, maxLength: 10, hint: "AAAA-MM-DD, ese día todavía aplica." },
 		{ key: "note", type: "text", label: "Nota (opcional)", maxLength: 200 },
 	];
 
@@ -38,16 +42,19 @@ export const PromotionModal = ({ visible, target, onClose, onCreated }: Props) =
 			onClose={onClose}
 			onSubmit={async (v) => {
 				const audience = target ? (target.driverId ? "driver" : "business") : (v.audience as PromotionAudience);
-				const ok = await run(() =>
-					createPromotion({
+				const ok = await run(async () => {
+					const [starts, ends] = [String(v.starts).trim(), String(v.ends).trim()];
+					if (![starts, ends].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error("Escribe las fechas como AAAA-MM-DD.");
+					await createPromotion({
 						audience,
 						percent: parseAmount(String(v.percent)),
-						days: parseAmount(String(v.days)),
+						starts,
+						ends,
 						note: String(v.note),
 						businessId: target?.businessId,
 						driverId: target?.driverId,
-					}),
-				);
+					});
+				});
 				if (ok) {
 					onClose();
 					onCreated?.();
