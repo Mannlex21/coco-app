@@ -8,7 +8,7 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - [x] Etapa 1 (comisiones y promociones): migración 12400, pantalla en app-admin, aviso en app-business, adeudo visible para todos los negocios. Probada en base local.
 - [x] Etapa 2 (cobranza): construida y probada en base local, pendiente de aplicar en la base remota (migraciones `12500_billing` y `12600_errand_fee_strikes`).
 - [x] Etapa 3: completa, probada en base local y pendiente en remoto (migraciones `12700_appointment_rules` y `12800_wait_freight`). Reglas de citas y cierre a las 24 h (`12700`); espera y fletes (`12800`): en mandado con espera el cliente elige 20, 30, 40 o 60 min (20 incluidos y $10 por cada 10 min extra); el repartidor sube foto de llegada para iniciar; pedir más tiempo requiere autorización del cliente; el cliente puede terminar la espera o reportarla (se quita el cargo si no se ha entregado). En fletes el cliente describe la carga, piezas, pisos, ayuda y 1 a 3 fotos obligatorias; el repartidor puede reportar con foto que la carga no coincide y cancelar. app-admin → Más → Cobranza revisa esos reportes; si el reporte de carga no procede, se cobra la comisión al repartidor.
-- [ ] Etapa 4 pantallas restantes y términos (ranking hecho; datos del cliente ocultos solo en pantalla).
+- [x] Etapa 4: términos escritos en `coco-web` (rama `feat/terminos-monetizacion`, sin publicar; revisar con abogado); ranking hecho; datos del cliente ocultos solo en pantalla.
 
 - [ ] **Lanzamiento gratis no automático.** Las migraciones `4500` (`fee_order_fixed` = 5) y `3700` (`service_commission_percent` = 10) dejan el cobro activo. Confirmar el valor en la base (app-admin → Ajustes) y ponerlo en 0 durante los meses gratis.
 - [ ] **Negocios sin citas no ven su adeudo.** `PaymentSettings` solo aparece si `hasService` (`app-business/src/screens/Profile/components/TeamCard.tsx`).
@@ -49,7 +49,7 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - A futuro: ofertas segmentadas para clientes frecuentes.
 
 ## Pendiente de Etapa 3
-- [ ] Términos y condiciones en coco-web.
+- [ ] Publicar los términos de coco-web (rama `feat/terminos-monetizacion`).
 - [ ] Capturar fecha de apertura y CLABE en app-admin.
 - [ ] Aplicar migraciones 12300 a 12800 en la base remota.
 - [ ] Probar en dispositivos.
