@@ -66,6 +66,7 @@ export interface Business {
 
 	// Cómo atiende el negocio (ver FulfillmentMode)
 	fulfillmentModes: FulfillmentMode[];
+	preorderDepositPercent: number; // anticipo de los encargos, 0 = no se pide
 	servicePlaces: ServicePlace[]; // solo si ofrece "service"
 	serviceSlotMinutes: number; // duración de una cita (15 a 480)
 	serviceCapacity: number; // citas que puede atender a la vez (1 a 50)

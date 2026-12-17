@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import {
 	View,
+	TouchableOpacity,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -9,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	useBusiness,
 	useBusinessPaymentInfo,
@@ -28,15 +30,18 @@ const LEDGER_LABEL: Record<string, string> = {
 	adjustment: "Ajuste",
 };
 
-/** Cuenta con Coco (todos los negocios) y, si atiende citas, apartado y datos bancarios. */
+/** Cuenta con Coco (todos los negocios), apartado de citas, anticipo de encargos y datos bancarios. */
 export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const timezone = useBusinessTimezone();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const business = useAppStore((s) => s.activeBusiness);
 	const { updateBusiness } = useBusiness();
 	const hasService = business?.fulfillmentModes.includes("service") ?? false;
+	const hasProducts = business?.fulfillmentModes.some((m) => m !== "service") ?? false;
+	const [preorderPercent, setPreorderPercent] = useState(business?.preorderDepositPercent ?? 0);
 	const { info, loaded, save } = useBusinessPaymentInfo(business?.id);
 	const settings = usePlatformSettings("service_");
 	const supabase = useSupabaseContext();
@@ -77,6 +82,9 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		}
 	}, [info]);
 
+	// Hace falta cuenta bancaria si se cobra algo por adelantado.
+	const needsBank = (hasService && required) || (hasProducts && preorderPercent > 0);
+
 	const handleSave = async () => {
 		if (!business) return;
 		// Sin apartado el monto no aplica: se guarda en 0 y las inasistencias se reportan a la plataforma.
@@ -86,25 +94,25 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		const clabe = bank.clabe.replace(/\s/g, "");
 		const minDeposit = settings?.service_min_deposit ?? 0;
 		const found: typeof errors = {};
-		if (required) {
+		if (hasService && required) {
 			if (deposit.trim() === "" || Number.isNaN(amount) || amount <= 0) found.deposit = "Escribe el monto del apartado (mayor a 0).";
 			else if (amount < minDeposit) found.deposit = `El apartado debe ser de al menos $${minDeposit.toFixed(0)} para recibir citas.`;
 			if (!Number.isInteger(hold) || hold < 15 || hold > 2880) found.hold = "Escribe entre 15 y 2880 minutos (hasta 2 días).";
 			if (!Number.isInteger(refund) || refund < 0 || refund > 30) found.refund = "Escribe entre 0 y 30 días.";
-			if (!clabe) found.clabe = "Para cobrar un apartado agrega tu CLABE: así el cliente sabe dónde transferir.";
 		}
+		if (needsBank && !clabe) found.clabe = "Para cobrar por adelantado agrega tu CLABE: así el cliente sabe dónde transferir.";
 		if (clabe && !/^\d{18}$/.test(clabe)) found.clabe = "La CLABE interbancaria tiene 18 dígitos.";
 		setErrors(found);
 		if (Object.keys(found).length > 0) return;
 		setSaving(true);
 		try {
 			await updateBusiness(business.id, {
-				deposit_required: required,
-				deposit_amount: amount,
-				...(required ? { deposit_hold_minutes: hold, deposit_refund_days: refund } : null),
+				preorder_deposit_percent: hasProducts ? preorderPercent : 0,
+				...(hasService ? { deposit_required: required, deposit_amount: amount } : null),
+				...(hasService && required ? { deposit_hold_minutes: hold, deposit_refund_days: refund } : null),
 			});
 			await save({ ...bank, clabe });
-			showDialog({ title: "Guardado", message: "Tus clientes verán estos datos al agendar.", intent: "success" });
+			showDialog({ title: "Guardado", message: "Tus clientes verán estos datos al pedir o agendar.", intent: "success" });
 		} catch (error: any) {
 			showDialog({ title: "No se pudo guardar", message: error?.message ?? "Inténtalo de nuevo.", intent: "error" });
 		} finally {
@@ -114,7 +122,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title={hasService ? "Apartado y cobros" : "Mi cuenta con Coco"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title={hasService ? "Apartado y cobros" : "Cobros y cuenta con Coco"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			<KeyboardAwareScrollView
 				contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm, paddingBottom: 20 }}
 			>
@@ -224,6 +232,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					}}
 					editable={!saving}
 					showLabel
+					{...keys.next(0)}
 				/>
 				<InputField
 					label="Tiempo para pagar el apartado (minutos)"
@@ -238,6 +247,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					}}
 					editable={!saving}
 					showLabel
+					{...keys.next(1)}
 				/>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					Si el cliente no paga el apartado en ese tiempo, la cita se cancela sola y el horario
@@ -256,6 +266,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					}}
 					editable={!saving}
 					showLabel
+					{...keys.next(2)}
 				/>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					Si el cliente cancela con al menos esos días de anticipación se le devuelve el apartado (tú lo
@@ -265,23 +276,56 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						: ""}
 				</Text>
 				</>)}
-				{required && (<>
+				</>)}
+				{hasProducts && (
+					<View style={{ gap: Spacing.sm }}>
+						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>Anticipo en encargos</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Para los productos que se piden con anticipación. El cliente transfiere ese porcentaje, tú confirmas que llegó y al
+							entregar solo se cobra el resto.
+						</Text>
+						<View style={{ flexDirection: "row", gap: Spacing.sm }}>
+							{[0, 20, 30, 50].map((p) => (
+								<TouchableOpacity
+									key={p}
+									onPress={() => {
+										setPreorderPercent(p);
+										clearError("clabe");
+									}}
+									disabled={saving}
+									style={{
+										flex: 1,
+										alignItems: "center",
+										paddingVertical: Spacing.sm,
+										borderRadius: 8,
+										backgroundColor: preorderPercent === p ? colors.businessBg : colors.inputBg,
+									}}
+								>
+									<Text style={{ color: preorderPercent === p ? colors.textOnPrimary : colors.textPrimaryLight }}>
+										{p === 0 ? "Sin anticipo" : `${p}%`}
+									</Text>
+								</TouchableOpacity>
+							))}
+						</View>
+					</View>
+				)}
+				{needsBank && (<>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold, marginTop: Spacing.sm }}>
 					Datos para la transferencia
 				</Text>
 				<InputField label="Banco" placeholder="Ej. BBVA" value={bank.bankName}
-					maxLength={60} onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))} editable={!saving && loaded} showLabel />
+					maxLength={60} onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))} editable={!saving && loaded} showLabel {...keys.next(3)} />
 				<InputField label="Titular de la cuenta" placeholder="Nombre completo" value={bank.accountHolder}
-					maxLength={100} onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))} editable={!saving && loaded} showLabel />
+					maxLength={100} onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))} editable={!saving && loaded} showLabel {...keys.next(4)} />
 				<InputField label="CLABE interbancaria (18 dígitos)" placeholder="000000000000000000" value={bank.clabe}
 					keyboardType="number-pad" maxLength={18} error={errors.clabe}
 					onChangeText={(v) => {
 						setBank((b) => ({ ...b, clabe: v.replace(/\D/g, "") }));
 						clearError("clabe");
 					}}
-					editable={!saving && loaded} showLabel />
+					editable={!saving && loaded} showLabel {...keys.next(5)} />
 				<InputField label="Indicaciones (opcional)" placeholder="Ej. Pon tu nombre como concepto" value={bank.notes}
-					maxLength={200} onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel />
+					maxLength={200} onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel {...keys.last(6, handleSave, saving)} />
 				</>)}
 				<PrimaryButton
 					title="Guardar"
@@ -289,7 +333,6 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					onPress={handleSave}
 					marginBottom={Math.max(insets.bottom, 12)}
 				/>
-				</>)}
 			</KeyboardAwareScrollView>
 		</View>
 	);

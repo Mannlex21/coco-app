@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { amountLabel, displayPrice } from "@coco/shared/core/productOptions";
 import { controlShadow } from "./controlShadow";
 import { formatMoney } from "./format";
 import { productHasOptions, type CatalogProduct } from "./useBusinessCatalog";
@@ -25,6 +26,8 @@ interface Props {
  */
 export const ProductRow = ({ product: item, blocked, quantity = 0, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
 	const { colors } = useTheme();
+	const shown = displayPrice(item);
+	const step = amountLabel(item.saleUnit, item.unitStep);
 	return (
 		<TouchableOpacity
 			style={[styles.row, { borderColor: colors.borderLight, opacity: blocked ? 0.55 : 1 }]}
@@ -37,10 +40,11 @@ export const ProductRow = ({ product: item, blocked, quantity = 0, onOpen, onAdd
 				</Text>
 				<View style={styles.priceRow}>
 					<Text style={[styles.price, { color: colors.textPrimaryLight }]}>
-						{item.priceType === "estimated" ? "Desde " : ""}
-						{formatMoney(item.price)}
+						{shown.from ? "Desde " : ""}
+						{formatMoney(shown.price)}
+						{step ? ` / ${step}` : ""}
 					</Text>
-					{item.compareAtPrice != null && item.compareAtPrice > item.price && (
+					{item.compareAtPrice != null && item.compareAtPrice > shown.price && (
 						<Text style={{ color: colors.error, textDecorationLine: "line-through", fontSize: FontSize.sm }}>
 							{formatMoney(item.compareAtPrice)}
 						</Text>

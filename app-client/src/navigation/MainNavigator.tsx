@@ -26,6 +26,7 @@ import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/
 import { ErrandScreen } from "@/screens/Errand/ErrandScreen";
 import { isActiveOrder } from "@/utils/orderUi";
 import { HomeScreen } from "@/screens/Home/HomeScreen";
+import { ErrandsScreen } from "@/screens/Home/ErrandsScreen";
 import { BusinessDetailScreen } from "@/screens/Business/BusinessDetailScreen";
 import { ProductDetailScreen } from "@/screens/Business/ProductDetailScreen";
 import { BusinessInfoScreen } from "@/screens/Business/BusinessInfoScreen";
@@ -42,6 +43,7 @@ const Tab = createBottomTabNavigator();
 
 const TAB_ICONS: Record<string, [any, any]> = {
 	Inicio: ["home-outline", "home"],
+	Mandados: ["bicycle-outline", "bicycle"],
 	Perfil: ["person-outline", "person"],
 };
 
@@ -73,6 +75,7 @@ const TabNavigator = () => {
 			screenOptions={{ headerShown: false }}
 		>
 			<Tab.Screen name="Inicio" component={HomeScreen} />
+			<Tab.Screen name="Mandados" component={ErrandsScreen} />
 			<Tab.Screen name="Pedidos" component={OrdersScreen} />
 			<Tab.Screen name="Perfil" component={ProfileScreen} />
 		</Tab.Navigator>

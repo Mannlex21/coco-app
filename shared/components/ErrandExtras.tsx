@@ -9,6 +9,7 @@ import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaU
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 interface Extras {
@@ -39,6 +40,7 @@ export const ErrandExtras = ({ orderId, status }: { orderId: string; status: str
 	const [, setTick] = useState(0);
 	const [busy, setBusy] = useState(false);
 	const [note, setNote] = useState("");
+	const keys = useFormKeys();
 
 	const load = useCallback(async () => {
 		const { data: row, error } = await supabase.rpc("errand_extras_get", { p_order: orderId });
@@ -142,6 +144,7 @@ export const ErrandExtras = ({ orderId, status }: { orderId: string; status: str
 								onChangeText={setNote}
 								maxLength={300}
 								showLabel
+								{...keys.last(0)}
 							/>
 							<Action label="Reportar con foto y cancelar" tone={colors.error} disabled={busy} onPress={reportLoad} />
 						</>

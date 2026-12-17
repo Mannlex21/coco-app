@@ -1,4 +1,4 @@
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useState, type ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { PRODUCT_TAGS } from "@coco/shared/core/entities/Product";
 import type { Business } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { amountLabel, isVariantOrderable } from "@coco/shared/core/productOptions";
 import { formatMoney } from "./format";
 import { productBlockReason } from "./productAvailability";
 import { StorefrontRoundButton } from "./StorefrontHeader";
@@ -63,6 +64,7 @@ export const ProductDetailView = ({
 	const backTop = Math.max(insets.top - 30, Spacing.sm);
 	// URL cuya imagen no cargó: se trata como producto sin imagen (sin hueco en blanco).
 	const [failedImage, setFailedImage] = useState<string | null>(null);
+	const { width } = useWindowDimensions();
 
 	if (loading || !product) {
 		return (
@@ -81,6 +83,15 @@ export const ProductDetailView = ({
 
 	const blocked = productBlockReason(business, product);
 	const isService = product.kind === "service";
+	const variant = selection.variant;
+	const price = variant?.price ?? product.price;
+	const step = amountLabel(product.saleUnit, product.unitStep);
+	// Foto de la opción elegida (o del primer valor con foto), luego la principal y las adicionales.
+	const variantImage =
+		variant?.imageUrl ?? product.variants.find((v) => v.value1 === selection.values[0] && v.imageUrl)?.imageUrl;
+	const images = [variantImage, product.imageUrl, ...product.extraImages].filter(
+		(u, i, all): u is string => !!u && u !== failedImage && all.indexOf(u) === i,
+	);
 
 	return (
 		<KeyboardAvoidingView
@@ -94,11 +105,23 @@ export const ProductDetailView = ({
 				contentContainerStyle={{ paddingBottom: Spacing.xl + (footer ? 0 : insets.bottom) }}
 			>
 				<View>
-					{product.imageUrl && product.imageUrl !== failedImage ? (
-						<Image source={{ uri: product.imageUrl }} style={styles.hero} onError={() => setFailedImage(product.imageUrl ?? null)} />
+					{images.length > 0 ? (
+						// Con varias fotos se deslizan; la llave regresa a la primera al cambiar de opción.
+						<ScrollView key={images[0]} horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+							{images.map((uri) => (
+								<Image key={uri} source={{ uri }} style={[styles.hero, { width }]} onError={() => setFailedImage(uri)} />
+							))}
+						</ScrollView>
 					) : (
 						// Sin imagen no se reserva espacio para ella: solo la franja del botón de regresar.
 						<View style={{ height: backTop + BACK_SIZE + Spacing.sm }} />
+					)}
+					{images.length > 1 && (
+						<View style={styles.photoCount}>
+							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
+								{images.length} fotos · desliza
+							</Text>
+						</View>
 					)}
 					<BackButton onPress={onBack} top={backTop} />
 					{onShare && (
@@ -113,14 +136,34 @@ export const ProductDetailView = ({
 					<View style={styles.priceRow}>
 						<Text style={[styles.price, { color: colors.textPrimaryLight }]}>
 							{product.priceType === "estimated" ? "Desde " : ""}
-							{formatMoney(product.price)}
+							{formatMoney(price)}
+							{step ? ` / ${step}` : ""}
 						</Text>
-						{product.compareAtPrice != null && product.compareAtPrice > product.price && (
+						{product.compareAtPrice != null && product.compareAtPrice > price && (
 							<Text style={{ color: colors.textSecondaryLight, textDecorationLine: "line-through" }}>
 								{formatMoney(product.compareAtPrice)}
 							</Text>
 						)}
 					</View>
+					{variant?.price == null &&
+						product.priceTiers.map((t) => (
+							<Text key={t.min} style={{ color: colors.success, fontWeight: FontWeight.semibold }}>
+								Desde {step ? amountLabel(product.saleUnit, t.min * product.unitStep) : `${t.min} piezas`}:{" "}
+								{formatMoney(t.price)} {step ? `/ ${step}` : "c/u"}
+							</Text>
+						))}
+					{product.leadTimeHours != null && (
+						<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold }}>
+							Por encargo: pídelo con {product.leadTimeHours} h de anticipación. Eliges fecha y hora al confirmar.
+						</Text>
+					)}
+					{product.attachmentKind && (
+						<Text style={{ color: colors.textSecondaryLight }}>
+							{product.attachmentKind === "prescription"
+								? "Requiere receta: adjuntas la foto al confirmar."
+								: "Adjuntas tu archivo (PDF o imagen) al confirmar."}
+						</Text>
+					)}
 					{!!product.description && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.md }}>{product.description}</Text>
 					)}
@@ -145,6 +188,50 @@ export const ProductDetailView = ({
 					)}
 				</View>
 
+				{product.variants.length > 0 &&
+					product.variantNames.map((name, index) => {
+						const options = [...new Set(product.variants.map((v) => (index === 0 ? v.value1 : v.value2)))].filter(
+							(o): o is string => !!o,
+						);
+						return (
+							<View key={name} style={[styles.block, { borderTopColor: colors.borderLight }]}>
+								<Text style={[styles.blockTitle, { color: colors.textPrimaryLight }]}>{name}</Text>
+								<View style={styles.chips}>
+									{options.map((option) => {
+										const on = selection.values[index] === option;
+										// Tachado si no queda ninguna combinación disponible con lo ya elegido en el otro atributo.
+										const other = selection.values[1 - index];
+										const available = product.variants.some(
+											(v) =>
+												(index === 0 ? v.value1 : v.value2) === option &&
+												(!other || (index === 0 ? v.value2 : v.value1) === other) &&
+												isVariantOrderable(v),
+										);
+										return (
+											<TouchableOpacity
+												key={option}
+												onPress={() => selection.setValue(index, option)}
+												style={[styles.value, { borderColor: on ? colors.clientBg : colors.borderLight }]}
+												accessibilityRole="button"
+												accessibilityState={{ selected: on }}
+											>
+												<Text
+													style={{
+														color: available ? colors.textPrimaryLight : colors.textSecondaryLight,
+														textDecorationLine: available ? "none" : "line-through",
+														fontWeight: on ? FontWeight.bold : FontWeight.regular,
+													}}
+												>
+													{option}
+												</Text>
+											</TouchableOpacity>
+										);
+									})}
+								</View>
+							</View>
+						);
+					})}
+
 				{product.groups.map((g) => (
 					<View key={g.id} style={[styles.block, { borderTopColor: colors.borderLight }]}>
 						<Text style={[styles.blockTitle, { color: colors.textPrimaryLight }]}>
@@ -168,6 +255,7 @@ export const ProductDetailView = ({
 										size={22}
 										color={on ? colors.clientBg : colors.textSecondaryLight}
 									/>
+									{!!c.imageUrl && <Image source={{ uri: c.imageUrl }} style={styles.optionImage} />}
 									<Text style={[styles.optionName, { color: colors.textPrimaryLight }]}>{c.name}</Text>
 									{!!c.extraPrice && (
 										<Text style={{ color: colors.textSecondaryLight }}>+{formatMoney(c.extraPrice)}</Text>
@@ -328,6 +416,9 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 	},
 	optionName: { flex: 1, fontSize: FontSize.md },
+	optionImage: { width: 48, height: 48, borderRadius: BorderRadius.sm },
+	value: { minWidth: 48, alignItems: "center", paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderWidth: 1, borderRadius: BorderRadius.md },
+	photoCount: { position: "absolute", right: Spacing.sm, bottom: Spacing.xs },
 	suggested: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingVertical: Spacing.sm },
 	thumb: { width: 64, height: 64, borderRadius: BorderRadius.sm, overflow: "hidden" },
 	plus: {

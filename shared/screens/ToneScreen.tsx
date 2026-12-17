@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useAudioPlayer } from "expo-audio";
 import { MenuCard, MenuRow } from "@coco/shared/components/MenuKit";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { setPushTone } from "@coco/shared/hooks/usePushNotifications";
-import { getTone, previewTone, TONES, type ToneRole } from "@coco/shared/hooks/useTones";
+import { getTone, TONES, type ToneRole } from "@coco/shared/hooks/useTones";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 /** Elige el tono de los avisos de pedidos (negocio) u ofertas (repartidor) en este teléfono. */
-export const ToneScreen = ({ navigation, role }: { navigation: any; role: ToneRole }) => {
+export const ToneScreen = ({ navigation, role, sounds }: { navigation: any; role: ToneRole; sounds: Record<string, number> }) => {
+	const player = useAudioPlayer();
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
@@ -21,6 +23,12 @@ export const ToneScreen = ({ navigation, role }: { navigation: any; role: ToneRo
 	useEffect(() => {
 		getTone(role).then(setSelected);
 	}, [role]);
+
+	// Reproduce el archivo directo (volumen multimedia), sin pasar por las notificaciones.
+	const preview = (id: string) => {
+		player.replace(sounds[id]);
+		player.play();
+	};
 
 	const choose = async (id: string) => {
 		const previous = selected;
@@ -60,7 +68,7 @@ export const ToneScreen = ({ navigation, role }: { navigation: any; role: ToneRo
 									accessibilityRole="button"
 									accessibilityLabel={`Escuchar ${tone.label}`}
 									hitSlop={12}
-									onPress={() => previewTone(tone.id, tone.label)}
+									onPress={() => preview(tone.id)}
 								>
 									<Ionicons name="volume-high-outline" size={24} color={colors.textPrimaryLight} />
 								</TouchableOpacity>

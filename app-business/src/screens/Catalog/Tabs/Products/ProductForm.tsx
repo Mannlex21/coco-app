@@ -7,6 +7,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
 	ActivityIndicator,
@@ -40,8 +41,11 @@ import {
 } from "@coco/shared/core/entities";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import * as ImagePicker from "expo-image-picker";
+import { amountLabel } from "@coco/shared/core/productOptions";
+import { ProductOptionsFields } from "./components/ProductOptionsFields";
+import { emptyOptions, optionsFromProduct, optionsProblem, toOptionsInput } from "./productOptionsForm";
 
-type ProductErrors = Partial<Record<"name" | "duration" | "price" | "compareAt", string>>;
+type ProductErrors = Partial<Record<"name" | "duration" | "price" | "compareAt" | "options", string>>;
 
 interface RouteParams {
 	title?: string;
@@ -75,6 +79,7 @@ export const ProductForm = () => {
 	const clearError = (key: keyof ProductErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { saveProduct, getProductById, loadings } = useProduct();
 	const { modifierGroups, refetch: fetchModifierGroups } =
 		useModifiersGroup();
@@ -84,6 +89,7 @@ export const ProductForm = () => {
 	const bgApp = colors.backgroundLight;
 
 	const [loading, setLoading] = useState(false);
+	const [options, setOptions] = useState(emptyOptions);
 	// Un producto sin sección es un borrador: los clientes no lo ven.
 	const [inSections, setInSections] = useState(!!productId ? true : false);
 	// Solo un negocio que atiende con cita puede ofrecer servicios.
@@ -170,6 +176,7 @@ export const ProductForm = () => {
 						selectedModifierGroups:
 							currentProduct.modifierGroupIds || [],
 					});
+					setOptions(optionsFromProduct(currentProduct));
 					setInSections(currentProduct.sectionIds.length > 0);
 				}
 			}
@@ -247,6 +254,8 @@ export const ProductForm = () => {
 		if (compareAtPrice !== null && !(compareAtPrice > price)) {
 			found.compareAt = "El precio anterior debe ser mayor que el precio actual.";
 		}
+		const problem = isService ? null : optionsProblem(options, price);
+		if (problem) found.options = problem;
 		setErrors(found);
 		if (Object.keys(found).length > 0) return;
 
@@ -268,8 +277,12 @@ export const ProductForm = () => {
 				durationMinutes: isService ? duration : null,
 				tags: formData.tags,
 				modifierGroupIds: formData.selectedModifierGroups,
+				options: toOptionsInput(options, isService),
 			}, setCurrentProductId);
 			setCurrentProductId(saved.id);
+			// Ids de variantes y URL de las fotos recién subidas, para que el siguiente guardado no las duplique.
+			const fresh = await getProductById(saved.id, true);
+			if (fresh) setOptions(optionsFromProduct(fresh));
 			// La foto local ya subió: se sustituye por la URL guardada para no subirla otra vez.
 			setFormData((prev) =>
 				prev.imageUrl === formData.imageUrl ? { ...prev, imageUrl: saved.imageUrl } : prev,
@@ -496,6 +509,7 @@ export const ProductForm = () => {
 					}}
 					error={errors.name}
 					editable={!loadings.save}
+					{...keys.next(0)}
 				/>
 
 				{offersServices && (
@@ -538,7 +552,9 @@ export const ProductForm = () => {
 					label={
 						formData.priceType === "estimated"
 							? "Precio aproximado (MXN)"
-							: "Precio (MXN)"
+							: options.saleUnit !== "piece" && formData.kind === "product"
+								? `Precio por ${amountLabel(options.saleUnit, Number(options.unitStep) || 0)} (MXN)`
+								: "Precio (MXN)"
 					}
 					placeholder="0.00"
 					value={formData.price}
@@ -550,6 +566,7 @@ export const ProductForm = () => {
 					error={errors.price}
 					keyboardType="numeric"
 					editable={!loadings.save && canEditPrices}
+					{...keys.next(1)}
 				/>
 
 				{formData.kind === "service" && (
@@ -568,6 +585,7 @@ export const ProductForm = () => {
 						error={errors.duration}
 						keyboardType="number-pad"
 						editable={!loadings.save}
+						{...keys.next(2)}
 					/>
 				)}
 
@@ -583,6 +601,7 @@ export const ProductForm = () => {
 					error={errors.compareAt}
 					keyboardType="numeric"
 					editable={!loadings.save}
+					{...keys.next(3)}
 				/>
 
 				<InputField
@@ -593,9 +612,25 @@ export const ProductForm = () => {
 					onChangeText={(val) =>
 						setFormData({ ...formData, description: val })
 					}
-					multiline
+					{...keys.field(4)} multiline
 					editable={!loadings.save}
 				/>
+
+				{formData.kind === "product" && (
+					<>
+						<ProductOptionsFields
+							value={options}
+							onChange={(next) => {
+								setOptions(next);
+								clearError("options");
+							}}
+							disabled={loadings.save}
+							canEditPrices={canEditPrices}
+							showImage={formData.showImage}
+						/>
+						{!!errors.options && <Text style={{ color: colors.error, marginHorizontal: 5 }}>{errors.options}</Text>}
+					</>
+				)}
 
 				<ColumnBreak />
 				<LinkedItemsField
@@ -680,9 +715,10 @@ export const ProductForm = () => {
 					keyboardType="number-pad"
 					maxLength={4}
 					editable={!loadings.save}
+					{...keys.next(5)}
 				/>
 
-				{formData.kind === "product" && (
+				{formData.kind === "product" && !options.hasVariants && (
 					<InputField
 						label="Inventario (opcional)"
 						placeholder="Sin control de inventario"
@@ -696,6 +732,7 @@ export const ProductForm = () => {
 						keyboardType="number-pad"
 						maxLength={6}
 						editable={!loadings.save}
+						{...keys.next(6)}
 					/>
 				)}
 
@@ -712,6 +749,7 @@ export const ProductForm = () => {
 					keyboardType="number-pad"
 					maxLength={5}
 					editable={!loadings.save}
+					{...keys.last(7, handleSave, loadings.save)}
 				/>
 
 				{formData.kind === "product" && (

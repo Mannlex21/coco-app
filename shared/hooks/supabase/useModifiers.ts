@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { TABLES } from "@coco/shared/constants";
 import type { Modifier } from "@coco/shared/core/entities/Modifier";
+import { StorageRepository } from "../../infrastructure/supabase/StorageRepository";
+import { GENERIC_UPLOAD_ERROR, ImageUploadError } from "../../infrastructure/supabase/imageRules";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
@@ -14,6 +16,8 @@ export interface ModifierInput {
 	name: string;
 	extraPrice: number;
 	isAvailable: boolean;
+	/** Foto opcional: URL guardada o archivo local a subir. */
+	imageUrl?: string;
 }
 
 /** Catálogo de modificadores del negocio (cada uno puede estar en varios grupos o en ninguno). */
@@ -34,7 +38,7 @@ export const useModifiers = () => {
 				let query = supabase
 					.from(TABLES.MODIFIER_OPTIONS)
 					.select(
-						"id, name, extra_price, is_available, modifier_group_options(modifier_groups(id, name, internal_name))",
+						"id, name, extra_price, is_available, image_url, modifier_group_options(modifier_groups(id, name, internal_name))",
 					)
 					.eq("business_id", activeBusiness.id)
 					.order("name", { ascending: true });
@@ -49,6 +53,7 @@ export const useModifiers = () => {
 						name: row.name,
 						extraPrice: row.extra_price ?? undefined,
 						isAvailable: row.is_available,
+						imageUrl: row.image_url ?? undefined,
 						groups: (row.modifier_group_options ?? [])
 							.map((l: any) => l.modifier_groups)
 							.filter(Boolean)
@@ -73,7 +78,20 @@ export const useModifiers = () => {
 	/** Crea (sin id) o actualiza un modificador. Devuelve el modificador guardado. */
 	const saveModifier = async (input: ModifierInput, id?: string): Promise<Modifier> => {
 		if (!activeBusiness?.id) throw new Error("No hay un negocio activo");
+		let imageUrl = input.imageUrl;
+		if (imageUrl?.startsWith("file://")) {
+			const result = await new StorageRepository(supabase).uploadImage(
+				imageUrl,
+				"merchants",
+				activeBusiness.id,
+				["modifiers"],
+				`modifier-${Date.now()}`,
+			);
+			if (result.error || !result.url) throw new ImageUploadError(result.error ?? GENERIC_UPLOAD_ERROR);
+			imageUrl = result.url;
+		}
 		const payload = {
+			image_url: imageUrl ?? null,
 			name: input.name.trim(),
 			extra_price: input.extraPrice || 0,
 			is_available: input.isAvailable,
@@ -82,7 +100,7 @@ export const useModifiers = () => {
 			const { error: err } = await supabase.from(TABLES.MODIFIER_OPTIONS).update(payload).eq("id", id);
 			if (err) throw err;
 			await fetchModifiers(searchTerm);
-			return { id, name: payload.name, extraPrice: payload.extra_price, isAvailable: payload.is_available };
+			return { id, name: payload.name, extraPrice: payload.extra_price, isAvailable: payload.is_available, imageUrl };
 		}
 		const { data, error: err } = await supabase
 			.from(TABLES.MODIFIER_OPTIONS)
@@ -91,7 +109,7 @@ export const useModifiers = () => {
 			.single();
 		if (err) throw err;
 		await fetchModifiers(searchTerm);
-		return { id: data.id, name: payload.name, extraPrice: payload.extra_price, isAvailable: payload.is_available };
+		return { id: data.id, name: payload.name, extraPrice: payload.extra_price, isAvailable: payload.is_available, imageUrl };
 	};
 
 	/** Borra el modificador del catálogo (sale de todos sus grupos). */

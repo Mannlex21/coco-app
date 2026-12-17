@@ -5,7 +5,7 @@ import { countOf } from "@coco/shared/utils/plural";
 
 /**
  * Cerrar el negocio cancela los pedidos de envío y recoger que siguen sin aceptar (la base lo hace;
- * las citas no se tocan). Antes de cerrar se avisa cuántos hay en cola y se pide confirmación.
+ * las citas y los encargos no se tocan). Antes de cerrar se avisa cuántos hay en cola y se pide confirmación.
  * Abrir, o cerrar sin pedidos en cola, ejecuta `proceed` directo.
  */
 export const useConfirmClose = () => {
@@ -18,7 +18,8 @@ export const useConfirmClose = () => {
 					(o) =>
 						o.businessId === business.id &&
 						o.status === "pending" &&
-						o.fulfillment !== "service",
+						o.fulfillment !== "service" &&
+						!o.scheduledFor,
 				).length
 			: 0;
 		if (queued === 0) {

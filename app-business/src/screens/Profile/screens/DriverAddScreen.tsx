@@ -14,6 +14,7 @@ import {
 	type OtherBusinessDriver,
 } from "@coco/shared/hooks/supabase/useBusinessDrivers";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	BorderRadius,
 	FontSize,
@@ -42,6 +43,7 @@ export const DriverAddScreen = () => {
 	const navigation = useNavigation();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { inviteByCode, fetchOtherDrivers, inviteExisting } =
 		useBusinessDrivers();
 
@@ -131,6 +133,7 @@ export const DriverAddScreen = () => {
 					autoCapitalize="characters"
 					autoCorrect={false}
 					maxLength={9}
+					{...keys.last(0)}
 				/>
 
 				<PrimaryButton

@@ -4,6 +4,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { InputField } from "@coco/shared/components/InputField";
 import { SheetActions } from "@coco/shared/components/SheetActions";
@@ -112,6 +113,7 @@ const RatingSheet = ({ withDriver, withBusiness = true, loading, onClose, onSubm
 	const [driver, setDriver] = useState(0);
 	const [title, setTitle] = useState("");
 	const [comment, setComment] = useState("");
+	const keys = useFormKeys();
 	const ready = (!withBusiness || business > 0) && (!withDriver || driver > 0);
 	return (
 		<Sheet
@@ -139,8 +141,8 @@ const RatingSheet = ({ withDriver, withBusiness = true, loading, onClose, onSubm
 					<Stars value={driver} onChange={setDriver} testID="stars-repartidor" />
 				</>
 			)}
-			<InputField label="Título (opcional)" value={title} onChangeText={setTitle} placeholder="Ej. Muy buen servicio" maxLength={80} />
-			<InputField label="Comentario (opcional)" value={comment} onChangeText={setComment} multiline lines={4} maxLength={300} />
+			<InputField label="Título (opcional)" value={title} onChangeText={setTitle} placeholder="Ej. Muy buen servicio" maxLength={80} {...keys.next(0)} />
+			<InputField label="Comentario (opcional)" value={comment} onChangeText={setComment} {...keys.field(1)} multiline lines={4} maxLength={300} />
 		</Sheet>
 	);
 };

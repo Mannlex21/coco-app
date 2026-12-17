@@ -331,7 +331,7 @@ Cuentas: `cliente.nuevo`, `cliente.frecuente`, `negocio.pizzeria`, `negocio.abar
 | S04-NEG3 | NEG | Producto pausado / agotado por hoy / sección fuera de horario | No se puede agregar; trigger rechaza por API | UI/API | ✅ 10-Dic (tester): pausado en business → client muestra «Agotado» deshabilitado y no agrega (UI); reactivado al final. FALTA: agotado por hoy, sección fuera de horario, y rechazo por API (trigger) | 
 | S04-NEG4 | NEG | Formas de entrega no ofrecidas por el negocio (`fulfillment_modes`) | Opción no disponible; API rechaza | UI/API | ✅ |
 | S04-COR1 | COR | Producto en carrito se pausa o cambia de precio antes de confirmar | La base rechaza o usa el precio vigente; el cliente se entera | UI/SQL | ✅ 09-Dic (SQL con rollback): producto pausado antes de confirmar → la base rechaza el artículo ("Leche entera 1 L no está disponible"); precio cambiado 28→35 con el viejo en el carrito → `price_at_order` = 35 y el total se recalcula (140). Con el flujo de la app, `assertCartIsCurrent` avisa antes |
-| S04-COR2 | COR | Carrito de un negocio y agregar de otro; mezclar producto y servicio | Pide confirmación y vacía el anterior | UI | ✅ 10-Dic (tester B): Maestro no aplica (sin flujo). UI app-client, cliente.frecuente, Tuxpan: carrito con Americano de Café Brote (producto, 1 · $38); al agregar Corte de niño de Barbería y Salón Estilo (servicio) sale '¿Empezar un carrito nuevo?'. Cancelar conserva el carrito ($38); Vaciar y agregar lo reemplaza (1 · $90, solo el servicio). Sentido inverso: carrito con servicio y agregar Americano de Café Brote muestra el mismo diálogo. Mezcla producto/servicio verificada en ambos sentidos. |
+| S04-COR2 | COR | Carrito de un negocio y agregar de otro; mezclar producto y servicio | Cambiar de negocio pide confirmación y vacía el anterior; productos y servicios del mismo negocio usan carritos independientes (no se vacían) | UI | ✅ 10-Dic (tester B): Maestro no aplica (sin flujo). UI app-client, cliente.frecuente, Tuxpan: carrito con Americano de Café Brote (producto, 1 · $38); al agregar Corte de niño de Barbería y Salón Estilo (servicio) sale '¿Empezar un carrito nuevo?'. Cancelar conserva el carrito ($38); Vaciar y agregar lo reemplaza (1 · $90, solo el servicio). Sentido inverso: carrito con servicio y agregar Americano de Café Brote muestra el mismo diálogo. Mezcla producto/servicio verificada en ambos sentidos. |
 | S04-COR3 | COR | Cerrar sesión con carrito lleno y volver a entrar con otra cuenta | Carrito se vacía al salir; no se filtra a otro usuario | UI | ✅ 09-Dic (UI, client build 5): con 2 leches en el carrito de qa.cliente se cerró sesión (antes hubo que cancelar los pedidos activos: R vigente "Tienes un pedido en curso") y al entrar como cliente.activo el carrito estaba vacío, con sus propios favoritos; salió BUG-37 (píldora tapada por la barra) |
 | S04-COR4 | COR | Agotado por hoy: pasa la medianoche del negocio | Vuelve a estar disponible solo | SQL | ✅ 09-Dic (SQL con rollback): `sold_out_until` a +1 h → rechazado; vencido hace 1 min → aceptado; vuelve solo, sin tarea programada |
 | S04-EC1 | EC | Nombre de producto de 100+ caracteres, emojis, precio 0 y precio con 3 decimales | Se muestra sin romper el diseño; precio redondea a 2 | UI | 🟡 10-Dic (tester A): Verificado 10-Dic: nombre de mas de 100 caracteres se corta en 100 (campo con tope) y la tarjeta en Lista muestra 2 lineas con puntos suspensivos sin romper diseno; precio 0 se guarda (Exito) y 12.345 se muestra MXN$12.35 (redondea a 2). FALTA: emojis (adb no escribe emoji, no probado) y ver en lista el precio 0 mostrado. |
@@ -949,6 +949,18 @@ Cuentas: negocio con productos, cliente, repartidor independiente y `admin`; tel
 | S30-HP5 | HP | app-admin con huella activada: segundo plano más de 60 s y volver | Pantalla de huella encima; al validar vuelve donde estaba | UI | ⬜ |
 | S30-NEG1 | NEG | Cancelar o fallar la huella; huella desactivada en el teléfono | No entra; ofrece contraseña; sin cuenta recordada no muestra «Entrar como …» | UI | ⬜ |
 
+### S31 — Tono de avisos, Enter en formularios y vistas de Inicio (16-Dic)
+
+Código hecho; falta compilar build nativo nuevo y probar en dispositivo.
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S31-HP1 | HP | app-business y app-driver → Perfil → «Tono de avisos»: tocar el altavoz de una opción | Suena el `.wav` directo con `expo-audio` con el volumen multimedia, sin notificación en la barra; suena aunque las notificaciones estén silenciadas | UI | ⬜ |
+| S31-HP2 | HP | Llega un aviso real de pedido/oferta con el tono elegido | Sigue usando canal de notificación y volumen de notificaciones; la app no pide permiso de micrófono | UI | ⬜ |
+| S31-HP3 | HP | Formularios en las 4 apps: Enter en campos de texto | `next` pasa al campo siguiente; `last` ejecuta lo del botón principal (o solo cierra el teclado en reportes de pago, precio final, ofertas/contraofertas, crear mandado, reporte de carga, PIN de entrega, eliminar cuenta e invitar repartidor/trabajador); multilínea hace salto de línea; en app-admin `FormModal` envía con Enter, también montos | UI | ⬜ |
+| S31-HP4 | HP | app-client Inicio: abrir filtros → «Cómo ver los negocios» y cambiar Lista / Grande / Cuadrícula | Cambia la vista; se conserva al reiniciar la app (`home:view`); por omisión Lista en teléfono y Grande (portada, 2–4 columnas) en tablet; tarjetas de igual altura, un dato por línea y «Nuevo» sin calificación | UI | ⬜ |
+| S31-HP5 | HP | app-business → Catálogo → vista previa «Así apareces en Inicio» | Muestra las tres vistas, siempre como abierto y de solo lectura | UI | ⬜ |
+
 
 ## 7. Matriz de cobertura por tipo de caso
 
@@ -1215,7 +1227,7 @@ Cada fila es una regla que el código no tenía o tenía distinta y que se fijó
 | R52 | Un negocio solo puede invitar repartidores cuando está **activo** (no pendiente de aprobación, desactivado ni suspendido) | petición del dueño | 8000 |
 | R53 | La placa del vehículo es opcional por ahora (a futuro será obligatoria) | petición del dueño | 8000, app-driver |
 | R54 | `CocoLoader overlay` es un velo opaco a pantalla completa (Modal), sin texto, que dura como mínimo una vuelta completa de la animación (3 200 ms) y se cierra al terminar una vuelta | petición del dueño | shared |
-| R55 | Un negocio es de **productos** (envío y/o recoger) o de **servicios** (con cita); no se mezclan. En servicios el lugar «En casa del cliente» se llama «Visita a domicilio» | petición del dueño | app-business |
+| R55 | Un negocio puede vender **productos** (envío y/o recoger) y dar **servicios** (con cita) a la vez; la tienda muestra pestañas Productos y Servicios con dos carritos independientes («Ver carrito» y «Agendar»). En servicios el lugar «En casa del cliente» se llama «Visita a domicilio» | petición del dueño (actualizado 16-Dic-2026, migración 20260101013500_store_features) | app-business |
 | R56 | Los errores de captura (campo vacío, formato, tamaño) se muestran en texto bajo el campo (`InputField.error` / `FieldError`), no en diálogo; los diálogos quedan para fallos del servidor y confirmaciones. Todo campo de texto lleva `maxLength` igual al límite de la base | petición del dueño | apps |
 | R57 | Los botones flotantes (`FloatingButton`, `CartBar`) dentro de pestañas van siempre encima de la barra flotante (`TAB_BAR_CONTENT_HEIGHT`) | BUG-37, BUG-38 | shared |
 | R59 | Un negocio tiene trabajadores: se vinculan con un código (como los repartidores), con invitación que aceptan; una cuenta puede trabajar en varios negocios y ser dueña de otro. Solo se agregan con el negocio `active` y hasta `businesses.max_staff` (100 por omisión, lo cambia el admin) | petición del dueño | 8300 |
@@ -1265,4 +1277,25 @@ Casos manuales para probar en el teléfono (requieren migraciones `12300` a `129
 - [ ] Cuenta suspendida por adeudo vencido: se reactiva al pagar.
 
 Nota: sin fecha de apertura (o con la apertura pausada) se cobra todo desde la migración `13400`.
+
+## Pruebas pendientes en dispositivo (16-Dic-2026)
+
+- [ ] Inicio del cliente: una sola lista sin botones de modo; encabezado fijo con dirección, avisos, buscador, filtros y categorías.
+- [ ] Pestaña Mandados propia: Inicio, Mandados, Pedidos (botón redondo) y Perfil (`app-client/src/screens/Home/ErrandsScreen.tsx`).
+- [ ] Filtros nuevos «Con citas» y «A domicilio» (envío o servicio en casa del cliente).
+- [ ] Tienda con 6 productos o menos: tarjetas grandes y sin barra de categorías (automático).
+- [ ] Negocio que vende productos y da servicios: tienda con pestañas Productos y Servicios y dos carritos independientes («Ver carrito» y «Agendar»).
+- [ ] La base impide agendar un producto o pedir a domicilio un servicio; pedido mínimo y tiempo de preparación solo aplican a productos.
+- [ ] Venta por pieza, kilo, metro y litro (`sale_unit`, `unit_step`): la cantidad del pedido cuenta pasos y el precio es por paso.
+- [ ] Mayoreo (`price_tiers`, hasta 5 en base y 3 en formulario): la base lo calcula por línea de carrito.
+- [ ] Variantes de hasta 2 atributos (`product_variants`) con inventario, precio opcional y foto por color; el inventario se descuenta por variante y regresa al cancelar; variantes con precio propio sin mayoreo.
+- [ ] Hasta 4 fotos extra por producto y foto opcional por modificador (`modifier_options.image_url`); formulario `ProductOptionsFields.tsx` / `productOptionsForm.ts` y lógica `shared/core/productOptions.ts`.
+- [ ] Encargo con `lead_time_hours` (1 a 720): el cliente elige fecha y hora dentro del horario hasta 60 días y puede encargar con el negocio cerrado.
+- [ ] Anticipo opcional del encargo (`businesses.preorder_deposit_percent` de 0 a 50 sobre el subtotal, en Cobros y cuenta), pagado por transferencia como el apartado de citas; al confirmar el negocio, el total queda en lo que falta cobrar.
+- [ ] Cancelación de encargos: el cliente no puede cancelar solo un encargo; si cancela el negocio queda devolución pendiente; cerrar el negocio no cancela encargos.
+- [ ] Adjunto o receta (`attachment_kind` `'file'` o `'prescription'`): PDF o imagen de máximo 5 MB, bucket privado, un archivo por pedido, visible para el cliente y los miembros del negocio.
+- [ ] Borrado de adjuntos 7 días después de entregado o cancelado (Edge Function `supabase/functions/purge-attachments`, cron diario).
+- [ ] Farmacia rechaza cancelando el pedido con motivo.
+- [ ] Categorías nuevas: comida rápida, helados y aguas, snacks y botanas, tortillería, ropa y calzado, papelería, regalos, joyería y bisutería, telas y mercería, pinturas, mueblería, electrodomésticos, mejoras del hogar.
+- [ ] Apps viejas instaladas: no muestran los campos nuevos y la base rechaza con mensaje los productos con variante obligatoria, encargo o adjunto.
 

@@ -80,7 +80,9 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const searching = isErrand && order.status === "accepted" && !order.driverId;
 	const { offers } = useCounteroffers(order.id, searching);
 	const isService = order.fulfillment === "service";
-	const hasDeposit = isService && order.depositAmount > 0;
+	// Apartado de una cita o anticipo de un encargo.
+	const hasDeposit = order.depositAmount > 0;
+	const isPreorder = !isService && !!order.scheduledFor;
 	const open = order.status === "pending" || order.status === "accepted";
 	const { info: payment } = useBusinessPaymentInfo(hasDeposit && !order.depositPaidAt && open ? order.businessId : undefined);
 
@@ -195,7 +197,6 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const canCancelService = isService && open && !!order.scheduledFor && order.scheduledFor.getTime() > Date.now();
 	// Reportar: el negocio no devolvió el apartado a tiempo, o dice que sí y no te llegó.
 	const canReport =
-		isService &&
 		((order.depositRefund === "pending" && !!order.depositRefundDueAt && order.depositRefundDueAt.getTime() < Date.now()) ||
 			order.depositRefund === "refunded");
 
@@ -216,7 +217,9 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				<Note icon="time-outline" color={colors.warning}>
 					{isService
 						? `El negocio confirma tu cita antes de ${formatDateTime(order.expiresAt)}.`
-						: `Esperando que el negocio confirme tu pedido. Si no responde antes de las ${order.expiresAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}, se cancela solo.`}
+						: isPreorder
+							? `El negocio confirma tu encargo antes de ${formatDateTime(order.expiresAt)}.`
+							: `Esperando que el negocio confirme tu pedido. Si no responde antes de las ${order.expiresAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}, se cancela solo.`}
 				</Note>
 			)}
 			{order.status === "cancelled" && (
@@ -279,6 +282,12 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				</Section>
 			)}
 
+			{isPreorder && order.scheduledFor && (
+				<Section title="Tu encargo">
+					<Text style={{ color: colors.textPrimaryLight }}>Para el {formatAppointment(order.scheduledFor, timezone)}</Text>
+				</Section>
+			)}
+
 			{hasProposal && order.proposedFor && order.proposalExpiresAt && (
 				<Section title="El negocio propone otro horario">
 					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{formatAppointment(order.proposedFor, timezone)}</Text>
@@ -329,7 +338,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			)}
 
 			{hasDeposit && (
-				<Section title="Apartado">
+				<Section title={isService ? "Apartado" : "Anticipo"}>
 					<Text style={{ color: colors.textPrimaryLight }}>
 						{formatMoney(order.depositAmount)} ·{" "}
 						{order.depositPaidAt
@@ -342,7 +351,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					</Text>
 					{!order.depositPaidAt && !order.depositReportedAt && open && order.depositDueAt && (
 						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-							Transfiere antes de {formatDateTime(order.depositDueAt)} o el horario se libera. El negocio confirma al recibirlo.
+							Transfiere antes de {formatDateTime(order.depositDueAt)} o {isService ? "el horario se libera" : "el encargo se cancela"}. El negocio confirma al recibirlo.
 						</Text>
 					)}
 					{!order.depositPaidAt && open && payment && (payment.clabe || payment.bankName) && (
@@ -391,10 +400,10 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 						</View>
 					)}
 					{order.depositRefund === "pending" && (
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>El negocio debe devolverte el apartado por transferencia.</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>El negocio debe devolverte tu dinero por transferencia.</Text>
 					)}
 					{order.depositRefund === "refunded" && (
-						<Text style={{ color: colors.success, fontSize: FontSize.sm }}>El negocio ya te devolvió el apartado.</Text>
+						<Text style={{ color: colors.success, fontSize: FontSize.sm }}>El negocio ya te devolvió tu dinero.</Text>
 					)}
 					{order.depositRefund === "forfeited" && (
 						<Text style={{ color: colors.error, fontSize: FontSize.sm }}>El apartado se conservó por cancelación tardía o inasistencia.</Text>
@@ -445,6 +454,12 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					<View style={styles.sumRow}>
 						<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
 						<Text style={{ color: colors.textPrimaryLight }}>{order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost)}</Text>
+					</View>
+				)}
+				{isPreorder && !!order.depositPaidAt && (
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.textSecondaryLight }}>Anticipo pagado</Text>
+						<Text style={{ color: colors.success }}>-{formatMoney(order.depositAmount)}</Text>
 					</View>
 				)}
 				<View style={styles.sumRow}>

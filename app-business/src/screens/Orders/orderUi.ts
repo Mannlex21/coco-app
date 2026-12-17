@@ -99,15 +99,14 @@ export const getOrderStatusMeta = (order: Order) => {
 	const meta = ORDER_STATUS_META[order.status];
 	if (order.noShow) return { ...meta, label: "No asistió" };
 	if (order.depositRefund === "pending")
-		return { ...MISSED_STATUS_META, label: "Devolver apartado" };
+		return { ...MISSED_STATUS_META, label: order.fulfillment === "service" ? "Devolver apartado" : "Devolver anticipo" };
 	if (
 		order.status === "cancelled" &&
 		order.cancelledBy === "system" &&
-		order.fulfillment === "service" &&
 		order.depositAmount > 0 &&
 		!order.depositPaidAt
 	)
-		return { ...MISSED_STATUS_META, label: "Apartado vencido" };
+		return { ...MISSED_STATUS_META, label: order.fulfillment === "service" ? "Apartado vencido" : "Anticipo vencido" };
 	const label = NO_DRIVER_LABELS[order.status]?.[order.fulfillment];
 	return label ? { ...meta, label } : meta;
 };

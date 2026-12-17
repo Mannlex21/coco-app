@@ -13,7 +13,9 @@ import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { InputField, ToggleField } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { Modifier } from "@coco/shared/core/entities";
+import { PhotoPicker } from "@/screens/Catalog/components/PhotoPicker";
 import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
 import { ScreenHeader, saveBarButtonStyle } from "@coco/shared/components";
 
@@ -28,6 +30,7 @@ export const ModifierForm = () => {
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const [errors, setErrors] = useState<{ name?: string; price?: string }>({});
 
 	const params = (route.params as RouteParams) || {};
@@ -46,6 +49,7 @@ export const ModifierForm = () => {
 		name: "",
 		extraPrice: "",
 		isAvailable: true,
+		imageUrl: undefined as string | undefined,
 	});
 
 	// Cargamos datos si es edición (en memoria)
@@ -58,6 +62,7 @@ export const ModifierForm = () => {
 						? modifier.extraPrice.toString()
 						: "0",
 				isAvailable: modifier.isAvailable ?? true,
+				imageUrl: modifier.imageUrl,
 			});
 		}
 	}, [modifier]);
@@ -73,7 +78,7 @@ export const ModifierForm = () => {
 		setSaving(true);
 		try {
 			const saved = await saveModifier(
-				{ name: form.name, extraPrice: price, isAvailable: form.isAvailable },
+				{ name: form.name, extraPrice: price, isAvailable: form.isAvailable, imageUrl: form.imageUrl },
 				modifier?.id,
 			);
 			params.onModifierSaved?.(saved);
@@ -120,6 +125,7 @@ export const ModifierForm = () => {
 						if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
 					}}
 					error={errors.name}
+					{...keys.next(0)}
 				/>
 
 				<InputField
@@ -134,6 +140,15 @@ export const ModifierForm = () => {
 					maxLength={8}
 					error={errors.price}
 					keyboardType="numeric"
+					{...keys.last(1, handleSave, saving)}
+				/>
+
+				<Text style={[styles.headerSub, { color: subTextColor, marginBottom: 8 }]}>Foto (opcional)</Text>
+				<PhotoPicker
+					uri={form.imageUrl}
+					disabled={saving}
+					onPick={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))}
+					onRemove={() => setForm((f) => ({ ...f, imageUrl: undefined }))}
 				/>
 
 				<View

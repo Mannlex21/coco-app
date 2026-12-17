@@ -5,6 +5,7 @@ import { Text, TextInput } from "@coco/shared/components/Typography";
 import { AnimatedModal, PrimaryButton, SecondaryButton } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 
 type Option = { value: string; label: string };
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -101,6 +102,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 	const [error, setError] = useState<string | null>(null);
 	const [pickingIcon, setPickingIcon] = useState<string | null>(null);
 	const [search, setSearch] = useState("");
+	const keys = useFormKeys();
 
 	useEffect(() => {
 		if (visible) {
@@ -119,6 +121,13 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 		onChange?.(next);
 	};
 	const shown = fields.filter((f) => !f.visibleIf || f.visibleIf(values));
+	// Campos de texto de una línea, en el orden en que se muestran.
+	const isTextInput = (f: FormField) =>
+		(f.type === "text" || f.type === "number" || f.type === "date") && !f.readOnly;
+	const lastTextKey = (() => {
+		const list = shown.filter((f) => isTextInput(f) || f.type === "multiline");
+		return list.length ? list[list.length - 1].key : null;
+	})();
 
 	const submit = () => {
 		for (const f of shown) {
@@ -137,7 +146,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 
 				<ScrollView style={styles.fields} contentContainerStyle={styles.fieldsContent} keyboardShouldPersistTaps="handled">
 					{children}
-					{shown.map((f) => (
+					{shown.map((f, idx) => (
 						<View key={f.key} style={styles.field}>
 							<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{f.label}</Text>
 
@@ -152,6 +161,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 									editable={!f.readOnly}
 									maxLength={maxLengthOf(f)}
 									autoCapitalize="none"
+									{...(isTextInput(f) ? (f.key === lastTextKey ? keys.last(idx, submit, loading) : keys.next(idx)) : f.type === "multiline" ? keys.field(idx) : {})}
 									style={[
 										styles.input,
 										f.type === "multiline" && styles.multiline,

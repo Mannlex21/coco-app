@@ -11,7 +11,9 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { CASH_PAYMENT_NOTES, FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
@@ -24,6 +26,8 @@ import type { MapTarget } from "@coco/shared/utils/maps";
 import { NoteButton } from "@coco/shared/components/NoteButton";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { SchedulePicker } from "@coco/shared/components/SchedulePicker";
+import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
 import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
@@ -43,14 +47,14 @@ export const CheckoutScreen = () => {
 	const { showDialog } = useDialog();
 	const { createOrder, bookService } = useClientActions();
 
-	const cart = useAppStore((s) => s.cart);
+	const isService = (useRoute<any>().params as { kind?: "product" | "service" } | undefined)?.kind === "service";
+	const cart = useAppStore((s) => (isService ? s.serviceCart : s.cart));
 	const updateCartPrices = useAppStore((s) => s.updateCartPrices);
-	const businessId = useAppStore((s) => s.cartBusinessId);
+	const businessId = useAppStore((s) => (isService ? s.serviceBusinessId : s.cartBusinessId));
 	const user = useAppStore((s) => s.user);
 	const currentAddress = useAddressStore(selectCurrentAddress);
 	const { business, loading } = useBusinessById(businessId);
 
-	const isService = cart.length > 0 && cart.every((i) => i.kind === "service");
 	const options = useMemo<Fulfillment[]>(() => {
 		if (!business) return [];
 		return isService
@@ -62,14 +66,18 @@ export const CheckoutScreen = () => {
 	const fulfillment = chosen && options.includes(chosen) ? chosen : options[0];
 	const [addressOpen, setAddressOpen] = useState(false);
 	const [routeTo, setRouteTo] = useState<MapTarget | null>(null);
-	const notes = useAppStore((s) => s.cartNote);
-	const setNotes = useAppStore((s) => s.setCartNote);
+	const notes = useAppStore((s) => (isService ? s.serviceNote : s.cartNote));
+	const setNotes = useAppStore((s) => (isService ? s.setServiceNote : s.setCartNote));
 	const driverNotes = useAppStore((s) => s.cartDriverNote);
 	const setDriverNotes = useAppStore((s) => s.setCartDriverNote);
 	const [place, setPlace] = useState<"at_business" | "at_client" | null>(null);
 	const [at, setAt] = useState<Date | null>(null);
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	// Encargos: fecha y hora elegidas y, si algún producto lo pide, el archivo o la receta.
+	const [when, setWhen] = useState<Date | null>(null);
+	const [scheduleOpen, setScheduleOpen] = useState(false);
+	const [file, setFile] = useState<{ uri: string; name: string } | null>(null);
 	// Misma marca en los reintentos tras una falla de red: si el primer intento sí llegó, la base devuelve ese pedido.
 	const requestId = useRef(newRequestId());
 
@@ -132,31 +140,64 @@ export const CheckoutScreen = () => {
 	const needsAddress = fulfillment === "delivery" || (fulfillment === "service" && servicePlace === "at_client");
 	const duration = cart.reduce((sum, i) => sum + (i.durationMinutes ?? business.serviceSlotMinutes) * i.quantity, 0);
 	const estimate = cart.some((i) => i.isEstimate);
+	// El mayor tiempo de anticipación manda; 0 = se pide para ahora.
+	const leadHours = isService ? 0 : Math.max(0, ...cart.map((i) => i.leadTimeHours ?? 0));
+	const scheduled = leadHours > 0;
+	const preorderDeposit = scheduled ? Math.round(subtotal * business.preorderDepositPercent) / 100 : 0;
+	const attachment = isService
+		? null
+		: cart.some((i) => i.attachmentKind === "prescription")
+			? "prescription"
+			: cart.some((i) => i.attachmentKind === "file")
+				? "file"
+				: null;
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
 
 	// Lo que impide confirmar; la base vuelve a validarlo todo al crear el pedido.
 	const problem = (() => {
 		if (!fulfillment) return "Este negocio no ofrece una forma de entrega para tu carrito.";
 		if (business.status !== "active") return "Este negocio no está disponible.";
-		if (fulfillment !== "service" && !business.isOpen) return "El negocio está cerrado por ahora.";
-		if (subtotal < business.minOrder) return `El pedido mínimo es ${formatMoney(business.minOrder)}.`;
+		if (fulfillment !== "service" && !scheduled && !business.isOpen) return "El negocio está cerrado por ahora.";
+		if (!isService && subtotal < business.minOrder) return `El pedido mínimo es ${formatMoney(business.minOrder)}.`;
 		if (!hasPhone) return "Agrega tu teléfono para que el negocio o el repartidor puedan contactarte.";
 		if (needsAddress && !currentAddress) return "Elige o agrega tu dirección.";
 		if (fulfillment === "delivery" && quoteFailed) return "No se pudo calcular el envío. Revisa tu conexión y toca «Reintentar».";
 		if (fulfillment === "delivery" && !quote) return "Calculando el costo de envío…";
 		if (fulfillment === "delivery" && quote?.unavailable) return `${quote.unavailable}.`;
 		if (fulfillment === "service" && !at) return "Elige la fecha y hora de tu cita.";
+		if (scheduled && !when) return "Elige para cuándo quieres tu encargo.";
+		if (attachment && !file) return attachment === "prescription" ? "Adjunta la foto de tu receta." : "Adjunta tu archivo.";
 		return null;
 	})();
+
+	const pickImage = async () => {
+		const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
+		const picked = result.assets?.[0];
+		if (!result.canceled && picked) setFile({ uri: picked.uri, name: picked.fileName ?? "imagen" });
+	};
+	const pickPdf = async () => {
+		const result = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true });
+		const picked = result.assets?.[0];
+		if (!result.canceled && picked) setFile({ uri: picked.uri, name: picked.name });
+	};
 
 	const submit = async () => {
 		if (problem || !fulfillment) return;
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
+			let attachmentPath: string | null = null;
+			if (attachment && file && user) {
+				const uploaded = await new StorageRepository(supabase).uploadAttachment(file.uri, user.id, requestId.current);
+				if (!uploaded.url) {
+					showDialog({ title: "No se pudo adjuntar", message: uploaded.error ?? "Inténtalo de nuevo.", intent: "error" });
+					return;
+				}
+				attachmentPath = uploaded.url;
+			}
 			const orderId = await (fulfillment === "service"
 				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
-				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current }));
+				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPath }));
 			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
 			await finishLoaderCycle();
 			navigation.popToTop();
@@ -218,6 +259,35 @@ export const CheckoutScreen = () => {
 						</TouchableOpacity>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							Duración estimada: {duration} min
+						</Text>
+					</Block>
+				)}
+
+				{scheduled && (
+					<Block title="Tu encargo">
+						<TouchableOpacity
+							style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
+							onPress={() => setScheduleOpen(true)}
+						>
+							<Ionicons name="calendar-outline" size={20} color={colors.clientBg} />
+							<Text style={{ flex: 1, color: when ? colors.textPrimaryLight : colors.textSecondaryLight }}>
+								{when ? formatAppointment(when, business.timezone) : "Elegir fecha y hora"}
+							</Text>
+						</TouchableOpacity>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							Se pide con {leadHours} h de anticipación como mínimo.
+						</Text>
+					</Block>
+				)}
+
+				{attachment && (
+					<Block title={attachment === "prescription" ? "Tu receta" : "Tu archivo"}>
+						<View style={styles.row}>
+							<Pill text={attachment === "prescription" ? "Foto de la receta" : "Imagen"} active={false} onPress={pickImage} />
+							<Pill text="PDF" active={false} onPress={pickPdf} />
+						</View>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							{file ? `Listo: ${file.name}` : "PDF o imagen, máximo 5 MB."} Solo lo ve el negocio y se borra 7 días después.
 						</Text>
 					</Block>
 				)}
@@ -314,6 +384,12 @@ export const CheckoutScreen = () => {
 						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>
 						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
 					</View>
+					{preorderDeposit > 0 && (
+						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+							Este encargo pide un anticipo de {formatMoney(preorderDeposit)} por transferencia (tienes{" "}
+							{business.depositHoldMinutes} min para pagarlo o se cancela). Al recibir pagas el resto.
+						</Text>
+					)}
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						{fulfillment === "delivery"
 							? "Pagas en efectivo al repartidor al recibir tu pedido."
@@ -364,6 +440,17 @@ export const CheckoutScreen = () => {
 				}
 			/>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
+			<SchedulePicker
+				visible={scheduleOpen}
+				openingHours={business.openingHours}
+				timezone={business.timezone}
+				leadHours={leadHours}
+				onClose={() => setScheduleOpen(false)}
+				onPick={(date) => {
+					setWhen(date);
+					setScheduleOpen(false);
+				}}
+			/>
 			<ServiceSlotPicker
 				visible={pickerOpen}
 				businessId={business.id}

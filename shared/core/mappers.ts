@@ -9,6 +9,9 @@ import type {
 	FulfillmentMode,
 	PriceType,
 	ProductKind,
+	SaleUnit,
+	PriceTier,
+	AttachmentKind,
 	ServicePlace,
 	VehicleType,
 	BusinessPlan,
@@ -82,6 +85,7 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	depositRequired: row.deposit_required ?? true,
 	depositHoldMinutes: row.deposit_hold_minutes ?? 60,
 	depositRefundDays: row.deposit_refund_days ?? 1,
+	preorderDepositPercent: row.preorder_deposit_percent ?? 0,
 	deliveryVehicles: (row.delivery_vehicles as VehicleType[] | null) ?? undefined,
 	timezone: row.timezone ?? "America/Mexico_City",
 	autoSchedule: row.autoSchedule ?? false,
@@ -124,7 +128,7 @@ export const mapSection = (
 });
 
 export const mapProduct = (
-	row: Tables<"products">,
+	row: Tables<"products"> & { product_variants?: Tables<"product_variants">[] | null },
 	sectionIds: string[] = [],
 	modifierGroupIds: string[] = [],
 ): Product => ({
@@ -150,6 +154,24 @@ export const mapProduct = (
 	updatedAt: toDate(row.updated_at),
 	sectionIds,
 	modifierGroupIds,
+	saleUnit: (row.sale_unit ?? "piece") as SaleUnit,
+	unitStep: Number(row.unit_step ?? 1),
+	priceTiers: (Array.isArray(row.price_tiers) ? row.price_tiers : []) as unknown as PriceTier[],
+	variantNames: row.variant_names ?? [],
+	variants: [...(row.product_variants ?? [])]
+		.sort((a, b) => a.position - b.position)
+		.map((v) => ({
+			id: v.id,
+			value1: v.value1,
+			value2: v.value2,
+			price: v.price,
+			stock: v.stock,
+			imageUrl: v.image_url ?? undefined,
+			isAvailable: v.is_available,
+		})),
+	extraImages: row.show_image === false ? [] : (row.extra_images ?? []),
+	leadTimeHours: row.lead_time_hours,
+	attachmentKind: row.attachment_kind as AttachmentKind | null,
 });
 
 export type OrderItemRow = Tables<"order_items"> & {
@@ -209,6 +231,7 @@ export const mapOrder = (
 		(row.delivery_location as unknown as GeoLocation | null) ?? undefined,
 	fulfillment: (row.fulfillment as FulfillmentMode) ?? "delivery",
 	scheduledFor: toOptionalDate(row.scheduled_for),
+	attachmentPath: row.attachment_path ?? undefined,
 	servicePlace: (row.service_place as ServicePlace | null) ?? undefined,
 	depositAmount: Number(row.deposit_amount ?? 0),
 	depositDueAt: toOptionalDate(row.deposit_due_at),

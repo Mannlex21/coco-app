@@ -9,6 +9,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useCatalogs } from "@coco/shared/hooks/supabase";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { AnimatedModal, InputField, SecondaryButton } from "@coco/shared/components";
@@ -29,6 +30,7 @@ interface Props {
 /** Tipo de vehículo (con lo que permite cada uno) y sus datos. Lo usan el alta inicial y "Mis vehículos". */
 export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 	const { colors } = useTheme();
+	const keys = useFormKeys();
 	const { vehicleTypes, vehicle } = useCatalogs();
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const maxSheetHeight = useWindowDimensions().height * 0.85;
@@ -107,14 +109,14 @@ export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 				</View>
 			</AnimatedModal>
 			<InputField label="Marca" placeholder="Ej. Nissan" maxLength={40} value={form.brand}
-				onChangeText={(v) => setForm((f) => ({ ...f, brand: v }))} editable={!busy} showLabel />
+				onChangeText={(v) => setForm((f) => ({ ...f, brand: v }))} editable={!busy} showLabel {...keys.next(0)} />
 			<InputField label="Modelo" placeholder="Ej. NP300" maxLength={40} value={form.model}
-				onChangeText={(v) => setForm((f) => ({ ...f, model: v }))} editable={!busy} showLabel />
+				onChangeText={(v) => setForm((f) => ({ ...f, model: v }))} editable={!busy} showLabel {...keys.next(1)} />
 			<InputField label="Color" placeholder="Ej. Blanca" maxLength={30} value={form.color}
-				onChangeText={(v) => setForm((f) => ({ ...f, color: v }))} editable={!busy} showLabel />
+				onChangeText={(v) => setForm((f) => ({ ...f, color: v }))} editable={!busy} showLabel {...keys.next(2)} />
 			{(vehicle(form.type)?.requiresPlate ?? true) && (
 				<InputField label="Placa (opcional)" placeholder="ABC-123" maxLength={12} value={form.plate} autoCapitalize="characters"
-					onChangeText={(v) => setForm((f) => ({ ...f, plate: v }))} editable={!busy} showLabel />
+					onChangeText={(v) => setForm((f) => ({ ...f, plate: v }))} editable={!busy} showLabel {...keys.last(3)} />
 			)}
 		</>
 	);

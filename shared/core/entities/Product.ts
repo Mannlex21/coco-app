@@ -17,6 +17,25 @@ export type ProductKind = "product" | "service";
 // fixed: precio exacto; estimated: precio aproximado, el negocio fija el final al terminar.
 export type PriceType = "fixed" | "estimated";
 
+// piece: por pieza; kg, m, l: a granel en pasos de `unitStep` (el precio es por paso).
+export type SaleUnit = "piece" | "kg" | "m" | "l";
+/** Mayoreo: desde `min` unidades, cada una cuesta `price`. */
+export interface PriceTier {
+	min: number;
+	price: number;
+}
+export type AttachmentKind = "file" | "prescription";
+
+export interface ProductVariant {
+	id: string;
+	value1: string;
+	value2: string | null;
+	price: number | null; // null = el del producto
+	stock: number | null;
+	imageUrl?: string;
+	isAvailable: boolean;
+}
+
 // 4. La interfaz maestra del Producto
 export interface Product {
 	id: string;
@@ -41,4 +60,12 @@ export interface Product {
 	updatedAt: Date;
 	sectionIds: string[];
 	modifierGroupIds: string[];
+	saleUnit: SaleUnit;
+	unitStep: number;
+	priceTiers: PriceTier[];
+	variantNames: string[]; // p. ej. ["Talla", "Color"]
+	variants: ProductVariant[];
+	extraImages: string[];
+	leadTimeHours: number | null; // por encargo: el cliente elige fecha y hora
+	attachmentKind: AttachmentKind | null; // el cliente adjunta un archivo o la receta
 }

@@ -76,6 +76,7 @@ export const useModifiersGroup = () => {
 							name: link.modifier_options.name,
 							extraPrice: link.modifier_options.extra_price,
 							isAvailable: link.modifier_options.is_available,
+							imageUrl: link.modifier_options.image_url ?? undefined,
 						})),
 				}));
 
@@ -126,6 +127,7 @@ export const useModifiersGroup = () => {
 								name: link.modifier_options.name,
 								extraPrice: link.modifier_options.extra_price,
 								isAvailable: link.modifier_options.is_available,
+								imageUrl: link.modifier_options.image_url ?? undefined,
 							})) as Modifier[],
 					};
 				}

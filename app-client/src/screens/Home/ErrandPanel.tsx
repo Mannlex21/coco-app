@@ -12,7 +12,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ERRAND_TYPES } from "@/utils/errandUi";
 import { formatMoney } from "@/utils/orderUi";
 
-/** Pestaña "Mandados": en vez de negocios, los tipos de mandado que puede pedir. */
+/** Tipos de mandado que puede pedir el cliente. */
 export const ErrandPanel = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();

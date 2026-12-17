@@ -11,6 +11,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { splitZoneKey, zoneLabel } from "@coco/shared/utils/address";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import type { Business } from "@coco/shared/core/entities";
 import { formatMoney } from "@/screens/Orders/orderUi";
@@ -39,6 +40,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	const supabase = useSupabaseContext();
 	const { updateBusiness } = useBusiness();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const [ownKey, setOwnKey] = useState<string | null>(null);
 	const [ownMode, setOwnMode] = useState(false);
 	const [ownCost, setOwnCost] = useState(0);
@@ -243,6 +245,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 												setEditValue(v);
 												setEditError(null);
 											}}
+											{...keys.last(0, saveEdit, saving)}
 										/>
 										<View style={styles.editActions}>
 											<TouchableOpacity onPress={() => setEditing(null)} style={styles.cancel}>

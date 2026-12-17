@@ -9,6 +9,7 @@ import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useIsOwner } from "@coco/shared/hooks/useStaffAccess";
 import type { OpeningDay } from "@coco/shared/core/entities";
@@ -29,6 +30,7 @@ import {
 export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
@@ -70,6 +72,8 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 			h.isClosed ||
 			(isValidTime(h.open) && isValidTime(h.close) && h.open !== h.close),
 	);
+	// Último día abierto: su campo de salida cierra el teclado.
+	const lastOpenDay = hours.reduce((max, h) => (h.isClosed ? max : Math.max(max, h.day)), -1);
 
 	const handleSave = async () => {
 		setLoading(true);
@@ -221,6 +225,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 											}
 											keyboardType="number-pad"
 											maxLength={5}
+											{...keys.next(dayItem.day * 2)}
 											style={[
 												styles.timeInput,
 												timeStyle(dayItem.open),
@@ -240,6 +245,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 											}
 											keyboardType="number-pad"
 											maxLength={5}
+											{...(dayItem.day === lastOpenDay ? keys.last(dayItem.day * 2 + 1, handleSave, loading || !isValid) : keys.next(dayItem.day * 2 + 1))}
 											style={[
 												styles.timeInput,
 												timeStyle(dayItem.close),

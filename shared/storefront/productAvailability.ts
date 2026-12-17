@@ -12,5 +12,6 @@ export const productBlockReason = (business: Business, p: CatalogProduct): strin
 	if (!isOrderable(p)) return "Agotado";
 	if (p.kind === "service") return sellsServices ? null : "No disponible";
 	if (!sellsProducts) return "No disponible";
-	return business.isOpen ? null : "Cerrado";
+	// Un encargo se puede pedir con el negocio cerrado: se programa para después.
+	return business.isOpen || p.leadTimeHours != null ? null : "Cerrado";
 };

@@ -1,4 +1,5 @@
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
+import { formatScheduled } from "@coco/shared/utils/scheduleSlots";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -13,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import {
 	BorderRadius,
@@ -89,6 +91,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const isTablet = useIsTablet();
 	const order = useDriverStore((state) =>
 		state.orders.find((o) => o.id === orderId),
@@ -300,6 +303,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						{formatTimeAgo(order.createdAt)}
 					</Text>
 				</View>
+
+				{!!order.scheduledFor && (
+					<Card colors={colors}>
+						<Text style={[styles.strong, { color: colors.warning }]}>
+							Encargo: entregar el {formatScheduled(order.scheduledFor)}
+						</Text>
+					</Card>
+				)}
 
 				{order.status === "cancelled" && (
 					<Card colors={colors}>
@@ -720,6 +731,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								placeholder="¿Con cuánto paga el cliente?"
 								placeholderTextColor={colors.textSecondaryLight}
 								keyboardType="decimal-pad"
+								{...keys.next(0)}
 								style={[
 									styles.input,
 									{
@@ -764,6 +776,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									placeholderTextColor={colors.textSecondaryLight}
 									keyboardType="number-pad"
 									maxLength={4}
+									{...keys.last(1)}
 									style={[
 										styles.input,
 										{

@@ -2,6 +2,7 @@ import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -52,6 +53,7 @@ export const ModifierGroupForm = () => {
 
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 	const { user } = useAppStore();
 	const { saveModifierGroup, getModifierGroupById, loadings } =
 		useModifiersGroup();
@@ -267,6 +269,7 @@ export const ModifierGroupForm = () => {
 					}}
 					error={errors.name}
 					editable={!loadings.save}
+					{...keys.next(0)}
 				/>
 
 				<InputField
@@ -281,6 +284,7 @@ export const ModifierGroupForm = () => {
 					}}
 					error={errors.internalName}
 					editable={!loadings.save}
+					{...keys.next(1)}
 				/>
 
 				<View style={styles.rowInputs}>
@@ -297,6 +301,7 @@ export const ModifierGroupForm = () => {
 							error={errors.range}
 							keyboardType="numeric"
 							editable={!loadings.save}
+							{...keys.next(2)}
 						/>
 					</View>
 					<View style={{ width: 16 }} />
@@ -312,6 +317,7 @@ export const ModifierGroupForm = () => {
 							maxLength={2}
 							keyboardType="numeric"
 							editable={!loadings.save}
+							{...keys.last(3, handleSave, loadings.save)}
 						/>
 					</View>
 				</View>

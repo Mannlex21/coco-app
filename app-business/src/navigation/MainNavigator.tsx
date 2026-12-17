@@ -66,6 +66,12 @@ import {
 } from "@coco/shared/hooks/usePushNotifications";
 import { useNavigation } from "@react-navigation/native";
 
+const TONE_SOUNDS = {
+	negocio_1_timbre: require("../../assets/sounds/negocio_1_timbre.wav"),
+	negocio_2_campanitas: require("../../assets/sounds/negocio_2_campanitas.wav"),
+	negocio_3_mostrador: require("../../assets/sounds/negocio_3_mostrador.wav"),
+};
+
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -314,7 +320,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="StaffActivity" component={StaffActivityScreen} options={getScreenOptions("Actividad del equipo")} />
 			<RootStack.Screen name="MyStaff" component={MyStaffScreen} options={getScreenOptions("Trabajar en un negocio")} />
 			<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
-				{(props) => <ToneScreen {...props} role="business" />}
+				{(props) => <ToneScreen {...props} role="business" sounds={TONE_SOUNDS} />}
 			</RootStack.Screen>
 			<RootStack.Screen
 				name="PaymentSettings"

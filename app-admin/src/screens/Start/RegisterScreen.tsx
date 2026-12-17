@@ -22,6 +22,7 @@ import {
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { StatusBar } from "expo-status-bar";
 
 export const RegisterScreen = ({
@@ -42,6 +43,7 @@ export const RegisterScreen = ({
 		color: colors.textPrimaryLight,
 	};
 	const { showDialog } = useDialog();
+	const keys = useFormKeys();
 
 	const handleRegister = async () => {
 		const cleanEmail = email.trim();
@@ -146,6 +148,7 @@ export const RegisterScreen = ({
 						autoCapitalize="none"
 						keyboardType="email-address"
 						maxLength={254}
+						{...keys.next(0)}
 					/>
 					<FieldError message={errors.email} />
 					<PasswordInput
@@ -158,6 +161,7 @@ export const RegisterScreen = ({
 							if (errors.password) setErrors((e) => ({ ...e, password: undefined }));
 						}}
 						maxLength={72}
+						{...keys.last(1, handleRegister, loading)}
 					/>
 					<FieldError message={errors.password} />
 
