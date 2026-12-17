@@ -71,3 +71,6 @@ play-service-account.json
 # Credenciales de firma descargadas de EAS (contienen contraseñas)
 credentials.json
 credentials/
+
+# Cuentas de prueba: llevan contraseñas, se quedan en local.
+supabase/seeds/create_test_*.sql
