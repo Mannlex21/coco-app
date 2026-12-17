@@ -1,6 +1,7 @@
 import { FlatList, StyleSheet, View } from "react-native";
 import { Spacing } from "@coco/shared/config/theme";
 import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
+import { ProductRow } from "./ProductRow";
 import { ProductTile } from "./ProductTile";
 import type { ProductGroupRow } from "./rows";
 import type { CatalogProduct } from "./useBusinessCatalog";
@@ -18,7 +19,7 @@ interface Props {
 	onStepDown?: (p: CatalogProduct) => void;
 }
 
-/** Productos de una sección en cuadrícula (varias filas) o en carrusel (una fila que se desliza). */
+/** Productos de una sección en cuadrícula, carrusel (una fila que se desliza) o lista en columnas (tablet). */
 export const ProductGroup = ({ group, blockReason, inCart, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
 	const columns = useGridColumns(2);
 	const tile = (p: CatalogProduct) => (
@@ -33,6 +34,27 @@ export const ProductGroup = ({ group, blockReason, inCart, onOpen, onAdd, onStep
 			onStepDown={onStepDown && (() => onStepDown(p))}
 		/>
 	);
+
+	if (group.layout === "list") {
+		return (
+			<View style={[styles.gridWrap, styles.listWrap]}>
+				{group.products.map((p) => (
+					<View key={p.id} style={[styles.gridCell, styles.listCell]}>
+						<ProductRow
+							inCell
+							product={p}
+							blocked={blockReason(p)}
+							quantity={inCart?.[p.id] ?? 0}
+							onOpen={() => onOpen(p)}
+							onAdd={onAdd && (() => onAdd(p))}
+							onStepUp={onStepUp && (() => onStepUp(p))}
+							onStepDown={onStepDown && (() => onStepDown(p))}
+						/>
+					</View>
+				))}
+			</View>
+		);
+	}
 
 	if (group.layout === "carousel") {
 		return (
@@ -62,4 +84,6 @@ const styles = StyleSheet.create({
 	carouselTile: { width: CAROUSEL_TILE_WIDTH },
 	gridWrap: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: Spacing.lg - Spacing.xs, paddingVertical: Spacing.sm },
 	gridCell: { padding: Spacing.xs },
+	listWrap: { paddingVertical: 0 },
+	listCell: { width: "50%" },
 });

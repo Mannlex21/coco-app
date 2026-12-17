@@ -8,6 +8,7 @@ import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
 import { shippingBadge, useDeliveryFeeHints, usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { BUSINESS_CARD_VIEWS, BusinessCard, type BusinessCardView } from "@coco/shared/storefront/BusinessCard";
@@ -56,7 +57,7 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 	const open = (p: CatalogProduct) => setStack((prev) => [...prev, p.id]);
 	const openedId = stack[stack.length - 1];
 
-	// La tarjeta del Inicio del cliente, en las tres formas en que puede verla.
+	// La tarjeta del Inicio del cliente, en las dos formas en que puede verla.
 	const [cardView, setCardView] = useState<BusinessCardView>("list");
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
@@ -64,18 +65,17 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 	const homeCard = (
 		<View style={styles.homeCard}>
 			<SegmentedChoice label="Así apareces en Inicio" value={cardView} options={BUSINESS_CARD_VIEWS} onChange={setCardView} />
-			<View style={cardView === "grid" ? styles.homeGrid : styles.homeWide}>
-				<BusinessCard
-					view={cardView}
-					business={business}
-					categoryName={categoryLabel(business.category)}
-					shipping={business.fulfillmentModes.includes("delivery") ? shippingBadge(business, feeHints[business.id], deliverySettings) : null}
-				/>
-			</View>
+			<BusinessCard
+				view={cardView}
+				business={business}
+				categoryName={categoryLabel(business.category)}
+				shipping={business.fulfillmentModes.includes("delivery") ? shippingBadge(business, feeHints[business.id], deliverySettings) : null}
+			/>
 		</View>
 	);
 
-	const data = useMemo(() => buildStorefrontData(sections, ""), [sections]);
+	const listColumns = useIsTablet() ? 2 : 1;
+	const data = useMemo(() => buildStorefrontData(sections, "", undefined, listColumns), [sections, listColumns]);
 	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 	const note = VISIBILITY_NOTE[business.status];
 
@@ -170,6 +170,4 @@ const styles = StyleSheet.create({
 	},
 	loading: { paddingVertical: Spacing.xl },
 	homeCard: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md, gap: Spacing.md, width: "100%", maxWidth: 460, alignSelf: "center" },
-	homeWide: { alignSelf: "stretch" },
-	homeGrid: { width: 180, alignSelf: "center" },
 });

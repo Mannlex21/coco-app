@@ -2,7 +2,6 @@ import {
 	ActivityIndicator,
 	KeyboardAvoidingView,
 	FlatList,
-	Image,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { cartItemUnitPrice, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { ProductImage } from "@coco/shared/storefront/ProductImage";
 import { useDialog } from "@coco/shared/providers";
 import { NoteButton } from "@coco/shared/components/NoteButton";
 import { EmptyState } from "@coco/shared/components/EmptyState";
@@ -169,7 +169,7 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 		<View style={[styles.line, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}>
 			<TouchableOpacity style={styles.lineTop} onPress={onOpen} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Ver ${item.productName}`}>
 				{item.imageUrl ? (
-					<Image source={{ uri: item.imageUrl }} style={styles.thumb} />
+					<ProductImage uri={item.imageUrl} style={styles.thumb} iconSize={24} />
 				) : item.showImage === false ? null : (
 					<View style={[styles.thumb, { backgroundColor: colors.inputBg, alignItems: "center", justifyContent: "center" }]}>
 						<Ionicons name={isService ? "calendar-outline" : "fast-food-outline"} size={26} color={colors.textSecondaryLight} />
@@ -186,6 +186,14 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 					{!!item.note && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, fontStyle: "italic" }} numberOfLines={2} ellipsizeMode="tail">
 							{item.note}
+						</Text>
+					)}
+					{!!item.attachmentLabel && (
+						<Text
+							numberOfLines={2}
+							style={{ fontSize: FontSize.sm, color: !item.attachments && item.attachmentRequired ? colors.warning : colors.textSecondaryLight }}
+						>
+							📎 {item.attachmentLabel}: {item.attachments?.map((a) => a.name).join(", ") ?? (item.attachmentRequired ? "falta adjuntar" : "sin archivo")}
 						</Text>
 					)}
 					{details.length > 0 && (

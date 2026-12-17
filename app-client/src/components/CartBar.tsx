@@ -13,6 +13,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
 import { TAB_BAR_CONTENT_HEIGHT, useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
+import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 
 interface Props {
 	/** bar: barra ancha al pie de una pantalla. floating: píldora centrada que flota sobre la barra de pestañas. */
@@ -82,7 +83,8 @@ const Button = ({ kind, variant, compact }: { kind: Kind; variant: "bar" | "floa
 };
 
 const styles = StyleSheet.create({
-	wrap: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+	// En tablet los botones no se estiran de lado a lado.
+	wrap: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 	floatingWrap: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
 	bar: {
 		flexDirection: "row",

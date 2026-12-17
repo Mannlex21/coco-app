@@ -12,7 +12,7 @@ export const useBusinessCardView = () => {
 
 	useEffect(() => {
 		AsyncStorage.getItem(KEY).then((v) => {
-			if (v === "list" || v === "cover" || v === "grid") setSaved(v);
+			if (v === "list" || v === "cover") setSaved(v);
 		});
 	}, []);
 

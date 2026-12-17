@@ -1,5 +1,6 @@
 // Estado del formulario para venta por unidad, mayoreo, variantes, fotos extra, encargos y adjuntos.
-import type { AttachmentKind, Product, SaleUnit } from "@coco/shared/core/entities/Product";
+import type { Product, SaleUnit } from "@coco/shared/core/entities/Product";
+import { attachmentTitle } from "@coco/shared/core/productOptions";
 import type { ProductOptionsInput } from "@coco/shared/hooks/supabase/useProduct";
 
 export interface TierRow {
@@ -29,7 +30,9 @@ export interface OptionsForm {
 	variants: VariantRow[];
 	extraImages: string[];
 	leadTimeHours: string;
-	attachmentKind: AttachmentKind | null;
+	asksFile: boolean;
+	attachmentLabel: string;
+	attachmentRequired: boolean;
 }
 
 export const emptyOptions: OptionsForm = {
@@ -44,7 +47,9 @@ export const emptyOptions: OptionsForm = {
 	variants: [],
 	extraImages: [],
 	leadTimeHours: "",
-	attachmentKind: null,
+	asksFile: false,
+	attachmentLabel: "",
+	attachmentRequired: true,
 };
 
 export const MAX_VARIANTS = 40;
@@ -91,7 +96,9 @@ export const optionsFromProduct = (p: Product): OptionsForm => {
 		})),
 		extraImages: p.extraImages,
 		leadTimeHours: p.leadTimeHours?.toString() ?? "",
-		attachmentKind: p.attachmentKind,
+		asksFile: !!p.attachmentKind,
+		attachmentLabel: attachmentTitle(p) ?? "",
+		attachmentRequired: p.attachmentRequired,
 	};
 };
 
@@ -109,6 +116,7 @@ export const optionsProblem = (form: OptionsForm, price: number): string | null 
 	}
 	const lead = Number(form.leadTimeHours);
 	if (form.leadTimeHours && !(lead >= 1 && lead <= 720)) return "La anticipación va de 1 a 720 horas.";
+	if (form.asksFile && !form.attachmentLabel.trim()) return "Escribe qué debe adjuntar el cliente.";
 	return null;
 };
 
@@ -135,6 +143,8 @@ export const toOptionsInput = (form: OptionsForm, isService: boolean): ProductOp
 		})),
 		extraImages: form.extraImages,
 		leadTimeHours: isService || !form.leadTimeHours ? null : Number(form.leadTimeHours),
-		attachmentKind: isService ? null : form.attachmentKind,
+		attachmentKind: !isService && form.asksFile ? "file" : null,
+		attachmentLabel: !isService && form.asksFile ? form.attachmentLabel.trim() : null,
+		attachmentRequired: form.attachmentRequired,
 	};
 };

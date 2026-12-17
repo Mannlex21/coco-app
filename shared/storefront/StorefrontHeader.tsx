@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
@@ -11,6 +11,7 @@ import { usePlatformSettings, shippingSummary, useDeliveryFeeHints } from "@coco
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "./format";
+import { ImageViewer } from "./ImageViewer";
 
 const SHEET_RADIUS = 24;
 
@@ -41,6 +42,12 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
 	const feeHints = useDeliveryFeeHints([business.id]);
+	// Portada y foto de perfil se abren a pantalla completa; las de por defecto no.
+	const [failed, setFailed] = useState<string[]>([]);
+	const [viewing, setViewing] = useState<string | null>(null);
+	const photos = [business.coverUrl, business.logoUrl].filter((u): u is string => !!u && !failed.includes(u));
+	const canView = (url?: string) => !!url && photos.includes(url);
+	const onFail = (url?: string) => url && setFailed((prev) => [...prev, url]);
 	const modes = business.fulfillmentModes;
 	const sellsProducts = modes.includes("delivery") || modes.includes("pickup");
 	const sellsServices = modes.includes("service");
@@ -48,8 +55,17 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 	return (
 		<View>
 			<View style={[styles.cover, { backgroundColor: colors.clientBg, height: coverHeight + topInset }]}>
-				<BusinessImage kind="cover" uri={business.coverUrl} style={StyleSheet.absoluteFill} />
-				<View style={[styles.coverBar, { paddingTop: Math.max(topInset - 30, Spacing.sm) }]}>
+				<TouchableOpacity
+					style={StyleSheet.absoluteFill}
+					activeOpacity={0.9}
+					disabled={!canView(business.coverUrl)}
+					onPress={() => setViewing(business.coverUrl!)}
+					accessibilityRole="imagebutton"
+					accessibilityLabel="Ver la portada en pantalla completa"
+				>
+					<BusinessImage kind="cover" uri={business.coverUrl} style={StyleSheet.absoluteFill} onFail={() => onFail(business.coverUrl)} />
+				</TouchableOpacity>
+				<View pointerEvents="box-none" style={[styles.coverBar, { paddingTop: Math.max(topInset - 30, Spacing.sm) }]}>
 					{left ?? <View />}
 					<View style={styles.coverActions}>{right}</View>
 				</View>
@@ -57,7 +73,13 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 			<View style={[styles.info, { backgroundColor: colors.backgroundLight }]}>
 				<View style={styles.identity}>
 					{/* Foto de perfil: dentro de la hoja, con el mismo margen arriba y a la izquierda y el mismo redondeo que la hoja. */}
-					<View style={[
+					<TouchableOpacity
+						activeOpacity={0.9}
+						disabled={!canView(business.logoUrl)}
+						onPress={() => setViewing(business.logoUrl!)}
+						accessibilityRole="imagebutton"
+						accessibilityLabel="Ver la foto del negocio en pantalla completa"
+						style={[
 							styles.avatar,
 							{
 								width: avatarSize,
@@ -66,8 +88,8 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 								backgroundColor: colors.backgroundLight,
 							},
 						]}>
-						<BusinessImage kind="logo" uri={business.logoUrl} style={StyleSheet.absoluteFill} />
-					</View>
+						<BusinessImage kind="logo" uri={business.logoUrl} style={StyleSheet.absoluteFill} onFail={() => onFail(business.logoUrl)} />
+					</TouchableOpacity>
 					<View style={styles.identityText}>
 						<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>{business.name}</Text>
 						<Text numberOfLines={1} style={{ color: colors.textSecondaryLight }}>{categoryLabel(business.category)}</Text>
@@ -104,6 +126,7 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 					</Text>
 				)}
 			</View>
+			{viewing !== null && <ImageViewer images={photos} start={photos.indexOf(viewing)} onClose={() => setViewing(null)} />}
 		</View>
 	);
 };

@@ -67,5 +67,7 @@ export interface Product {
 	variants: ProductVariant[];
 	extraImages: string[];
 	leadTimeHours: number | null; // por encargo: el cliente elige fecha y hora
-	attachmentKind: AttachmentKind | null; // el cliente adjunta un archivo o la receta
+	attachmentKind: AttachmentKind | null; // el cliente adjunta un archivo ('prescription' solo en datos antiguos)
+	attachmentLabel: string | null; // qué se le pide: «Receta médica», «Diseño»…
+	attachmentRequired: boolean;
 }

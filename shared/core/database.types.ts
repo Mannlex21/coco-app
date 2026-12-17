@@ -1780,6 +1780,8 @@ export type Database = {
           id: string
           note: string | null
           order_id: string
+          attachment_label: string | null
+          attachment_paths: string[]
           price_at_order: number
           product_id: string
           product_name: string | null
@@ -1793,6 +1795,8 @@ export type Database = {
           id?: string
           note?: string | null
           order_id: string
+          attachment_label?: string | null
+          attachment_paths?: string[]
           price_at_order: number
           product_id: string
           product_name?: string | null
@@ -1805,6 +1809,8 @@ export type Database = {
           id?: string
           note?: string | null
           order_id?: string
+          attachment_label?: string | null
+          attachment_paths?: string[]
           price_at_order?: number
           product_id?: string
           product_name?: string | null
@@ -2553,6 +2559,8 @@ export type Database = {
         Row: {
           allow_note: boolean
           attachment_kind: string | null
+          attachment_label: string | null
+          attachment_required: boolean
           business_id: string
           calories: number | null
           compare_at_price: number | null
@@ -2583,6 +2591,8 @@ export type Database = {
         Insert: {
           allow_note?: boolean
           attachment_kind?: string | null
+          attachment_label?: string | null
+          attachment_required?: boolean
           business_id: string
           calories?: number | null
           compare_at_price?: number | null
@@ -2612,6 +2622,8 @@ export type Database = {
         Update: {
           allow_note?: boolean
           attachment_kind?: string | null
+          attachment_label?: string | null
+          attachment_required?: boolean
           business_id?: string
           calories?: number | null
           compare_at_price?: number | null

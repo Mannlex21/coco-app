@@ -41,6 +41,8 @@ export interface ProductOptionsInput {
 	extraImages: string[];
 	leadTimeHours: number | null;
 	attachmentKind: AttachmentKind | null;
+	attachmentLabel: string | null;
+	attachmentRequired: boolean;
 }
 
 export const useProduct = () => {
@@ -290,6 +292,8 @@ export const useProduct = () => {
 				extra_images: extraImages,
 				lead_time_hours: options.leadTimeHours,
 				attachment_kind: options.attachmentKind,
+				attachment_label: options.attachmentLabel,
+				attachment_required: options.attachmentRequired,
 				business_id: activeBusiness?.id,
 				name: dataToSave.name.trim(),
 				description: dataToSave.description.trim(),

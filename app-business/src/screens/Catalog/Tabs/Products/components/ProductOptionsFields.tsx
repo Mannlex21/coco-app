@@ -20,6 +20,7 @@ interface Props {
 const DEFAULT_STEP = { piece: "1", kg: "0.25", m: "0.5", l: "1" } as const;
 const MAX_TIERS = 3;
 const MAX_EXTRA_PHOTOS = 4;
+const ATTACHMENT_IDEAS = ["Receta médica", "Diseño", "Foto", "Documento a imprimir"];
 const decimal = (t: string) => t.replace(/[^0-9.]/g, "");
 const integer = (t: string) => t.replace(/\D/g, "");
 
@@ -220,10 +221,31 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices,
 
 			{title("El cliente debe adjuntar")}
 			<View style={styles.row}>
-				{chip("Nada", value.attachmentKind === null, () => set({ attachmentKind: null }))}
-				{chip("Un archivo (PDF o imagen)", value.attachmentKind === "file", () => set({ attachmentKind: "file" }))}
-				{chip("La receta médica", value.attachmentKind === "prescription", () => set({ attachmentKind: "prescription" }))}
+				{chip("Nada", !value.asksFile, () => set({ asksFile: false }))}
+				{chip("Un archivo (PDF o imagen)", value.asksFile, () => set({ asksFile: true }))}
 			</View>
+			{value.asksFile && (
+				<>
+					<InputField
+						label="¿Qué le pides?"
+						placeholder="Ej. Receta médica"
+						value={value.attachmentLabel}
+						onChangeText={(t) => set({ attachmentLabel: t })}
+						maxLength={60}
+						editable={!disabled}
+					/>
+					<View style={styles.row}>
+						{ATTACHMENT_IDEAS.map((idea) => (
+							<View key={idea}>{chip(idea, value.attachmentLabel === idea, () => set({ attachmentLabel: idea }))}</View>
+						))}
+					</View>
+					{title("¿Es obligatorio?")}
+					<View style={styles.row}>
+						{chip("Sí", value.attachmentRequired, () => set({ attachmentRequired: true }))}
+						{chip("No", !value.attachmentRequired, () => set({ attachmentRequired: false }))}
+					</View>
+				</>
+			)}
 		</View>
 	);
 };

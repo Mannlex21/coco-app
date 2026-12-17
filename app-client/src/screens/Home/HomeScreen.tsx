@@ -153,10 +153,9 @@ export const HomeScreen = () => {
 	const { width } = useWindowDimensions();
 	// Columnas según la vista; en tablet caben más cuanto más ancha es la pantalla.
 	const columns = !isTablet
-		? view === "grid" ? 2 : 1
+		? 1
 		: view === "list" ? 2
-			: view === "cover" ? Math.max(2, Math.min(4, Math.floor(width / 320)))
-				: Math.max(3, Math.min(6, Math.floor(width / 220)));
+			: Math.max(2, Math.min(4, Math.floor(width / 320)));
 	// Ancho fijo por celda: así la última fila incompleta no se estira.
 	const cellWidth = (width - Spacing.lg * 2 - Spacing.md * (columns - 1)) / columns;
 
@@ -239,8 +238,8 @@ const styles = StyleSheet.create({
 	bell: { width: 44, height: 44, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	bellBadge: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
 	bellBadgeText: { fontSize: 11, fontWeight: FontWeight.bold },
-	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1, },
-	fixed: { gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+	list: { padding: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md, flexGrow: 1, },
+	fixed: { gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, paddingBottom: Spacing.sm },
 	row: { gap: Spacing.sm, alignItems: "center" },
 	rowWithFilter: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	filterBtn: { padding: Spacing.xs },

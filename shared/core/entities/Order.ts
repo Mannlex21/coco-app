@@ -36,6 +36,8 @@ export interface OrderItem {
 	unitPrice: number; // precio al momento del pedido (sin modificadores)
 	modifiers: OrderItemModifier[];
 	note?: string; // instrucción del cliente para este artículo
+	attachmentLabel?: string; // qué pedía el producto
+	attachmentPaths: string[]; // archivos de este renglón (bucket privado)
 	subtotal: number; // (unitPrice + modificadores) * quantity
 }
 

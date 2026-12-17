@@ -42,13 +42,28 @@ export interface CartItem {
 	/** Por encargo: horas mínimas de anticipación. */
 	leadTimeHours?: number | null;
 	attachmentKind?: AttachmentKind | null;
+	/** Qué pide el producto (null = nada) y si no se puede confirmar sin ello. */
+	attachmentLabel?: string | null;
+	attachmentRequired?: boolean;
+	/** Archivos elegidos para este renglón; se suben al confirmar. */
+	attachments?: CartAttachment[];
 }
+
+export interface CartAttachment {
+	/** También es la carpeta donde se sube: el mismo archivo en dos renglones se sube una vez. */
+	id: string;
+	uri: string;
+	name: string;
+}
+
+export const MAX_ATTACHMENTS = 10;
 
 /** Lo que se actualiza de una línea cuando el negocio cambia precios. */
 export type CartPricePatch = Pick<CartItem, "productPrice" | "priceTiers">;
 
-export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "", variantId = "") =>
-	[productId, modifiers.map((m) => m.name).sort().join("|"), note.trim(), variantId].join("::");
+export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "", variantId = "", attachments: CartAttachment[] = []) =>
+	// Con archivos distintos son renglones distintos.
+	[productId, modifiers.map((m) => m.name).sort().join("|"), note.trim(), variantId, attachments.map((a) => a.id).sort().join("|")].join("::");
 
 /** Precio de una unidad con sus extras. */
 export const cartItemUnitPrice = (item: CartItem) =>

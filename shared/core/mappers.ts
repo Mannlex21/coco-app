@@ -172,6 +172,8 @@ export const mapProduct = (
 	extraImages: row.show_image === false ? [] : (row.extra_images ?? []),
 	leadTimeHours: row.lead_time_hours,
 	attachmentKind: row.attachment_kind as AttachmentKind | null,
+	attachmentLabel: row.attachment_label,
+	attachmentRequired: row.attachment_required,
 });
 
 export type OrderItemRow = Tables<"order_items"> & {
@@ -202,6 +204,8 @@ export const mapOrderItem = (row: OrderItemRow): OrderItem => {
 		unitPrice: row.price_at_order,
 		modifiers,
 		note: row.note ?? undefined,
+		attachmentLabel: row.attachment_label ?? undefined,
+		attachmentPaths: row.attachment_paths ?? [],
 		subtotal: (row.price_at_order + modifiersTotal) * row.quantity,
 	};
 };

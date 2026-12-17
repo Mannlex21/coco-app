@@ -961,6 +961,17 @@ Código hecho; falta compilar build nativo nuevo y probar en dispositivo.
 | S31-HP4 | HP | app-client Inicio: abrir filtros → «Cómo ver los negocios» y cambiar Lista / Grande / Cuadrícula | Cambia la vista; se conserva al reiniciar la app (`home:view`); por omisión Lista en teléfono y Grande (portada, 2–4 columnas) en tablet; tarjetas de igual altura, un dato por línea y «Nuevo» sin calificación | UI | ⬜ |
 | S31-HP5 | HP | app-business → Catálogo → vista previa «Así apareces en Inicio» | Muestra las tres vistas, siempre como abierto y de solo lectura | UI | ⬜ |
 
+### S32 — Tienda cliente, adjuntos por producto y mandados (17-Dic)
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S32-UI1 | UI | app-client tienda: hacer scroll entre Productos y Servicios | Selector único con iconos que se fija bajo el nombre al hacer scroll (hilo de UI con reanimated); las categorías se fijan debajo después; en tablet el selector va centrado (máx. 640) | UI | ⬜ |
+| S32-UI2 | UI | app-client tienda: tocar portada y foto de perfil; en tablet, botones del carrito | Cada imagen abre a pantalla completa con zoom; los botones del carrito se limitan a 640 en tablet | UI | ⬜ |
+| S32-HP1 | HP | Negocio: producto con «Un archivo», texto «Receta médica» y obligatorio; cliente elige archivos (PDF o imagen, ≤5 MB) en la página del producto y confirma | El cliente ve los archivos por renglón en el carrito y puede reutilizar uno ya elegido; hasta 10 archivos; al confirmar se suben a `customers/{uid}/attachments/{id}/item.ext` y quedan en `order_items.attachment_label`/`attachment_paths`; `orders.attachment_path` lleva el primer archivo (`file.ext`) | UI/SQL | ⬜ |
+| S32-NEG1 | NEG | Cliente intenta archivo no PDF/imagen o >5 MB, un 11.º archivo, o producto sin archivo | Rechaza tipo/tamaño y el excedente de 10; si el producto es «Nada» no pide archivo; si el adjunto es opcional deja confirmar sin archivo; si es obligatorio bloquea sin archivo | UI | ⬜ |
+| S32-COR1 | COR | Compatibilidad: app anterior confirma con `orders.attachment_path` y app nueva consulta el pedido; app nueva confirma y app anterior consulta | La anterior ve `file.ext`; la nueva muestra los archivos por renglón y llena `orders.attachment_path` con el primero; apps instaladas deben actualizarse para ver los archivos por renglón | UI/SQL | ⬜ |
+| S32-UI3 | UI | app-client Mandados en tablet ancha (≥ 720) | Formulario en 2 columnas y botón limitado a 640 | UI | ⬜ |
+
 
 ## 7. Matriz de cobertura por tipo de caso
 
@@ -1293,7 +1304,7 @@ Nota: sin fecha de apertura (o con la apertura pausada) se cobra todo desde la m
 - [ ] Encargo con `lead_time_hours` (1 a 720): el cliente elige fecha y hora dentro del horario hasta 60 días y puede encargar con el negocio cerrado.
 - [ ] Anticipo opcional del encargo (`businesses.preorder_deposit_percent` de 0 a 50 sobre el subtotal, en Cobros y cuenta), pagado por transferencia como el apartado de citas; al confirmar el negocio, el total queda en lo que falta cobrar.
 - [ ] Cancelación de encargos: el cliente no puede cancelar solo un encargo; si cancela el negocio queda devolución pendiente; cerrar el negocio no cancela encargos.
-- [ ] Adjunto o receta (`attachment_kind` `'file'` o `'prescription'`): PDF o imagen de máximo 5 MB, bucket privado, un archivo por pedido, visible para el cliente y los miembros del negocio.
+- [ ] Adjuntos genéricos por producto (`products.attachment_label`, `products.attachment_required`): el cliente elige hasta 10 archivos PDF o imagen de 5 MB en la página del producto, ve cuáles van en cada renglón del carrito y puede reutilizar uno ya elegido; se suben al confirmar a `customers/{uid}/attachments/{id}/item.ext` y quedan en `order_items.attachment_label`/`attachment_paths`; compatibilidad con `orders.attachment_path` (`file.ext`).
 - [ ] Borrado de adjuntos 7 días después de entregado o cancelado (Edge Function `supabase/functions/purge-attachments`, cron diario).
 - [ ] Farmacia rechaza cancelando el pedido con motivo.
 - [ ] Categorías nuevas: comida rápida, helados y aguas, snacks y botanas, tortillería, ropa y calzado, papelería, regalos, joyería y bisutería, telas y mercería, pinturas, mueblería, electrodomésticos, mejoras del hogar.

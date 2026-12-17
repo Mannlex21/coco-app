@@ -1,5 +1,5 @@
-import { cartLineId, type CartItem, type CartItemModifier } from "@coco/shared/hooks/useAppStore";
-import { itemName } from "@coco/shared/core/productOptions";
+import { cartLineId, type CartAttachment, type CartItem, type CartItemModifier } from "@coco/shared/hooks/useAppStore";
+import { attachmentTitle, itemName } from "@coco/shared/core/productOptions";
 import type { Product, ProductVariant } from "@coco/shared/core/entities";
 
 const effectiveMax = (p: Product, variant?: ProductVariant | null): number | null => {
@@ -13,8 +13,9 @@ export const toCartItem = (
 	modifiers: CartItemModifier[] = [],
 	note = "",
 	variant: ProductVariant | null = null,
+	attachments: CartAttachment[] = [],
 ): CartItem => ({
-	lineId: cartLineId(product.id, modifiers, note, variant?.id),
+	lineId: cartLineId(product.id, modifiers, note, variant?.id, attachments),
 	productId: product.id,
 	variantId: variant?.id,
 	productName: itemName(product, variant),
@@ -24,6 +25,9 @@ export const toCartItem = (
 	sale: product.saleUnit === "piece" ? undefined : { unit: product.saleUnit, step: product.unitStep },
 	leadTimeHours: product.leadTimeHours,
 	attachmentKind: product.attachmentKind,
+	attachmentLabel: attachmentTitle(product),
+	attachmentRequired: !!product.attachmentKind && product.attachmentRequired,
+	attachments: attachments.length ? attachments : undefined,
 	quantity,
 	kind: product.kind,
 	modifiers,

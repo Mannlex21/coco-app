@@ -2,9 +2,11 @@ import { useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
+import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 import { Text, TextInput } from "@coco/shared/components/Typography";
-import { amountLabel } from "@coco/shared/core/productOptions";
+import { amountLabel, attachmentTitle } from "@coco/shared/core/productOptions";
+import { AttachmentPicker } from "@/components/AttachmentPicker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -36,7 +38,7 @@ export const ProductDetailScreen = () => {
 	const fetched = useBusinessById(given ? null : businessId);
 	const business = given ?? fetched.business;
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
+	const bottom = useTabBarBottom();
 	const { product, crossSells, loading, error } = useProductDetail(productId);
 	const addToCart = useAddToCart(business?.id ?? "");
 	const editing = useAppStore((s) =>
@@ -47,6 +49,10 @@ export const ProductDetailScreen = () => {
 		editing ? { modifiers: editing.modifiers, note: editing.note ?? "", variantId: editing.variantId } : undefined,
 	);
 	const selection = useProductSelection(product, initial);
+	const [files, setFiles] = useState(editing?.attachments ?? []);
+	const productCart = useAppStore((s) => s.cart);
+	const reusable = [...new Map(productCart.flatMap((c) => c.attachments ?? []).map((a) => [a.id, a])).values()];
+	const asked = product ? attachmentTitle(product) : null;
 
 	const [quantity, setQuantity] = useState(editing?.quantity ?? 1);
 	// Recomendados que ya se agregaron desde esta página (para mostrar la palomita).
@@ -84,9 +90,15 @@ export const ProductDetailScreen = () => {
 		// Precio de la línea con la cantidad elegida (variante, mayoreo y extras).
 		// 99 es el tope de la plataforma cuando el negocio no fija uno; el inventario también limita.
 		const maxQty = Math.min(product.maxPerOrder ?? 99, (variant ? variant.stock : product.stock) ?? product.maxPerOrder ?? 99);
-		const problem = selection.variantProblem ?? (selection.missing ? `Elige una opción en «${selection.missing.name}»` : null);
+		const problem =
+			selection.variantProblem ??
+			(selection.missing
+				? `Elige una opción en «${selection.missing.name}»`
+				: asked && product.attachmentRequired && files.length === 0
+					? `Adjunta: ${asked}`
+					: null);
 		const canAdd = !blocked && !problem && quantity >= 1 && quantity <= maxQty;
-		const item = () => toCartItem(product, quantity, selection.modifiers, selection.note, variant);
+		const item = () => toCartItem(product, quantity, selection.modifiers, selection.note, variant, asked ? files : []);
 		const total = cartItemUnitPrice(item()) * quantity;
 		const submit = () =>
 			editing
@@ -100,10 +112,11 @@ export const ProductDetailScreen = () => {
 					{
 						backgroundColor: colors.surfaceLight,
 						borderTopColor: colors.borderLight,
-						paddingBottom: Math.max(insets.bottom, Spacing.md),
+						paddingBottom: Math.max(bottom, Spacing.md),
 					},
 				]}
 			>
+				<View style={styles.footerContent}>
 				{!blocked && (!!problem || quantity > maxQty || product.saleUnit !== "piece") && (
 					<Text style={{ color: problem || quantity > maxQty ? colors.warning : colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
 						{problem ??
@@ -158,6 +171,7 @@ export const ProductDetailScreen = () => {
 						</Text>
 					</TouchableOpacity>
 				</View>
+				</View>
 			</View>
 		);
 	}
@@ -176,13 +190,20 @@ export const ProductDetailScreen = () => {
 			onQuickAdd={quickAdd}
 			added={added}
 			footer={footer}
+			attachmentSlot={
+				product && asked ? (
+					<AttachmentPicker title={asked} required={product.attachmentRequired} files={files} onChange={setFiles} reusable={reusable} />
+				) : undefined
+			}
 		/>
 	);
 };
 
 const styles = StyleSheet.create({
 	pending: { flex: 1, alignItems: "center", justifyContent: "center" },
-	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, gap: Spacing.xs },
+	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+	// En tablet no se estira de lado a lado; el fondo del pie sí.
+	footerContent: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center", gap: Spacing.xs },
 	footerRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	// Misma altura que el botón de agregar (addBtn).
 	stepper: { flexDirection: "row", alignItems: "center", height: 48, gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
