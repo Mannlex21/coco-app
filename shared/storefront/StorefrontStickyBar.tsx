@@ -9,7 +9,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 const TITLE_ROW = 48;
 export const TABS_ROW_HEIGHT = 44;
 /** Hueco opcional entre el nombre y las pestañas, donde la pantalla fija algo propio (el selector Productos / Servicios). */
-export const PINNED_ROW_HEIGHT = 56;
+export const PINNED_ROW_HEIGHT = 64;
 
 /** Alto total de la barra fija (sin contar el inset superior): sirve para saber cuándo aparece y cuánto compensar al saltar a una categoría. */
 export const STICKY_BAR_HEIGHT = TITLE_ROW + TABS_ROW_HEIGHT;

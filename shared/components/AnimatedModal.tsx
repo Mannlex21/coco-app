@@ -9,7 +9,7 @@ import {
 	StyleSheet,
 	View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, SafeAreaProvider, type EdgeInsets } from "react-native-safe-area-context";
 import { Spacing } from "../config/theme";
 import { useTheme } from "../hooks/useTheme";
 
@@ -27,6 +27,7 @@ interface AnimatedModalProps {
 /** Una hoja de formulario no debe ocupar toda una tablet. */
 const MAX_SHEET_WIDTH = 640;
 const ENTER_MS = 200;
+const ZERO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const EXIT_MS = 140;
 
 /**
@@ -42,7 +43,6 @@ export const AnimatedModal = ({
 	children,
 }: AnimatedModalProps) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
 	// El modal usa ADJUST_RESIZE: según el dispositivo (teléfono, tablet, teclado flotante o físico) la ventana
 	// ya se achicó sola o no. Por eso no se suma la altura del teclado a ciegas: se mide cuánto del contenedor
 	// queda realmente bajo el teclado, y solo ese tramo se deja libre.
@@ -121,7 +121,7 @@ export const AnimatedModal = ({
 					],
 				};
 
-	const body = (
+	const body = (insets: EdgeInsets) => (
 		<>
 			<Animated.View
 				style={[
@@ -177,7 +177,11 @@ export const AnimatedModal = ({
 			statusBarTranslucent
 			navigationBarTranslucent
 		>
-			{body}
+			{/* El modal es otra ventana: según el Android sus márgenes (barra de navegación) difieren de los de la pantalla,
+			así que se miden dentro de él con su propio proveedor. */}
+			<SafeAreaProvider>
+				<SafeAreaInsetsContext.Consumer>{(insets) => body(insets ?? ZERO_INSETS)}</SafeAreaInsetsContext.Consumer>
+			</SafeAreaProvider>
 		</Modal>
 	);
 };

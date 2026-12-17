@@ -184,8 +184,10 @@ const Detail = ({ business }: { business: Business }) => {
 		scrollY.value = e.contentOffset.y;
 		scheduleOnRN(onScrolled, e.contentOffset.y);
 	});
+	// El selector de la lista (el que rebota con el fondo al llegar al tope) es el visible hasta poco antes de fijarse;
+	// solo entonces entra el de encima, que sigue al scroll y se detiene bajo el nombre.
 	const kindStyle = useAnimatedStyle(() => ({
-		opacity: kindTop.value < 0 ? 0 : 1,
+		opacity: kindTop.value >= 0 && scrollY.value >= kindTop.value - titleBottom - 24 ? 1 : 0,
 		transform: [{ translateY: Math.max(titleBottom, kindTop.value - scrollY.value) }],
 	}));
 
@@ -229,6 +231,12 @@ const Detail = ({ business }: { business: Business }) => {
 		const stuckAt = Math.ceil(kindTabsY.current - titleBottom);
 		if (lastY.current > stuckAt) listRef.current?.getScrollResponder()?.scrollTo({ y: stuckAt, animated: false });
 	};
+
+	const kindChoice = (
+		<View style={isTablet && styles.kindTablet}>
+			<SegmentedChoice value={tab} options={KIND_TABS} onChange={selectKind} />
+		</View>
+	);
 
 	const inCart = useMemo(() => {
 		const counts: Record<string, number> = {};
@@ -424,8 +432,10 @@ const Detail = ({ business }: { business: Business }) => {
 										kindTabsY.current = e.nativeEvent.layout.y;
 										kindTop.value = e.nativeEvent.layout.y;
 									}}
-									style={styles.kindSpace}
-								/>
+									style={[styles.kindSpace, { backgroundColor: colors.backgroundLight }]}
+								>
+									{kindChoice}
+								</View>
 							)}
 						</View>
 					)
@@ -502,9 +512,7 @@ const Detail = ({ business }: { business: Business }) => {
 			/>
 			{mixed && !searching && (
 				<Reanimated.View style={[styles.kindRow, { backgroundColor: colors.backgroundLight }, kindStyle]}>
-					<View style={isTablet && styles.kindTablet}>
-						<SegmentedChoice value={tab} options={KIND_TABS} onChange={selectKind} />
-					</View>
+					{kindChoice}
 				</Reanimated.View>
 			)}
 			<CartBar />
@@ -530,9 +538,9 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		fontSize: FontSize.md,
 	},
-	kindSpace: { height: PINNED_ROW_HEIGHT },
+	kindSpace: { height: PINNED_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
 	// Por debajo de la barra fija (zIndex 10), que le deja el hueco.
-	kindRow: { position: "absolute", top: 0, left: 0, right: 0, height: PINNED_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg, zIndex: 9 },
+	kindRow: { position: "absolute", top: 0, left: 0, right: 0, height: PINNED_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm, zIndex: 9 },
 	// En tablet va centrado, largo pero sin estirarse de lado a lado.
 	kindTablet: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 	sectionTitle: {

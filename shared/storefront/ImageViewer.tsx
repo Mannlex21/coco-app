@@ -3,7 +3,7 @@ import { FlatList, Modal, StyleSheet, TouchableOpacity, useWindowDimensions, Vie
 import { Ionicons } from "@expo/vector-icons";
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useExclusiveGestures, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -15,7 +15,18 @@ const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
 
 /** Fotos a pantalla completa: se deslizan entre sí, se amplían con dos dedos o doble toque y se cierran tocando lo oscuro o deslizando hacia abajo. */
-export const ImageViewer = ({ images, start, onClose }: { images: string[]; start: number; onClose: () => void }) => {
+export const ImageViewer = (props: ViewerProps) => (
+	<Modal visible animationType="fade" onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
+		{/* Otra ventana: sus márgenes (barra de navegación) se miden aquí dentro, no con los de la pantalla. */}
+		<SafeAreaProvider>
+			<Viewer {...props} />
+		</SafeAreaProvider>
+	</Modal>
+);
+
+type ViewerProps = { images: string[]; start: number; onClose: () => void };
+
+const Viewer = ({ images, start, onClose }: ViewerProps) => {
 	const { width, height } = useWindowDimensions();
 	const insets = useSafeAreaInsets();
 	const [index, setIndex] = useState(start);
@@ -23,8 +34,8 @@ export const ImageViewer = ({ images, start, onClose }: { images: string[]; star
 	const [zoomed, setZoomed] = useState(false);
 
 	return (
-		<Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-			<GestureHandlerRootView style={styles.root}>
+		<GestureHandlerRootView style={styles.root}>
+			<>
 				<FlatList
 					data={images}
 					horizontal
@@ -47,8 +58,8 @@ export const ImageViewer = ({ images, start, onClose }: { images: string[]; star
 						<Text style={styles.counterText}>{index + 1} de {images.length}</Text>
 					</View>
 				)}
-			</GestureHandlerRootView>
-		</Modal>
+			</>
+		</GestureHandlerRootView>
 	);
 };
 

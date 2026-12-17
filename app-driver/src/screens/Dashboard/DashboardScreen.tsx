@@ -1,6 +1,6 @@
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactElement } from "react";
 import {
 	View,
 	ScrollView,
@@ -42,6 +42,7 @@ import { OrderCard } from "@/components/OrderCard";
 import { DriverCashDue } from "@/components/DriverCashDue";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
+import { splitColumns } from "@coco/shared/utils/splitColumns";
 
 const PERIODS: { id: StatsPeriod; label: string }[] = [
 	{ id: "today", label: "Hoy" },
@@ -313,8 +314,8 @@ export const DashboardScreen = () => {
 		</View>,
 	].filter(Boolean);
 	const columns = isTablet ? 2 : 1;
-	// La columna izquierda lleva más tarjetas que la derecha.
-	const perColumn = Math.ceil((cards.length + 1) / columns);
+	// Peso aproximado de cada tarjeta (1 ≈ 100 px de alto); el efectivo a veces no se muestra y la entrega en curso crece con los pedidos.
+	const parts = splitColumns(cards as ReactElement[], { status: 1.5, cash: 0.7, active: 1 + 1.4 * activeOrders.length, stats: 3, goal: 1.8 }, columns);
 
 	return (
 		<View
@@ -397,9 +398,9 @@ export const DashboardScreen = () => {
 					cards
 				) : (
 					<View style={styles.columns}>
-						{Array.from({ length: columns }, (_, c) => (
+						{parts.map((part, c) => (
 							<View key={c} style={styles.column}>
-								{cards.slice(c * perColumn, (c + 1) * perColumn)}
+								{part}
 							</View>
 						))}
 					</View>
