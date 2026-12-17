@@ -263,12 +263,6 @@ export const ProductDetailView = ({
 							Por encargo: pídelo con {product.leadTimeHours} h de anticipación. Eliges fecha y hora al confirmar.
 						</Text>
 					)}
-					{product.attachmentKind &&
-						(attachmentSlot ?? (
-							<Text style={{ color: colors.textSecondaryLight }}>
-								Pide adjuntar: {attachmentTitle(product)} ({product.attachmentRequired ? "obligatorio" : "opcional"}).
-							</Text>
-						))}
 					{!!product.description && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.md }}>{product.description}</Text>
 					)}
@@ -394,6 +388,17 @@ export const ProductDetailView = ({
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							Es posible que se cobren extras.
 						</Text>
+					</View>
+				)}
+
+				{/* Los adjuntos van al final: la lista de archivos puede crecer bastante. */}
+				{!!product.attachmentKind && (
+					<View style={[styles.block, { borderTopColor: colors.borderLight }]}>
+						{attachmentSlot ?? (
+							<Text style={{ color: colors.textSecondaryLight }}>
+								Pide adjuntar: {attachmentTitle(product)} ({product.attachmentRequired ? "obligatorio" : "opcional"}).
+							</Text>
+						)}
 					</View>
 				)}
 

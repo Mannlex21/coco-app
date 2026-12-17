@@ -56,7 +56,7 @@ export const AttachmentPicker = ({ title, required, countBy, files, onChange, re
 		add(read.filter((f) => !f.protected).map(({ protected: _, ...f }) => f));
 	};
 
-	const others = reusable.filter((r) => !files.some((f) => f.id === r.id));
+	const others = reusable.filter((r) => !files.some((f) => f.id === r.id || f.name === r.name));
 
 	return (
 		<View style={styles.box}>
@@ -65,6 +65,22 @@ export const AttachmentPicker = ({ title, required, countBy, files, onChange, re
 				<Text style={{ color: required && files.length === 0 ? colors.warning : colors.textSecondaryLight, fontSize: FontSize.sm, fontWeight: FontWeight.regular }}>
 					{required ? " · Obligatorio" : " · Opcional"}
 				</Text>
+			</Text>
+			{room > 0 && !reading && (
+				<View style={styles.row}>
+					{[
+						{ label: "Imagen", icon: "image-outline" as const, onPress: pickImages },
+						{ label: "PDF", icon: "document-outline" as const, onPress: pickPdf },
+					].map((b) => (
+						<TouchableOpacity key={b.label} onPress={b.onPress} style={[styles.button, { borderColor: colors.borderLight }]} accessibilityRole="button">
+							<Ionicons name={b.icon} size={18} color={colors.textPrimaryLight} />
+							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{b.label}</Text>
+						</TouchableOpacity>
+					))}
+				</View>
+			)}
+			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+				PDF o imagen, máximo 5 MB cada uno y {limit} archivos. Solo lo ve el negocio y se borra 7 días después.
 			</Text>
 			{files.map((f) => (
 				<View key={f.id} style={[styles.file, { backgroundColor: colors.inputBg }]}>
@@ -109,36 +125,30 @@ export const AttachmentPicker = ({ title, required, countBy, files, onChange, re
 					)}
 				</View>
 			))}
+			{room > 0 &&
+				others.map((r) => (
+					<TouchableOpacity
+						key={r.id}
+						onPress={() => onChange([...files, { ...r, copies: 1, pages: r.pages ?? (r.pdf ? undefined : 1) }])}
+						style={[styles.file, styles.fileTop, styles.other, { borderColor: colors.borderLight }]}
+						accessibilityRole="button"
+						accessibilityLabel={`Usar ${r.name}, de tu carrito`}
+					>
+						<Ionicons name="document-attach-outline" size={18} color={colors.textSecondaryLight} />
+						<Text numberOfLines={1} style={{ flex: 1, color: colors.textPrimaryLight, fontSize: FontSize.sm }}>
+							{r.name}
+						</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>En tu carrito</Text>
+						<Ionicons name="add-circle-outline" size={22} color={colors.textPrimaryLight} />
+					</TouchableOpacity>
+				))}
 			{counts && files.length > 0 && (
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-					Total: {attachmentUnits(files, countBy)} {countBy === "page" ? "hojas" : "piezas"}
+					Total: {attachmentUnits(files, countBy)} {countBy === "page" ? "hoja" : "pieza"}
+					{attachmentUnits(files, countBy) === 1 ? "" : "s"}
 				</Text>
 			)}
 			{reading && <ActivityIndicator color={colors.clientBg} />}
-			{room > 0 && !reading && (
-				<View style={styles.row}>
-					{[
-						{ label: "Imagen", icon: "image-outline" as const, onPress: pickImages },
-						{ label: "PDF", icon: "document-outline" as const, onPress: pickPdf },
-					].map((b) => (
-						<TouchableOpacity key={b.label} onPress={b.onPress} style={[styles.button, { borderColor: colors.borderLight }]} accessibilityRole="button">
-							<Ionicons name={b.icon} size={18} color={colors.textPrimaryLight} />
-							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{b.label}</Text>
-						</TouchableOpacity>
-					))}
-				</View>
-			)}
-			{room > 0 &&
-				others.map((r) => (
-					<TouchableOpacity key={r.id} onPress={() => onChange([...files, { ...r, copies: 1, pages: r.pages ?? (r.pdf ? undefined : 1) }])} accessibilityRole="button">
-						<Text numberOfLines={1} style={{ color: colors.clientBg, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
-							+ Usar «{r.name}» de tu carrito
-						</Text>
-					</TouchableOpacity>
-				))}
-			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-				PDF o imagen, máximo 5 MB cada uno y {limit} archivos. Solo lo ve el negocio y se borra 7 días después.
-			</Text>
 		</View>
 	);
 };
@@ -148,6 +158,7 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	file: { gap: Spacing.sm, padding: Spacing.sm, borderRadius: BorderRadius.md },
 	fileTop: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	other: { borderWidth: 1, borderStyle: "dashed" },
 	pages: { minWidth: 150, borderWidth: 1, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs },
 	copies: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: Spacing.sm },
 	count: { minWidth: 28, textAlign: "center", fontWeight: FontWeight.bold },

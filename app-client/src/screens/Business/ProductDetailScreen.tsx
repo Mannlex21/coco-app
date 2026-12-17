@@ -34,7 +34,13 @@ interface RouteParams {
 /** Página de un producto: la vista compartida (foto, datos, opciones, nota, recomendados) más cantidad y «Agregar al carrito». */
 export const ProductDetailScreen = () => {
 	const navigation = useNavigation<any>();
-	const { business: given, businessId, productId, editLineId } = useRoute<any>().params as RouteParams;
+	const { business: given, businessId, productId, editLineId: routeLineId } = useRoute<any>().params as RouteParams;
+	// Un producto que ya está en el carrito con sus archivos se abre editando esa línea: se ven los archivos ya puestos.
+	const [editLineId] = useState(() => {
+		if (routeLineId) return routeLineId;
+		const lines = useAppStore.getState().cart.filter((c) => c.productId === productId && c.attachments?.length);
+		return lines.length === 1 ? lines[0].lineId : undefined;
+	});
 	const fetched = useBusinessById(given ? null : businessId);
 	const business = given ?? fetched.business;
 	const { colors } = useTheme();
@@ -52,7 +58,7 @@ export const ProductDetailScreen = () => {
 	const [chosen, setQuantity] = useState(editing?.quantity ?? 1);
 	const [files, setFiles] = useState(editing?.attachments ?? []);
 	const productCart = useAppStore((s) => s.cart);
-	const reusable = [...new Map(productCart.flatMap((c) => c.attachments ?? []).map((a) => [a.id, a])).values()];
+	const reusable = [...new Map(productCart.filter((c) => c.lineId !== editLineId).flatMap((c) => c.attachments ?? []).map((a) => [a.id, a])).values()];
 	const asked = product ? attachmentTitle(product) : null;
 	const countBy = asked ? product!.attachmentCount : "manual";
 	// Con archivos que cuentan (fotos, documentos) la cantidad sale de ellos.
@@ -108,8 +114,12 @@ export const ProductDetailScreen = () => {
 		const canAdd = !blocked && !problem && quantity >= 1 && quantity <= maxQty;
 		const item = () => toCartItem(product, quantity, selection.modifiers, selection.note, variant, asked ? files : []);
 		const total = cartItemUnitPrice(item()) * quantity;
+		// Sin ningún archivo un producto que lo exige no puede quedarse en el carrito: el botón lo quita.
+		const removing = !!editing && !!asked && product.attachmentRequired && files.length === 0;
 		const submit = () =>
-			editing
+			removing
+				? (useAppStore.getState().removeFromCart(editing.lineId), goBack())
+				: editing
 				? (useAppStore.getState().replaceCartLine(editing.lineId, item()), goBack())
 				: addToCart(item(), goBack);
 
@@ -125,7 +135,7 @@ export const ProductDetailScreen = () => {
 				]}
 			>
 				<View style={styles.footerContent}>
-				{!blocked && (!!problem || quantity > maxQty || product.saleUnit !== "piece") && (
+				{!blocked && !removing && (!!problem || quantity > maxQty || product.saleUnit !== "piece") && (
 					<Text style={{ color: problem || quantity > maxQty ? colors.warning : colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
 						{problem ??
 							(quantity > maxQty
@@ -134,7 +144,7 @@ export const ProductDetailScreen = () => {
 					</Text>
 				)}
 				<View style={styles.footerRow}>
-					{counted ? (
+					{removing ? null : counted ? (
 						<View style={[styles.stepper, styles.total, { backgroundColor: colors.inputBg }]}>
 							<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
 							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{countBy === "page" ? "hojas" : "pzas"}</Text>
@@ -176,13 +186,13 @@ export const ProductDetailScreen = () => {
 					</View>
 					)}
 					<TouchableOpacity
-						style={[styles.addBtn, { backgroundColor: colors.clientBg }, !canAdd && { opacity: 0.5 }]}
+						style={[styles.addBtn, { backgroundColor: removing ? colors.error : colors.clientBg }, !canAdd && !removing && { opacity: 0.5 }]}
 						onPress={submit}
-						disabled={!canAdd}
+						disabled={!canAdd && !removing}
 						activeOpacity={0.8}
 					>
 						<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
-							{blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(total)}`}
+							{removing ? "Quitar del carrito" : (blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(total)}`)}
 						</Text>
 					</TouchableOpacity>
 				</View>
