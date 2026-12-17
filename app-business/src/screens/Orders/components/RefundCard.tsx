@@ -22,12 +22,13 @@ interface Props {
 	onConfirm: (evidenceUri: string) => void;
 }
 
-/** Estado del apartado de una cita cancelada: por devolver (con comprobante), devuelto o perdido. */
+/** Estado del apartado (cita) o anticipo (encargo) de un pedido cancelado: por devolver (con comprobante), devuelto o perdido. */
 export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 	const { colors } = useTheme();
 	const timezone = useBusinessTimezone();
 	const evidenceUrl = usePrivateMediaUrl(order.refundEvidenceUrl);
 	if (!order.depositRefund) return null;
+	const word = order.fulfillment === "service" ? "apartado" : "anticipo";
 
 	const pickEvidence = async () => {
 		const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
@@ -44,7 +45,7 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 
 	return (
 		<View style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
-			<Text style={[styles.title, { color: colors.textSecondaryLight }]}>DEVOLUCIÓN DEL APARTADO</Text>
+			<Text style={[styles.title, { color: colors.textSecondaryLight }]}>DEVOLUCIÓN DEL {word.toUpperCase()}</Text>
 			{order.depositRefund === "pending" && (
 				<>
 					<Text style={[styles.strong, { color: colors.warning }]}>
@@ -61,7 +62,7 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 			{order.depositRefund === "refunded" && (
 				<>
 					<Text style={[styles.strong, { color: colors.success }]}>
-						Apartado devuelto ({formatMoney(order.depositAmount)})
+						{word === "apartado" ? "Apartado" : "Anticipo"} devuelto ({formatMoney(order.depositAmount)})
 					</Text>
 					{!!evidenceUrl && (
 						<TouchableOpacity onPress={() => Linking.openURL(evidenceUrl)} activeOpacity={0.8}>
@@ -72,7 +73,7 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 			)}
 			{order.depositRefund === "forfeited" && (
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-					El cliente canceló con poca anticipación: conservas el apartado de {formatMoney(order.depositAmount)}.
+					El cliente canceló con poca anticipación: conservas el {word} de {formatMoney(order.depositAmount)}.
 				</Text>
 			)}
 		</View>

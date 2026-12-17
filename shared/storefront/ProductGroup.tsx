@@ -23,6 +23,7 @@ export const ProductGroup = ({ group, blockReason, inCart, onOpen, onAdd, onStep
 	const columns = useGridColumns(2);
 	const tile = (p: CatalogProduct) => (
 		<ProductTile
+			big={group.layout === "big"}
 			product={p}
 			blocked={blockReason(p)}
 			quantity={inCart?.[p.id] ?? 0}
@@ -48,7 +49,7 @@ export const ProductGroup = ({ group, blockReason, inCart, onOpen, onAdd, onStep
 	return (
 		<View style={styles.gridWrap}>
 			{group.products.map((p) => (
-				<View key={p.id} style={[styles.gridCell, { width: `${100 / columns}%` }]}>
+				<View key={p.id} style={[styles.gridCell, { width: `${100 / (group.layout === "big" ? Math.max(1, columns - 1) : columns)}%` }]}>
 					{tile(p)}
 				</View>
 			))}

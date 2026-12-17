@@ -1,8 +1,9 @@
 import { cartLineId, type CartItem, type CartItemModifier } from "@coco/shared/hooks/useAppStore";
-import type { Product } from "@coco/shared/core/entities";
+import { itemName } from "@coco/shared/core/productOptions";
+import type { Product, ProductVariant } from "@coco/shared/core/entities";
 
-const effectiveMax = (p: Product): number | null => {
-	const caps = [p.maxPerOrder, p.stock].filter((n): n is number => n !== null);
+const effectiveMax = (p: Product, variant?: ProductVariant | null): number | null => {
+	const caps = [p.maxPerOrder, variant ? variant.stock : p.stock].filter((n): n is number => n !== null);
 	return caps.length ? Math.min(...caps) : null;
 };
 
@@ -11,18 +12,25 @@ export const toCartItem = (
 	quantity = 1,
 	modifiers: CartItemModifier[] = [],
 	note = "",
+	variant: ProductVariant | null = null,
 ): CartItem => ({
-	lineId: cartLineId(product.id, modifiers, note),
+	lineId: cartLineId(product.id, modifiers, note, variant?.id),
 	productId: product.id,
-	productName: product.name,
-	productPrice: product.price,
+	variantId: variant?.id,
+	productName: itemName(product, variant),
+	productPrice: variant?.price ?? product.price,
+	// Una variante con precio propio no lleva mayoreo (lo mismo que aplica la base).
+	priceTiers: variant?.price == null && product.priceTiers.length ? product.priceTiers : undefined,
+	sale: product.saleUnit === "piece" ? undefined : { unit: product.saleUnit, step: product.unitStep },
+	leadTimeHours: product.leadTimeHours,
+	attachmentKind: product.attachmentKind,
 	quantity,
 	kind: product.kind,
 	modifiers,
 	note: note.trim() || undefined,
 	// Tope efectivo de la línea: el del negocio y el inventario disponible (el servidor revisa lo mismo).
-	maxPerOrder: effectiveMax(product),
-	imageUrl: product.imageUrl,
+	maxPerOrder: effectiveMax(product, variant),
+	imageUrl: variant?.imageUrl ?? product.imageUrl,
 	showImage: product.showImage,
 	durationMinutes: product.durationMinutes,
 	isEstimate: product.priceType === "estimated",

@@ -27,6 +27,7 @@ import {
 	owesCash,
 } from "@/utils/orderUi";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { formatScheduled } from "@coco/shared/utils/scheduleSlots";
 import { OfferInfo } from "./OfferInfo";
 import { countOf } from "@coco/shared/utils/plural";
 
@@ -73,7 +74,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 						]}
 					>
 						#{shortOrderId(order.id)} ·{" "}
-						{formatTimeAgo(order.createdAt)}
+						{order.scheduledFor ? `Entregar el ${formatScheduled(order.scheduledFor)}` : formatTimeAgo(order.createdAt)}
 					</Text>
 				</View>
 				<OrderStatusBadge order={order} />

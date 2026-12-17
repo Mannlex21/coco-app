@@ -1,4 +1,5 @@
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
+import { formatScheduled } from "@coco/shared/utils/scheduleSlots";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -302,6 +303,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						{formatTimeAgo(order.createdAt)}
 					</Text>
 				</View>
+
+				{!!order.scheduledFor && (
+					<Card colors={colors}>
+						<Text style={[styles.strong, { color: colors.warning }]}>
+							Encargo: entregar el {formatScheduled(order.scheduledFor)}
+						</Text>
+					</Card>
+				)}
 
 				{order.status === "cancelled" && (
 					<Card colors={colors}>

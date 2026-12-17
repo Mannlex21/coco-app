@@ -85,6 +85,8 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 				>
 					{order.fulfillment === "service" && order.scheduledFor
 						? `Cita: ${formatAppointment(order.scheduledFor, timezone)}`
+						: order.scheduledFor
+							? `Encargo: ${formatAppointment(order.scheduledFor, timezone)}`
 						: order.fulfillment === "pickup"
 							? "Recoge en el negocio"
 							: order.status === "pending"

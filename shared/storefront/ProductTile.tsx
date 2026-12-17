@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { amountLabel, displayPrice } from "@coco/shared/core/productOptions";
 import { controlShadow } from "./controlShadow";
 import { formatMoney } from "./format";
 import { productHasOptions, type CatalogProduct } from "./useBusinessCatalog";
@@ -18,6 +19,8 @@ interface Props {
 	onAdd?: () => void;
 	onStepUp?: () => void;
 	onStepDown?: () => void;
+	/** Tarjeta grande a todo lo ancho (negocios con pocos productos): imagen apaisada. */
+	big?: boolean;
 }
 
 /**
@@ -26,11 +29,13 @@ interface Props {
  * lo mismo, con o sin imagen o descripción: sin imagen se muestra un relleno gris con un ícono de producto, y el texto
  * reserva siempre sus líneas. El motivo de bloqueo (agotado, pausado…) va como etiqueta sobre la imagen.
  */
-export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
+export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onStepUp, onStepDown, big }: Props) => {
 	const { colors } = useTheme();
+	const shown = displayPrice(product);
+	const step = amountLabel(product.saleUnit, product.unitStep);
 	// URL cuya imagen no cargó: se muestra el relleno gris en vez de un cuadro en blanco.
 	const [failedImage, setFailedImage] = useState<string | null>(null);
-	const showSale = product.compareAtPrice != null && product.compareAtPrice > product.price;
+	const showSale = product.compareAtPrice != null && product.compareAtPrice > shown.price;
 
 	const control =
 		blocked || !onAdd ? null : quantity > 0 && productHasOptions(product) ? (
@@ -66,7 +71,7 @@ export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onS
 
 	return (
 		<TouchableOpacity style={[styles.tile, { opacity: blocked ? 0.55 : 1 }]} onPress={onOpen} activeOpacity={0.8}>
-			<View style={[styles.imageBox, { backgroundColor: colors.inputBg }]}>
+			<View style={[styles.imageBox, big && styles.imageBig, { backgroundColor: colors.inputBg }]}>
 				{product.imageUrl && product.imageUrl !== failedImage ? (
 					<Image source={{ uri: product.imageUrl }} style={styles.image} onError={() => setFailedImage(product.imageUrl ?? null)} />
 				) : (
@@ -89,8 +94,9 @@ export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onS
 				</Text>
 				<View style={styles.priceRow}>
 					<Text style={[styles.price, { color: colors.textPrimaryLight }]}>
-						{product.priceType === "estimated" ? "Desde " : ""}
-						{formatMoney(product.price)}
+						{shown.from ? "Desde " : ""}
+						{formatMoney(shown.price)}
+						{step ? ` / ${step}` : ""}
 					</Text>
 					{showSale && (
 						<Text style={[styles.compare, { color: colors.error }]}>{formatMoney(product.compareAtPrice!)}</Text>
@@ -107,6 +113,7 @@ export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onS
 const styles = StyleSheet.create({
 	tile: { flex: 1 },
 	imageBox: { width: "100%", aspectRatio: 1, borderRadius: BorderRadius.lg, overflow: "hidden" },
+	imageBig: { aspectRatio: 16 / 10 },
 	image: { width: "100%", height: "100%" },
 	placeholder: { flex: 1, alignItems: "center", justifyContent: "center" },
 	controlOnImage: { position: "absolute", right: 5, bottom: 5 },

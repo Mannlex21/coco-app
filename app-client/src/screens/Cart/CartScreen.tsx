@@ -10,7 +10,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { cartItemUnitPrice, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
@@ -28,10 +28,14 @@ export const CartScreen = () => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
-	const cart = useAppStore((s) => s.cart);
-	const businessId = useAppStore((s) => s.cartBusinessId);
-	const total = useAppStore((s) => s.cartTotal());
-	const note = useAppStore((s) => s.cartNote);
+	// Dos listas: productos («Ver carrito») y servicios («Agendar»). Sin indicar cuál, la que tenga algo.
+	const routeKind = (useRoute<any>().params as { kind?: "product" | "service" } | undefined)?.kind;
+	const hasProducts = useAppStore((s) => s.cart.length > 0);
+	const isService = (routeKind ?? (hasProducts ? "product" : "service")) === "service";
+	const cart = useAppStore((s) => (isService ? s.serviceCart : s.cart));
+	const businessId = useAppStore((s) => (isService ? s.serviceBusinessId : s.cartBusinessId));
+	const total = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
+	const note = useAppStore((s) => (isService ? s.serviceNote : s.cartNote));
 	const { business, loading, error, refetch } = useBusinessById(businessId);
 	// Sin negocio no se puede continuar: decir por qué (sin red → reintentar; si no, la base no lo deja ver:
 	// suspendido o fuera del alcance de la dirección predeterminada).
@@ -39,8 +43,8 @@ export const CartScreen = () => {
 		? error ?? "Este negocio no está disponible para tu dirección actual. Cambia tu dirección o vacía el carrito."
 		: null;
 
-	const belowMinimum = !!business && total < business.minOrder;
-	const isService = cart.length > 0 && cart.every((i) => i.kind === "service");
+	// El mínimo de compra es de los productos; las citas no lo llevan.
+	const belowMinimum = !isService && !!business && total < business.minOrder;
 	const confirmClear = () =>
 		showDialog({
 			title: "Vaciar carrito",
@@ -48,12 +52,12 @@ export const CartScreen = () => {
 			type: "options",
 			intent: "error",
 			confirmText: "Vaciar",
-			onConfirm: () => useAppStore.getState().clearCart(),
+			onConfirm: () => useAppStore.getState().clearCart(isService ? "service" : "product"),
 		});
 
 	return (
 		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
-			<ScreenHeader title="Tu carrito" onBack={() => navigation.goBack()} />
+			<ScreenHeader title={isService ? "Por agendar" : "Tu carrito"} onBack={() => navigation.goBack()} />
 			{cart.length === 0 ? (
 				<EmptyState
 					isFiltering={false}
@@ -112,7 +116,7 @@ export const CartScreen = () => {
 								title="Notas del pedido"
 								placeholder="Agregar nota para el negocio"
 								value={note}
-								onChange={useAppStore.getState().setCartNote}
+								onChange={isService ? useAppStore.getState().setServiceNote : useAppStore.getState().setCartNote}
 								maxLength={300}
 							/>
 						}
@@ -140,7 +144,7 @@ export const CartScreen = () => {
 						<PrimaryButton
 							title="Continuar"
 							disabled={!business || belowMinimum}
-							onPress={() => navigation.navigate("Checkout")}
+							onPress={() => navigation.navigate("Checkout", { kind: isService ? "service" : "product" })}
 						/>
 					</View>
 				</>

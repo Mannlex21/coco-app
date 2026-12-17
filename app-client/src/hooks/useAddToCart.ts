@@ -3,8 +3,8 @@ import { useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useDialog } from "@coco/shared/providers";
 
 /**
- * Agrega un artículo al carrito del negocio. Si el carrito es de otro negocio, o mezcla productos con citas,
- * pide confirmar antes de vaciarlo. `onDone` se llama cuando el artículo ya quedó agregado.
+ * Agrega un artículo a su lista (productos o citas). Si esa lista es de otro negocio, pide confirmar antes de
+ * reemplazarla; la otra lista no se toca. `onDone` se llama cuando el artículo ya quedó agregado.
  */
 export const useAddToCart = (businessId: string) => {
 	const addToCart = useAppStore((s) => s.addToCart);
@@ -12,21 +12,20 @@ export const useAddToCart = (businessId: string) => {
 
 	return useCallback(
 		(item: CartItem, onDone?: () => void) => {
-			const { cart, cartBusinessId } = useAppStore.getState();
-			const differs =
-				cart.length > 0 &&
-				(cartBusinessId !== businessId || cart.some((c) => c.kind !== item.kind));
+			const state = useAppStore.getState();
+			const service = item.kind === "service";
+			const list = service ? state.serviceCart : state.cart;
+			const listBusiness = service ? state.serviceBusinessId : state.cartBusinessId;
 			const commit = () => {
 				addToCart(item, businessId);
 				onDone?.();
 			};
-			if (!differs) return commit();
+			if (list.length === 0 || listBusiness === businessId) return commit();
 			showDialog({
-				title: "¿Empezar un carrito nuevo?",
-				message:
-					cartBusinessId !== businessId
-						? "Tu carrito tiene artículos de otro negocio. Solo se puede pedir a un negocio a la vez."
-						: "Los productos y las citas se piden por separado. Tu carrito actual se vaciará.",
+				title: service ? "¿Cambiar de negocio para tu cita?" : "¿Empezar un carrito nuevo?",
+				message: service
+					? "Tienes servicios por agendar de otro negocio. Solo se agenda con un negocio a la vez."
+					: "Tu carrito tiene artículos de otro negocio. Solo se puede pedir a un negocio a la vez.",
 				type: "options",
 				confirmText: "Vaciar y agregar",
 				intent: "warning",

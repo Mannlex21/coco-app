@@ -32,32 +32,19 @@ import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAdd
 import { useFirstLoad } from "@coco/shared/hooks/useLoaderGate";
 import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
 import { useFavorite, useFavoritesStore } from "@/hooks/useFavorites";
-import { ErrandPanel } from "./ErrandPanel";
 
-type Mode = "food" | "services" | "errands";
-type FilterId = "open" | "favorites" | "freeDelivery" | "pickup" | "rated" | "atHome";
+type FilterId = "open" | "favorites" | "freeDelivery" | "pickup" | "booking" | "atHome" | "rated";
 
-const MODES: { id: Mode; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
-	{ id: "food", label: "Comida y tiendas", icon: "fast-food-outline" },
-	{ id: "services", label: "Servicios", icon: "calendar-outline" },
-	{ id: "errands", label: "Mandados", icon: "bicycle-outline" },
+// Negocios de productos y de servicios van en la misma lista; «Con citas» y «A domicilio» los separan.
+const FILTERS: { id: FilterId; label: string }[] = [
+	{ id: "open", label: "Abierto ahora" },
+	{ id: "favorites", label: "Me gusta" },
+	{ id: "freeDelivery", label: "Envío gratis" },
+	{ id: "pickup", label: "Recoger" },
+	{ id: "booking", label: "Con citas" },
+	{ id: "atHome", label: "A domicilio" },
+	{ id: "rated", label: "4+ ★" },
 ];
-
-const FILTERS: Record<Exclude<Mode, "errands">, { id: FilterId; label: string }[]> = {
-	food: [
-		{ id: "open", label: "Abierto ahora" },
-		{ id: "favorites", label: "Me gusta" },
-		{ id: "freeDelivery", label: "Envío gratis" },
-		{ id: "pickup", label: "Recoger" },
-		{ id: "rated", label: "4+ ★" },
-	],
-	services: [
-		{ id: "open", label: "Abierto ahora" },
-		{ id: "favorites", label: "Me gusta" },
-		{ id: "atHome", label: "A domicilio" },
-		{ id: "rated", label: "4+ ★" },
-	],
-};
 
 const matchesFilter = (b: Business, f: FilterId, liked: Set<string>) => {
 	switch (f) {
@@ -71,8 +58,11 @@ const matchesFilter = (b: Business, f: FilterId, liked: Set<string>) => {
 			return b.fulfillmentModes.includes("pickup");
 		case "rated":
 			return (b.rating ?? 0) >= 4;
+		case "booking":
+			return b.fulfillmentModes.includes("service");
 		case "atHome":
-			return b.servicePlaces.includes("at_client");
+			// Te lo llevan o van contigo.
+			return b.fulfillmentModes.includes("delivery") || (b.fulfillmentModes.includes("service") && b.servicePlaces.includes("at_client"));
 	}
 };
 
@@ -97,7 +87,6 @@ export const HomeScreen = () => {
 	const firstLoad = useFirstLoad(loading);
 	useBootPending(firstLoad);
 
-	const [mode, setMode] = useState<Mode>("food");
 	const [category, setCategory] = useState<string | null>(null);
 	const [filters, setFilters] = useState<FilterId[]>([]);
 	const [search, setSearch] = useState("");
@@ -107,110 +96,55 @@ export const HomeScreen = () => {
 	const firstName = user?.name?.split(" ")[0];
 	const liked = useMemo(() => new Set(likedIds), [likedIds]);
 
-	const inMode = useMemo(
-		() =>
-			mode === "errands"
-				? []
-				: businesses.filter((b) =>
-						mode === "services"
-							? b.fulfillmentModes.includes("service")
-							: b.fulfillmentModes.includes("delivery") || b.fulfillmentModes.includes("pickup"),
-					),
-		[businesses, mode],
-	);
-
 	// Los giros salen de la base (los administra el admin): solo los que tienen negocios, en su orden.
 	const categories = useMemo(() => {
-		const present = new Set(inMode.map((b) => b.category));
+		const present = new Set(businesses.map((b) => b.category));
 		const ordered = categoryGroups().flatMap((g) => g.categories.map((c) => c.id));
 		return [...ordered.filter((id) => present.has(id)), ...[...present].filter((id) => !ordered.includes(id))];
-	}, [inMode, categoryGroups]);
+	}, [businesses, categoryGroups]);
 
 	const visible = useMemo(() => {
 		const term = search.trim().toLowerCase();
-		return inMode.filter(
+		return businesses.filter(
 			(b) =>
 				(!category || b.category === category) &&
 				(!term || b.name.toLowerCase().includes(term)) &&
 				filters.every((f) => matchesFilter(b, f, liked)),
 		);
-	}, [inMode, category, search, filters, liked]);
+	}, [businesses, category, search, filters, liked]);
 
-	const changeMode = (m: Mode) => {
-		setMode(m);
-		setCategory(null);
-		setFilters([]);
-	};
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
+	// Fijo bajo la dirección: solo la lista de negocios se desplaza.
 	const header = (
-		<View style={{ gap: Spacing.md }}>
-			<View style={styles.modes}>
-				{MODES.map((m) => {
-					const active = m.id === mode;
-					return (
-						<TouchableOpacity
-							key={m.id}
-							style={[styles.mode, { backgroundColor: active ? colors.clientBg : colors.inputBg }]}
-							onPress={() => changeMode(m.id)}
-							activeOpacity={0.85}
-						>
-							<Ionicons name={m.icon} size={24} color={active ? colors.textOnPrimary : colors.textPrimaryLight} />
-							<Text
-								style={[styles.modeText, { color: active ? colors.textOnPrimary : colors.textPrimaryLight }]}
-								numberOfLines={1}
+		<View style={styles.fixed}>
+			<SearchInput value={search} onChangeText={setSearch} onClear={() => setSearch("")} colors={colors} placeholder="Buscar negocios y servicios" />
+			<View style={styles.rowWithFilter}>
+				<TouchableOpacity onPress={() => setFiltersOpen(true)} hitSlop={8} style={styles.filterBtn} accessibilityLabel="Filtros">
+					<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
+					{filters.length > 0 && (
+						<View style={[styles.filterBadge, { backgroundColor: colors.clientBg }]}>
+							<Text style={{ color: colors.textOnPrimary, fontSize: 10, fontWeight: FontWeight.bold }}>{filters.length}</Text>
+						</View>
+					)}
+				</TouchableOpacity>
+				<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.row}>
+					{[null, ...categories].map((id) => {
+						const active = id === category;
+						return (
+							<TouchableOpacity
+								key={id ?? "all"}
+								onPress={() => setCategory(id)}
+								style={[styles.filter, { backgroundColor: active ? colors.textPrimaryLight : colors.inputBg }]}
 							>
-								{m.label}
-							</Text>
-						</TouchableOpacity>
-					);
-				})}
+								<Text style={{ color: active ? colors.backgroundLight : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
+									{id ? categoryLabel(id) : "Todos"}
+								</Text>
+							</TouchableOpacity>
+						);
+					})}
+				</ScrollView>
 			</View>
-
-			{mode === "errands" ? (
-				<ErrandPanel />
-			) : (
-				<>
-					<SearchInput
-						value={search}
-						onChangeText={setSearch}
-						onClear={() => setSearch("")}
-						colors={colors}
-						placeholder={mode === "services" ? "Buscar servicios" : "Buscar negocios"}
-					/>
-					<View style={styles.rowWithFilter}>
-						<TouchableOpacity
-							onPress={() => setFiltersOpen(true)}
-							hitSlop={8}
-							style={styles.filterBtn}
-							accessibilityLabel="Filtros"
-						>
-							<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
-							{filters.length > 0 && (
-								<View style={[styles.filterBadge, { backgroundColor: colors.clientBg }]}>
-									<Text style={{ color: colors.textOnPrimary, fontSize: 10, fontWeight: FontWeight.bold }}>{filters.length}</Text>
-								</View>
-							)}
-						</TouchableOpacity>
-						<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.row}>
-							{[null, ...categories].map((id) => {
-								const active = id === category;
-								return (
-									<TouchableOpacity
-										key={id ?? "all"}
-										onPress={() => setCategory(id)}
-										style={[styles.filter, { backgroundColor: active ? colors.textPrimaryLight : colors.inputBg }]}
-									>
-										<Text style={{ color: active ? colors.backgroundLight : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
-											{id ? categoryLabel(id) : "Todos"}
-										</Text>
-									</TouchableOpacity>
-								);
-							})}
-						</ScrollView>
-					</View>
-				</>
-			)}
 		</View>
 	);
 
@@ -248,21 +182,22 @@ export const HomeScreen = () => {
 				right={<NotificationBell />}
 			/>
 
+			{header}
+
 			<FlatList
 				key={`${view}-${columns}`}
 				numColumns={columns}
 				columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
-				data={mode === "errands" ? [] : visible}
+				data={visible}
 				keyExtractor={(b) => b.id}
 				renderItem={renderItem}
-				ListHeaderComponent={header}
 				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
 				keyboardShouldPersistTaps="handled"
 				refreshControl={
 					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
 				}
 				ListEmptyComponent={
-					loading || mode === "errands" ? undefined : (
+					loading ? undefined : (
 						<EmptyState
 							isFiltering={!!search || !!category || filters.length > 0}
 							colors={colors}
@@ -279,18 +214,16 @@ export const HomeScreen = () => {
 				}
 			/>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
-			{mode !== "errands" && (
-				<FilterSheet
-					visible={filtersOpen}
-					onClose={() => setFiltersOpen(false)}
-					options={FILTERS[mode]}
-					selected={filters}
-					onToggle={(id) => toggleFilter(id as FilterId)}
-					onClear={() => setFilters([])}
-					view={view}
-					onViewChange={setView}
-				/>
-			)}
+			<FilterSheet
+				visible={filtersOpen}
+				onClose={() => setFiltersOpen(false)}
+				options={FILTERS}
+				selected={filters}
+				onToggle={(id) => toggleFilter(id as FilterId)}
+				onClear={() => setFilters([])}
+				view={view}
+				onViewChange={setView}
+			/>
 			{/* Carrito flotante: solo en Inicio y Pedidos. */}
 			<CartBar variant="floating" />
 		</View>
@@ -307,9 +240,7 @@ const styles = StyleSheet.create({
 	bellBadge: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
 	bellBadgeText: { fontSize: 11, fontWeight: FontWeight.bold },
 	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1, },
-	modes: { flexDirection: "row", gap: Spacing.sm },
-	mode: { flex: 1, alignItems: "center", gap: 4, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xs, borderRadius: BorderRadius.lg },
-	modeText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold, textAlign: "center" },
+	fixed: { gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 	row: { gap: Spacing.sm, alignItems: "center" },
 	rowWithFilter: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	filterBtn: { padding: Spacing.xs },

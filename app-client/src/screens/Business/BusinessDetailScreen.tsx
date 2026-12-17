@@ -3,7 +3,7 @@ import { StorefrontStickyBar, STICKY_BAR_HEIGHT } from "@coco/shared/storefront/
 import { ProductGroup } from "@coco/shared/storefront/ProductGroup";
 import { ProductRow } from "@coco/shared/storefront/ProductRow";
 import { StorefrontHeader, StorefrontRoundButton } from "@coco/shared/storefront/StorefrontHeader";
-import { buildStorefrontData, isGroup } from "@coco/shared/storefront/rows";
+import { buildStorefrontData, isGroup, isSmallStore } from "@coco/shared/storefront/rows";
 import {
 	ActivityIndicator,
 	Animated,
@@ -115,7 +115,10 @@ const Detail = ({ business }: { business: Business }) => {
 	const addToCart = useAddToCart(business.id);
 	const incrementItem = useAppStore((s) => s.incrementItem);
 	const decrementItem = useAppStore((s) => s.decrementItem);
-	const cart = useAppStore((s) => s.cart);
+	const productCart = useAppStore((s) => s.cart);
+	const serviceCart = useAppStore((s) => s.serviceCart);
+	const cart = useMemo(() => [...productCart, ...serviceCart], [productCart, serviceCart]);
+	const [tab, setTab] = useState<"product" | "service">("product");
 	const [searching, setSearching] = useState(false);
 	const [query, setQuery] = useState("");
 	const listRef = useRef<SectionList<any>>(null);
@@ -160,7 +163,17 @@ const Detail = ({ business }: { business: Business }) => {
 
 	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 
-	const data = useMemo(() => buildStorefrontData(sections, query), [sections, query]);
+	// Con productos y servicios a la vez: dos pestañas. La búsqueda mira en ambos.
+	const mixed = useMemo(() => {
+		const kinds = new Set(sections.flatMap((s) => s.products.map((p) => p.kind)));
+		return kinds.size > 1;
+	}, [sections]);
+	const kind = mixed && !searching ? tab : undefined;
+	const data = useMemo(() => buildStorefrontData(sections, query, kind), [sections, query, kind]);
+	const small = useMemo(
+		() => isSmallStore(sections.map((s) => ({ ...s, products: s.products.filter((p) => !kind || p.kind === kind) }))),
+		[sections, kind],
+	);
 	const dataRef = useRef(data);
 	dataRef.current = data;
 
@@ -318,7 +331,7 @@ const Detail = ({ business }: { business: Business }) => {
 					topInset={barInset}
 					opacity={fade}
 					interactive={collapsed}
-					titles={data.map((s) => s.title)}
+					titles={small ? [] : data.map((s) => s.title)}
 					activeIndex={activeIndex}
 					onSelect={selectSection}
 					onBack={() => navigation.goBack()}
@@ -340,7 +353,31 @@ const Detail = ({ business }: { business: Business }) => {
 					setTimeout(() => listRef.current?.scrollToLocation({ sectionIndex: activeIndex, itemIndex: 0, viewOffset: barTotal, animated: true }), 100);
 				}}
 				ListHeaderComponent={
-					searching ? undefined : header
+					searching ? undefined : (
+						<View>
+							{header}
+							{mixed && (
+								<View style={styles.tabs}>
+									{(["product", "service"] as const).map((t) => (
+										<TouchableOpacity
+											key={t}
+											onPress={() => {
+												setTab(t);
+												setActiveIndex(0);
+											}}
+											style={[styles.tab, { backgroundColor: tab === t ? colors.clientBg : colors.inputBg }]}
+											accessibilityRole="tab"
+											accessibilityState={{ selected: tab === t }}
+										>
+											<Text style={{ color: tab === t ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+												{t === "product" ? "Productos" : "Servicios"}
+											</Text>
+										</TouchableOpacity>
+									))}
+								</View>
+							)}
+						</View>
+					)
 				}
 				stickySectionHeadersEnabled={false}
 				refreshControl={
@@ -435,6 +472,8 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		fontSize: FontSize.md,
 	},
+	tabs: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+	tab: { flex: 1, alignItems: "center", paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 	sectionTitle: {
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,

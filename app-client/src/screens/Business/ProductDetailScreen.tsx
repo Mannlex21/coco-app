@@ -3,10 +3,11 @@ import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-nat
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@coco/shared/components/Typography";
+import { Text, TextInput } from "@coco/shared/components/Typography";
+import { amountLabel } from "@coco/shared/core/productOptions";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
-import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ProductDetailView } from "@coco/shared/storefront/ProductDetailView";
 import { useProductSelection } from "@coco/shared/storefront/useProductSelection";
@@ -38,9 +39,13 @@ export const ProductDetailScreen = () => {
 	const insets = useSafeAreaInsets();
 	const { product, crossSells, loading, error } = useProductDetail(productId);
 	const addToCart = useAddToCart(business?.id ?? "");
-	const editing = useAppStore((s) => (editLineId ? s.cart.find((c) => c.lineId === editLineId) : undefined));
+	const editing = useAppStore((s) =>
+		editLineId ? [...s.cart, ...s.serviceCart].find((c) => c.lineId === editLineId) : undefined,
+	);
 	// Solo lo que tenía la línea al abrir: el carrito cambia al editar y no debe reiniciar la selección.
-	const [initial] = useState(() => (editing ? { modifiers: editing.modifiers, note: editing.note ?? "" } : undefined));
+	const [initial] = useState(() =>
+		editing ? { modifiers: editing.modifiers, note: editing.note ?? "", variantId: editing.variantId } : undefined,
+	);
 	const selection = useProductSelection(product, initial);
 
 	const [quantity, setQuantity] = useState(editing?.quantity ?? 1);
@@ -75,11 +80,14 @@ export const ProductDetailScreen = () => {
 	let footer = null;
 	if (product) {
 		const blocked = productBlockReason(business, product);
-		const unit = product.price + selection.modifiers.reduce((s, m) => s + m.price, 0);
+		const variant = selection.variant;
+		// Precio de la línea con la cantidad elegida (variante, mayoreo y extras).
 		// 99 es el tope de la plataforma cuando el negocio no fija uno; el inventario también limita.
-		const maxQty = Math.min(product.maxPerOrder ?? 99, product.stock ?? 99);
-		const canAdd = !blocked && !selection.missing;
-		const item = () => toCartItem(product, quantity, selection.modifiers, selection.note);
+		const maxQty = Math.min(product.maxPerOrder ?? 99, (variant ? variant.stock : product.stock) ?? product.maxPerOrder ?? 99);
+		const problem = selection.variantProblem ?? (selection.missing ? `Elige una opción en «${selection.missing.name}»` : null);
+		const canAdd = !blocked && !problem && quantity >= 1 && quantity <= maxQty;
+		const item = () => toCartItem(product, quantity, selection.modifiers, selection.note, variant);
+		const total = cartItemUnitPrice(item()) * quantity;
 		const submit = () =>
 			editing
 				? (useAppStore.getState().replaceCartLine(editing.lineId, item()), goBack())
@@ -96,9 +104,12 @@ export const ProductDetailScreen = () => {
 					},
 				]}
 			>
-				{!!selection.missing && !blocked && (
-					<Text style={{ color: colors.warning, fontSize: FontSize.xs, textAlign: "center" }}>
-						Elige una opción en «{selection.missing.name}»
+				{!blocked && (!!problem || quantity > maxQty || product.saleUnit !== "piece") && (
+					<Text style={{ color: problem || quantity > maxQty ? colors.warning : colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
+						{problem ??
+							(quantity > maxQty
+								? `Máximo ${maxQty}`
+								: `Total: ${amountLabel(product.saleUnit, quantity * product.unitStep)}`)}
 					</Text>
 				)}
 				<View style={styles.footerRow}>
@@ -111,7 +122,17 @@ export const ProductDetailScreen = () => {
 						>
 							<Ionicons name="remove" size={20} color={colors.textPrimaryLight} />
 						</TouchableOpacity>
-						<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
+						{/* Se puede teclear la cantidad (mayoreo). */}
+						<TextInput
+							value={quantity ? String(quantity) : ""}
+							onChangeText={(t) => setQuantity(Number(t.replace(/\D/g, "")))}
+							onEndEditing={() => setQuantity((q) => Math.min(Math.max(q, 1), Math.max(maxQty, 1)))}
+							keyboardType="number-pad"
+							maxLength={4}
+							selectTextOnFocus
+							style={[styles.qty, { color: colors.textPrimaryLight }]}
+							accessibilityLabel="Cantidad"
+						/>
 						<TouchableOpacity
 							onPress={() => setQuantity((q) => Math.min(maxQty, q + 1))}
 							style={styles.stepBtn}
@@ -133,7 +154,7 @@ export const ProductDetailScreen = () => {
 						activeOpacity={0.8}
 					>
 						<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
-							{blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(unit * quantity)}`}
+							{blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(total)}`}
 						</Text>
 					</TouchableOpacity>
 				</View>
@@ -166,6 +187,6 @@ const styles = StyleSheet.create({
 	// Misma altura que el botón de agregar (addBtn).
 	stepper: { flexDirection: "row", alignItems: "center", height: 48, gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
 	stepBtn: { padding: Spacing.xs },
-	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, minWidth: 24, textAlign: "center" },
+	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, minWidth: 36, padding: 0, textAlign: "center" },
 	addBtn: { flex: 1, height: 48, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 });

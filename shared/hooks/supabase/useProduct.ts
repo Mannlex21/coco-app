@@ -1,7 +1,11 @@
 import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
+	AttachmentKind,
+	PriceTier,
 	PriceType,
+	ProductVariant,
+	SaleUnit,
 	Product,
 	ProductKind,
 	Section,
@@ -13,6 +17,7 @@ import { useProductStore } from "@coco/shared/hooks/useProductStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { StorageRepository } from "../../infrastructure/supabase/StorageRepository";
 import { GENERIC_UPLOAD_ERROR, ImageUploadError } from "../../infrastructure/supabase/imageRules";
+import { hasNoStock } from "@coco/shared/core/productOptions";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 // Agotado por hoy y todavía vigente.
@@ -20,12 +25,23 @@ import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 export const isSoldOut = (product: Product) =>
 	(product.soldOutUntil !== null &&
 		product.soldOutUntil.getTime() > Date.now()) ||
-	(product.stock !== null && product.stock <= 0);
+	hasNoStock(product);
 
 // Borrador: producto sin sección. El cliente solo ve productos dentro de una sección,
 // así que se deriva de las secciones en vez de guardar otra bandera que pueda desfasarse
 // (p. ej. al borrar la última sección del producto).
 export const isDraft = (product: Product) => product.sectionIds.length === 0;
+
+export interface ProductOptionsInput {
+	saleUnit: SaleUnit;
+	unitStep: number;
+	priceTiers: PriceTier[];
+	variantNames: string[];
+	variants: (Omit<ProductVariant, "id"> & { id?: string; position: number })[];
+	extraImages: string[];
+	leadTimeHours: number | null;
+	attachmentKind: AttachmentKind | null;
+}
 
 export const useProduct = () => {
 	const supabase = useSupabaseContext();
@@ -101,6 +117,7 @@ export const useProduct = () => {
 						`
                         *,
                         product_sections(section_id),
+						product_variants(*),
 						product_modifiers(modifier_group_id, position)
                     `,
 					)
@@ -141,9 +158,10 @@ export const useProduct = () => {
 	);
 
 	const getProductById = useCallback(
-		async (productId: string) => {
+		// `fresh` salta la copia en memoria (justo después de guardar).
+		async (productId: string, fresh = false) => {
 			const productInMemory = products.find((p) => p.id === productId);
-			if (productInMemory) return productInMemory;
+			if (productInMemory && !fresh) return productInMemory;
 
 			try {
 				const { data, error: supabaseError } = await supabase
@@ -152,6 +170,7 @@ export const useProduct = () => {
 						`
                         *,
                         product_sections(section_id),
+						product_variants(*),
 						product_modifiers(modifier_group_id, position)
                     `,
 					)
@@ -199,6 +218,7 @@ export const useProduct = () => {
 			kind: ProductKind;
 			priceType: PriceType;
 			durationMinutes: number | null;
+			options: ProductOptionsInput;
 		},
 		// Se avisa en cuanto la fila existe, aunque un paso posterior falle: así el formulario
 		// reintenta ACTUALIZANDO ese producto en vez de crear otro.
@@ -237,7 +257,39 @@ export const useProduct = () => {
 				finalImageUrl = imageResult.url;
 			}
 
+			// Fotos nuevas (locales) de la galería extra y de las variantes: se suben antes de guardar.
+			const uploaded = new Map<string, string>();
+			const publish = async (uri: string) => {
+				if (!uri.startsWith("file://")) return uri;
+				const done = uploaded.get(uri);
+				if (done) return done;
+				const result = await storageRepository.uploadImage(
+					uri,
+					"merchants",
+					activeBusiness?.id || user.lastActiveBusinessId!,
+					["products"],
+					`extra-${Date.now()}-${uploaded.size}`,
+				);
+				if (result.error || !result.url) throw new ImageUploadError(result.error ?? GENERIC_UPLOAD_ERROR);
+				uploaded.set(uri, result.url);
+				return result.url;
+			};
+			const { options } = dataToSave;
+			const extraImages: string[] = [];
+			for (const uri of showImage ? options.extraImages : []) extraImages.push(await publish(uri));
+			const variants = [];
+			for (const v of options.variants) {
+				variants.push({ ...v, imageUrl: v.imageUrl ? await publish(v.imageUrl) : undefined });
+			}
+
 			const payload: any = {
+				sale_unit: options.saleUnit,
+				unit_step: options.unitStep,
+				price_tiers: options.priceTiers,
+				variant_names: options.variantNames,
+				extra_images: extraImages,
+				lead_time_hours: options.leadTimeHours,
+				attachment_kind: options.attachmentKind,
 				business_id: activeBusiness?.id,
 				name: dataToSave.name.trim(),
 				description: dataToSave.description.trim(),
@@ -247,7 +299,8 @@ export const useProduct = () => {
 				allow_note: dataToSave.kind === "service" ? false : dataToSave.allowNote === true,
 				is_available: dataToSave.isAvailable,
 				max_per_order: dataToSave.maxPerOrder,
-				stock: dataToSave.kind === "service" ? null : dataToSave.stock,
+				// Con variantes el inventario se lleva en cada una.
+				stock: dataToSave.kind === "service" || variants.length ? null : dataToSave.stock,
 				tags: dataToSave.tags,
 				compare_at_price: dataToSave.compareAtPrice,
 				calories: dataToSave.calories,
@@ -283,6 +336,35 @@ export const useProduct = () => {
 			if (!currentProductId)
 				throw new Error("No se pudo obtener el id del producto");
 			const savedProductId: string = currentProductId;
+
+			// Variantes: se quitan las que ya no están y las demás conservan su id (los carritos lo guardan).
+			const { data: oldVariants, error: oldError } = await supabase
+				.from("product_variants")
+				.select("id")
+				.eq("product_id", savedProductId);
+			if (oldError) throw oldError;
+			const kept = new Set(variants.map((v) => v.id).filter(Boolean));
+			const removed = (oldVariants ?? []).map((v) => v.id).filter((id) => !kept.has(id));
+			if (removed.length > 0) {
+				const { error: removeError } = await supabase.from("product_variants").delete().in("id", removed);
+				if (removeError) throw removeError;
+			}
+			for (const v of variants) {
+				const row = {
+					product_id: savedProductId,
+					value1: v.value1,
+					value2: v.value2,
+					price: v.price,
+					stock: v.stock,
+					image_url: v.imageUrl ?? null,
+					is_available: v.isAvailable,
+					position: v.position,
+				};
+				const { error: variantError } = v.id
+					? await supabase.from("product_variants").update(row).eq("id", v.id)
+					: await supabase.from("product_variants").insert(row);
+				if (variantError) throw variantError;
+			}
 
 			if (dataToSave.sectionIds) {
 				// Solo se quitan y agregan las secciones que cambiaron: borrar y recrear todo mandaba

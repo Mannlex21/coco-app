@@ -3,6 +3,7 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import {
 	GENERIC_UPLOAD_ERROR,
 	ImageUploadError,
+	checkAttachment,
 	detectImageType,
 	extensionFor,
 	translateUploadError,
@@ -101,6 +102,26 @@ export class StorageRepository {
 			return { url: fullPath, error: null };
 		} catch (err: any) {
 			return { url: null, error: err instanceof ImageUploadError ? err.message : GENERIC_UPLOAD_ERROR };
+		}
+	}
+
+	/** Adjunto de un pedido (PDF o imagen) en la carpeta privada del cliente. Devuelve la RUTA. */
+	async uploadAttachment(fileUri: string, userId: string, requestId: string): Promise<UploadResult> {
+		try {
+			const body = fileUri.startsWith("file://")
+				? await new File(fileUri).arrayBuffer()
+				: await (await fetch(fileUri)).arrayBuffer();
+			const checked = checkAttachment(new Uint8Array(body, 0, Math.min(body.byteLength, 16)), body.byteLength);
+			if ("error" in checked) return { url: null, error: checked.error };
+			const path = `customers/${userId}/attachments/${requestId}/file.${extensionFor(checked.type)}`;
+			const { error } = await this.supabase.storage
+				.from(PRIVATE_BUCKET)
+				.upload(path, body, { contentType: checked.type, upsert: true });
+			if (error) throw error;
+			return { url: path, error: null };
+		} catch (err) {
+			console.error("Error al subir el adjunto:", err);
+			return { url: null, error: "No se pudo subir el archivo. Inténtalo de nuevo." };
 		}
 	}
 

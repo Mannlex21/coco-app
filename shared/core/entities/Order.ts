@@ -56,6 +56,7 @@ export interface Order {
 	driverType?: DriverType;
 
 	items: OrderItem[];
+	attachmentPath?: string; // receta o archivo que adjuntó el cliente (bucket privado)
 	offeredCount: number; // independientes a quienes se ofreció el pedido
 	notes?: string;
 	driverNotes?: string; // Nota del cliente para el repartidor (solo envío a domicilio)

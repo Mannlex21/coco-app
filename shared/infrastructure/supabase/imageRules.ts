@@ -27,6 +27,7 @@ const EXTENSION: Record<string, string> = {
 	"image/webp": "webp",
 	"image/heic": "heic",
 	"image/heif": "heif",
+	"application/pdf": "pdf",
 };
 
 export const extensionFor = (type: string) => EXTENSION[type] ?? "bin";
@@ -85,4 +86,17 @@ export class ImageUploadError extends Error {
 		super(message);
 		this.name = "ImageUploadError";
 	}
+}
+
+// Adjuntos del cliente (receta, archivo a imprimir): PDF o imagen, mas chicos que un comprobante porque
+// se acumulan hasta 7 dias despues de cerrado el pedido.
+export const ATTACHMENT_MAX_BYTES = 5 * MiB;
+
+/** Tipo del adjunto por sus primeros bytes, o el aviso en español si no se puede subir. */
+export function checkAttachment(bytes: Uint8Array, size: number): { type: string } | { error: string } {
+	const isPdf = bytes.length >= 4 && ascii(bytes, 0, 4) === "%PDF";
+	const type = isPdf ? "application/pdf" : detectImageType(bytes);
+	if (!type) return { error: "Adjunta un PDF o una imagen." };
+	if (size > ATTACHMENT_MAX_BYTES) return { error: `El archivo pesa ${mb(size)} MB; el máximo es 5 MB.` };
+	return { type };
 }

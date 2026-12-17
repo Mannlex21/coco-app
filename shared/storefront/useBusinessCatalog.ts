@@ -3,6 +3,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { sectionProducts } from "@coco/shared/core/reorder";
 import type { Business, ModifierGroup, Product, Section } from "@coco/shared/core/entities";
+import { hasNoStock } from "@coco/shared/core/productOptions";
 import type { Tables } from "@coco/shared/core/database.types";
 
 type OptionRow = Tables<"modifier_options">;
@@ -10,6 +11,7 @@ type GroupRow = Tables<"modifier_groups"> & {
 	modifier_group_options: { position: number; modifier_options: OptionRow | null }[] | null;
 };
 export type ProductRow = Tables<"products"> & {
+	product_variants: Tables<"product_variants">[] | null;
 	product_modifiers: { position: number; modifier_groups: GroupRow | null }[] | null;
 };
 type SectionRow = Tables<"sections"> & {
@@ -17,7 +19,7 @@ type SectionRow = Tables<"sections"> & {
 };
 
 /** Columnas de un producto con sus grupos de modificadores y opciones, en su orden. */
-export const PRODUCT_SELECT = `*, product_modifiers(position, modifier_groups(*, modifier_group_options(position, modifier_options(*))))`;
+export const PRODUCT_SELECT = `*, product_variants(*), product_modifiers(position, modifier_groups(*, modifier_group_options(position, modifier_options(*))))`;
 
 const SELECT = `*, product_sections(position, products(${PRODUCT_SELECT}))`;
 
@@ -37,6 +39,7 @@ export const mapGroup = (g: GroupRow): ModifierGroup => ({
 			name: o.name,
 			extraPrice: o.extra_price ?? undefined,
 			isAvailable: o.is_available,
+			imageUrl: o.image_url ?? undefined,
 		})),
 });
 
@@ -48,7 +51,8 @@ export interface CatalogProduct extends Product {
  * El producto se personaliza (extras u instrucciones especiales): su «+» abre el detalle y cada variante es una línea
  * propia del carrito. Sin eso, el «+» suma unidades a una sola línea.
  */
-export const productHasOptions = (p: CatalogProduct) => p.groups.length > 0 || (p.allowNote && p.kind === "product");
+export const productHasOptions = (p: CatalogProduct) =>
+	p.groups.length > 0 || p.variants.length > 0 || (p.allowNote && p.kind === "product");
 
 /** Producto con sus grupos disponibles (los que tienen al menos una opción), en el orden del negocio. */
 export const toCatalogProduct = (p: ProductRow): CatalogProduct => {
@@ -68,7 +72,7 @@ export interface CatalogSection extends Omit<Section, "products"> {
 export const isOrderable = (p: Product) =>
 	p.isAvailable &&
 	(!p.soldOutUntil || p.soldOutUntil.getTime() <= Date.now()) &&
-	(p.stock === null || p.stock > 0);
+	!hasNoStock(p);
 
 /**
  * Catálogo que ve el cliente: solo secciones activas y dentro de su horario (se evalúa en la

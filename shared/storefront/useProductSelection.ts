@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import type { CartItemModifier } from "@coco/shared/hooks/useAppStore";
+import { isVariantOrderable } from "@coco/shared/core/productOptions";
 import type { CatalogProduct } from "./useBusinessCatalog";
 
 /** Lo que ya traía una línea del carrito al editarla. */
 export interface InitialSelection {
 	modifiers: CartItemModifier[];
 	note: string;
+	variantId?: string;
 }
 
 /** Opciones elegidas por grupo según los extras guardados en una línea (por id; en carritos viejos, por nombre). */
@@ -53,10 +55,30 @@ export const useProductSelection = (product: CatalogProduct | null, initial?: In
 		[product, picked],
 	);
 
+	// Variante: un valor por atributo (talla, color). Se completa al elegirlos todos.
+	const [chosenValues, setChosenValues] = useState<(string | null)[] | null>(null);
+	const initialVariant = product?.variants.find((v) => v.id === initial?.variantId);
+	const values = chosenValues ?? (initialVariant ? [initialVariant.value1, initialVariant.value2] : []);
+	const setValue = (index: number, value: string) => {
+		const next = [values[0] ?? null, values[1] ?? null];
+		next[index] = value;
+		setChosenValues(next);
+	};
+	const variant =
+		product?.variants.find((v) => v.value1 === values[0] && (v.value2 ?? null) === (values[1] ?? null)) ?? null;
+	/** Aviso si falta elegir la variante o la elegida ya no hay. */
+	const variantProblem = !product?.variants.length
+		? null
+		: !variant
+			? `Elige ${product.variantNames.join(" y ").toLowerCase() || "una opción"}`
+			: isVariantOrderable(variant)
+				? null
+				: "Esa combinación está agotada";
+
 	/** Primer grupo obligatorio al que aún le faltan opciones. */
 	const missing = product?.groups.find((g) => (picked[g.id]?.length ?? 0) < g.minSelectable);
 
-	return { picked, toggle, note, setNote, modifiers, missing };
+	return { picked, toggle, note, setNote, modifiers, missing, values, setValue, variant, variantProblem };
 };
 
 export type ProductSelection = ReturnType<typeof useProductSelection>;

@@ -55,7 +55,7 @@ export const OrdersScreen = () => {
 		const biz = businesses[item.businessId];
 		const isErrand = item.kind === "errand";
 		const when =
-			item.fulfillment === "service" && item.scheduledFor
+			item.scheduledFor
 				? formatAppointment(item.scheduledFor, biz?.timezone)
 				: formatDateTime(item.createdAt);
 		return (
@@ -75,7 +75,7 @@ export const OrdersScreen = () => {
 					{isErrand ? item.errandDescription : item.items.map((i) => `${i.quantity}× ${i.productName}`).join(", ")}
 				</Text>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-					{item.fulfillment === "service" ? "Cita · " : ""}
+					{item.fulfillment === "service" ? "Cita · " : item.scheduledFor ? "Encargo · " : ""}
 					{when} · #{shortOrderId(item.id)}
 				</Text>
 			</TouchableOpacity>

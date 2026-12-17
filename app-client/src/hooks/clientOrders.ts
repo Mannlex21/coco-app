@@ -4,9 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { mapOrder, type OrderItemRow } from "@coco/shared/core/mappers";
 import type { Business, ErrandPayment, ErrandType, Order } from "@coco/shared/core/entities";
+import type { PriceTier } from "@coco/shared/core/entities/Product";
 import type { Tables } from "@coco/shared/core/database.types";
 import { TABLES } from "@coco/shared/constants";
-import { useAppStore, cartItemUnitPrice, type CartItem } from "@coco/shared/hooks/useAppStore";
+import { useAppStore, cartItemUnitPrice, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useClientStore } from "@/hooks/useClientStore";
@@ -156,6 +157,10 @@ export interface NewOrderInput {
 	driverNotes?: string;
 	/** Marca de la solicitud: se reutiliza en los reintentos para no crear el pedido dos veces. */
 	requestId?: string;
+	/** Encargo: fecha y hora en que se quiere. */
+	scheduledFor?: Date | null;
+	/** Ruta privada de la receta o el archivo ya subido. */
+	attachmentPath?: string | null;
 }
 
 export interface NewBookingInput {
@@ -170,9 +175,9 @@ export interface NewBookingInput {
 
 const NO_LOCATION = { lat: 0, lng: 0 };
 
-/** Los precios del carrito ya no coinciden con el catálogo; trae los vigentes por id de producto. */
+/** Los precios del carrito ya no coinciden con el catálogo; trae los vigentes por línea. */
 export class PriceChangedError extends Error {
-	constructor(public prices: Record<string, number>) {
+	constructor(public prices: Record<string, CartPricePatch>) {
 		super("Los precios cambiaron");
 		this.name = "PriceChangedError";
 	}
@@ -203,8 +208,9 @@ export const useClientActions = () => {
 	// pausados o agotados, pero hacerlo después dejaría un pedido sin artículos.
 	// Un negocio cerrado no recibe pedidos de envío ni recoger aunque el carrito se haya armado
 	// con él abierto; las citas sí, porque se agendan para otro día (la base valida el horario).
-	const assertCartIsCurrent = async (cart: CartItem[], businessId: string, fulfillment: Order["fulfillment"]) => {
-		if (fulfillment !== "service") {
+	const assertCartIsCurrent = async (cart: CartItem[], businessId: string, fulfillment: Order["fulfillment"], scheduled = false) => {
+		// Un encargo se programa: no importa si el negocio está cerrado ahora.
+		if (fulfillment !== "service" && !scheduled) {
 			const { data: biz, error: bizError } = await supabase
 				.from(TABLES.BUSINESSES)
 				.select("isOpen")
@@ -217,7 +223,7 @@ export const useClientActions = () => {
 		}
 		const { data, error } = await supabase
 			.from("products")
-			.select("id, name, price, is_available, sold_out_until, max_per_order, stock")
+			.select("id, name, price, price_tiers, is_available, sold_out_until, max_per_order, stock, product_variants(id, price, stock, is_available)")
 			.in("id", cart.map((c) => c.productId));
 		if (error) throw error;
 		const byId = new Map((data ?? []).map((p) => [p.id, p]));
@@ -227,11 +233,16 @@ export const useClientActions = () => {
 			if (!p || !p.is_available || soldOut) {
 				throw new Error(`${item.productName} ya no está disponible. Quítalo del carrito para continuar.`);
 			}
-			if (p.stock != null && item.quantity > p.stock) {
+			const variant = p.product_variants.find((v) => v.id === item.variantId);
+			if (p.product_variants.length > 0 && !variant?.is_available) {
+				throw new Error(`${item.productName} ya no está disponible. Quítalo del carrito y elige otra opción.`);
+			}
+			const stock = variant ? variant.stock : p.stock;
+			if (stock != null && item.quantity > stock) {
 				throw new Error(
-					p.stock === 0
+					stock === 0
 						? `${item.productName} se agotó. Quítalo del carrito para continuar.`
-						: `${item.productName} solo tiene ${p.stock} disponibles.`,
+						: `${item.productName} solo tiene ${stock} disponibles.`,
 				);
 			}
 			if (p.max_per_order != null && item.quantity > p.max_per_order) {
@@ -239,17 +250,21 @@ export const useClientActions = () => {
 			}
 		}
 		// Precios que el negocio cambió desde que se armó el carrito: no se crea nada y se avisa con los nuevos.
-		const changed: Record<string, number> = {};
+		const changed: Record<string, CartPricePatch> = {};
 		for (const item of cart) {
-			const price = Number(byId.get(item.productId)?.price);
-			if (price !== item.productPrice) changed[item.productId] = price;
+			const p = byId.get(item.productId)!;
+			const own = p.product_variants.find((v) => v.id === item.variantId)?.price;
+			const price = Number(own ?? p.price);
+			const tiers = own == null ? (p.price_tiers as unknown as PriceTier[]) : [];
+			const tiersChanged = tiers.map((t) => `${t.min}:${t.price}`).join() !== (item.priceTiers ?? []).map((t) => `${t.min}:${t.price}`).join();
+			if (price !== item.productPrice || tiersChanged) changed[item.lineId] = { productPrice: price, priceTiers: tiers };
 		}
 		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
 
-	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId }: NewOrderInput) => {
+	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPath = null }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
-		await assertCartIsCurrent(cart, business.id, fulfillment);
+		await assertCartIsCurrent(cart, business.id, fulfillment, !!scheduledFor);
 
 		const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 
@@ -273,6 +288,8 @@ export const useClientActions = () => {
 				notes: notes.trim() || null,
 				driver_notes: fulfillment === "delivery" ? driverNotes.trim() || null : null,
 				request_id: requestId,
+				scheduled_for: scheduledFor?.toISOString() ?? null,
+				attachment_path: attachmentPath,
 			})
 			.select("id")
 			.single();
@@ -306,6 +323,7 @@ export const useClientActions = () => {
 				product_name: i.productName,
 				quantity: i.quantity,
 				price_at_order: i.productPrice,
+				variant_id: i.variantId ?? null,
 				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price })),
 				note: i.note ?? null,
 			})),
@@ -316,7 +334,7 @@ export const useClientActions = () => {
 			throw itemsError;
 		}
 
-		clearCart();
+		clearCart("product");
 		await reload(orderId);
 		return orderId;
 	};
@@ -335,7 +353,7 @@ export const useClientActions = () => {
 			p_request_id: requestId,
 		});
 		if (error) throw error;
-		clearCart();
+		clearCart("service");
 		await reload(data as string);
 		return data as string;
 	};

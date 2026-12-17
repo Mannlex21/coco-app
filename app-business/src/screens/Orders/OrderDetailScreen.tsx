@@ -130,6 +130,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const timezone = useBusinessTimezone();
 	// Comprobante del cliente: ruta del bucket privado (o URL pública antigua) → URL firmada.
 	const depositProofUrl = usePrivateMediaUrl(order?.depositPaidAt ? undefined : order?.depositProofUrl);
+	// Archivo o receta que adjuntó el cliente (se borra días después de cerrar el pedido).
+	const attachmentUrl = usePrivateMediaUrl(order?.attachmentPath);
 
 	// Permisos del trabajador (el dueño tiene todos); la base los vuelve a validar.
 	const isOwner = useIsOwner();
@@ -185,7 +187,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	// Recoger en el negocio y las citas no llevan repartidor: las cierra el propio negocio.
 	const hasDriver = order.fulfillment === "delivery";
 	const isService = order.fulfillment === "service";
-	const hasDeposit = isService && order.depositAmount > 0;
+	// Citas: apartado. Encargos (entrega programada): anticipo.
+	const hasDeposit = order.depositAmount > 0;
+	const depositWord = isService ? "apartado" : "anticipo";
 	// Cita confirmada cuya hora ya llegó: se puede marcar la inasistencia del cliente.
 	const canMarkNoShow =
 		isService &&
@@ -468,6 +472,34 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
+				{!isService && order.scheduledFor && (
+					<Card colors={colors}>
+						<Text style={[styles.cardTitle, { color: colors.textSecondaryLight }]}>ENCARGO</Text>
+						<Text style={[styles.strong, { color: colors.textPrimaryLight }]}>
+							{formatAppointment(order.scheduledFor, timezone)}
+						</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							{order.fulfillment === "pickup" ? "El cliente lo recoge en esa fecha" : "Entrégalo en esa fecha"}
+						</Text>
+					</Card>
+				)}
+
+				{!!order.attachmentPath && (
+					<Card colors={colors}>
+						<Text style={[styles.cardTitle, { color: colors.textSecondaryLight }]}>ARCHIVO DEL CLIENTE</Text>
+						{attachmentUrl ? (
+							<TouchableOpacity onPress={() => Linking.openURL(attachmentUrl)} accessibilityRole="button">
+								<Text style={{ color: colors.businessBg, fontWeight: FontWeight.semibold }}>Ver archivo o receta</Text>
+							</TouchableOpacity>
+						) : (
+							<Text style={{ color: colors.textSecondaryLight }}>Cargando archivo…</Text>
+						)}
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+							Si no se lee bien o no es válido, cancela el pedido y escribe el motivo.
+						</Text>
+					</Card>
+				)}
+
 				{hasDeposit && (
 					<Card colors={colors}>
 						<Text
@@ -476,7 +508,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								{ color: colors.textSecondaryLight },
 							]}
 						>
-							APARTADO
+							{depositWord.toUpperCase()}
 						</Text>
 						<Text
 							style={[
@@ -501,7 +533,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								: order.depositReportedAt
 									? "El cliente avisó que ya depositó: revisa tu cuenta y confírmalo"
 									: order.depositDueAt
-									? `Pendiente: si no se paga antes de las ${formatTimeIn(order.depositDueAt, timezone)}, el horario se libera`
+									? `Pendiente: si no se paga antes de las ${formatTimeIn(order.depositDueAt, timezone)}, ${isService ? "el horario se libera" : "el encargo se cancela"}`
 									: "Pendiente: el cliente lo paga por transferencia"}
 						</Text>
 						{(order.noShow || order.status !== "cancelled") && (
@@ -513,7 +545,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							>
 								{order.noShow
 									? "El cliente no asistió: el apartado se conserva."
-									: "Si el cliente no asiste a su cita, el apartado se conserva."}
+									: isService
+										? "Si el cliente no asiste a su cita, el apartado se conserva."
+										: "Al entregar solo se cobra el resto."}
 							</Text>
 						)}
 						{!!depositProofUrl && (
@@ -545,7 +579,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					/>
 				)}
 
-				{canDeposit && isService && (
+				{canDeposit && (
 					<RefundCard
 						order={order}
 						loading={loadings.action}
@@ -673,6 +707,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							{ backgroundColor: colors.borderLight },
 						]}
 					/>
+					{!isService && hasDeposit && !!order.depositPaidAt && (
+						<AmountRow label="Anticipo pagado" value={-order.depositAmount} colors={colors} />
+					)}
 					<AmountRow
 						label="Total"
 						value={order.total}
@@ -982,7 +1019,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							>
 								{order.depositPaidAt
 									? "Marcar como no recibido"
-									: "Confirmar apartado recibido"}
+									: `Confirmar ${depositWord} recibido`}
 							</Text>
 						</TouchableOpacity>
 					)}

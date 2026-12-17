@@ -119,11 +119,16 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const groupId = pickedGroup ?? categoryGroups.find((g) => g.categories.some((c) => c.id === form.category))?.id ?? null;
 	const hasDelivery = modes.includes("delivery");
 	const hasService = modes.includes("service");
-	// Un negocio vende productos (envío / recoger) o da servicios con cita: son flujos distintos y no se mezclan.
-	const kind: "products" | "services" = hasService ? "services" : "products";
-	const chooseKind = (next: "products" | "services") => {
-		if (next === kind) return;
-		setModes(next === "services" ? ["service"] : ["delivery", "pickup"]);
+	// Puede vender productos (envío / recoger), dar servicios con cita o las dos cosas: son dos listas en su tienda.
+	const hasProducts = hasDelivery || modes.includes("pickup");
+	const toggleProducts = () => {
+		if (hasProducts && !hasService) return;
+		setModes(hasProducts ? ["service"] : ["delivery", "pickup", ...modes.filter((m) => m === "service")]);
+		clearError("modes");
+	};
+	const toggleServices = () => {
+		if (hasService && !hasProducts) return;
+		setModes(hasService ? modes.filter((m) => m !== "service") : [...modes, "service"]);
 	};
 
 	const toggle = <T,>(list: T[], item: T) =>
@@ -231,8 +236,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		const addressProblems = validateAddressFields(addressParts);
 		setAddressErrors(addressProblems);
 		// Pedido mínimo y tiempo de preparación solo aplican a quien vende productos.
-		if (!hasService && (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180)) found.prep = "Escribe un número de minutos entre 5 y 180.";
-		if (!hasService && (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0)) found.minOrder = "El pedido mínimo debe ser 0 o mayor.";
+		if (hasProducts && (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180)) found.prep = "Escribe un número de minutos entre 5 y 180.";
+		if (hasProducts && (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0)) found.minOrder = "El pedido mínimo debe ser 0 o mayor.";
 		if (modes.length === 0) found.modes = "Elige al menos una forma de entregar tus productos.";
 		if (hasService && places.length === 0) found.places = "Indica dónde atiendes: en tu negocio o con visita a domicilio.";
 		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
@@ -624,15 +629,17 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						Tipo de negocio
 					</Text>
 					<View style={styles.chipWrapper}>
-						{chip("Vendo productos", kind === "products", () => chooseKind("products"))}
-						{chip("Doy servicios con cita", kind === "services", () => chooseKind("services"))}
+						{chip("Vendo productos", hasProducts, toggleProducts)}
+						{chip("Doy servicios con cita", hasService, toggleServices)}
 					</View>
 					<Text style={[styles.hint, { color: subTextColor }]}>
-						{kind === "services"
-							? "Tus clientes agendan una cita en el horario que atiendes."
-							: "Tus clientes piden por la app y recogen o reciben su pedido."}
+						{hasProducts && hasService
+							? "Tu tienda tendrá dos pestañas: Productos (se piden) y Servicios (se agendan)."
+							: hasService
+								? "Tus clientes agendan una cita en el horario que atiendes."
+								: "Tus clientes piden por la app y recogen o reciben su pedido."}
 					</Text>
-					{kind === "products" && (
+					{hasProducts && (
 						<>
 							<Text style={[styles.label, { color: subTextColor, marginTop: 22 }]}>
 								Cómo entregas tus productos
@@ -834,7 +841,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					</>
 				)}
 
-				{!hasService && (
+				{hasProducts && (
 				<View style={[styles.section, { borderColor }]}>
 				<Text style={[styles.sectionTitle, { color: textColor }]}>Pedidos</Text>
 				<InputField

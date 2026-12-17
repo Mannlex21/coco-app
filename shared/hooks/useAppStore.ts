@@ -1,3 +1,5 @@
+import { tierPrice } from "@coco/shared/core/productOptions";
+import type { AttachmentKind, PriceTier, SaleUnit } from "@coco/shared/core/entities/Product";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import * as SecureStore from "expo-secure-store";
@@ -32,14 +34,25 @@ export interface CartItem {
 	durationMinutes?: number | null;
 	/** Servicio con precio aproximado: el negocio fija el final al cerrar. */
 	isEstimate?: boolean;
+	variantId?: string;
+	/** Mayoreo: el precio unitario baja desde cierta cantidad. */
+	priceTiers?: PriceTier[];
+	/** Venta a granel: cada unidad de `quantity` es un paso de esta medida. */
+	sale?: { unit: SaleUnit; step: number };
+	/** Por encargo: horas mínimas de anticipación. */
+	leadTimeHours?: number | null;
+	attachmentKind?: AttachmentKind | null;
 }
 
-export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "") =>
-	[productId, modifiers.map((m) => m.name).sort().join("|"), note.trim()].join("::");
+/** Lo que se actualiza de una línea cuando el negocio cambia precios. */
+export type CartPricePatch = Pick<CartItem, "productPrice" | "priceTiers">;
+
+export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "", variantId = "") =>
+	[productId, modifiers.map((m) => m.name).sort().join("|"), note.trim(), variantId].join("::");
 
 /** Precio de una unidad con sus extras. */
 export const cartItemUnitPrice = (item: CartItem) =>
-	item.productPrice + item.modifiers.reduce((sum, m) => sum + m.price, 0);
+	tierPrice(item.productPrice, item.priceTiers ?? [], item.quantity) + item.modifiers.reduce((sum, m) => sum + m.price, 0);
 
 export interface AppState {
 	user: User | null;
@@ -63,6 +76,11 @@ export interface AppState {
 	/** Nota para el negocio, a nivel pedido (no por producto). */
 	cartNote: string;
 	setCartNote: (note: string) => void;
+	/** Citas por agendar: lista aparte del carrito de productos; ninguna borra a la otra. */
+	serviceCart: CartItem[];
+	serviceBusinessId: string | null;
+	serviceNote: string;
+	setServiceNote: (note: string) => void;
 	/** Nota para el repartidor (solo envío a domicilio). */
 	cartDriverNote: string;
 	setCartDriverNote: (note: string) => void;
@@ -70,11 +88,12 @@ export interface AppState {
 	removeFromCart: (lineId: string) => void;
 	/** Cambia una línea por otra (editar extras o nota); si la nueva ya existe, se suman las cantidades. */
 	replaceCartLine: (oldLineId: string, item: CartItem) => void;
-	/** Pone al día el precio de los productos del carrito (por id de producto) cuando el negocio los cambió. */
-	updateCartPrices: (prices: Record<string, number>) => void;
+	/** Pone al día los precios (por línea) cuando el negocio los cambió. */
+	updateCartPrices: (prices: Record<string, CartPricePatch>) => void;
 	incrementItem: (lineId: string) => void;
 	decrementItem: (lineId: string) => void;
-	clearCart: () => void;
+	/** Sin tipo vacía las dos listas (cierre de sesión). */
+	clearCart: (kind?: CartItem["kind"]) => void;
 	cartTotal: () => number;
 	cartCount: () => number;
 	/** app-business: con qué cuenta se trabaja, la de dueño (negocios propios) o la de empleado (negocios donde trabajo). */
@@ -94,6 +113,16 @@ const secureStorage = {
 	removeItem: async (name: string): Promise<void> => {
 		await SecureStore.deleteItemAsync(name);
 	},
+};
+
+/** Aplica un cambio a la lista que tiene la línea; si queda vacía, suelta su negocio y sus notas. */
+const withList = (state: AppState, lineId: string, change: (list: CartItem[]) => CartItem[]): Partial<AppState> => {
+	const service = state.serviceCart.some((c) => c.lineId === lineId);
+	const next = change(service ? state.serviceCart : state.cart);
+	if (service) {
+		return next.length ? { serviceCart: next } : { serviceCart: next, serviceBusinessId: null, serviceNote: "" };
+	}
+	return next.length ? { cart: next } : { cart: next, cartBusinessId: null, cartNote: "", cartDriverNote: "" };
 };
 
 export const useAppStore = create<AppState>()(
@@ -126,92 +155,79 @@ export const useAppStore = create<AppState>()(
 			cartDriverNote: "",
 			setCartDriverNote: (cartDriverNote) => set({ cartDriverNote }),
 
-			// El carrito es de un solo negocio y de un solo tipo (productos o servicios): al cambiar
-			// cualquiera de los dos se reemplaza. La pantalla pide confirmación antes de llamar.
+			serviceCart: [],
+			serviceBusinessId: null,
+			serviceNote: "",
+			setServiceNote: (serviceNote) => set({ serviceNote }),
+
+			// Cada lista es de un solo negocio: al cambiar de negocio se reemplaza esa lista (la pantalla pide
+			// confirmación antes de llamar).
 			addToCart: (item, businessId) =>
 				set((state) => {
-					const sameBusiness = state.cartBusinessId === businessId;
-					const sameKind = state.cart.every((c) => c.kind === item.kind);
-					if (!sameBusiness || !sameKind) {
-						return { cart: [item], cartBusinessId: businessId, cartNote: "", cartDriverNote: "" };
+					const service = item.kind === "service";
+					const list = service ? state.serviceCart : state.cart;
+					if ((service ? state.serviceBusinessId : state.cartBusinessId) !== businessId) {
+						return service
+							? { serviceCart: [item], serviceBusinessId: businessId, serviceNote: "" }
+							: { cart: [item], cartBusinessId: businessId, cartNote: "", cartDriverNote: "" };
 					}
-					const existing = state.cart.find((c) => c.lineId === item.lineId);
-					if (existing) {
-						const max = item.maxPerOrder ?? Infinity;
-						return {
-							cart: state.cart.map((c) =>
-								c.lineId === item.lineId
-									? { ...c, quantity: Math.min(c.quantity + item.quantity, max) }
-									: c,
-							),
-						};
-					}
-					return { cart: [...state.cart, item], cartBusinessId: businessId };
+					const max = item.maxPerOrder ?? Infinity;
+					const next = list.some((c) => c.lineId === item.lineId)
+						? list.map((c) =>
+								c.lineId === item.lineId ? { ...c, quantity: Math.min(c.quantity + item.quantity, max) } : c,
+							)
+						: [...list, item];
+					return service ? { serviceCart: next } : { cart: next };
 				}),
 
 			updateCartPrices: (prices) =>
-				set((state) => ({
-					cart: state.cart.map((c) =>
-						prices[c.productId] != null ? { ...c, productPrice: prices[c.productId] } : c,
-					),
-				})),
+				set((state) => {
+					const patch = (c: CartItem) => ({ ...c, ...prices[c.lineId] });
+					return { cart: state.cart.map(patch), serviceCart: state.serviceCart.map(patch) };
+				}),
 
 			replaceCartLine: (oldLineId, item) =>
-				set((state) => {
-					const others = state.cart.filter((c) => c.lineId !== oldLineId);
-					const duplicate = others.some((c) => c.lineId === item.lineId);
-					if (duplicate) {
+				set((state) =>
+					withList(state, oldLineId, (list) => {
+						const others = list.filter((c) => c.lineId !== oldLineId);
+						if (!others.some((c) => c.lineId === item.lineId)) {
+							return list.map((c) => (c.lineId === oldLineId ? item : c));
+						}
 						const max = item.maxPerOrder ?? Infinity;
-						return {
-							cart: others.map((c) =>
-								c.lineId === item.lineId ? { ...c, quantity: Math.min(c.quantity + item.quantity, max) } : c,
-							),
-						};
-					}
-					return { cart: state.cart.map((c) => (c.lineId === oldLineId ? item : c)) };
-				}),
+						return others.map((c) =>
+							c.lineId === item.lineId ? { ...c, quantity: Math.min(c.quantity + item.quantity, max) } : c,
+						);
+					}),
+				),
 
 			removeFromCart: (lineId) =>
-				set((state) => {
-					const newCart = state.cart.filter((c) => c.lineId !== lineId);
-					return {
-						cart: newCart,
-						cartBusinessId: newCart.length === 0 ? null : state.cartBusinessId,
-						cartNote: newCart.length === 0 ? "" : state.cartNote,
-						cartDriverNote: newCart.length === 0 ? "" : state.cartDriverNote,
-					};
-				}),
+				set((state) => withList(state, lineId, (list) => list.filter((c) => c.lineId !== lineId))),
 
 			incrementItem: (lineId) =>
-				set((state) => ({
-					cart: state.cart.map((c) =>
-						c.lineId === lineId && c.quantity < (c.maxPerOrder ?? Infinity)
-							? { ...c, quantity: c.quantity + 1 }
-							: c,
+				set((state) =>
+					withList(state, lineId, (list) =>
+						list.map((c) =>
+							c.lineId === lineId && c.quantity < (c.maxPerOrder ?? Infinity)
+								? { ...c, quantity: c.quantity + 1 }
+								: c,
+						),
 					),
-				})),
+				),
 
 			decrementItem: (lineId) =>
-				set((state) => {
-					const item = state.cart.find((c) => c.lineId === lineId);
-					if (!item) return state;
-					if (item.quantity <= 1) {
-						const newCart = state.cart.filter((c) => c.lineId !== lineId);
-						return {
-							cart: newCart,
-							cartBusinessId: newCart.length === 0 ? null : state.cartBusinessId,
-						cartNote: newCart.length === 0 ? "" : state.cartNote,
-						cartDriverNote: newCart.length === 0 ? "" : state.cartDriverNote,
-						};
-					}
-					return {
-						cart: state.cart.map((c) =>
-							c.lineId === lineId ? { ...c, quantity: c.quantity - 1 } : c,
+				set((state) =>
+					withList(state, lineId, (list) =>
+						list.flatMap((c) =>
+							c.lineId !== lineId ? [c] : c.quantity <= 1 ? [] : [{ ...c, quantity: c.quantity - 1 }],
 						),
-					};
-				}),
+					),
+				),
 
-			clearCart: () => set({ cart: [], cartBusinessId: null, cartNote: "", cartDriverNote: "" }),
+			clearCart: (kind) =>
+				set({
+					...(kind !== "service" && { cart: [], cartBusinessId: null, cartNote: "", cartDriverNote: "" }),
+					...(kind !== "product" && { serviceCart: [], serviceBusinessId: null, serviceNote: "" }),
+				}),
 
 			cartTotal: () =>
 				get().cart.reduce(
@@ -224,16 +240,33 @@ export const useAppStore = create<AppState>()(
 		}),
 		{
 			name: "coco-app-storage",
-			version: 1,
-			// La versión 0 guardaba el carrito sin extras ni líneas: se descarta.
-			migrate: (persisted: any, version) =>
-				version < 1 ? { ...persisted, cart: [], cartBusinessId: null } : persisted,
+			version: 2,
+			// La versión 0 guardaba el carrito sin extras ni líneas: se descarta. La 1 guardaba las citas
+			// en el mismo carrito que los productos: pasan a su propia lista.
+			migrate: (persisted: any, version) => {
+				if (version < 1) return { ...persisted, cart: [], cartBusinessId: null };
+				if (version < 2 && persisted.cart?.[0]?.kind === "service") {
+					return {
+						...persisted,
+						serviceCart: persisted.cart,
+						serviceBusinessId: persisted.cartBusinessId,
+						serviceNote: persisted.cartNote ?? "",
+						cart: [],
+						cartBusinessId: null,
+						cartNote: "",
+					};
+				}
+				return persisted;
+			},
 			storage: createJSONStorage(() => secureStorage),
 			partialize: (state) => ({
 				cart: state.cart,
 				cartBusinessId: state.cartBusinessId,
 				cartNote: state.cartNote,
 				cartDriverNote: state.cartDriverNote,
+				serviceCart: state.serviceCart,
+				serviceBusinessId: state.serviceBusinessId,
+				serviceNote: state.serviceNote,
 				themeMode: state.themeMode,
 				accessMode: state.accessMode,
 			}),
