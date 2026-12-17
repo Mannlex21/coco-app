@@ -12,6 +12,7 @@ import type {
 	SaleUnit,
 	PriceTier,
 	AttachmentKind,
+	AttachmentCount,
 	ServicePlace,
 	VehicleType,
 	BusinessPlan,
@@ -174,6 +175,7 @@ export const mapProduct = (
 	attachmentKind: row.attachment_kind as AttachmentKind | null,
 	attachmentLabel: row.attachment_label,
 	attachmentRequired: row.attachment_required,
+	attachmentCount: row.attachment_count as AttachmentCount,
 });
 
 export type OrderItemRow = Tables<"order_items"> & {
@@ -206,6 +208,7 @@ export const mapOrderItem = (row: OrderItemRow): OrderItem => {
 		note: row.note ?? undefined,
 		attachmentLabel: row.attachment_label ?? undefined,
 		attachmentPaths: row.attachment_paths ?? [],
+		attachmentUnits: (row.attachment_units ?? []) as { pages: number; copies: number }[],
 		subtotal: (row.price_at_order + modifiersTotal) * row.quantity,
 	};
 };

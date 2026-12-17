@@ -7,7 +7,7 @@ import type { Business, ErrandPayment, ErrandType, Order } from "@coco/shared/co
 import type { PriceTier } from "@coco/shared/core/entities/Product";
 import type { Tables } from "@coco/shared/core/database.types";
 import { TABLES } from "@coco/shared/constants";
-import { useAppStore, cartItemUnitPrice, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
+import { useAppStore, cartItemUnitPrice, countsFiles, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useClientStore } from "@/hooks/useClientStore";
@@ -328,6 +328,8 @@ export const useClientActions = () => {
 				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price })),
 				note: i.note ?? null,
 				attachment_paths: attachmentPaths[i.lineId] ?? [],
+				// Mismo orden que las rutas; la base comprueba que la cantidad cuadre.
+				attachment_units: countsFiles(i) ? i.attachments!.map((a) => ({ pages: i.countBy === "page" ? a.pages! : 1, copies: a.copies ?? 1 })) : [],
 			})),
 		);
 		if (itemsError) {

@@ -38,6 +38,7 @@ export interface OrderItem {
 	note?: string; // instrucción del cliente para este artículo
 	attachmentLabel?: string; // qué pedía el producto
 	attachmentPaths: string[]; // archivos de este renglón (bucket privado)
+	attachmentUnits: { pages: number; copies: number }[]; // en el mismo orden; vacío si la cantidad no sale de ellos
 	subtotal: number; // (unitPrice + modificadores) * quantity
 }
 

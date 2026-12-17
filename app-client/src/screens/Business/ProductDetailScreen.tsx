@@ -9,7 +9,7 @@ import { amountLabel, attachmentTitle } from "@coco/shared/core/productOptions";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
-import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
+import { attachmentUnits, cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ProductDetailView } from "@coco/shared/storefront/ProductDetailView";
 import { useProductSelection } from "@coco/shared/storefront/useProductSelection";
@@ -49,12 +49,17 @@ export const ProductDetailScreen = () => {
 		editing ? { modifiers: editing.modifiers, note: editing.note ?? "", variantId: editing.variantId } : undefined,
 	);
 	const selection = useProductSelection(product, initial);
+	const [chosen, setQuantity] = useState(editing?.quantity ?? 1);
 	const [files, setFiles] = useState(editing?.attachments ?? []);
 	const productCart = useAppStore((s) => s.cart);
 	const reusable = [...new Map(productCart.flatMap((c) => c.attachments ?? []).map((a) => [a.id, a])).values()];
 	const asked = product ? attachmentTitle(product) : null;
+	const countBy = asked ? product!.attachmentCount : "manual";
+	// Con archivos que cuentan (fotos, documentos) la cantidad sale de ellos.
+	const counted = countBy !== "manual" && files.length > 0;
+	const quantity = counted ? attachmentUnits(files, countBy) : chosen;
+	const unread = countBy === "page" ? files.find((f) => !f.pages) : undefined;
 
-	const [quantity, setQuantity] = useState(editing?.quantity ?? 1);
 	// Recomendados que ya se agregaron desde esta página (para mostrar la palomita).
 	const [added, setAdded] = useState<string[]>([]);
 
@@ -89,14 +94,17 @@ export const ProductDetailScreen = () => {
 		const variant = selection.variant;
 		// Precio de la línea con la cantidad elegida (variante, mayoreo y extras).
 		// 99 es el tope de la plataforma cuando el negocio no fija uno; el inventario también limita.
-		const maxQty = Math.min(product.maxPerOrder ?? 99, (variant ? variant.stock : product.stock) ?? product.maxPerOrder ?? 99);
+		const cap = product.maxPerOrder ?? (countBy === "manual" ? 99 : 999);
+		const maxQty = Math.min(cap, (variant ? variant.stock : product.stock) ?? cap);
 		const problem =
 			selection.variantProblem ??
 			(selection.missing
 				? `Elige una opción en «${selection.missing.name}»`
 				: asked && product.attachmentRequired && files.length === 0
 					? `Adjunta: ${asked}`
-					: null);
+					: unread
+						? `Escribe cuántas páginas tiene «${unread.name}»`
+						: null);
 		const canAdd = !blocked && !problem && quantity >= 1 && quantity <= maxQty;
 		const item = () => toCartItem(product, quantity, selection.modifiers, selection.note, variant, asked ? files : []);
 		const total = cartItemUnitPrice(item()) * quantity;
@@ -126,6 +134,12 @@ export const ProductDetailScreen = () => {
 					</Text>
 				)}
 				<View style={styles.footerRow}>
+					{counted ? (
+						<View style={[styles.stepper, styles.total, { backgroundColor: colors.inputBg }]}>
+							<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{countBy === "page" ? "hojas" : "pzas"}</Text>
+						</View>
+					) : (
 					<View style={[styles.stepper, { backgroundColor: colors.inputBg }]}>
 						<TouchableOpacity
 							onPress={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -160,6 +174,7 @@ export const ProductDetailScreen = () => {
 							/>
 						</TouchableOpacity>
 					</View>
+					)}
 					<TouchableOpacity
 						style={[styles.addBtn, { backgroundColor: colors.clientBg }, !canAdd && { opacity: 0.5 }]}
 						onPress={submit}
@@ -192,7 +207,7 @@ export const ProductDetailScreen = () => {
 			footer={footer}
 			attachmentSlot={
 				product && asked ? (
-					<AttachmentPicker title={asked} required={product.attachmentRequired} files={files} onChange={setFiles} reusable={reusable} />
+					<AttachmentPicker title={asked} countBy={countBy} required={product.attachmentRequired} files={files} onChange={setFiles} reusable={reusable} />
 				) : undefined
 			}
 		/>
@@ -207,6 +222,7 @@ const styles = StyleSheet.create({
 	footerRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	// Misma altura que el botón de agregar (addBtn).
 	stepper: { flexDirection: "row", alignItems: "center", height: 48, gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
+	total: { paddingHorizontal: Spacing.md },
 	stepBtn: { padding: Spacing.xs },
 	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, minWidth: 36, padding: 0, textAlign: "center" },
 	addBtn: { flex: 1, height: 48, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },

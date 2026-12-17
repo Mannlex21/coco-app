@@ -25,6 +25,8 @@ export interface PriceTier {
 	price: number;
 }
 export type AttachmentKind = "file" | "prescription";
+/** Cantidad de un producto con archivos: la elige el cliente, sale de cuántos archivos o de cuántas páginas. */
+export type AttachmentCount = "manual" | "file" | "page";
 
 export interface ProductVariant {
 	id: string;
@@ -70,4 +72,5 @@ export interface Product {
 	attachmentKind: AttachmentKind | null; // el cliente adjunta un archivo ('prescription' solo en datos antiguos)
 	attachmentLabel: string | null; // qué se le pide: «Receta médica», «Diseño»…
 	attachmentRequired: boolean;
+	attachmentCount: AttachmentCount;
 }

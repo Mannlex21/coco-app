@@ -12,7 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { cartItemUnitPrice, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
+import { cartItemUnitPrice, countsFiles, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ProductImage } from "@coco/shared/storefront/ProductImage";
 import { useDialog } from "@coco/shared/providers";
@@ -190,10 +190,9 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 					)}
 					{!!item.attachmentLabel && (
 						<Text
-							numberOfLines={2}
 							style={{ fontSize: FontSize.sm, color: !item.attachments && item.attachmentRequired ? colors.warning : colors.textSecondaryLight }}
 						>
-							📎 {item.attachmentLabel}: {item.attachments?.map((a) => a.name).join(", ") ?? (item.attachmentRequired ? "falta adjuntar" : "sin archivo")}
+							📎 {item.attachmentLabel}: {item.attachments?.map((a) => (countsFiles(item) ? `${a.name} (${item.countBy === "page" ? `${a.pages} pág × ` : "×"}${a.copies ?? 1})` : a.name)).join(", ") ?? (item.attachmentRequired ? "falta adjuntar" : "sin archivo")}
 						</Text>
 					)}
 					{details.length > 0 && (
@@ -210,6 +209,16 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 
 			<View style={styles.lineBottom}>
 				<View style={styles.stepper}>
+					{countsFiles(item) ? (
+						<>
+							<TouchableOpacity onPress={() => useAppStore.getState().removeFromCart(item.lineId)} hitSlop={8} accessibilityLabel={`Quitar ${item.productName}`}>
+								<Ionicons name="trash-outline" size={26} color={colors.error} />
+							</TouchableOpacity>
+							<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{item.quantity}</Text>
+							<Text onPress={onOpen} accessibilityRole="button" style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Cambiar</Text>
+						</>
+					) : (
+						<>
 					<TouchableOpacity onPress={() => decrementItem(item.lineId)} hitSlop={8}>
 						<Ionicons
 							name={item.quantity <= 1 ? "trash-outline" : "remove-circle-outline"}
@@ -221,6 +230,8 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 					<TouchableOpacity onPress={() => incrementItem(item.lineId)} disabled={atMax} hitSlop={8}>
 						<Ionicons name="add-circle-outline" size={26} color={atMax ? colors.borderLight : colors.textPrimaryLight} />
 					</TouchableOpacity>
+						</>
+					)}
 				</View>
 			</View>
 		</View>

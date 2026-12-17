@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FlatList, Modal, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
+import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useExclusiveGestures, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -10,8 +10,11 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
 const MAX_ZOOM = 4;
 const TAP_ZOOM = 2.5;
+/** Cuánto (px) o qué tan rápido hay que deslizar hacia abajo para cerrar. */
+const DISMISS_DISTANCE = 120;
+const DISMISS_VELOCITY = 900;
 
-/** Fotos a pantalla completa: se deslizan entre sí y se amplían con dos dedos o doble toque. */
+/** Fotos a pantalla completa: se deslizan entre sí, se amplían con dos dedos o doble toque y se cierran tocando lo oscuro o deslizando hacia abajo. */
 export const ImageViewer = ({ images, start, onClose }: { images: string[]; start: number; onClose: () => void }) => {
 	const { width, height } = useWindowDimensions();
 	const insets = useSafeAreaInsets();
@@ -33,7 +36,7 @@ export const ImageViewer = ({ images, start, onClose }: { images: string[]; star
 					showsHorizontalScrollIndicator={false}
 					onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
 					renderItem={({ item }) => (
-						<ZoomableImage uri={item} width={width} height={height} zoomed={zoomed} onZoomChange={setZoomed} />
+						<ZoomableImage uri={item} width={width} height={height} zoomed={zoomed} onZoomChange={setZoomed} onClose={onClose} />
 					)}
 				/>
 				<TouchableOpacity onPress={onClose} hitSlop={10} style={[styles.close, { top: insets.top + Spacing.sm }]} accessibilityRole="button" accessibilityLabel="Cerrar fotos">
@@ -49,16 +52,19 @@ export const ImageViewer = ({ images, start, onClose }: { images: string[]; star
 	);
 };
 
-const ZoomableImage = ({ uri, width, height, zoomed, onZoomChange }: {
+const ZoomableImage = ({ uri, width, height, zoomed, onZoomChange, onClose }: {
 	uri: string;
 	width: number;
 	height: number;
 	zoomed: boolean;
 	onZoomChange: (zoomed: boolean) => void;
+	onClose: () => void;
 }) => {
 	const scale = useSharedValue(1);
 	const x = useSharedValue(0);
 	const y = useSharedValue(0);
+	/** Ancho / alto de la foto; 0 mientras carga. */
+	const ratio = useSharedValue(0);
 
 	// La foto nunca se arrastra más allá de lo que sobresale de la pantalla.
 	const clamp = (value: number, size: number) => {
@@ -94,6 +100,22 @@ const ZoomableImage = ({ uri, width, height, zoomed, onZoomChange }: {
 			y.value = clamp(y.value + e.changeY, height);
 		},
 	});
+	// Deslizar hacia abajo cierra; de lado sigue siendo para cambiar de foto.
+	const dismiss = usePanGesture({
+		enabled: !zoomed,
+		maxPointers: 1,
+		activeOffsetY: 20,
+		failOffsetX: [-20, 20],
+		onUpdate: (e) => {
+			"worklet";
+			y.value = Math.max(0, e.translationY);
+		},
+		onDeactivate: (e) => {
+			"worklet";
+			if (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY) scheduleOnRN(onClose);
+			else y.value = withTiming(0);
+		},
+	});
 	const doubleTap = useTapGesture({
 		numberOfTaps: 2,
 		onActivate: () => {
@@ -105,13 +127,30 @@ const ZoomableImage = ({ uri, width, height, zoomed, onZoomChange }: {
 			scheduleOnRN(onZoomChange, next > 1);
 		},
 	});
-	const gesture = useSimultaneousGestures(pinch, pan, doubleTap);
+	// Un toque en las franjas que la foto no ocupa cierra. Ampliada no: ahí el dedo está explorando la foto.
+	const tap = useTapGesture({
+		onActivate: (e) => {
+			"worklet";
+			if (scale.value > 1.01 || !ratio.value) return;
+			const photoW = Math.min(width, height * ratio.value);
+			const outside = Math.abs(e.x - width / 2) > photoW / 2 || Math.abs(e.y - height / 2) > photoW / ratio.value / 2;
+			if (outside) scheduleOnRN(onClose);
+		},
+	});
+	// El toque sencillo espera a saber que no era doble.
+	const taps = useExclusiveGestures(doubleTap, tap);
+	const gesture = useSimultaneousGestures(pinch, pan, dismiss, taps);
 	const animated = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }] }));
 
 	return (
 		<GestureDetector gesture={gesture}>
 			<View style={{ width, height, overflow: "hidden" }}>
-				<Animated.Image source={{ uri }} style={[{ width, height }, animated]} resizeMode="contain" />
+				<Animated.Image
+					source={{ uri }}
+					style={[{ width, height }, animated]}
+					resizeMode="contain"
+					onLoad={(e) => (ratio.value = e.nativeEvent.source.width / e.nativeEvent.source.height)}
+				/>
 			</View>
 		</GestureDetector>
 	);

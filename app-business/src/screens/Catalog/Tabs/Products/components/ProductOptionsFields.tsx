@@ -244,6 +244,12 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices,
 						{chip("Sí", value.attachmentRequired, () => set({ attachmentRequired: true }))}
 						{chip("No", !value.attachmentRequired, () => set({ attachmentRequired: false }))}
 					</View>
+					{title("¿Cómo se cuenta la cantidad?")}
+					<View style={styles.row}>
+						{chip("La elige el cliente", value.attachmentCount === "manual", () => set({ attachmentCount: "manual" }))}
+						{chip("Por archivo (fotos)", value.attachmentCount === "file", () => set({ attachmentCount: "file" }))}
+						{chip("Por página (documentos)", value.attachmentCount === "page", () => set({ attachmentCount: "page" }))}
+					</View>
 				</>
 			)}
 		</View>

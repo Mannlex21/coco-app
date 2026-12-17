@@ -1782,6 +1782,7 @@ export type Database = {
           order_id: string
           attachment_label: string | null
           attachment_paths: string[]
+          attachment_units: Json
           price_at_order: number
           product_id: string
           product_name: string | null
@@ -1797,6 +1798,7 @@ export type Database = {
           order_id: string
           attachment_label?: string | null
           attachment_paths?: string[]
+          attachment_units?: Json
           price_at_order: number
           product_id: string
           product_name?: string | null
@@ -1811,6 +1813,7 @@ export type Database = {
           order_id?: string
           attachment_label?: string | null
           attachment_paths?: string[]
+          attachment_units?: Json
           price_at_order?: number
           product_id?: string
           product_name?: string | null
@@ -2561,6 +2564,7 @@ export type Database = {
           attachment_kind: string | null
           attachment_label: string | null
           attachment_required: boolean
+          attachment_count: string
           business_id: string
           calories: number | null
           compare_at_price: number | null
@@ -2593,6 +2597,7 @@ export type Database = {
           attachment_kind?: string | null
           attachment_label?: string | null
           attachment_required?: boolean
+          attachment_count?: string
           business_id: string
           calories?: number | null
           compare_at_price?: number | null
@@ -2624,6 +2629,7 @@ export type Database = {
           attachment_kind?: string | null
           attachment_label?: string | null
           attachment_required?: boolean
+          attachment_count?: string
           business_id?: string
           calories?: number | null
           compare_at_price?: number | null

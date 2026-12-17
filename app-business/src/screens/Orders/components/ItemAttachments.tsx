@@ -29,6 +29,7 @@ export const ItemAttachments = ({ item }: { item: OrderItem }) => {
 					<Ionicons name="document-attach-outline" size={16} color={colors.businessBg} />
 					<Text style={{ color: colors.businessBg, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
 						Ver archivo{item.attachmentPaths.length > 1 ? ` ${i + 1}` : ""}
+						{item.attachmentUnits[i] ? ` · ${item.attachmentUnits[i].pages > 1 ? `${item.attachmentUnits[i].pages} pág × ` : "× "}${item.attachmentUnits[i].copies}` : ""}
 					</Text>
 				</TouchableOpacity>
 			))}

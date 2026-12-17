@@ -28,12 +28,14 @@ export const toCartItem = (
 	attachmentLabel: attachmentTitle(product),
 	attachmentRequired: !!product.attachmentKind && product.attachmentRequired,
 	attachments: attachments.length ? attachments : undefined,
+	countBy: product.attachmentKind ? product.attachmentCount : undefined,
 	quantity,
 	kind: product.kind,
 	modifiers,
 	note: note.trim() || undefined,
 	// Tope efectivo de la línea: el del negocio y el inventario disponible (el servidor revisa lo mismo).
-	maxPerOrder: effectiveMax(product, variant),
+	// Contando por archivo o página el tope general no alcanza (la base usa el mismo).
+	maxPerOrder: effectiveMax(product, variant) ?? (product.attachmentKind && product.attachmentCount !== "manual" ? 999 : null),
 	imageUrl: variant?.imageUrl ?? product.imageUrl,
 	showImage: product.showImage,
 	durationMinutes: product.durationMinutes,

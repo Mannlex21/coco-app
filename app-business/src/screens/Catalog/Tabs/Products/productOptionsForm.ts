@@ -1,5 +1,5 @@
 // Estado del formulario para venta por unidad, mayoreo, variantes, fotos extra, encargos y adjuntos.
-import type { Product, SaleUnit } from "@coco/shared/core/entities/Product";
+import type { AttachmentCount, Product, SaleUnit } from "@coco/shared/core/entities/Product";
 import { attachmentTitle } from "@coco/shared/core/productOptions";
 import type { ProductOptionsInput } from "@coco/shared/hooks/supabase/useProduct";
 
@@ -33,6 +33,7 @@ export interface OptionsForm {
 	asksFile: boolean;
 	attachmentLabel: string;
 	attachmentRequired: boolean;
+	attachmentCount: AttachmentCount;
 }
 
 export const emptyOptions: OptionsForm = {
@@ -50,6 +51,7 @@ export const emptyOptions: OptionsForm = {
 	asksFile: false,
 	attachmentLabel: "",
 	attachmentRequired: true,
+	attachmentCount: "manual",
 };
 
 export const MAX_VARIANTS = 40;
@@ -99,6 +101,7 @@ export const optionsFromProduct = (p: Product): OptionsForm => {
 		asksFile: !!p.attachmentKind,
 		attachmentLabel: attachmentTitle(p) ?? "",
 		attachmentRequired: p.attachmentRequired,
+		attachmentCount: p.attachmentCount,
 	};
 };
 
@@ -146,5 +149,6 @@ export const toOptionsInput = (form: OptionsForm, isService: boolean): ProductOp
 		attachmentKind: !isService && form.asksFile ? "file" : null,
 		attachmentLabel: !isService && form.asksFile ? form.attachmentLabel.trim() : null,
 		attachmentRequired: form.attachmentRequired,
+		attachmentCount: !isService && form.asksFile ? form.attachmentCount : "manual",
 	};
 };

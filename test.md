@@ -971,6 +971,10 @@ Código hecho; falta compilar build nativo nuevo y probar en dispositivo.
 | S32-NEG1 | NEG | Cliente intenta archivo no PDF/imagen o >5 MB, un 11.º archivo, o producto sin archivo | Rechaza tipo/tamaño y el excedente de 10; si el producto es «Nada» no pide archivo; si el adjunto es opcional deja confirmar sin archivo; si es obligatorio bloquea sin archivo | UI | ⬜ |
 | S32-COR1 | COR | Compatibilidad: app anterior confirma con `orders.attachment_path` y app nueva consulta el pedido; app nueva confirma y app anterior consulta | La anterior ve `file.ext`; la nueva muestra los archivos por renglón y llena `orders.attachment_path` con el primero; apps instaladas deben actualizarse para ver los archivos por renglón | UI/SQL | ⬜ |
 | S32-UI3 | UI | app-client Mandados en tablet ancha (≥ 720) | Formulario en 2 columnas y botón limitado a 640 | UI | ⬜ |
+| S32-HP2 | HP | Producto «Por página»: elegir un PDF de 12 páginas con 2 copias | Muestra 12 páginas, cantidad 24 y total por hoja; el carrito no deja cambiar la cantidad con − y + y el negocio ve «12 pág × 2» | UI | ⬜ |
+| S32-HP3 | HP | Producto «Por archivo»: 3 fotos, la primera con 2 copias | Cantidad 4; el carrito y el pedido muestran las copias de cada foto | UI | ⬜ |
+| S32-NEG2 | NEG | PDF con contraseña, PDF dañado y cantidad alterada | El protegido se rechaza con aviso; el dañado pide las páginas; la base rechaza una cantidad que no cuadre | UI/SQL | ⬜ |
+| S32-UI4 | UI | Visor de fotos: tocar lo oscuro, deslizar hacia abajo, con y sin zoom | Cierra sin zoom; ampliada no cierra con esos gestos; deslizar de lado cambia de foto | UI | ⬜ |
 
 
 ## 7. Matriz de cobertura por tipo de caso
