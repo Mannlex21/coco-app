@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, Easing, StyleSheet, TouchableOpacity, type
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { signInWithRemembered, useBiometricAvailable, useBiometricStore } from "@coco/shared/hooks/useBiometricLock";
@@ -10,11 +11,23 @@ import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 /**
+ * Cuenta recordada que muestra el acceso. Mientras la sesión carga se conserva la que había: al entrar con huella se
+ * borra con el acceso aún en pantalla, que cambiaba al formulario y movía el logo del que parte la animación.
+ */
+const useShownAccount = () => {
+	const remembered = useBiometricStore((s) => s.remembered);
+	const loading = useAppStore((s) => s.isLoadingAuth);
+	const shown = useRef(remembered);
+	if (!loading) shown.current = remembered;
+	return shown.current;
+};
+
+/**
  * Estado del acceso rápido: si la última sesión se cerró con la huella activada, el acceso muestra solo "Entrar como …"
  * hasta que el usuario elige "Ingresar con otra cuenta". Mientras se consulta la huella del teléfono se asume que sí.
  */
 export const useQuickLogin = () => {
-	const remembered = useBiometricStore((s) => s.remembered);
+	const remembered = useShownAccount();
 	const available = useBiometricAvailable();
 	const [otherAccount, setOtherAccount] = useState(false);
 	return { quickLogin: !!remembered && available !== false && !otherAccount, otherAccount, setOtherAccount };
@@ -45,7 +58,7 @@ export const BiometricLoginCard = ({ onOther, onRegister }: { onOther: () => voi
 	const accent = useRoleColor();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
-	const remembered = useBiometricStore((s) => s.remembered);
+	const remembered = useShownAccount();
 	const [busy, setBusy] = useState(false);
 	const leave = useRef(new Animated.Value(0)).current;
 

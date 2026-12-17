@@ -12,7 +12,6 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -144,13 +143,8 @@ export const CheckoutScreen = () => {
 	const leadHours = isService ? 0 : Math.max(0, ...cart.map((i) => i.leadTimeHours ?? 0));
 	const scheduled = leadHours > 0;
 	const preorderDeposit = scheduled ? Math.round(subtotal * business.preorderDepositPercent) / 100 : 0;
-	const attachment = isService
-		? null
-		: cart.some((i) => i.attachmentKind === "prescription")
-			? "prescription"
-			: cart.some((i) => i.attachmentKind === "file")
-				? "file"
-				: null;
+	// Renglón al que le falta su archivo obligatorio (p. ej. se agregó antes de que el negocio lo pidiera).
+	const missingFile = isService ? undefined : cart.find((i) => (i.attachmentRequired ?? !!i.attachmentKind) && !i.attachments?.length);
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
 
 	// Lo que impide confirmar; la base vuelve a validarlo todo al crear el pedido.
@@ -166,38 +160,39 @@ export const CheckoutScreen = () => {
 		if (fulfillment === "delivery" && quote?.unavailable) return `${quote.unavailable}.`;
 		if (fulfillment === "service" && !at) return "Elige la fecha y hora de tu cita.";
 		if (scheduled && !when) return "Elige para cuándo quieres tu encargo.";
-		if (attachment && !file) return attachment === "prescription" ? "Adjunta la foto de tu receta." : "Adjunta tu archivo.";
+		if (missingFile) return `Abre «${missingFile.productName}» desde tu carrito y adjunta: ${missingFile.attachmentLabel ?? "tu archivo"}.`;
 		return null;
 	})();
 
-	const pickImage = async () => {
-		const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
-		const picked = result.assets?.[0];
-		if (!result.canceled && picked) setFile({ uri: picked.uri, name: picked.fileName ?? "imagen" });
-	};
-	const pickPdf = async () => {
-		const result = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true });
-		const picked = result.assets?.[0];
-		if (!result.canceled && picked) setFile({ uri: picked.uri, name: picked.name });
-	};
 
 	const submit = async () => {
 		if (problem || !fulfillment) return;
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
-			let attachmentPath: string | null = null;
-			if (attachment && file && user) {
-				const uploaded = await new StorageRepository(supabase).uploadAttachment(file.uri, user.id, requestId.current);
-				if (!uploaded.url) {
-					showDialog({ title: "No se pudo adjuntar", message: uploaded.error ?? "Inténtalo de nuevo.", intent: "error" });
-					return;
+			// Cada archivo se sube una vez aunque lo usen varios renglones; reintentar lo vuelve a escribir en su sitio.
+			const attachmentPaths: Record<string, string[]> = {};
+			if (!isService && user) {
+				const storage = new StorageRepository(supabase);
+				const uploadedById = new Map<string, string>();
+				for (const item of cart) {
+					for (const a of item.attachments ?? []) {
+						let path = uploadedById.get(a.id);
+						if (!path) {
+							const uploaded = await storage.uploadAttachment(a.uri, user.id, a.id);
+							if (!uploaded.url) {
+								showDialog({ title: "No se pudo adjuntar", message: `${a.name}: ${uploaded.error ?? "inténtalo de nuevo."}`, intent: "error" });
+								return;
+							}
+							uploadedById.set(a.id, (path = uploaded.url));
+						}
+						(attachmentPaths[item.lineId] ??= []).push(path);
+					}
 				}
-				attachmentPath = uploaded.url;
 			}
 			const orderId = await (fulfillment === "service"
 				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
-				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPath }));
+				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths }));
 			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
 			await finishLoaderCycle();
 			navigation.popToTop();
@@ -280,17 +275,6 @@ export const CheckoutScreen = () => {
 					</Block>
 				)}
 
-				{attachment && (
-					<Block title={attachment === "prescription" ? "Tu receta" : "Tu archivo"}>
-						<View style={styles.row}>
-							<Pill text={attachment === "prescription" ? "Foto de la receta" : "Imagen"} active={false} onPress={pickImage} />
-							<Pill text="PDF" active={false} onPress={pickPdf} />
-						</View>
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							{file ? `Listo: ${file.name}` : "PDF o imagen, máximo 5 MB."} Solo lo ve el negocio y se borra 7 días después.
-						</Text>
-					</Block>
-				)}
 
 				{needsAddress && (
 					<Block title={fulfillment === "service" ? "Dirección de la cita" : "Entregar en"}>

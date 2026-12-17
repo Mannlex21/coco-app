@@ -27,11 +27,14 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
+import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
-import { ZonePicker } from "@coco/shared/components/ZonePicker";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
+import { emptyAddress, formatAddress, zoneKeyOf } from "@coco/shared/utils/address";
 import { AddressSheet } from "@/components/AddressSheet";
+import { PickupSheet, type PickupPlace } from "@/components/PickupSheet";
 import { useClientActions } from "@/hooks/clientOrders";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { ERRAND_PAYMENT_LABELS, ERRAND_TYPES } from "@/utils/errandUi";
@@ -53,10 +56,10 @@ export const ErrandScreen = () => {
 
 	const [type, setType] = useState<ErrandType>((useRoute<any>().params?.type as ErrandType) ?? "simple");
 	const [description, setDescription] = useState("");
-	const [pickup, setPickup] = useState("");
-	// Zona donde se hace: por defecto la de la entrega hasta que el cliente elija otro.
-	const [pickupKeyChoice, setPickupKeyChoice] = useState<string | null | undefined>(undefined);
-	const pickupKey = pickupKeyChoice === undefined ? (address?.municipalityKey ?? null) : pickupKeyChoice;
+	const [pickup, setPickup] = useState<PickupPlace | null>(null);
+	const [pickupOpen, setPickupOpen] = useState(false);
+	const pickupKey = pickup && zoneKeyOf(pickup.parts);
+	const pickupText = pickup ? formatAddress(pickup.parts) : "";
 	const [advanceText, setAdvanceText] = useState("");
 	const [payment, setPayment] = useState<ErrandPayment>("driver_advances");
 	const [feeDelta, setFeeDelta] = useState(0);
@@ -98,8 +101,7 @@ export const ErrandScreen = () => {
 
 	const problem = (() => {
 		if (description.trim().length < 3) return "Describe lo que necesitas (mínimo 3 caracteres).";
-		if (pickup.trim().length < 3) return "Indica dónde se hace el mandado.";
-		if (!pickupKey) return "Elige el estado y el municipio (y la zona, si es fuera de la ciudad) donde se hace el mandado.";
+		if (!pickupKey) return "Indica dónde se hace el mandado.";
 		if (!address) return "Elige o agrega tu dirección de entrega.";
 		if (advance < 0 || advance > maxAdvance) return `El dinero a adelantar no puede pasar de ${formatMoney(maxAdvance)}.`;
 		if (type === "freight" && !minVehicle) return "Elige el vehículo para el flete.";
@@ -119,7 +121,7 @@ export const ErrandScreen = () => {
 	};
 
 	const submit = async () => {
-		if (problem || !address || !pickupKey) return;
+		if (problem || !address || !pickup || !pickupKey) return;
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
@@ -139,7 +141,7 @@ export const ErrandScreen = () => {
 			const orderId = await createErrand({
 				type,
 				description,
-				pickupAddress: pickup,
+				pickupAddress: `${pickup.name}, ${pickupText}`,
 				pickupMunicipality: pickupKey,
 				deliveryAddress: address.address,
 				deliveryAddressId: address.id,
@@ -171,6 +173,8 @@ export const ErrandScreen = () => {
 		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Pedir un mandado" onBack={() => navigation.goBack()} />
 			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+				{/* En tablet ancha: el mandado a la izquierda; el dinero y el resumen a la derecha. */}
+				<FormColumns gap={Spacing.lg}>
 				<Block title="¿Qué necesitas?">
 					<View style={styles.wrap}>
 						{ERRAND_TYPES.map((t) => (
@@ -182,49 +186,34 @@ export const ErrandScreen = () => {
 					</Text>
 				</Block>
 
-				<InputField
-					label="Describe el mandado"
-					value={description}
-					onChangeText={setDescription}
-					placeholder="Ej. Comprar 2 kg de tortillas y una caja de paracetamol"
-					multiline
-					maxLength={500}
-				/>
-				<InputField
-					label={type === "document" ? "Dónde se recoge" : "Dónde se hace"}
-					value={pickup}
-					onChangeText={setPickup}
-					placeholder="Negocio, banco, oficina o dirección"
-					maxLength={200}
-					{...keys.next(0)}
-				/>
-				<Block title={type === "document" ? "Zona donde se recoge" : "Zona donde se hace"}>
-					<ZonePicker value={pickupKey} onChange={setPickupKeyChoice} />
+				<Block title="Describe el mandado">
+					<InputField
+						label="Describe el mandado"
+						showLabel={false}
+						accessibilityLabel="Describe el mandado"
+						containerStyle={styles.flush}
+						value={description}
+						onChangeText={setDescription}
+						placeholder="Ej. Comprar 2 kg de tortillas y una caja de paracetamol"
+						multiline
+						maxLength={500}
+					/>
+				</Block>
+
+				<Block title={type === "document" ? "Se recoge en" : "Se hace en"}>
+					<PlaceCard
+						name={pickup?.name}
+						detail={pickupText}
+						empty="Agregar lugar"
+						onPress={() => setPickupOpen(true)}
+					/>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						Solo lo verán repartidores que trabajan en esta zona y en la de entrega.
 					</Text>
 				</Block>
 
 				<Block title="Se entrega en">
-					<TouchableOpacity
-						style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
-						onPress={() => setAddressOpen(true)}
-					>
-						<Ionicons name="location-outline" size={20} color={colors.clientBg} />
-						<View style={{ flex: 1 }}>
-							{address ? (
-								<>
-									<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{address.name}</Text>
-									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
-										{address.address}
-									</Text>
-								</>
-							) : (
-								<Text style={{ color: colors.textSecondaryLight }}>Elegir dirección</Text>
-							)}
-						</View>
-						<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Cambiar</Text>
-					</TouchableOpacity>
+					<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
 				</Block>
 
 				{type === "freight" && freightVehicles.length > 0 && (
@@ -252,9 +241,9 @@ export const ErrandScreen = () => {
 
 				{type === "freight" && (
 					<Block title="La carga">
-						<InputField label="Qué es" value={cargo} onChangeText={setCargo} placeholder="Ej. refrigerador y una cama" maxLength={300} {...keys.next(1)} />
+						<InputField label="Qué es" containerStyle={styles.flush} value={cargo} onChangeText={setCargo} placeholder="Ej. refrigerador y una cama" maxLength={300} {...keys.next(1)} />
 						<InputField
-							label="Cuántas piezas"
+							label="Cuántas piezas" containerStyle={styles.flush}
 							value={pieces}
 							onChangeText={(v) => setPieces(v.replace(/\D/g, ""))}
 							keyboardType="number-pad"
@@ -263,7 +252,7 @@ export const ErrandScreen = () => {
 							{...keys.next(2)}
 						/>
 						<InputField
-							label="Pisos por escaleras"
+							label="Pisos por escaleras" containerStyle={styles.flush}
 							value={floors}
 							onChangeText={(v) => setFloors(v.replace(/\D/g, ""))}
 							keyboardType="number-pad"
@@ -289,6 +278,8 @@ export const ErrandScreen = () => {
 						)}
 					</Block>
 				)}
+
+				<ColumnBreak />
 
 				<Block title="Dinero del mandado (opcional)">
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
@@ -381,6 +372,7 @@ export const ErrandScreen = () => {
 						Si nadie lo toma en {settings.errand_open_minutes ?? 30} min, el mandado se cancela solo.
 					</Text>
 				</Block>
+				</FormColumns>
 			</ScrollView>
 
 			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
@@ -394,9 +386,17 @@ export const ErrandScreen = () => {
 						)}
 					</Text>
 				)}
-				<PrimaryButton title="Pedir mandado" disabled={!!problem} loading={submitting} onPress={submit} />
+				<PrimaryButton title="Pedir mandado" style={styles.submit} disabled={!!problem} loading={submitting} onPress={submit} />
 			</View>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
+			<PickupSheet
+				visible={pickupOpen}
+				title={type === "document" ? "¿Dónde se recoge?" : "¿Dónde se hace?"}
+				// La primera vez solo se copia la zona de la dirección predeterminada: calle, números y referencias son de esa casa.
+				initial={pickup ?? { name: "", parts: address ? { ...address.parts, street: "", extNumber: "", intNumber: "", notes: "" } : emptyAddress() }}
+				onClose={() => setPickupOpen(false)}
+				onAccept={setPickup}
+			/>
 			<CocoLoader overlay visible={submitting} color={colors.clientBg} label="Publicando tu mandado…" />
 		</KeyboardAvoidingView>
 	);
@@ -409,6 +409,28 @@ const Block = ({ title, children }: { title: string; children: React.ReactNode }
 			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{title}</Text>
 			{children}
 		</View>
+	);
+};
+
+const PlaceCard = ({ name, detail, empty, onPress }: { name?: string; detail?: string; empty: string; onPress: () => void }) => {
+	const { colors } = useTheme();
+	return (
+		<TouchableOpacity style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]} onPress={onPress}>
+			<Ionicons name="location-outline" size={20} color={colors.clientBg} />
+			<View style={{ flex: 1 }}>
+				{name ? (
+					<>
+						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{name}</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
+							{detail}
+						</Text>
+					</>
+				) : (
+					<Text style={{ color: colors.textSecondaryLight }}>{empty}</Text>
+				)}
+			</View>
+			<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>{name ? "Cambiar" : "Agregar"}</Text>
+		</TouchableOpacity>
 	);
 };
 
@@ -425,6 +447,7 @@ const Pill = ({ text, active, onPress }: { text: string; active: boolean; onPres
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
+	flush: { margin: 0 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
 	wrap: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
 	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
@@ -437,4 +460,6 @@ const styles = StyleSheet.create({
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	photo: { width: 72, height: 72, borderRadius: BorderRadius.sm },
 	footer: { padding: Spacing.lg, gap: Spacing.sm, borderTopWidth: 1 },
+	// En tablet el botón no se estira de lado a lado.
+	submit: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 });

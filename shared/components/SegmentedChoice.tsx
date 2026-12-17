@@ -12,7 +12,8 @@ interface Option<T extends string> {
 }
 
 interface Props<T extends string> {
-	label: string;
+	/** Título sobre el selector; sin él queda solo el selector. */
+	label?: string;
 	value: T;
 	options: Option<T>[];
 	onChange: (value: T) => void;
@@ -27,8 +28,8 @@ export function SegmentedChoice<T extends string>({ label, value, options, onCha
 	const accent = useRoleColor();
 	return (
 		<View style={[styles.container, disabled && styles.disabled]}>
-			<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{label}</Text>
-			<View style={[styles.row, { borderColor: colors.borderLight }]}>
+			{!!label && <Text style={[styles.label, { color: colors.textSecondaryLight }]}>{label}</Text>}
+			<View style={[styles.row, !!label && styles.rowBelowLabel, { borderColor: colors.borderLight }]}>
 				{options.map((o) => {
 					const active = o.value === value;
 					const fg = active ? colors.textOnPrimary : colors.textPrimaryLight;
@@ -55,7 +56,8 @@ const styles = StyleSheet.create({
 	container: {},
 	disabled: { opacity: 0.5 },
 	label: { fontSize: FontSize.md, fontWeight: FontWeight.bold, marginBottom: 8, marginTop: 10 },
-	row: { flexDirection: "row", borderWidth: 1, borderRadius: BorderRadius.md, overflow: "hidden", marginTop: 5 },
+	row: { flexDirection: "row", borderWidth: 1, borderRadius: BorderRadius.md, overflow: "hidden" },
+	rowBelowLabel: { marginTop: 5 },
 	option: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, gap: 8 },
 	optionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 	hint: { fontSize: FontSize.sm, marginTop: Spacing.xs },

@@ -9,22 +9,25 @@ interface Props {
 	uri?: string | null;
 	kind: "logo" | "cover";
 	style?: StyleProp<ImageStyle>;
+	/** La imagen propia no cargó y se ve la de por defecto. */
+	onFail?: () => void;
 }
 
 /**
  * Logo o portada de un negocio con imagen por defecto: así ninguna lista ni encabezado queda vacío.
  * El logo por defecto es un icono de tienda en grises (vectorial, siempre nítido); la portada, una imagen.
  */
-export const BusinessImage = ({ uri, kind, style }: Props) => {
+export const BusinessImage = ({ uri, kind, style, onFail }: Props) => {
 	const [failed, setFailed] = useState(false);
 	const [size, setSize] = useState(0);
 	// Si el negocio cambia su imagen, vuelve a intentar con la nueva.
 	useEffect(() => setFailed(false), [uri]);
 
 	if (uri && !failed) {
-		return <Image source={{ uri }} style={style} resizeMode="cover" onError={() => setFailed(true)} />;
+		return <Image source={{ uri }} style={style} resizeMode="cover" onError={() => { setFailed(true); onFail?.(); }} />;
 	}
-	if (kind === "cover") return <Image source={COVER_DEFAULT} style={style} resizeMode="cover" />;
+	// Una imagen incluida en la app trae su tamaño original y anularía la proporción que pida quien la usa.
+	if (kind === "cover") return <Image source={COVER_DEFAULT} style={[{ width: undefined, height: undefined }, style]} resizeMode="cover" />;
 
 	const onLayout = (e: LayoutChangeEvent) => setSize(Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height));
 	return (

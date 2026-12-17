@@ -1,5 +1,5 @@
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
-import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
@@ -8,7 +8,11 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { PRODUCT_TAGS } from "@coco/shared/core/entities/Product";
 import type { Business } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { amountLabel, isVariantOrderable } from "@coco/shared/core/productOptions";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { ImageViewer } from "./ImageViewer";
+import { ProductImage } from "./ProductImage";
+import { SectionTabs, STICKY_BAR_HEIGHT, StorefrontStickyBar, TABS_ROW_HEIGHT } from "./StorefrontStickyBar";
+import { amountLabel, attachmentTitle, isVariantOrderable } from "@coco/shared/core/productOptions";
 import { formatMoney } from "./format";
 import { productBlockReason } from "./productAvailability";
 import { StorefrontRoundButton } from "./StorefrontHeader";
@@ -18,6 +22,12 @@ import type { ProductSelection } from "./useProductSelection";
 
 /** Lado del botón cuadrado de StorefrontRoundButton. */
 const BACK_SIZE = 36;
+/** Cuánto sube la hoja sobre la foto (igual que en la página del negocio). */
+const SHEET_RADIUS = 24;
+/** Recorrido de scroll (px) en el que la barra fija pasa de invisible a completa. */
+const FADE_DISTANCE = 60;
+/** Ancho máximo del contenido en tablet. */
+const CONTENT_MAX_WIDTH = 640;
 
 interface Props {
 	business: Business;
@@ -37,6 +47,8 @@ interface Props {
 	added?: string[];
 	/** Pie fijo bajo el contenido: cantidad y «Agregar al carrito» en app-clientes. */
 	footer?: ReactNode;
+	/** Selector de archivos del producto (app-clientes). Sin él solo se avisa qué pide. */
+	attachmentSlot?: ReactNode;
 }
 
 /**
@@ -57,14 +69,32 @@ export const ProductDetailView = ({
 	onQuickAdd,
 	added = [],
 	footer,
+	attachmentSlot,
 }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	// Misma altura que los botones sobre la portada de la página del negocio (StorefrontHeader).
 	const backTop = Math.max(insets.top - 30, Spacing.sm);
-	// URL cuya imagen no cargó: se trata como producto sin imagen (sin hueco en blanco).
-	const [failedImage, setFailedImage] = useState<string | null>(null);
+	// URLs cuyas fotos no cargaron: salen del carrusel; si no queda ninguna se muestra la imagen por defecto.
+	const [failedImages, setFailedImages] = useState<string[]>([]);
 	const { width } = useWindowDimensions();
+	const heroHeight = useIsTablet() ? 340 : 220;
+	// Foto a la vista en el carrusel; vuelve a la primera cuando cambia la principal (otra opción).
+	const [photo, setPhoto] = useState({ first: "", index: 0 });
+	const [viewing, setViewing] = useState<number | null>(null);
+	const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+	const fade = useRef(new Animated.Value(0)).current;
+	const [collapsed, setCollapsed] = useState(false);
+	const [activeIndex, setActiveIndex] = useState(0);
+	// Posiciones para saltar a cada grupo de opciones: hoja, columna de contenido y bloque dentro de ella.
+	const sheetY = useRef(0);
+	const columnY = useRef(0);
+	const blockY = useRef<number[]>([]);
+	const tabsY = useRef(0);
+	// Las pestañas del contenido llegaron a la barra: desde ahí se ven las de la barra y no las dos.
+	const [stuck, setStuck] = useState(false);
+	// Grupo tocado: queda marcado hasta que el usuario vuelva a arrastrar.
+	const pinned = useRef(false);
 
 	if (loading || !product) {
 		return (
@@ -89,16 +119,77 @@ export const ProductDetailView = ({
 	// Foto de la opción elegida (o del primer valor con foto), luego la principal y las adicionales.
 	const variantImage =
 		variant?.imageUrl ?? product.variants.find((v) => v.value1 === selection.values[0] && v.imageUrl)?.imageUrl;
-	const images = [variantImage, product.imageUrl, ...product.extraImages].filter(
-		(u, i, all): u is string => !!u && u !== failedImage && all.indexOf(u) === i,
+	const photos = [variantImage, product.imageUrl, ...product.extraImages].filter(
+		(u, i, all): u is string => !!u && all.indexOf(u) === i,
 	);
+	const images = photos.filter((u) => !failedImages.includes(u));
+	const hasHero = photos.length > 0;
+
+	const attributes = product.variants.length > 0 ? product.variantNames : [];
+	const titles = [...attributes, ...product.groups.map((g) => g.name)];
+	const pending = [
+		...attributes.map((_, i) => !selection.values[i]),
+		...product.groups.map((g) => (selection.picked[g.id]?.length ?? 0) < g.minSelectable),
+	];
+	// Con un solo grupo no hay nada entre qué saltar.
+	const tabs = titles.length > 1 ? titles : [];
+	// Los íconos de la barra quedan a la altura de los botones sobre la foto (ver BusinessDetailScreen).
+	const barInset = backTop - 6;
+	const barTotal = barInset + STICKY_BAR_HEIGHT;
+	const topOf = (i: number) => sheetY.current + columnY.current + (blockY.current[i] ?? 0);
+
+	const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+		const y = e.nativeEvent.contentOffset.y;
+		// La barra aparece cuando el nombre del producto empieza a ocultarse bajo la barra de estado.
+		const t = (y - (sheetY.current + Spacing.sm - barInset)) / FADE_DISTANCE;
+		const v = Math.min(1, Math.max(0, t));
+		const reached = tabs.length > 0 && y >= sheetY.current + columnY.current + tabsY.current - (barTotal - TABS_ROW_HEIGHT);
+		setStuck(reached);
+		fade.setValue(reached ? 1 : v);
+		setCollapsed(reached || v > 0.3);
+		if (pinned.current) return;
+		let active = 0;
+		tabs.forEach((_, i) => {
+			if (topOf(i) - barTotal <= y + 1) active = i;
+		});
+		setActiveIndex(active);
+	};
+
+	const selectTab = (i: number) => {
+		pinned.current = true;
+		setActiveIndex(i);
+		scrollRef.current?.scrollTo({ y: Math.max(0, topOf(i) - barTotal), animated: true });
+	};
+
+	const page = photo.first === images[0] ? photo.index : 0;
+	const onBlockLayout = (i: number) => (e: { nativeEvent: { layout: { y: number } } }) => {
+		blockY.current[i] = e.nativeEvent.layout.y;
+	};
 
 	return (
 		<KeyboardAvoidingView
-			style={{ flex: 1, backgroundColor: colors.surfaceLight }}
+			style={{ flex: 1, backgroundColor: colors.backgroundLight }}
 			behavior={Platform.OS === "ios" ? "padding" : undefined}
 		>
+			<View style={{ flex: 1 }}>
+			<StorefrontStickyBar
+				name={product.name}
+				topInset={barInset}
+				opacity={fade}
+				interactive={collapsed}
+				titles={tabs}
+				pending={pending}
+				tabsHidden={!stuck}
+				activeIndex={activeIndex}
+				onSelect={selectTab}
+				onBack={onBack}
+				action={onShare && { icon: "share-social-outline", label: "Compartir producto", onPress: onShare }}
+			/>
 			<ScrollView
+				ref={scrollRef}
+				onScroll={onScroll}
+				onScrollBeginDrag={() => (pinned.current = false)}
+				scrollEventThrottle={16}
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 				// Con pie, éste ya libera la barra del sistema; sin pie (vista previa) el contenido la libera por su cuenta.
@@ -107,19 +198,29 @@ export const ProductDetailView = ({
 				<View>
 					{images.length > 0 ? (
 						// Con varias fotos se deslizan; la llave regresa a la primera al cambiar de opción.
-						<ScrollView key={images[0]} horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-							{images.map((uri) => (
-								<Image key={uri} source={{ uri }} style={[styles.hero, { width }]} onError={() => setFailedImage(uri)} />
+						<ScrollView
+							key={images[0]}
+							horizontal
+							pagingEnabled
+							showsHorizontalScrollIndicator={false}
+							onMomentumScrollEnd={(e) => setPhoto({ first: images[0], index: Math.round(e.nativeEvent.contentOffset.x / width) })}
+						>
+							{images.map((uri, i) => (
+								<TouchableOpacity key={uri} activeOpacity={0.9} onPress={() => setViewing(i)} accessibilityRole="imagebutton" accessibilityLabel={`Ver foto ${i + 1} en pantalla completa`}>
+									<Image source={{ uri }} style={{ width, height: heroHeight }} onError={() => setFailedImages((prev) => [...prev, uri])} />
+								</TouchableOpacity>
 							))}
 						</ScrollView>
+					) : hasHero ? (
+						<ProductImage style={{ width, height: heroHeight }} iconSize={72} />
 					) : (
 						// Sin imagen no se reserva espacio para ella: solo la franja del botón de regresar.
 						<View style={{ height: backTop + BACK_SIZE + Spacing.sm }} />
 					)}
 					{images.length > 1 && (
-						<View style={styles.photoCount}>
-							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
-								{images.length} fotos · desliza
+						<View style={[styles.photoCount, { backgroundColor: colors.scrim }]}>
+							<Text style={{ color: colors.textOnPrimary, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
+								{page + 1} de {images.length}
 							</Text>
 						</View>
 					)}
@@ -131,6 +232,11 @@ export const ProductDetailView = ({
 					)}
 				</View>
 
+				<View
+					onLayout={(e) => (sheetY.current = e.nativeEvent.layout.y)}
+					style={[styles.sheet, hasHero && styles.sheetOverImage, { backgroundColor: colors.backgroundLight }]}
+				>
+				<View style={styles.column} onLayout={(e) => (columnY.current = e.nativeEvent.layout.y)}>
 				<View style={styles.section}>
 					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{product.name}</Text>
 					<View style={styles.priceRow}>
@@ -157,13 +263,12 @@ export const ProductDetailView = ({
 							Por encargo: pídelo con {product.leadTimeHours} h de anticipación. Eliges fecha y hora al confirmar.
 						</Text>
 					)}
-					{product.attachmentKind && (
-						<Text style={{ color: colors.textSecondaryLight }}>
-							{product.attachmentKind === "prescription"
-								? "Requiere receta: adjuntas la foto al confirmar."
-								: "Adjuntas tu archivo (PDF o imagen) al confirmar."}
-						</Text>
-					)}
+					{product.attachmentKind &&
+						(attachmentSlot ?? (
+							<Text style={{ color: colors.textSecondaryLight }}>
+								Pide adjuntar: {attachmentTitle(product)} ({product.attachmentRequired ? "obligatorio" : "opcional"}).
+							</Text>
+						))}
 					{!!product.description && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.md }}>{product.description}</Text>
 					)}
@@ -188,13 +293,22 @@ export const ProductDetailView = ({
 					)}
 				</View>
 
-				{product.variants.length > 0 &&
-					product.variantNames.map((name, index) => {
+				{tabs.length > 0 && (
+					<View
+						onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)}
+						pointerEvents={stuck ? "none" : "auto"}
+						style={{ opacity: stuck ? 0 : 1 }}
+					>
+						<SectionTabs titles={tabs} pending={pending} activeIndex={activeIndex} onSelect={selectTab} />
+					</View>
+				)}
+
+				{attributes.map((name, index) => {
 						const options = [...new Set(product.variants.map((v) => (index === 0 ? v.value1 : v.value2)))].filter(
 							(o): o is string => !!o,
 						);
 						return (
-							<View key={name} style={[styles.block, { borderTopColor: colors.borderLight }]}>
+							<View key={name} onLayout={onBlockLayout(index)} style={[styles.block, { borderTopColor: colors.borderLight }]}>
 								<Text style={[styles.blockTitle, { color: colors.textPrimaryLight }]}>{name}</Text>
 								<View style={styles.chips}>
 									{options.map((option) => {
@@ -211,7 +325,7 @@ export const ProductDetailView = ({
 											<TouchableOpacity
 												key={option}
 												onPress={() => selection.setValue(index, option)}
-												style={[styles.value, { borderColor: on ? colors.clientBg : colors.borderLight }]}
+												style={[styles.value, { backgroundColor: colors.surfaceLight, borderColor: on ? colors.clientBg : colors.borderLight }]}
 												accessibilityRole="button"
 												accessibilityState={{ selected: on }}
 											>
@@ -232,8 +346,8 @@ export const ProductDetailView = ({
 						);
 					})}
 
-				{product.groups.map((g) => (
-					<View key={g.id} style={[styles.block, { borderTopColor: colors.borderLight }]}>
+				{product.groups.map((g, i) => (
+					<View key={g.id} onLayout={onBlockLayout(attributes.length + i)} style={[styles.block, { borderTopColor: colors.borderLight }]}>
 						<Text style={[styles.blockTitle, { color: colors.textPrimaryLight }]}>
 							{g.name}
 							<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.regular, fontSize: FontSize.sm }}>
@@ -246,7 +360,7 @@ export const ProductDetailView = ({
 							return (
 								<TouchableOpacity
 									key={c.id}
-									style={[styles.option, { borderColor: on ? colors.clientBg : colors.borderLight }]}
+									style={[styles.option, { backgroundColor: colors.surfaceLight, borderColor: on ? colors.clientBg : colors.borderLight }]}
 									onPress={() => selection.toggle(g.id, c.id, g.maxSelectable)}
 									activeOpacity={0.7}
 								>
@@ -255,7 +369,7 @@ export const ProductDetailView = ({
 										size={22}
 										color={on ? colors.clientBg : colors.textSecondaryLight}
 									/>
-									{!!c.imageUrl && <Image source={{ uri: c.imageUrl }} style={styles.optionImage} />}
+									{!!c.imageUrl && <ProductImage uri={c.imageUrl} style={styles.optionImage} iconSize={24} />}
 									<Text style={[styles.optionName, { color: colors.textPrimaryLight }]}>{c.name}</Text>
 									{!!c.extraPrice && (
 										<Text style={{ color: colors.textSecondaryLight }}>+{formatMoney(c.extraPrice)}</Text>
@@ -293,8 +407,12 @@ export const ProductDetailView = ({
 						onAdd={onQuickAdd}
 					/>
 				))}
+				</View>
+				</View>
 			</ScrollView>
+			</View>
 			{footer}
+			{viewing !== null && <ImageViewer images={images} start={viewing} onClose={() => setViewing(null)} />}
 		</KeyboardAvoidingView>
 	);
 };
@@ -348,7 +466,7 @@ const CrossSellSection = ({
 						return (
 							<TouchableOpacity key={p.id} style={styles.card} onPress={() => onOpen(p)} activeOpacity={0.8}>
 								<View style={[styles.cardImage, { backgroundColor: colors.inputBg }]}>
-									{!!p.imageUrl && <Image source={{ uri: p.imageUrl }} style={styles.cardImage} />}
+									<ProductImage uri={p.imageUrl} style={styles.cardImage} />
 									{plus(p, blocked, styles.plusOnCard)}
 								</View>
 								<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }} numberOfLines={2}>
@@ -375,7 +493,7 @@ const CrossSellSection = ({
 							activeOpacity={0.7}
 						>
 							<View style={[styles.thumb, { backgroundColor: colors.inputBg }]}>
-								{!!p.imageUrl && <Image source={{ uri: p.imageUrl }} style={styles.thumb} />}
+								<ProductImage uri={p.imageUrl} style={styles.thumb} iconSize={28} />
 							</View>
 							<View style={{ flex: 1, gap: 2 }}>
 								<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }} numberOfLines={2}>
@@ -396,12 +514,14 @@ const CrossSellSection = ({
 
 const styles = StyleSheet.create({
 	centered: { flex: 1, alignItems: "center", justifyContent: "center" },
-	hero: { width: "100%", height: 180 },
+	sheet: { paddingTop: Spacing.sm },
+	sheetOverImage: { marginTop: -SHEET_RADIUS, borderTopLeftRadius: SHEET_RADIUS, borderTopRightRadius: SHEET_RADIUS },
+	column: { width: "100%", maxWidth: CONTENT_MAX_WIDTH, alignSelf: "center" },
 	back: { position: "absolute", left: Spacing.md },
 	shareBtn: { position: "absolute", right: Spacing.md },
 	section: { padding: Spacing.md, gap: Spacing.sm },
 	title: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold },
-	priceRow: { flexDirection: "row", alignItems: "baseline", gap: Spacing.sm },
+	priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: Spacing.sm },
 	price: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
 	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: BorderRadius.sm },
@@ -418,7 +538,7 @@ const styles = StyleSheet.create({
 	optionName: { flex: 1, fontSize: FontSize.md },
 	optionImage: { width: 48, height: 48, borderRadius: BorderRadius.sm },
 	value: { minWidth: 48, alignItems: "center", paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderWidth: 1, borderRadius: BorderRadius.md },
-	photoCount: { position: "absolute", right: Spacing.sm, bottom: Spacing.xs },
+	photoCount: { position: "absolute", right: Spacing.sm, bottom: SHEET_RADIUS + Spacing.sm, paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: BorderRadius.sm },
 	suggested: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingVertical: Spacing.sm },
 	thumb: { width: 64, height: 64, borderRadius: BorderRadius.sm, overflow: "hidden" },
 	plus: {

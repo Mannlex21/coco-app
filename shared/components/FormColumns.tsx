@@ -13,7 +13,7 @@ const MIN_TWO_COLUMN_WIDTH = 720;
  * Contenido de un formulario. En teléfono se apila como siempre; en tablet ancha, lo que va antes de
  * `<ColumnBreak />` queda en la columna izquierda y lo que va después en la derecha.
  */
-export const FormColumns = ({ children }: { children: React.ReactNode }) => {
+export const FormColumns = ({ children, gap }: { children: React.ReactNode; /** Separación entre bloques de cada columna, si los hijos no traen la suya. */ gap?: number }) => {
 	const isTablet = useIsTablet();
 	const { width } = useWindowDimensions();
 	const items = Children.toArray(children);
@@ -23,8 +23,8 @@ export const FormColumns = ({ children }: { children: React.ReactNode }) => {
 	if (!isTablet || width < MIN_TWO_COLUMN_WIDTH || at < 0) return <>{rest}</>;
 	return (
 		<View style={styles.row}>
-			<View style={styles.left}>{items.slice(0, at)}</View>
-			<View style={styles.right}>{items.slice(at + 1)}</View>
+			<View style={[styles.left, { gap }]}>{items.slice(0, at)}</View>
+			<View style={[styles.right, { gap }]}>{items.slice(at + 1)}</View>
 		</View>
 	);
 };

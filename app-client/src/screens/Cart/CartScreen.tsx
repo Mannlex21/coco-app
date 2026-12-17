@@ -2,7 +2,6 @@ import {
 	ActivityIndicator,
 	KeyboardAvoidingView,
 	FlatList,
-	Image,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -13,8 +12,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { cartItemUnitPrice, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
+import { cartItemUnitPrice, countsFiles, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { ProductImage } from "@coco/shared/storefront/ProductImage";
 import { useDialog } from "@coco/shared/providers";
 import { NoteButton } from "@coco/shared/components/NoteButton";
 import { EmptyState } from "@coco/shared/components/EmptyState";
@@ -169,7 +169,7 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 		<View style={[styles.line, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}>
 			<TouchableOpacity style={styles.lineTop} onPress={onOpen} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Ver ${item.productName}`}>
 				{item.imageUrl ? (
-					<Image source={{ uri: item.imageUrl }} style={styles.thumb} />
+					<ProductImage uri={item.imageUrl} style={styles.thumb} iconSize={24} />
 				) : item.showImage === false ? null : (
 					<View style={[styles.thumb, { backgroundColor: colors.inputBg, alignItems: "center", justifyContent: "center" }]}>
 						<Ionicons name={isService ? "calendar-outline" : "fast-food-outline"} size={26} color={colors.textSecondaryLight} />
@@ -188,6 +188,13 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 							{item.note}
 						</Text>
 					)}
+					{!!item.attachmentLabel && (
+						<Text
+							style={{ fontSize: FontSize.sm, color: !item.attachments && item.attachmentRequired ? colors.warning : colors.textSecondaryLight }}
+						>
+							📎 {item.attachmentLabel}: {item.attachments?.map((a) => (countsFiles(item) ? `${a.name} (${item.countBy === "page" ? `${a.pages} pág × ` : "×"}${a.copies ?? 1})` : a.name)).join(", ") ?? (item.attachmentRequired ? "falta adjuntar" : "sin archivo")}
+						</Text>
+					)}
 					{details.length > 0 && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{details.join(" · ")}</Text>
 					)}
@@ -202,6 +209,16 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 
 			<View style={styles.lineBottom}>
 				<View style={styles.stepper}>
+					{countsFiles(item) ? (
+						<>
+							<TouchableOpacity onPress={() => useAppStore.getState().removeFromCart(item.lineId)} hitSlop={8} accessibilityLabel={`Quitar ${item.productName}`}>
+								<Ionicons name="trash-outline" size={26} color={colors.error} />
+							</TouchableOpacity>
+							<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{item.quantity}</Text>
+							<Text onPress={onOpen} accessibilityRole="button" style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Cambiar</Text>
+						</>
+					) : (
+						<>
 					<TouchableOpacity onPress={() => decrementItem(item.lineId)} hitSlop={8}>
 						<Ionicons
 							name={item.quantity <= 1 ? "trash-outline" : "remove-circle-outline"}
@@ -213,6 +230,8 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 					<TouchableOpacity onPress={() => incrementItem(item.lineId)} disabled={atMax} hitSlop={8}>
 						<Ionicons name="add-circle-outline" size={26} color={atMax ? colors.borderLight : colors.textPrimaryLight} />
 					</TouchableOpacity>
+						</>
+					)}
 				</View>
 			</View>
 		</View>

@@ -52,7 +52,7 @@ export interface CatalogProduct extends Product {
  * propia del carrito. Sin eso, el «+» suma unidades a una sola línea.
  */
 export const productHasOptions = (p: CatalogProduct) =>
-	p.groups.length > 0 || p.variants.length > 0 || (p.allowNote && p.kind === "product");
+	p.groups.length > 0 || p.variants.length > 0 || !!p.attachmentKind || (p.allowNote && p.kind === "product");
 
 /** Producto con sus grupos disponibles (los que tienen al menos una opción), en el orden del negocio. */
 export const toCatalogProduct = (p: ProductRow): CatalogProduct => {

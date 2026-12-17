@@ -106,14 +106,15 @@ export class StorageRepository {
 	}
 
 	/** Adjunto de un pedido (PDF o imagen) en la carpeta privada del cliente. Devuelve la RUTA. */
-	async uploadAttachment(fileUri: string, userId: string, requestId: string): Promise<UploadResult> {
+	async uploadAttachment(fileUri: string, userId: string, folderId: string): Promise<UploadResult> {
 		try {
 			const body = fileUri.startsWith("file://")
 				? await new File(fileUri).arrayBuffer()
 				: await (await fetch(fileUri)).arrayBuffer();
 			const checked = checkAttachment(new Uint8Array(body, 0, Math.min(body.byteLength, 16)), body.byteLength);
 			if ("error" in checked) return { url: null, error: checked.error };
-			const path = `customers/${userId}/attachments/${requestId}/file.${extensionFor(checked.type)}`;
+			// «item.» marca los archivos por renglón; las apps anteriores suben «file.» (uno para todo el pedido).
+			const path = `customers/${userId}/attachments/${folderId}/item.${extensionFor(checked.type)}`;
 			const { error } = await this.supabase.storage
 				.from(PRIVATE_BUCKET)
 				.upload(path, body, { contentType: checked.type, upsert: true });

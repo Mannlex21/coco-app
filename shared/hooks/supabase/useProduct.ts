@@ -2,6 +2,7 @@ import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
 	AttachmentKind,
+	AttachmentCount,
 	PriceTier,
 	PriceType,
 	ProductVariant,
@@ -41,6 +42,9 @@ export interface ProductOptionsInput {
 	extraImages: string[];
 	leadTimeHours: number | null;
 	attachmentKind: AttachmentKind | null;
+	attachmentLabel: string | null;
+	attachmentRequired: boolean;
+	attachmentCount: AttachmentCount;
 }
 
 export const useProduct = () => {
@@ -290,6 +294,9 @@ export const useProduct = () => {
 				extra_images: extraImages,
 				lead_time_hours: options.leadTimeHours,
 				attachment_kind: options.attachmentKind,
+				attachment_label: options.attachmentLabel,
+				attachment_required: options.attachmentRequired,
+				attachment_count: options.attachmentCount,
 				business_id: activeBusiness?.id,
 				name: dataToSave.name.trim(),
 				description: dataToSave.description.trim(),

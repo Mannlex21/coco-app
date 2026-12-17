@@ -1,10 +1,13 @@
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { TABLET_FONT_SCALE, useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { amountLabel, displayPrice } from "@coco/shared/core/productOptions";
 import { controlShadow } from "./controlShadow";
+import { ProductImage } from "./ProductImage";
 import { formatMoney } from "./format";
 import { productHasOptions, type CatalogProduct } from "./useBusinessCatalog";
 
@@ -18,19 +21,26 @@ interface Props {
 	onAdd?: () => void;
 	onStepUp?: () => void;
 	onStepDown?: () => void;
+	/** Dentro de una columna: el margen lo pone la celda. */
+	inCell?: boolean;
 }
 
 /**
- * Producto de una sección en lista: texto a la izquierda (nombre de 1 línea, precio y descripción de hasta 2 líneas), imagen y
+ * Producto de una sección en lista, en tarjeta como las de negocios: texto a la izquierda (nombre de 1 línea, precio y descripción de hasta 2 líneas), imagen y
  * botón «+» a la derecha. Todas las filas miden lo mismo, con o sin imagen o descripción.
  */
-export const ProductRow = ({ product: item, blocked, quantity = 0, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
+export const ProductRow = ({ product: item, blocked, quantity = 0, onOpen, onAdd, onStepUp, onStepDown, inCell }: Props) => {
 	const { colors } = useTheme();
 	const shown = displayPrice(item);
+	const textScale = useWindowDimensions().fontScale * (useIsTablet() ? TABLET_FONT_SCALE : 1);
 	const step = amountLabel(item.saleUnit, item.unitStep);
+	const showSale = item.compareAtPrice != null && item.compareAtPrice > shown.price;
+	// Si el precio tachado (o el aviso) no cabe al lado, baja de línea y la descripción le cede una.
+	const [priceHeight, setPriceHeight] = useState(0);
+	const wrapped = priceHeight > 30 * textScale;
 	return (
 		<TouchableOpacity
-			style={[styles.row, { borderColor: colors.borderLight, opacity: blocked ? 0.55 : 1 }]}
+			style={[styles.row, inCell && styles.inCell, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight, opacity: blocked ? 0.55 : 1 }]}
 			onPress={onOpen}
 			activeOpacity={0.7}
 		>
@@ -38,15 +48,15 @@ export const ProductRow = ({ product: item, blocked, quantity = 0, onOpen, onAdd
 				<Text style={[styles.pname, { color: colors.textPrimaryLight }]} numberOfLines={1}>
 					{item.name}
 				</Text>
-				<View style={styles.priceRow}>
+				<View style={styles.priceRow} onLayout={(e) => setPriceHeight(e.nativeEvent.layout.height)}>
 					<Text style={[styles.price, { color: colors.textPrimaryLight }]}>
 						{shown.from ? "Desde " : ""}
 						{formatMoney(shown.price)}
 						{step ? ` / ${step}` : ""}
 					</Text>
-					{item.compareAtPrice != null && item.compareAtPrice > shown.price && (
+					{showSale && (
 						<Text style={{ color: colors.error, textDecorationLine: "line-through", fontSize: FontSize.sm }}>
-							{formatMoney(item.compareAtPrice)}
+							{formatMoney(item.compareAtPrice!)}
 						</Text>
 					)}
 					{!!blocked && (
@@ -56,14 +66,14 @@ export const ProductRow = ({ product: item, blocked, quantity = 0, onOpen, onAdd
 					)}
 				</View>
 				{!!item.description && (
-					<Text style={[styles.description, { color: colors.textSecondaryLight }]} numberOfLines={2}>
+					<Text style={[styles.description, { color: colors.textSecondaryLight }]} numberOfLines={wrapped ? 1 : 2}>
 						{item.description}
 					</Text>
 				)}
 			</View>
 			{/* Con imagen: bloque de ancho fijo estirado al alto de la fila; sin imagen: solo el botón, centrado. */}
 			<View style={item.imageUrl ? styles.mediaImage : styles.mediaPlain}>
-				{!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.thumb} />}
+				{!!item.imageUrl && <ProductImage uri={item.imageUrl} style={styles.thumb} iconSize={32} />}
 				{!blocked &&
 					!!onAdd &&
 					(quantity > 0 && productHasOptions(item) ? (
@@ -115,13 +125,16 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		gap: Spacing.md,
 		marginHorizontal: Spacing.lg,
-		paddingVertical: Spacing.md,
+		marginVertical: Spacing.xs,
+		padding: Spacing.md,
 		height: ROW_HEIGHT,
-		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderRadius: BorderRadius.lg,
 	},
+	inCell: { marginHorizontal: 0, marginVertical: 0 },
 	text: { flex: 1, overflow: "hidden" },
 	pname: { fontSize: FontSize.md, lineHeight: 20, fontWeight: FontWeight.bold },
-	priceRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", height: 20 },
+	priceRow: { flexDirection: "row", flexWrap: "wrap", columnGap: Spacing.sm, alignItems: "center", minHeight: 20 },
 	price: { fontSize: FontSize.md, lineHeight: 20, fontWeight: FontWeight.bold },
 	description: { fontSize: FontSize.sm, lineHeight: 17 },
 	mediaImage: { width: IMAGE_SIZE, height: IMAGE_SIZE },

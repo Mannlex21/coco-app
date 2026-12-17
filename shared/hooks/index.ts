@@ -10,3 +10,4 @@ export * from "@coco/shared/hooks/useLoaderGate";
 export * from "@coco/shared/hooks/useAppFonts";
 export * from "@coco/shared/hooks/useStaffAccess";
 export * from "@coco/shared/hooks/useHasPassword";
+export * from "@coco/shared/hooks/useBootSplash";

@@ -1,5 +1,5 @@
 import { tierPrice } from "@coco/shared/core/productOptions";
-import type { AttachmentKind, PriceTier, SaleUnit } from "@coco/shared/core/entities/Product";
+import type { AttachmentCount, AttachmentKind, PriceTier, SaleUnit } from "@coco/shared/core/entities/Product";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import * as SecureStore from "expo-secure-store";
@@ -42,13 +42,53 @@ export interface CartItem {
 	/** Por encargo: horas mínimas de anticipación. */
 	leadTimeHours?: number | null;
 	attachmentKind?: AttachmentKind | null;
+	/** Qué pide el producto (null = nada) y si no se puede confirmar sin ello. */
+	attachmentLabel?: string | null;
+	attachmentRequired?: boolean;
+	/** Archivos elegidos para este renglón; se suben al confirmar. */
+	attachments?: CartAttachment[];
+	/** Con 'file' o 'page' la cantidad sale de los archivos y sus copias. */
+	countBy?: AttachmentCount;
 }
+
+export interface CartAttachment {
+	/** También es la carpeta donde se sube: el mismo archivo en dos renglones se sube una vez. */
+	id: string;
+	uri: string;
+	name: string;
+	pdf?: boolean;
+	/** Páginas (una imagen es 1); sin dato si el PDF no se pudo leer. */
+	pages?: number;
+	copies?: number;
+}
+
+export const MAX_ATTACHMENTS = 10;
+/** Cuando la cantidad sale de los archivos (fotos, documentos). */
+export const MAX_COUNTED_ATTACHMENTS = 30;
+
+/** Unidades que suman los archivos: páginas × copias, o solo copias si se cuenta por archivo. */
+export const attachmentUnits = (files: CartAttachment[], countBy: AttachmentCount) =>
+	files.reduce((n, f) => n + (countBy === "page" ? (f.pages ?? 0) : 1) * (f.copies ?? 1), 0);
+
+/** La cantidad de la línea la mandan sus archivos: no se cambia con − y +. */
+export const countsFiles = (item: CartItem) => !!item.countBy && item.countBy !== "manual" && !!item.attachments?.length;
+
+/** Dos líneas iguales en una: suma cantidades y, si salen de archivos, también las copias de cada uno. */
+const mergeLines = (old: CartItem, added: CartItem): CartItem => {
+	if (!countsFiles(added)) return { ...old, quantity: Math.min(old.quantity + added.quantity, added.maxPerOrder ?? Infinity) };
+	const attachments = old.attachments?.map((a) => ({
+		...a,
+		copies: (a.copies ?? 1) + (added.attachments?.find((b) => b.id === a.id)?.copies ?? 0),
+	}));
+	return { ...old, attachments, quantity: old.quantity + added.quantity };
+};
 
 /** Lo que se actualiza de una línea cuando el negocio cambia precios. */
 export type CartPricePatch = Pick<CartItem, "productPrice" | "priceTiers">;
 
-export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "", variantId = "") =>
-	[productId, modifiers.map((m) => m.name).sort().join("|"), note.trim(), variantId].join("::");
+export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "", variantId = "", attachments: CartAttachment[] = []) =>
+	// Con archivos distintos son renglones distintos.
+	[productId, modifiers.map((m) => m.name).sort().join("|"), note.trim(), variantId, attachments.map((a) => a.id).sort().join("|")].join("::");
 
 /** Precio de una unidad con sus extras. */
 export const cartItemUnitPrice = (item: CartItem) =>
@@ -171,10 +211,9 @@ export const useAppStore = create<AppState>()(
 							? { serviceCart: [item], serviceBusinessId: businessId, serviceNote: "" }
 							: { cart: [item], cartBusinessId: businessId, cartNote: "", cartDriverNote: "" };
 					}
-					const max = item.maxPerOrder ?? Infinity;
 					const next = list.some((c) => c.lineId === item.lineId)
 						? list.map((c) =>
-								c.lineId === item.lineId ? { ...c, quantity: Math.min(c.quantity + item.quantity, max) } : c,
+								c.lineId === item.lineId ? mergeLines(c, item) : c,
 							)
 						: [...list, item];
 					return service ? { serviceCart: next } : { cart: next };
@@ -193,10 +232,7 @@ export const useAppStore = create<AppState>()(
 						if (!others.some((c) => c.lineId === item.lineId)) {
 							return list.map((c) => (c.lineId === oldLineId ? item : c));
 						}
-						const max = item.maxPerOrder ?? Infinity;
-						return others.map((c) =>
-							c.lineId === item.lineId ? { ...c, quantity: Math.min(c.quantity + item.quantity, max) } : c,
-						);
+						return others.map((c) => (c.lineId === item.lineId ? mergeLines(c, item) : c));
 					}),
 				),
 
@@ -207,7 +243,7 @@ export const useAppStore = create<AppState>()(
 				set((state) =>
 					withList(state, lineId, (list) =>
 						list.map((c) =>
-							c.lineId === lineId && c.quantity < (c.maxPerOrder ?? Infinity)
+							c.lineId === lineId && !countsFiles(c) && c.quantity < (c.maxPerOrder ?? Infinity)
 								? { ...c, quantity: c.quantity + 1 }
 								: c,
 						),
@@ -218,7 +254,7 @@ export const useAppStore = create<AppState>()(
 				set((state) =>
 					withList(state, lineId, (list) =>
 						list.flatMap((c) =>
-							c.lineId !== lineId ? [c] : c.quantity <= 1 ? [] : [{ ...c, quantity: c.quantity - 1 }],
+							c.lineId !== lineId || countsFiles(c) ? [c] : c.quantity <= 1 ? [] : [{ ...c, quantity: c.quantity - 1 }],
 						),
 					),
 				),

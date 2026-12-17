@@ -7,7 +7,7 @@ import type { Business, ErrandPayment, ErrandType, Order } from "@coco/shared/co
 import type { PriceTier } from "@coco/shared/core/entities/Product";
 import type { Tables } from "@coco/shared/core/database.types";
 import { TABLES } from "@coco/shared/constants";
-import { useAppStore, cartItemUnitPrice, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
+import { useAppStore, cartItemUnitPrice, countsFiles, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useClientStore } from "@/hooks/useClientStore";
@@ -159,8 +159,8 @@ export interface NewOrderInput {
 	requestId?: string;
 	/** Encargo: fecha y hora en que se quiere. */
 	scheduledFor?: Date | null;
-	/** Ruta privada de la receta o el archivo ya subido. */
-	attachmentPath?: string | null;
+	/** Rutas privadas de los archivos ya subidos, por línea del carrito. */
+	attachmentPaths?: Record<string, string[]>;
 }
 
 export interface NewBookingInput {
@@ -262,7 +262,7 @@ export const useClientActions = () => {
 		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
 
-	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPath = null }: NewOrderInput) => {
+	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPaths = {} }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
 		await assertCartIsCurrent(cart, business.id, fulfillment, !!scheduledFor);
 
@@ -289,7 +289,8 @@ export const useClientActions = () => {
 				driver_notes: fulfillment === "delivery" ? driverNotes.trim() || null : null,
 				request_id: requestId,
 				scheduled_for: scheduledFor?.toISOString() ?? null,
-				attachment_path: attachmentPath,
+				// El negocio con una app anterior solo ve este: va el primer archivo del pedido.
+				attachment_path: Object.values(attachmentPaths)[0]?.[0] ?? null,
 			})
 			.select("id")
 			.single();
@@ -326,6 +327,9 @@ export const useClientActions = () => {
 				variant_id: i.variantId ?? null,
 				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price })),
 				note: i.note ?? null,
+				attachment_paths: attachmentPaths[i.lineId] ?? [],
+				// Mismo orden que las rutas; la base comprueba que la cantidad cuadre.
+				attachment_units: countsFiles(i) ? i.attachments!.map((a) => ({ pages: i.countBy === "page" ? a.pages! : 1, copies: a.copies ?? 1 })) : [],
 			})),
 		);
 		if (itemsError) {

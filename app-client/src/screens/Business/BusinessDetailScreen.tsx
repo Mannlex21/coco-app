@@ -1,5 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { StorefrontStickyBar, STICKY_BAR_HEIGHT } from "@coco/shared/storefront/StorefrontStickyBar";
+import {
+	PINNED_ROW_HEIGHT,
+	STICKY_BAR_HEIGHT,
+	StorefrontStickyBar,
+	TABS_ROW_HEIGHT,
+} from "@coco/shared/storefront/StorefrontStickyBar";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
+import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 import { ProductGroup } from "@coco/shared/storefront/ProductGroup";
 import { ProductRow } from "@coco/shared/storefront/ProductRow";
 import { StorefrontHeader, StorefrontRoundButton } from "@coco/shared/storefront/StorefrontHeader";
@@ -7,14 +14,14 @@ import { buildStorefrontData, isGroup, isSmallStore } from "@coco/shared/storefr
 import {
 	ActivityIndicator,
 	Animated,
-	type NativeScrollEvent,
-	type NativeSyntheticEvent,
 	RefreshControl,
 	SectionList,
 	StyleSheet,
 	TouchableOpacity,
 	View,
 } from "react-native";
+import Reanimated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
@@ -29,6 +36,7 @@ import {
 import type { Business } from "@coco/shared/core/entities";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { CartBar } from "@/components/CartBar";
@@ -46,6 +54,14 @@ import { productBlockReason } from "@/utils/productAvailability";
 
 /** Recorrido de scroll (px) en el que la barra fija pasa de invisible a completa, desde que el título empieza a ocultarse. */
 const FADE_DISTANCE = 60;
+
+const KIND_TABS = [
+	{ value: "product" as const, label: "Productos", icon: "bag-outline" as const },
+	{ value: "service" as const, label: "Servicios", icon: "calendar-outline" as const },
+];
+
+// La lista avisa del scroll en el hilo de la interfaz: lo que sigue al dedo no espera a JavaScript.
+const ScrollSectionList = Reanimated.createAnimatedComponent(SectionList) as unknown as typeof SectionList;
 
 export const BusinessDetailScreen = () => {
 	const { colors } = useTheme();
@@ -129,19 +145,49 @@ const Detail = ({ business }: { business: Business }) => {
 		titleY.current = y;
 	}, []);
 	const fade = useRef(new Animated.Value(0)).current;
+	// Con productos y servicios a la vez: dos pestañas. La búsqueda mira en ambos.
+	const mixed = useMemo(() => {
+		const kinds = new Set(sections.flatMap((s) => s.products.map((p) => p.kind)));
+		return kinds.size > 1;
+	}, [sections]);
 	// Deja los íconos de la barra a la misma distancia de la barra de estado que los botones de la portada:
 	// allí el botón (36) arranca en el inset compensado y aquí la fila de la barra (48) los centra, de ahí el -6.
 	const barInset = Math.max(insets.top - 30, Spacing.sm) - 6;
-	const barTotal = barInset + STICKY_BAR_HEIGHT;
+	// El selector Productos / Servicios es uno solo: acompaña a la lista y se detiene bajo el nombre; las categorías llegan después.
+	const kindTabsY = useRef(0);
+	const listTopY = useRef(0);
+	const lastY = useRef(0);
+	const scrollY = useSharedValue(0);
+	const kindTop = useSharedValue(-1);
+	const listTop = useSharedValue(-1);
+	const [sectionsStuck, setSectionsStuck] = useState(false);
+	/** Borde inferior de la fila del nombre, donde se fija el selector. */
+	const titleBottom = barInset + STICKY_BAR_HEIGHT - TABS_ROW_HEIGHT;
+	// Con selector, las categorías esperan a que el primer título pase detrás de él: así nunca se fijan antes que los botones.
+	const sectionsAt = titleBottom + (mixed ? PINNED_ROW_HEIGHT - TABS_ROW_HEIGHT : 0);
 
 	// La barra fija se desvanece de forma gradual en cuanto el título del negocio empieza a ocultarse bajo la barra de estado.
-	const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+	const onScrolled = (y: number) => {
+		// Aquí solo se decide lo que puede llegar un instante tarde; lo que se ve moverse va en los estilos animados.
+		lastY.current = y;
 		if (titleY.current <= 0) return;
-		const t = (e.nativeEvent.contentOffset.y - (titleY.current - barInset)) / FADE_DISTANCE;
+		const t = (y - (titleY.current - barInset)) / FADE_DISTANCE;
 		const v = Math.min(1, Math.max(0, t));
 		fade.setValue(v);
 		setCollapsed(v > 0.3);
+		setSectionsStuck(listTopY.current > 0 && y >= listTopY.current - sectionsAt);
 	};
+	const tabsStyle = useAnimatedStyle(() => ({
+		opacity: listTop.value > 0 && scrollY.value >= listTop.value - sectionsAt ? 1 : 0,
+	}));
+	const onScroll = useAnimatedScrollHandler((e) => {
+		scrollY.value = e.contentOffset.y;
+		scheduleOnRN(onScrolled, e.contentOffset.y);
+	});
+	const kindStyle = useAnimatedStyle(() => ({
+		opacity: kindTop.value < 0 ? 0 : 1,
+		transform: [{ translateY: Math.max(titleBottom, kindTop.value - scrollY.value) }],
+	}));
 
 	// Tras tocar una categoría se fija como activa: la fila previa queda detrás de la barra pero sigue "visible" y la desplazaría una posición.
 	// Se libera cuando el usuario vuelve a arrastrar la lista.
@@ -163,19 +209,26 @@ const Detail = ({ business }: { business: Business }) => {
 
 	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 
-	// Con productos y servicios a la vez: dos pestañas. La búsqueda mira en ambos.
-	const mixed = useMemo(() => {
-		const kinds = new Set(sections.flatMap((s) => s.products.map((p) => p.kind)));
-		return kinds.size > 1;
-	}, [sections]);
 	const kind = mixed && !searching ? tab : undefined;
-	const data = useMemo(() => buildStorefrontData(sections, query, kind), [sections, query, kind]);
+	const isTablet = useIsTablet();
+	const listColumns = isTablet ? 2 : 1;
+	const data = useMemo(() => buildStorefrontData(sections, query, kind, listColumns), [sections, query, kind, listColumns]);
 	const small = useMemo(
 		() => isSmallStore(sections.map((s) => ({ ...s, products: s.products.filter((p) => !kind || p.kind === kind) }))),
 		[sections, kind],
 	);
 	const dataRef = useRef(data);
 	dataRef.current = data;
+	const barTotal = barInset + STICKY_BAR_HEIGHT + (mixed ? PINNED_ROW_HEIGHT : 0);
+
+	// Con el selector ya fijo, la otra lista empieza desde arriba sin soltarlo.
+	const selectKind = (next: "product" | "service") => {
+		setTab(next);
+		setActiveIndex(0);
+		pinnedIndex.current = null;
+		const stuckAt = Math.ceil(kindTabsY.current - titleBottom);
+		if (lastY.current > stuckAt) listRef.current?.getScrollResponder()?.scrollTo({ y: stuckAt, animated: false });
+	};
 
 	const inCart = useMemo(() => {
 		const counts: Record<string, number> = {};
@@ -332,18 +385,21 @@ const Detail = ({ business }: { business: Business }) => {
 					opacity={fade}
 					interactive={collapsed}
 					titles={small ? [] : data.map((s) => s.title)}
+					tabsHidden={!sectionsStuck}
+					tabsStyle={tabsStyle}
+					gap={mixed}
 					activeIndex={activeIndex}
 					onSelect={selectSection}
 					onBack={() => navigation.goBack()}
-					onSearch={() => setSearching(true)}
+					action={{ icon: "search-outline", label: "Buscar en la tienda", onPress: () => setSearching(true) }}
 				/>
 			)}
-			<SectionList
+			<ScrollSectionList
 				ref={listRef}
 				sections={data}
 				keyExtractor={(p) => p.id}
 				keyboardShouldPersistTaps="handled"
-				onScroll={onScroll}
+				onScroll={onScroll as never}
 				onScrollBeginDrag={() => (pinnedIndex.current = null)}
 				scrollEventThrottle={16}
 				onViewableItemsChanged={onViewable}
@@ -354,27 +410,22 @@ const Detail = ({ business }: { business: Business }) => {
 				}}
 				ListHeaderComponent={
 					searching ? undefined : (
-						<View>
+						<View
+							onLayout={(e) => {
+								listTopY.current = e.nativeEvent.layout.height;
+								listTop.value = e.nativeEvent.layout.height;
+							}}
+						>
 							{header}
+							{/* Guarda el sitio del selector, que se dibuja encima de la lista. */}
 							{mixed && (
-								<View style={styles.tabs}>
-									{(["product", "service"] as const).map((t) => (
-										<TouchableOpacity
-											key={t}
-											onPress={() => {
-												setTab(t);
-												setActiveIndex(0);
-											}}
-											style={[styles.tab, { backgroundColor: tab === t ? colors.clientBg : colors.inputBg }]}
-											accessibilityRole="tab"
-											accessibilityState={{ selected: tab === t }}
-										>
-											<Text style={{ color: tab === t ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-												{t === "product" ? "Productos" : "Servicios"}
-											</Text>
-										</TouchableOpacity>
-									))}
-								</View>
+								<View
+									onLayout={(e) => {
+										kindTabsY.current = e.nativeEvent.layout.y;
+										kindTop.value = e.nativeEvent.layout.y;
+									}}
+									style={styles.kindSpace}
+								/>
 							)}
 						</View>
 					)
@@ -449,6 +500,13 @@ const Detail = ({ business }: { business: Business }) => {
 				}
 				contentContainerStyle={{ paddingBottom: Spacing.xl }}
 			/>
+			{mixed && !searching && (
+				<Reanimated.View style={[styles.kindRow, { backgroundColor: colors.backgroundLight }, kindStyle]}>
+					<View style={isTablet && styles.kindTablet}>
+						<SegmentedChoice value={tab} options={KIND_TABS} onChange={selectKind} />
+					</View>
+				</Reanimated.View>
+			)}
 			<CartBar />
 		</View>
 	);
@@ -472,8 +530,11 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		fontSize: FontSize.md,
 	},
-	tabs: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
-	tab: { flex: 1, alignItems: "center", paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
+	kindSpace: { height: PINNED_ROW_HEIGHT },
+	// Por debajo de la barra fija (zIndex 10), que le deja el hueco.
+	kindRow: { position: "absolute", top: 0, left: 0, right: 0, height: PINNED_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg, zIndex: 9 },
+	// En tablet va centrado, largo pero sin estirarse de lado a lado.
+	kindTablet: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 	sectionTitle: {
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,

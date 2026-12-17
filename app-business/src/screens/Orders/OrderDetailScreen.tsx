@@ -21,6 +21,7 @@ import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { whatsappUrl, type MapTarget } from "@coco/shared/utils/maps";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { CASH_PAYMENT_NOTES } from "@coco/shared/constants";
+import { ItemAttachments } from "./components/ItemAttachments";
 import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import {
@@ -484,7 +485,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
-				{!!order.attachmentPath && (
+				{/* Pedidos de apps anteriores: un solo archivo para todo el pedido. */}
+				{!!order.attachmentPath && !order.items.some((i) => i.attachmentPaths.length) && (
 					<Card colors={colors}>
 						<Text style={[styles.cardTitle, { color: colors.textSecondaryLight }]}>ARCHIVO DEL CLIENTE</Text>
 						{attachmentUrl ? (
@@ -675,6 +677,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										</Text>
 									))}
 									<NoteButton title={`Instrucciones: ${item.productName}`} value={item.note ?? ""} />
+									<ItemAttachments item={item} />
 								</View>
 								<Text
 									style={{

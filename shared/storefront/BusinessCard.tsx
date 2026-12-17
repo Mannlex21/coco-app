@@ -7,13 +7,12 @@ import type { Business } from "@coco/shared/core/entities";
 import type { shippingBadge } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
-/** Cómo se ven los negocios en Inicio: lista (foto al lado), grande (portada arriba) o cuadrícula. */
-export type BusinessCardView = "list" | "cover" | "grid";
+/** Cómo se ven los negocios en Inicio: lista (foto al lado) o grande (portada arriba). */
+export type BusinessCardView = "list" | "cover";
 
 export const BUSINESS_CARD_VIEWS = [
 	{ value: "list" as const, label: "Lista", icon: "list" as const },
 	{ value: "cover" as const, label: "Grande", icon: "image-outline" as const },
-	{ value: "grid" as const, label: "Cuadrícula", icon: "grid-outline" as const },
 ];
 
 interface Props {
@@ -33,8 +32,6 @@ interface Props {
  */
 export const BusinessCard = ({ business, categoryName, shipping, view, liked = false, onToggleLike, onPress }: Props) => {
 	const { colors } = useTheme();
-	const grid = view === "grid";
-	const center = grid && styles.center;
 
 	const status = (
 		<View style={styles.inline}>
@@ -74,40 +71,28 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 	const freeFrom = shipping?.hint ? shipping.hint.charAt(0).toUpperCase() + shipping.hint.slice(1) : "";
 
 	const delivery = (
-		<View style={[styles.inline, center]}>
+		<View style={styles.inline}>
 			{!!shipping && <MaterialCommunityIcons name="moped" size={17} color={shipping.free ? colors.success : colors.textPrimaryLight} />}
 			<Text numberOfLines={1} style={[styles.fee, { color: shipping?.free ? colors.success : colors.textPrimaryLight }]}>
 				{fee}
-				{!grid && !!freeFrom && <Text style={[styles.freeFrom, { color: colors.textSecondaryLight }]}> · {freeFrom}</Text>}
+				{!!freeFrom && <Text style={[styles.freeFrom, { color: colors.textSecondaryLight }]}> · {freeFrom}</Text>}
 			</Text>
 		</View>
 	);
 
 	const body = (
-		<View style={[styles.body, view === "list" && styles.listBody, view === "cover" && styles.coverBody, grid && styles.gridBody]}>
+		<View style={[styles.body, view === "list" && styles.listBody, view === "cover" && styles.coverBody]}>
 			{view === "list" && status}
-			<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }, grid && styles.centerText]}>
+			<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>
 				{business.name}
 			</Text>
-			<View style={[styles.inline, center]}>
+			<View style={styles.inline}>
 				<Text numberOfLines={1} style={[styles.meta, { color: colors.textSecondaryLight }]}>
 					{categoryName}
 				</Text>
-				{!grid && rating}
+				{rating}
 			</View>
-			{grid && (
-				<View style={[styles.inline, styles.center, styles.gridStatus]}>
-					{status}
-					{rating}
-				</View>
-			)}
 			{delivery}
-			{/* En cuadrícula no cabe al lado: la línea se reserva aunque esté vacía. */}
-			{grid && (
-				<Text numberOfLines={1} style={[styles.freeFrom, styles.centerText, { color: colors.textSecondaryLight }]}>
-					{freeFrom || " "}
-				</Text>
-			)}
 		</View>
 	);
 
@@ -119,14 +104,13 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 			style={[
 				styles.card,
 				view === "list" && styles.list,
-				grid && styles.grid,
 				{ backgroundColor: colors.surfaceLight, borderColor: colors.borderLight },
 			]}
 		>
 			{view === "cover" ? (
 				<BusinessImage kind="cover" uri={business.coverUrl} style={styles.cover} />
 			) : (
-				<BusinessImage kind="logo" uri={business.logoUrl} style={grid ? styles.gridLogo : styles.listLogo} />
+				<BusinessImage kind="logo" uri={business.logoUrl} style={styles.listLogo} />
 			)}
 			{body}
 			{heart}
@@ -137,18 +121,12 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 const styles = StyleSheet.create({
 	card: { borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
 	list: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md },
-	grid: { alignItems: "center", padding: Spacing.sm, paddingTop: Spacing.md },
 	cover: { width: "100%", aspectRatio: 16 / 9 },
 	listLogo: { width: 88, height: 88, borderRadius: BorderRadius.md },
-	gridLogo: { width: 80, height: 80, borderRadius: BorderRadius.md },
 	body: { gap: 3 },
 	listBody: { flex: 1 },
 	coverBody: { padding: Spacing.md },
-	gridBody: { alignSelf: "stretch", marginTop: Spacing.sm },
 	inline: { flexDirection: "row", alignItems: "center", gap: 5 },
-	center: { justifyContent: "center" },
-	centerText: { textAlign: "center" },
-	gridStatus: { gap: Spacing.sm },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold, paddingRight: 2 },
 	meta: { flexShrink: 1, fontSize: FontSize.sm },
 	small: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },

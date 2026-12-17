@@ -130,15 +130,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			>
 				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
-				<CocoWordmark width={200} color={colors.businessBg} />
-				<Text
-					style={[
-						styles.subtitle,
-						{ color: colors.textSecondaryLight },
-					]}
-				>
-					Negocios
-				</Text>
+				<CocoWordmark width={200} color={colors.businessBg} label="Negocios" />
 
 				{quickLogin ? (
 					<View style={styles.inputContainer}>
@@ -247,14 +239,6 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		padding: Spacing.lg,
-	},
-	subtitle: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		letterSpacing: 1.8,
-		textTransform: "uppercase",
-		marginTop: Spacing.xs,
-		marginBottom: Spacing.xl,
 	},
 	inputContainer: { width: "100%", maxWidth: 420 },
 	modeLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginBottom: Spacing.xs, paddingLeft: Spacing.xs },

@@ -22,8 +22,11 @@ export { COCO_LOADER_CYCLE_MS, finishLoaderCycle } from "../utils/loaderClock";
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-// Lienzo de 100 x 100. Mismo anillo del logotipo: centro (50, 56), radio 22.
-const C = { x: 50, y: 56 };
+// Lienzo de 100 x 100. Mismo anillo del logotipo: centro (50, 56), radio 22. El splash usa estas medidas para
+// dejar su "o" justo donde la dibuja el loader.
+export const COCO_LOADER_SIZE = 112;
+export const COCO_LOADER_CENTER = { x: 50, y: 56 };
+const C = COCO_LOADER_CENTER;
 const R = 22;
 const STROKE = 11;
 const LEN = 2 * Math.PI * R;
@@ -191,7 +194,7 @@ export const CocoLoader: React.FC<Props> = ({
 	color,
 	label,
 	glyph,
-	size = 112,
+	size = COCO_LOADER_SIZE,
 	fullScreen = true,
 	overlay = false,
 	visible = true,
@@ -239,7 +242,8 @@ const LoaderModal = ({ visible, root, children }: { visible: boolean; root: bool
 		return () => clearTimeout(t);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [visible]);
-	if (root) return shown ? <View style={styles.rootVeil}>{children}</View> : null;
+	// `visible` además de `shown`: el velo raíz aparece en el mismo cuadro en que se quita el splash.
+	if (root) return shown || visible ? <View style={styles.rootVeil}>{children}</View> : null;
 	return (
 		<Modal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
 			{children}

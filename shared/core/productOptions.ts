@@ -32,6 +32,10 @@ export const tierPrice = (price: number, tiers: PriceTier[], quantity: number) =
 
 export const variantLabel = (v: ProductVariant) => [v.value1, v.value2].filter(Boolean).join(" · ");
 
+/** Qué se le pide adjuntar al cliente, o null si nada. */
+export const attachmentTitle = (p: Pick<Product, "attachmentKind" | "attachmentLabel">) =>
+	p.attachmentKind ? p.attachmentLabel?.trim() || (p.attachmentKind === "prescription" ? "Receta médica" : "Archivo") : null;
+
 /** Nombre del artículo como lo guarda el pedido: "Playera · M · Rojo", "Jamón (250 g)". */
 export const itemName = (product: Product, variant?: ProductVariant | null) => {
 	const step = amountLabel(product.saleUnit, product.unitStep);
