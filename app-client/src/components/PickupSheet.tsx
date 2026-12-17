@@ -1,0 +1,86 @@
+import { useState } from "react";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AddressFields } from "@coco/shared/components/AddressFields";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { InputField } from "@coco/shared/components/InputField";
+import { SheetActions } from "@coco/shared/components/SheetActions";
+import { Text } from "@coco/shared/components/Typography";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { AddressField, AddressParts, validateAddressFields } from "@coco/shared/utils/address";
+
+/** Lugar donde se hace (o se recoge) un mandado. */
+export interface PickupPlace {
+	name: string;
+	parts: AddressParts;
+}
+
+interface Props {
+	visible: boolean;
+	title: string;
+	/** Lo que se muestra al abrir: el lugar ya aceptado o los datos de la dirección predeterminada. */
+	initial: PickupPlace;
+	onClose: () => void;
+	onAccept: (place: PickupPlace) => void;
+}
+
+/** Hoja inferior con el nombre del lugar y los mismos campos del alta de dirección. Cancelar descarta los cambios. */
+export const PickupSheet = ({ visible, onClose, ...props }: Props) => (
+	<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
+		<Sheet onClose={onClose} {...props} />
+	</AnimatedModal>
+);
+
+const Sheet = ({ title, initial, onClose, onAccept }: Omit<Props, "visible">) => {
+	const { colors } = useTheme();
+	const maxSheetHeight = useWindowDimensions().height * 0.85;
+	const [name, setName] = useState(initial.name);
+	const [parts, setParts] = useState(initial.parts);
+	const [nameError, setNameError] = useState<string>();
+	const [errors, setErrors] = useState<Partial<Record<AddressField, string>>>({});
+
+	const accept = () => {
+		const found = validateAddressFields(parts);
+		const nameProblem = name.trim().length < 3 ? "Escribe el nombre del lugar." : undefined;
+		setNameError(nameProblem);
+		setErrors(found);
+		if (nameProblem || Object.keys(found).length > 0) return;
+		onAccept({ name: name.trim(), parts });
+		onClose();
+	};
+
+	return (
+		<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight }]}>
+			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title}</Text>
+			<ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+				<InputField
+					label="Nombre del lugar"
+					value={name}
+					onChangeText={(v) => {
+						setName(v);
+						setNameError(undefined);
+					}}
+					placeholder="Negocio, banco u oficina"
+					maxLength={60}
+					error={nameError}
+				/>
+				<AddressFields
+					value={parts}
+					onChange={(v) => {
+						setParts(v);
+						setErrors({});
+					}}
+					errors={errors}
+					singleColumn
+				/>
+			</ScrollView>
+			<SheetActions onCancel={onClose} confirmTitle="Aceptar" onConfirm={accept} />
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, flexShrink: 1 },
+	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	scroll: { flexShrink: 1 },
+});

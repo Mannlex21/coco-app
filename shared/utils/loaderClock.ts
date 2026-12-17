@@ -11,6 +11,9 @@
 /** Lo que dura una vuelta completa de la animación (C → o → C), en ms. */
 export const COCO_LOADER_CYCLE_MS = 350 + 1100 + 650 + 1100;
 
+/** Posición de la vuelta en que empieza el tramo "o quieta con hoja". */
+export const COCO_LOADER_O_PHASE_MS = 350 + 1100;
+
 /** Si pasa más que esto sin ningún loader en pantalla, la siguiente espera empieza una vuelta nueva. */
 const GAP_MS = 600;
 
@@ -22,6 +25,12 @@ export const touchLoaderClock = () => {
 	const now = Date.now();
 	if (now - lastSeen > GAP_MS) anchor = now;
 	lastSeen = now;
+};
+
+/** Arranca una espera nueva en una posición concreta: así el splash entrega su "o" al loader sin salto. */
+export const startLoaderAt = (phaseMs: number) => {
+	lastSeen = Date.now();
+	anchor = lastSeen - phaseMs;
 };
 
 /** Hay un loader en pantalla (o lo hubo hace un instante: el relevo de uno a otro no cuenta como pausa). */

@@ -1,5 +1,5 @@
 import { useBooting } from "@coco/shared/hooks/useBootPending";
-import React, { useState } from "react";
+import React from "react";
 import { StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
@@ -13,14 +13,13 @@ import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
-import { useAppFonts, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
+import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
 
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
 	const { isDark } = useTheme();
-	const [splashDone, setSplashDone] = useState(false);
 	const fontsReady = useAppFonts();
 
 	const currentColors = Colors[themeMode];
@@ -43,35 +42,26 @@ function AppContent() {
 	// por debajo) hasta cerrar la vuelta de la animación: dura lo que tarde todo, mínimo una vuelta, sin máximo.
 	// También espera a la primera pantalla (useBootPending).
 	const booting = useBooting();
-	const holdLoader = useLoaderGate(isLoadingAuth || booting);
+	// El splash sale hacia el acceso o hacia este loader según haya sesión guardada.
+	const splash = useBootSplash(supabase, isLoadingAuth);
+	const holdLoader = useLoaderGate(isLoadingAuth || booting || (splash.active && splash.target === "loader"));
 
 	if (!fontsReady) return null;
 
-	if (!splashDone) {
-		return (
-			<CocoSplash
-				color={currentColors.adminBg}
-				glyph="admin"
-				label="Admin"
-				onFinish={() => setSplashDone(true)}
-			/>
-		);
-	}
-
 	// Un solo loader durante toda la espera (sesión y carga de la primera pantalla): siempre es el mismo elemento, en la
 	// misma posición, así que no se desmonta ni se reinicia al pasar de una fase a otra (eso producía un microcorte).
-	const loader = <CocoLoader overlay root glyph="admin" visible={holdLoader} color={currentColors.adminBg} />;
+	const loader = <CocoLoader overlay root glyph="admin" visible={!splash.active && holdLoader} color={currentColors.adminBg} />;
 
-	// Cargas posteriores (p. ej. al iniciar sesión): solo el loader.
-	if (isLoadingAuth) return <>{null}{loader}</>;
-
+	// Bajo el splash solo se dibuja el acceso (para que "coco" suba hasta su logo). Con sesión, la app se monta al
+	// terminar el splash; en cargas posteriores (p. ej. al iniciar sesión) solo queda el loader.
+	const showContent =
+		!splash.active || splash.fromLogin ? !isLoadingAuth || (splash.fromLogin && !user) : splash.target === "login";
+	let content: React.ReactNode = null;
 	// Sesión guardada pero sin poder cargar la cuenta (sin red): reintentar en vez del formulario de acceso.
-	if (sessionLoadFailed && !user) {
-		return <>{<SessionRetryScreen color={currentColors.adminBg} onRetry={retrySession} />}{loader}</>;
-	}
-
-	return (
-		<>
+	if (showContent && sessionLoadFailed && !user) {
+		content = <SessionRetryScreen color={currentColors.adminBg} onRetry={retrySession} />;
+	} else if (showContent) {
+		content = (
 			<SafeAreaProvider>
 				<SafeAreaView
 					style={[styles.container, { backgroundColor: currentColors.surfaceLight }]}
@@ -93,6 +83,23 @@ function AppContent() {
 					</ContextMenuProvider>
 				</SafeAreaView>
 			</SafeAreaProvider>
+		);
+	}
+
+	return (
+		<>
+			{content}
+			{/* Splash: al abrir la app y, en sentido inverso, al iniciar sesión desde el acceso. */}
+			{splash.active && (
+				<CocoSplash
+					color={currentColors.adminBg}
+					glyph="admin"
+					label="Administración"
+					target={splash.target}
+					fromLogin={splash.fromLogin}
+					onFinish={splash.finish}
+				/>
+			)}
 			{loader}
 		</>
 	);

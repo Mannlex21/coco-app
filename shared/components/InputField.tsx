@@ -3,6 +3,8 @@ import {
 	StyleSheet,
 	Pressable,
 	TextInputProps,
+	StyleProp,
+	ViewStyle,
 	} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TextInput } from "@coco/shared/components/Typography";
@@ -23,6 +25,7 @@ interface InputFieldProps extends TextInputProps {
 	error?: string | null;
 	/** Solo multilínea: alto para este número de líneas visibles (sin él, el alto fijo de 100 px). */
 	lines?: number;
+	containerStyle?: StyleProp<ViewStyle>;
 	ref?: Ref<InputHandle>;
 }
 
@@ -43,6 +46,7 @@ export const InputField = memo(
 		showLabel = true,
 		error,
 		lines,
+		containerStyle,
 		style,
 		...props
 	}: InputFieldProps) => {
@@ -61,7 +65,7 @@ export const InputField = memo(
 		const height = multiline ? (lines ? multilineHeight(lines) : 100) : 48;
 
 		return (
-			<View style={styles.container}>
+			<View style={[styles.container, containerStyle]}>
 				{showLabel && (
 					<Text style={[styles.label, { color: subTextColor }]}>
 						{label}
