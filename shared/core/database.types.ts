@@ -2679,6 +2679,7 @@ export type Database = {
       }
       push_tokens: {
         Row: {
+          app: string | null
           platform: string
           token: string
           tone: string | null
@@ -2687,6 +2688,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          app?: string | null
           platform: string
           token: string
           tone?: string | null
@@ -2694,6 +2696,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          app?: string | null
           platform?: string
           token?: string
           tone?: string | null
@@ -2996,6 +2999,7 @@ export type Database = {
       }
       user_notifications: {
         Row: {
+          app: string | null
           body: string
           created_at: string
           data: NonNullable<Json>
@@ -3007,6 +3011,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          app?: string | null
           body: string
           created_at?: string
           data?: NonNullable<Json>
@@ -3017,6 +3022,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          app?: string | null
           body?: string
           created_at?: string
           data?: NonNullable<Json>
@@ -4323,7 +4329,7 @@ export type Database = {
         Returns: undefined
       }
       register_push_token: {
-        Args: { p_platform: string; p_token: string }
+        Args: { p_app?: string; p_platform: string; p_token: string }
         Returns: undefined
       }
       remind_expiring_orders: {

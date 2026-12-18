@@ -7,6 +7,7 @@ import type {
 	VehicleType,
 } from "@coco/shared/core/entities";
 import { mapOrder, mapOrderItem, type OrderItemRow } from "@coco/shared/core/mappers";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { TABLES } from "@coco/shared/constants";
 import { isValidGeo } from "@/utils/geo";
 import type {
@@ -137,9 +138,13 @@ const fetchOrdersWhere = async (
 	statuses: string[],
 	range?: { from: number; to: number },
 ): Promise<DriverOrder[]> => {
+	// Sin este filtro la base también devuelve los pedidos que la cuenta hizo como cliente o negocio.
+	const driverId = useAppStore.getState().user?.id;
+	if (!driverId) return [];
 	let query = supabase
 		.from(TABLES.ORDERS)
 		.select(ORDER_SELECT)
+		.eq("driver_id", driverId)
 		.in("status", statuses)
 		.order("created_at", { ascending: false });
 	if (range) query = query.range(range.from, range.to);
@@ -184,10 +189,13 @@ export const fetchDriverOrder = async (
 	supabase: SupabaseClient,
 	orderId: string,
 ): Promise<DriverOrder | null> => {
+	const driverId = useAppStore.getState().user?.id;
+	if (!driverId) return null;
 	const { data, error } = await supabase
 		.from(TABLES.ORDERS)
 		.select(ORDER_SELECT)
 		.eq("id", orderId)
+		.eq("driver_id", driverId)
 		.maybeSingle();
 	if (error) throw error;
 	if (data) return toDriverOrder(data as unknown as OrderRow);

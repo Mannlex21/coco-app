@@ -116,6 +116,7 @@ export const usePushNotifications = (onOpen: (data: PushData) => void, toneRole?
 				const { error } = await supabase.rpc("register_push_token", {
 					p_token: token,
 					p_platform: Platform.OS === "ios" ? "ios" : "android",
+					p_app: useAppStore.getState().appRole ?? undefined,
 				});
 				if (error) throw error;
 				currentToken = token;

@@ -59,15 +59,15 @@ export const useUnreadCount = () => useInboxStore((s) => s.items.filter((i) => !
 export const useInboxSync = () => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((s) => s.user?.id);
+	const appRole = useAppStore((s) => s.appRole);
 
 	useEffect(() => {
 		if (!userId) return useInboxStore.setState({ items: [], loaded: false });
 		const load = async () => {
-			const { data, error } = await supabase
-				.from("user_notifications")
-				.select("id, type, title, body, data, read_at, created_at")
-				.order("created_at", { ascending: false })
-				.limit(100);
+			let query = supabase.from("user_notifications").select("id, type, title, body, data, read_at, created_at");
+			// Solo los avisos de esta app (sin app = de la cuenta, se ven en todas).
+			if (appRole) query = query.or(`app.is.null,app.eq.${appRole}`);
+			const { data, error } = await query.order("created_at", { ascending: false }).limit(100);
 			if (error) return console.error("Error cargando notificaciones:", error);
 			useInboxStore.getState().set(
 				data.map((n) => ({
@@ -89,7 +89,7 @@ export const useInboxSync = () => {
 		return () => {
 			supabase.removeChannel(channel);
 		};
-	}, [supabase, userId]);
+	}, [supabase, userId, appRole]);
 };
 
 export const useInbox = () => {

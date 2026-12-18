@@ -12,6 +12,16 @@ import {
 import { useDriverStore, type DriverOrder } from "./useDriverStore";
 
 /** Acciones del repartidor; cada una deja el store al día al terminar. */
+/** Motivos de «Reportar un problema»; los valida driver_report_problem según el tipo de pedido. */
+export type ProblemKind =
+	| "client_unreachable"
+	| "wrong_address"
+	| "business_delay"
+	| "place_closed"
+	| "not_available"
+	| "not_enough_money"
+	| "other";
+
 export const useDriverActions = () => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((state) => state.user?.id);
@@ -155,7 +165,7 @@ export const useDriverActions = () => {
 
 	const reportProblem = async (
 		orderId: string,
-		kind: "client_unreachable" | "wrong_address" | "business_delay" | "other",
+		kind: ProblemKind,
 		note?: string,
 	) => {
 		const { error } = await supabase.rpc("driver_report_problem", {

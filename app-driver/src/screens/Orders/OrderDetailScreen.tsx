@@ -1,3 +1,4 @@
+import type { ProblemKind } from "@/hooks/useDriverActions";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { formatScheduled } from "@coco/shared/utils/scheduleSlots";
 import { useEffect, useState } from "react";
@@ -83,6 +84,15 @@ const PROBLEM_KINDS = [
 	{ id: "client_unreachable", label: "El cliente no contesta" },
 	{ id: "wrong_address", label: "La dirección no existe o es incorrecta" },
 	{ id: "business_delay", label: "El pedido no está listo en el negocio" },
+	{ id: "other", label: "Otro problema" },
+] as const;
+
+const ERRAND_PROBLEM_KINDS = [
+	{ id: "client_unreachable", label: "El cliente no contesta" },
+	{ id: "wrong_address", label: "La dirección no existe o es incorrecta" },
+	{ id: "place_closed", label: "El lugar está cerrado" },
+	{ id: "not_available", label: "No hay lo que pidió el cliente" },
+	{ id: "not_enough_money", label: "No alcanza el dinero del mandado" },
 	{ id: "other", label: "Otro problema" },
 ] as const;
 
@@ -268,7 +278,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							hitSlop={8}
 						>
 							<Ionicons
-								name="flag-outline"
+								name="alert-circle-outline"
 								size={20}
 								color={colors.textPrimaryLight}
 							/>
@@ -353,7 +363,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						{mine && order.pickupAddress ? (
 							<>
 								<LinkRow
-									icon="flag-outline"
+									icon="location-outline"
 									text={order.pickupAddress}
 									color={colors.textPrimaryLight}
 									onPress={() =>
@@ -368,7 +378,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							</>
 						) : offer && order.pickupArea ? (
 							<LinkRow
-								icon="flag-outline"
+								icon="location-outline"
 								text={order.pickupArea}
 								color={colors.textPrimaryLight}
 							/>
@@ -1062,22 +1072,22 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			<ChoiceSheet
 				visible={reporting}
 				title="¿Qué problema tienes?"
-				choices={PROBLEM_KINDS.map((k) => ({ ...k }))}
+				choices={(errand ? ERRAND_PROBLEM_KINDS : PROBLEM_KINDS).map((k) => ({ ...k }))}
 				notePlaceholder="Detalles (obligatorio si es otro problema)"
 				noteRequiredFor="other"
-				confirmLabel="Avisar al negocio"
+				confirmLabel={errand ? "Avisar al cliente" : "Avisar al negocio"}
 				onCancel={() => setReporting(false)}
 				onConfirm={(kind, note) => {
 					setReporting(false);
 					run(async () => {
 						await reportProblem(
 							order.id,
-							kind as (typeof PROBLEM_KINDS)[number]["id"],
+							kind as ProblemKind,
 							note || undefined,
 						);
 						showDialog({
 							title: "Aviso enviado",
-							message: "El negocio ya sabe del problema.",
+							message: errand ? "El cliente ya sabe del problema." : "El negocio ya sabe del problema.",
 							intent: "success",
 						});
 					});

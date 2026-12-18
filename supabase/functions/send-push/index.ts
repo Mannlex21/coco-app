@@ -69,6 +69,7 @@ interface Payload {
 	title: string;
 	body: string;
 	data?: Record<string, unknown>;
+	app?: string | null;
 }
 
 type PushMessage = { to: string } & Record<string, unknown>;
@@ -126,10 +127,12 @@ Deno.serve(async (req) => {
 	const payload = await req.json().catch(() => null);
 	if (!isPayload(payload)) return new Response("Bad request", { status: 400 });
 
-	const { data: rows, error } = await supabase
-		.from("push_tokens")
-		.select("token, tone")
-		.in("user_id", payload.user_ids);
+	let query = supabase.from("push_tokens").select("token, tone").in("user_id", payload.user_ids);
+	// Solo los dispositivos de la app destino; los que aún no la registran reciben todo.
+	if (payload.app && ["client", "business", "driver", "admin"].includes(payload.app)) {
+		query = query.or(`app.is.null,app.eq.${payload.app}`);
+	}
+	const { data: rows, error } = await query;
 	if (error) return new Response(error.message, { status: 500 });
 
 	const isOffer = payload.data?.type === "order_offer";

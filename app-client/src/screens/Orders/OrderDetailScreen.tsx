@@ -203,8 +203,15 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const call = (phone?: string) => phone && Linking.openURL(`tel:${phone}`);
 	const whatsapp = (phone?: string) => phone && Linking.openURL(`https://wa.me/52${phone.replace(/\D/g, "").slice(-10)}`);
 
+	const canRate = order.status === "delivered" && !rated && (!isErrand || !!order.driverId);
+	const hasFooter = canCancelErrand || canRate || canCancelService || canReport;
+
 	return (
-		<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl * 2 }}>
+		<View style={styles.flex}>
+		<ScrollView
+			style={styles.flex}
+			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.xl * 2 }}
+		>
 			<View style={{ gap: Spacing.xs }}>
 				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{isErrand ? ERRAND_LABELS[order.errandType ?? "simple"] : (bizName ?? "Negocio")}</Text>
 				<OrderStatusBadge order={order} />
@@ -486,15 +493,19 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			</Section>
 			)}
 
+		</ScrollView>
+		{hasFooter && (
+			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
 			<View style={styles.buttonRow}>
 				{canCancelErrand && <PrimaryButton title="Cancelar mandado" onPress={confirmCancelErrand} style={{ flex: 1, backgroundColor: colors.error }} />}
-				{order.status === "delivered" && !rated && (!isErrand || !!order.driverId) && (
+				{canRate && (
 					<PrimaryButton title={isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido"} onPress={() => setModal("rate")} style={styles.flex} />
 				)}
 				{canCancelService && <PrimaryButton title="Cancelar cita" onPress={() => setModal("cancel")} style={{ flex: 1, backgroundColor: colors.error }} />}
 				{canReport && <PrimaryButton title="Reportar problema" onPress={() => setModal("report")} style={styles.flex} />}
 			</View>
-
+			</View>
+		)}
 			<ReasonModal
 				visible={modal === "cancel"}
 				title="Motivo de la cancelación"
@@ -544,7 +555,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					}, "No se pudo calificar")
 				}
 			/>
-		</ScrollView>
+		</View>
 	);
 };
 
@@ -569,6 +580,7 @@ const Note = ({ icon, color, children }: { icon: keyof typeof Ionicons.glyphMap;
 const styles = StyleSheet.create({
 	buttonRow: { flexDirection: "row", gap: Spacing.sm },
 	flex: { flex: 1 },
+	footer: { padding: Spacing.lg, borderTopWidth: 1 },
 	container: { flex: 1 },
 	proofBox: { gap: Spacing.sm, marginTop: Spacing.xs },
 	proof: { width: "100%", height: 180, borderRadius: BorderRadius.md },

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import * as Notifications from "expo-notifications";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 export interface Counteroffer {
@@ -38,7 +39,12 @@ export const useCounteroffers = (orderId: string, enabled: boolean) => {
 				() => load(),
 			)
 			.subscribe();
+		// Respaldo: en teléfono el aviso llegaba sin que Realtime refrescara la lista.
+		const push = Notifications.addNotificationReceivedListener(() => load());
+		const poll = setInterval(load, 8_000);
 		return () => {
+			push.remove();
+			clearInterval(poll);
 			supabase.removeChannel(channel);
 		};
 	}, [supabase, orderId, enabled, load]);

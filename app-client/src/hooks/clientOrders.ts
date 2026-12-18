@@ -91,17 +91,19 @@ export const useClientSync = () => {
 
 	const refreshOne = useCallback(
 		async (orderId: string) => {
+			if (!userId) return;
 			const { data, error } = await supabase
 				.from(TABLES.ORDERS)
 				.select(ORDER_SELECT)
 				.eq("id", orderId)
+				.eq("client_id", userId)
 				.maybeSingle();
 			if (error) throw error;
 			if (!data) return;
 			const [order] = await hydrate(supabase, [data as unknown as OrderRow]);
 			upsertOrder(order);
 		},
-		[supabase, upsertOrder],
+		[supabase, upsertOrder, userId],
 	);
 
 	// Los handlers cambian de identidad en cada render; la suscripción no debe reiniciarse.
@@ -191,17 +193,19 @@ export const useClientActions = () => {
 
 	const reload = useCallback(
 		async (orderId: string) => {
+			if (!userId) return;
 			const { data, error } = await supabase
 				.from(TABLES.ORDERS)
 				.select(ORDER_SELECT)
 				.eq("id", orderId)
+				.eq("client_id", userId)
 				.maybeSingle();
 			if (error) throw error;
 			if (!data) return;
 			const [order] = await hydrate(supabase, [data as unknown as OrderRow]);
 			upsertOrder(order);
 		},
-		[supabase, upsertOrder],
+		[supabase, upsertOrder, userId],
 	);
 
 	// Compara el carrito con el catálogo actual antes de crear nada: la base rechaza productos
