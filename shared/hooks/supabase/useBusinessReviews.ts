@@ -10,6 +10,9 @@ export interface BusinessReview {
 	/** Nombre y la inicial del apellido: lo arma la base, no se expone más del cliente. */
 	reviewer: string;
 	createdAt: Date;
+	/** Solo llega al equipo del negocio. */
+	driverName?: string | null;
+	driverRating?: number | null;
 }
 
 export interface ReviewSummary {
@@ -48,6 +51,8 @@ export const useBusinessReviews = (businessId: string | undefined) => {
 					title: r.title,
 					comment: r.comment,
 					reviewer: r.reviewer,
+					driverName: r.driver_name,
+					driverRating: r.driver_rating,
 					createdAt: new Date(r.created_at),
 				})),
 			);

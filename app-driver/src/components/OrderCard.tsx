@@ -30,6 +30,7 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { formatScheduled } from "@coco/shared/utils/scheduleSlots";
 import { OfferInfo } from "./OfferInfo";
 import { countOf } from "@coco/shared/utils/plural";
+import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 
 interface Props {
 	order: DriverOrder;
@@ -41,6 +42,8 @@ export const OrderCard = ({ order, onPress }: Props) => {
 	const offer = isOffer(order);
 	const items = countItems(order);
 	const errand = isErrand(order);
+	const { types, label: errandLabel } = useErrandTypes();
+	const errandIcon = types?.find((t) => t.id === order.errandType)?.icon ?? "bag-handle-outline";
 
 	return (
 		<TouchableOpacity
@@ -55,7 +58,13 @@ export const OrderCard = ({ order, onPress }: Props) => {
 			activeOpacity={0.7}
 		>
 			<View style={styles.top}>
-				{!errand && <BusinessImage kind="logo" uri={order.businessLogoUrl} style={styles.logo} />}
+				{errand ? (
+					<View style={[styles.logo, styles.errandIcon, { backgroundColor: colors.inputBg }]}>
+						<Ionicons name={errandIcon as keyof typeof Ionicons.glyphMap} size={22} color={colors.driverBg} />
+					</View>
+				) : (
+					<BusinessImage kind="logo" uri={order.businessLogoUrl} style={styles.logo} />
+				)}
 				<View style={{ flex: 1 }}>
 					<Text
 						style={[
@@ -64,8 +73,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 						]}
 						numberOfLines={1}
 					>
-						{errand ? "🛵 " : ""}
-						{orderTitle(order)}
+						{orderTitle(order, errandLabel)}
 					</Text>
 					<Text
 						style={[
@@ -88,7 +96,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 				/>
 				<Text
 					style={[styles.line, { color: colors.textSecondaryLight }]}
-					numberOfLines={1}
+					numberOfLines={errand ? 2 : 1}
 				>
 					{errand
 						? order.errandDescription
@@ -163,6 +171,7 @@ const styles = StyleSheet.create({
 	},
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	logo: { width: 40, height: 40, borderRadius: BorderRadius.md },
+	errandIcon: { alignItems: "center", justifyContent: "center" },
 	business: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	meta: { fontSize: FontSize.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: 6 },

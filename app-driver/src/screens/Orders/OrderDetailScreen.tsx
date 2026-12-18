@@ -35,7 +35,9 @@ import { OfferInfo } from "@/components/OfferInfo";
 import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
 import { cashProblemChoices } from "@coco/shared/utils/cashReport";
 import { CounterOfferSheet } from "@/components/CounterOfferSheet";
-import { fetchErrandSettings, type ErrandSettings } from "@/hooks/driverData";
+import { ErrandStops } from "@coco/shared/components/ErrandStops";
+import { useErrandTrip } from "@coco/shared/hooks/useErrandTrip";
+import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { useCountdown } from "@/hooks/useCountdown";
 import { formatCountdown } from "@/utils/countdown";
@@ -52,7 +54,6 @@ import { changeFor, parseAmount } from "@/utils/money";
 import {
 	amountToCollect,
 	ERRAND_PAYMENT_LABEL,
-	ERRAND_TYPE_LABEL,
 	driverShare,
 	cashToBusiness,
 	businessOwesDriver,
@@ -115,6 +116,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		counterOffer,
 		withdrawCounterOffer,
 		collectAdvance,
+		startErrand,
+		completeStop,
+		respondCancel,
 		handCash,
 		reportCashProblem,
 	} = useDriverActions();
@@ -139,20 +143,12 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [pin, setPin] = useState("");
 	const [countering, setCountering] = useState(false);
 	const [routeTo, setRouteTo] = useState<MapTarget | null>(null);
-	const [errandSettings, setErrandSettings] = useState<ErrandSettings | null>(null);
+	const { label: errandLabel } = useErrandTypes();
+	const { trip, reload: reloadTrip } = useErrandTrip(orderId, order?.status ?? "", order?.kind === "errand");
 
-	// Mínimos de tarifa que fija el administrador; solo hacen falta para contraofertar.
-	const isErrandOffer = !!order && isErrand(order) && isOffer(order);
 	// El PIN se pide si el pedido lo exige y el negocio no lo liberó (el cliente no lo recordaba).
 	const pinNeeded = !!order && order.pinRequired && !order.pinReleasedAt;
 	const pinReleased = !!order && order.pinRequired && !!order.pinReleasedAt;
-	useEffect(() => {
-		if (!isErrandOffer) return;
-		fetchErrandSettings(supabase)
-			.then(setErrandSettings)
-			.catch((err) => console.error("Error cargando configuración:", err));
-	}, [isErrandOffer, supabase]);
-
 	const run = async (action: () => Promise<void>) => {
 		setBusy(true);
 		try {
@@ -257,6 +253,23 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			}),
 		);
 
+	// Botón principal del mandado: iniciar y luego completar cada parada (la última es «Confirmar entrega»).
+	const stop = trip?.stops.find((s) => !s.done);
+	const errandStep = !trip?.started_at
+		? {
+				title: "Iniciar mandado",
+				message: "El cliente verá que ya comenzaste. Desde ahora solo podrá cancelar con un motivo válido.",
+				disabled: !trip,
+				action: () => startErrand(order.id),
+			}
+		: {
+				title: `Completé la parada ${stop?.position ?? ""}`,
+				message: stop?.address ? `¿Ya terminaste en: ${stop.address}?` : "¿Ya terminaste esta parada?",
+				// Si el dinero se recoge con el cliente, hace falta antes de salir al último punto.
+				disabled: !stop || (needsAdvance && !advanceDone && trip.stops.filter((s) => !s.done).length === 2),
+				action: () => completeStop(order.id, stop!.position),
+			};
+
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
@@ -337,6 +350,28 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
+				{mine && !!trip?.cancel_requested_at && (order.status === "assigned" || order.status === "in_transit") && (
+					<Card colors={colors}>
+						<Text style={[styles.strong, { color: colors.warning }]}>El cliente pide cancelar el mandado</Text>
+						<View style={styles.buttonRow}>
+							<PrimaryButton
+								style={styles.rowButton}
+								title="Rechazar"
+								disabled={busy}
+								onPress={() => run(async () => { await respondCancel(order.id, false); await reloadTrip(); })}
+							/>
+							<PrimaryButton
+								style={{ ...styles.rowButton, width: "auto" as const, backgroundColor: colors.error }}
+								title="Aceptar"
+								disabled={busy}
+								onPress={() =>
+									confirm("Cancelar mandado", "El mandado se cancelará de común acuerdo.", () => respondCancel(order.id, true), "error")
+								}
+							/>
+						</View>
+					</Card>
+				)}
+
 				{errand && <ErrandExtras orderId={order.id} status={order.status} />}
 
 				{errand && (
@@ -347,10 +382,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								{ color: colors.textSecondaryLight },
 							]}
 						>
-							{(order.errandType
-								? ERRAND_TYPE_LABEL[order.errandType]
-								: "Mandado"
-							).toUpperCase()}
+							{errandLabel(order.errandType).toUpperCase()}
 						</Text>
 						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
 							{order.errandDescription}
@@ -360,29 +392,33 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								{ERRAND_PAYMENT_LABEL[order.errandPayment]}
 							</Text>
 						) : null}
-						{mine && order.pickupAddress ? (
-							<>
-								<LinkRow
-									icon="location-outline"
-									text={order.pickupAddress}
-									color={colors.textPrimaryLight}
-									onPress={() =>
-										setRouteTo({
-											location: order.pickupLocation,
-											text: order.pickupAddress,
-										})
-									}
-									action="Cómo llegar"
-									actionColor={colors.driverBg}
-								/>
-							</>
-						) : offer && order.pickupArea ? (
+						{offer && order.pickupArea ? (
 							<LinkRow
 								icon="location-outline"
 								text={order.pickupArea}
 								color={colors.textPrimaryLight}
 							/>
 						) : null}
+						{trip && trip.stops.length > 0 && (
+							<ErrandStops
+								trip={trip}
+								viewer="driver"
+								onRoute={
+									mine
+										? (address) =>
+												setRouteTo({
+													location: address === order.pickupAddress ? order.pickupLocation : undefined,
+													text: address,
+												})
+										: undefined
+								}
+							/>
+						)}
+						{mine && trip?.stops[0]?.place === "client" && trip.stops[trip.stops.length - 1]?.place === "place" && (
+							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+								Cobra la tarifa al recoger, en casa del cliente.
+							</Text>
+						)}
 					</Card>
 				)}
 
@@ -426,7 +462,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							{ color: colors.textSecondaryLight },
 						]}
 					>
-						ENTREGAR A
+						{errand ? "CLIENTE" : "ENTREGAR A"}
 					</Text>
 					{mine && (
 						<Text
@@ -887,17 +923,20 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								)}
 								<PrimaryButton
 									style={styles.rowButton}
-									title={errand ? "Confirmar mandado" : "Confirmar recolección"}
+									title={errand ? errandStep.title : "Confirmar recolección"}
 									loading={busy}
-									disabled={needsAdvance && !advanceDone}
+									disabled={errand ? errandStep.disabled : needsAdvance && !advanceDone}
 									onPress={() =>
-										confirm(
-											"Salir a entregar",
-											errand
-												? "El cliente verá que ya vas de regreso con su mandado."
-												: "El negocio y el cliente verán que el pedido va en camino.",
-											() => startDelivery(order.id),
-										)
+										errand
+											? confirm(errandStep.title, errandStep.message, async () => {
+													await errandStep.action();
+													await reloadTrip();
+												})
+											: confirm(
+													"Salir a entregar",
+													"El negocio y el cliente verán que el pedido va en camino.",
+													() => startDelivery(order.id),
+												)
 									}
 								/>
 							</View>
@@ -1004,7 +1043,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							) : (
 								<TouchableOpacity
 									style={styles.secondary}
-									disabled={busy || !errandSettings}
+									disabled={busy || !trip}
 									onPress={() => setCountering(true)}
 								>
 									<Text
@@ -1030,11 +1069,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			<CounterOfferSheet
 				visible={countering}
 				proposedFee={order.deliveryCost}
-				minFee={
-					errandSettings && order.errandType
-						? errandSettings.minFee[order.errandType]
-						: 0
-				}
+				minFee={trip?.min_fee ?? 0}
 				onCancel={() => setCountering(false)}
 				onSubmit={(amount) => {
 					setCountering(false);

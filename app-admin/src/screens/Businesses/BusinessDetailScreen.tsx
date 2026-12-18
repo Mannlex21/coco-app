@@ -14,6 +14,7 @@ import {
 	setFreeShippingSponsor,
 	setStaffLimit,
 	setStaffStatus,
+	transferBusiness,
 	warnBusiness,
 	type BusinessStatus,
 	type StaffMemberAdmin,
@@ -42,6 +43,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 	const [promoting, setPromoting] = useState(false);
 	const [adjust, setAdjust] = useState<1 | -1 | null>(null);
 	const [staffLimitOpen, setStaffLimitOpen] = useState(false);
+	const [transferring, setTransferring] = useState(false);
 	const [warning, setWarning] = useState<{ link?: string } | null>(null);
 	const [suspending, setSuspending] = useState<StaffMemberAdmin | null>(null);
 	const { data: team, reload: reloadTeam } = useAdminData(() => getBusinessStaff(id), [id]);
@@ -260,11 +262,37 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 						</View>
 						<ActionBar>
 							<ActionButton label="Ver cuenta" icon="person-outline" onPress={() => navigation.navigate("UserDetail", { id: b.owner.id })} />
+							<ActionButton label="Transferir" icon="swap-horizontal-outline" tone="error" disabled={busy} onPress={() => setTransferring(true)} />
 						</ActionBar>
 					</Card>
 				</Body>
 			)}
 
+			<FormModal
+				visible={transferring}
+				title="Transferir negocio"
+				message={`${b?.name ?? "El negocio"} pasará a otra cuenta con su catálogo, configuración y saldo${b && b.weekly_debt > 0 ? ` (debe ${money(b.weekly_debt)})` : ""}. Se cancelan los pedidos abiertos y se borran los datos bancarios, el equipo y los repartidores propios.`}
+				confirmText="Transferir"
+				loading={busy}
+				fields={[{ key: "email", type: "text", label: "Correo del nuevo dueño (ya registrado)", required: true, minLength: 5, maxLength: 120 }]}
+				onClose={() => setTransferring(false)}
+				onSubmit={(v) => {
+					const email = String(v.email).trim();
+					confirm({
+						title: "¿Transferir el negocio?",
+						message: `El nuevo dueño será ${email}. No se puede deshacer desde aquí.`,
+						intent: "error",
+						confirmText: "Transferir",
+						action: () => transferBusiness(id, email),
+						successMessage: "Negocio transferido. Se avisó al nuevo dueño.",
+						onDone: () => {
+							setTransferring(false);
+							reload();
+							reloadTeam();
+						},
+					});
+				}}
+			/>
 			<FormModal
 				visible={staffLimitOpen}
 				title="Límite de trabajadores"

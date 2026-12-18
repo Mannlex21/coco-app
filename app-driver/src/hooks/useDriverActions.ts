@@ -131,6 +131,25 @@ export const useDriverActions = () => {
 		if (error) throw error;
 	};
 
+	// Mandado: «Iniciar mandado» activa el candado; después se completa parada por parada.
+	const startErrand = async (orderId: string) => {
+		const { error } = await supabase.rpc("driver_errand_start", { p_order: orderId });
+		await refreshOrder(orderId).catch(() => null);
+		if (error) throw error;
+	};
+
+	const completeStop = async (orderId: string, position: number) => {
+		const { error } = await supabase.rpc("driver_errand_advance", { p_order: orderId, p_position: position });
+		await refreshOrder(orderId).catch(() => null);
+		if (error) throw error;
+	};
+
+	const respondCancel = async (orderId: string, accept: boolean) => {
+		const { error } = await supabase.rpc("driver_errand_cancel_respond", { p_order: orderId, p_accept: accept });
+		await refreshOrder(orderId).catch(() => null);
+		if (error) throw error;
+	};
+
 	// Rendicion del efectivo: marca que ya se lo entrego al negocio (el negocio lo confirma despues).
 	const handCash = async (orderIds: string[]) => {
 		const { error } = await supabase.rpc("driver_hand_cash", {
@@ -256,6 +275,9 @@ export const useDriverActions = () => {
 		counterOffer,
 		withdrawCounterOffer,
 		collectAdvance,
+		startErrand,
+		completeStop,
+		respondCancel,
 		releaseOrder,
 		handCash,
 		reportCashProblem,

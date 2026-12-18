@@ -17,7 +17,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { CartBar } from "@/components/CartBar";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
-import { ERRAND_LABELS } from "@/utils/errandUi";
+import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { useClientStore } from "@/hooks/useClientStore";
 import { useClientActions } from "@/hooks/clientOrders";
 import { formatAppointment, formatDateTime, formatMoney, isActiveOrder, shortOrderId } from "@/utils/orderUi";
@@ -33,6 +33,7 @@ export const OrdersScreen = () => {
 	const loaded = useClientStore((s) => s.loaded);
 	const { reload } = useClientActions();
 	const [tab, setTab] = useState<Tab>("active");
+	const { label: errandLabel } = useErrandTypes();
 	const [refreshing, setRefreshing] = useState(false);
 
 	const visible = useMemo(
@@ -66,7 +67,7 @@ export const OrdersScreen = () => {
 			>
 				<View style={styles.top}>
 					<Text style={[styles.biz, { color: colors.textPrimaryLight }]} numberOfLines={1}>
-						{isErrand ? ERRAND_LABELS[item.errandType ?? "simple"] : (biz?.name ?? "Pedido")}
+						{isErrand ? errandLabel(item.errandType) : (biz?.name ?? "Pedido")}
 					</Text>
 					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{formatMoney(item.total)}</Text>
 				</View>

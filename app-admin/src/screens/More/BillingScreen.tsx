@@ -3,7 +3,8 @@ import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, reviewLoadReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
+import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, reviewLoadReport,
+	resolveErrandReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Body, Card, Empty, ErrorState, InfoLine, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
@@ -82,15 +83,44 @@ export const BillingScreen = ({ navigation }: any) => {
 						))
 					)}
 
-					{data.reports.length > 0 && <SectionTitle>Reportes de fletes y esperas</SectionTitle>}
+					{data.reports.length > 0 && <SectionTitle>Reportes de mandados, fletes y esperas</SectionTitle>}
 					{data.reports.map((r) => (
 						<Card key={`${r.kind}-${r.id}`}>
 							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
-								{r.kind === "load" ? `${r.driver_name}: la carga no coincide` : `${r.client_name ?? "Cliente"} reportó a ${r.driver_name}`}
+								{r.kind === "errand" ? `Mandado de ${r.client_name ?? "cliente"} con ${r.driver_name}` : r.kind === "load" ? `${r.driver_name}: la carga no coincide` : `${r.client_name ?? "Cliente"} reportó a ${r.driver_name}`}
 							</Text>
 							<InfoLine label="Detalle" value={r.note} />
 							<InfoLine label="Fecha" value={fmtDateTime(r.happened_at)} />
 							{!!r.photo && <ReceiptThumb src={r.photo} label="Foto" />}
+							{r.kind === "errand" && (
+								<ActionBar>
+									<ActionButton
+										label="Cerrar reporte"
+										icon="checkmark"
+										tone="success"
+										disabled={busy}
+										onPress={async () => {
+											if (await run(() => resolveErrandReport(r.id, false))) reload();
+										}}
+									/>
+									<ActionButton
+										label="Cancelar mandado"
+										icon="close"
+										tone="error"
+										disabled={busy}
+										onPress={() =>
+											confirm({
+												title: "Cancelar mandado",
+												message: "Si el mandado sigue activo se cancela y se avisa al cliente.",
+												intent: "error",
+												confirmText: "Cancelar mandado",
+												action: () => resolveErrandReport(r.id, true),
+												onDone: reload,
+											})
+										}
+									/>
+								</ActionBar>
+							)}
 							{r.kind === "load" && (
 								<ActionBar>
 									<ActionButton

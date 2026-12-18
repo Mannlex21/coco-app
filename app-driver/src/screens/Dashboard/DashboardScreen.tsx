@@ -339,11 +339,28 @@ export const DashboardScreen = () => {
 					/>
 				}
 			>
-				{rating && rating.total > 0 && rating.average !== null && (
-					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-						★ {rating.average.toFixed(1)} · {countOf(rating.total, "calificación", "calificaciones")}
-					</Text>
-				)}
+				<TouchableOpacity
+					activeOpacity={0.8}
+					onPress={() => navigation.navigate("Reviews")}
+					style={[styles.ratingCard, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+				>
+					<Text style={[styles.ratingTitle, { color: colors.textPrimaryLight }]}>Calificación</Text>
+					<View style={styles.ratingRow}>
+						<Text style={[styles.ratingHero, { color: colors.textPrimaryLight }]}>{rating?.average?.toFixed(1) ?? "—"}</Text>
+						<View style={{ flex: 1, gap: 4 }}>
+							<View style={{ flexDirection: "row" }}>
+								{[1, 2, 3, 4, 5].map((s) => (
+									<Ionicons key={s} name={s <= Math.round(rating?.average ?? 0) ? "star" : "star-outline"} size={14} color={colors.warning} />
+								))}
+							</View>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+								{countOf(rating?.total ?? 0, "calificación", "calificaciones")}
+							</Text>
+						</View>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Ver comentarios</Text>
+						<Ionicons name="chevron-forward" size={16} color={colors.textSecondaryLight} />
+					</View>
+				</TouchableOpacity>
 
 				{invitations > 0 && (
 					<TouchableOpacity
@@ -411,6 +428,10 @@ export const DashboardScreen = () => {
 };
 
 const styles = StyleSheet.create({
+	ratingCard: { borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.md, gap: Spacing.sm },
+	ratingTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	ratingRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	ratingHero: { fontSize: FontSize.xxl * 1.5, fontWeight: FontWeight.black, marginRight: Spacing.sm },
 	container: { flex: 1 },
 	content: {
 		paddingHorizontal: Spacing.md,

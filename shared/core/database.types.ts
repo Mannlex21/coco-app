@@ -1059,6 +1059,31 @@ export type Database = {
           },
         ]
       }
+      errand_cancel_reasons: {
+        Row: {
+          active: boolean
+          code: string
+          label: string
+          position: number
+          rule: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          label: string
+          position?: number
+          rule: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          label?: string
+          position?: number
+          rule?: string
+        }
+        Relationships: []
+      }
       errand_extras: {
         Row: {
           arrival_location: Json | null
@@ -1112,6 +1137,134 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      errand_reports: {
+        Row: {
+          created_at: string
+          driver_id: string | null
+          id: string
+          note: string
+          order_id: string
+          reason: string
+          resolved_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          driver_id?: string | null
+          id?: string
+          note: string
+          order_id: string
+          reason: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          driver_id?: string | null
+          id?: string
+          note?: string
+          order_id?: string
+          reason?: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "errand_reports_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "errand_reports_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      errand_stops: {
+        Row: {
+          address: string
+          done_at: string | null
+          order_id: string
+          place: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          done_at?: string | null
+          order_id: string
+          place: string
+          position: number
+        }
+        Update: {
+          address?: string
+          done_at?: string | null
+          order_id?: string
+          place?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "errand_stops_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      errand_types: {
+        Row: {
+          active: boolean
+          allows_wait: boolean
+          description: string
+          extra_stop_fee: number
+          icon: string
+          id: string
+          label: string
+          max_minutes: number
+          max_stops: number
+          min_fee: number
+          position: number
+          route: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          allows_wait?: boolean
+          description?: string
+          extra_stop_fee?: number
+          icon?: string
+          id: string
+          label: string
+          max_minutes?: number
+          max_stops?: number
+          min_fee: number
+          position?: number
+          route?: string
+        }
+        Update: {
+          active?: boolean
+          allows_wait?: boolean
+          description?: string
+          extra_stop_fee?: number
+          icon?: string
+          id?: string
+          label?: string
+          max_minutes?: number
+          max_stops?: number
+          min_fee?: number
+          position?: number
+          route?: string
+        }
+        Relationships: []
       }
       fee_config: {
         Row: {
@@ -1776,13 +1929,13 @@ export type Database = {
       }
       order_items: {
         Row: {
+          attachment_label: string | null
+          attachment_paths: string[]
+          attachment_units: NonNullable<Json>
           created_at: string | null
           id: string
           note: string | null
           order_id: string
-          attachment_label: string | null
-          attachment_paths: string[]
-          attachment_units: Json
           price_at_order: number
           product_id: string
           product_name: string | null
@@ -1792,13 +1945,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_label?: string | null
+          attachment_paths?: string[]
+          attachment_units?: NonNullable<Json>
           created_at?: string | null
           id?: string
           note?: string | null
           order_id: string
-          attachment_label?: string | null
-          attachment_paths?: string[]
-          attachment_units?: Json
           price_at_order: number
           product_id: string
           product_name?: string | null
@@ -1807,13 +1960,13 @@ export type Database = {
           variant_id?: string | null
         }
         Update: {
+          attachment_label?: string | null
+          attachment_paths?: string[]
+          attachment_units?: NonNullable<Json>
           created_at?: string | null
           id?: string
           note?: string | null
           order_id?: string
-          attachment_label?: string | null
-          attachment_paths?: string[]
-          attachment_units?: Json
           price_at_order?: number
           product_id?: string
           product_name?: string | null
@@ -2011,9 +2164,11 @@ export type Database = {
           address_id: string | null
           advance_collected_at: string | null
           allowed_vehicles: string[] | null
+          assigned_at: string | null
           attachment_path: string | null
           auto_closed_at: string | null
           business_id: string | null
+          cancel_requested_at: string | null
           cancellation_reason: string | null
           cancelled_by: string | null
           cash_confirmed_at: string | null
@@ -2044,6 +2199,7 @@ export type Database = {
           driver_type: string | null
           duration_minutes: number | null
           errand_description: string | null
+          errand_min_fee: number | null
           errand_payment: string | null
           errand_type: string | null
           expires_at: string | null
@@ -2073,6 +2229,7 @@ export type Database = {
           service_place: string | null
           shipping_credit: number
           shipping_sponsor: string | null
+          started_at: string | null
           status: string
           subtotal: number
           total: number
@@ -2086,9 +2243,11 @@ export type Database = {
           address_id?: string | null
           advance_collected_at?: string | null
           allowed_vehicles?: string[] | null
+          assigned_at?: string | null
           attachment_path?: string | null
           auto_closed_at?: string | null
           business_id?: string | null
+          cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
           cash_confirmed_at?: string | null
@@ -2119,6 +2278,7 @@ export type Database = {
           driver_type?: string | null
           duration_minutes?: number | null
           errand_description?: string | null
+          errand_min_fee?: number | null
           errand_payment?: string | null
           errand_type?: string | null
           expires_at?: string | null
@@ -2148,6 +2308,7 @@ export type Database = {
           service_place?: string | null
           shipping_credit?: number
           shipping_sponsor?: string | null
+          started_at?: string | null
           status?: string
           subtotal: number
           total: number
@@ -2160,9 +2321,11 @@ export type Database = {
           address_id?: string | null
           advance_collected_at?: string | null
           allowed_vehicles?: string[] | null
+          assigned_at?: string | null
           attachment_path?: string | null
           auto_closed_at?: string | null
           business_id?: string | null
+          cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
           cash_confirmed_at?: string | null
@@ -2193,6 +2356,7 @@ export type Database = {
           driver_type?: string | null
           duration_minutes?: number | null
           errand_description?: string | null
+          errand_min_fee?: number | null
           errand_payment?: string | null
           errand_type?: string | null
           expires_at?: string | null
@@ -2222,6 +2386,7 @@ export type Database = {
           service_place?: string | null
           shipping_credit?: number
           shipping_sponsor?: string | null
+          started_at?: string | null
           status?: string
           subtotal?: number
           total?: number
@@ -2250,6 +2415,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "mx_zones"
             referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "orders_errand_type_fkey"
+            columns: ["errand_type"]
+            isOneToOne: false
+            referencedRelation: "errand_types"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "orders_min_vehicle_fkey"
@@ -2357,6 +2529,58 @@ export type Database = {
           min_value?: number | null
           updated_at?: string
           value?: number
+        }
+        Relationships: []
+      }
+      pre_registrations: {
+        Row: {
+          business_name: string | null
+          city: string
+          comments: string | null
+          created_at: string
+          email: string | null
+          id: string
+          kind: string
+          locality: string | null
+          name: string
+          offer: string | null
+          phone: string
+          postal_code: string | null
+          status: string
+          vehicle: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_name?: string | null
+          city: string
+          comments?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          kind: string
+          locality?: string | null
+          name: string
+          offer?: string | null
+          phone: string
+          postal_code?: string | null
+          status?: string
+          vehicle?: string | null
+        }
+        Update: {
+          business_name?: string | null
+          city?: string
+          comments?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          kind?: string
+          locality?: string | null
+          name?: string
+          offer?: string | null
+          phone?: string
+          postal_code?: string | null
+          status?: string
+          vehicle?: string | null
         }
         Relationships: []
       }
@@ -2561,10 +2785,10 @@ export type Database = {
       products: {
         Row: {
           allow_note: boolean
+          attachment_count: string
           attachment_kind: string | null
           attachment_label: string | null
           attachment_required: boolean
-          attachment_count: string
           business_id: string
           calories: number | null
           compare_at_price: number | null
@@ -2594,10 +2818,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           allow_note?: boolean
+          attachment_count?: string
           attachment_kind?: string | null
           attachment_label?: string | null
           attachment_required?: boolean
-          attachment_count?: string
           business_id: string
           calories?: number | null
           compare_at_price?: number | null
@@ -2626,10 +2850,10 @@ export type Database = {
         }
         Update: {
           allow_note?: boolean
+          attachment_count?: string
           attachment_kind?: string | null
           attachment_label?: string | null
           attachment_required?: boolean
-          attachment_count?: string
           business_id?: string
           calories?: number | null
           compare_at_price?: number | null
@@ -3534,6 +3758,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      app_admin_resolve_errand_report: {
+        Args: { p_cancel: boolean; p_id: string }
+        Returns: undefined
+      }
       app_admin_resolve_report: {
         Args: {
           p_id: string
@@ -3564,6 +3792,16 @@ export type Database = {
         Args: { p_approve: boolean; p_id: string; p_note?: string }
         Returns: undefined
       }
+      app_admin_save_cancel_reason: {
+        Args: {
+          p_active: boolean
+          p_code: string
+          p_label: string
+          p_position: number
+          p_rule: string
+        }
+        Returns: undefined
+      }
       app_admin_save_category: {
         Args: {
           p_active: boolean
@@ -3573,6 +3811,23 @@ export type Database = {
           p_modes: string[]
           p_places: string[]
           p_position: number
+        }
+        Returns: undefined
+      }
+      app_admin_save_errand_type: {
+        Args: {
+          p_active: boolean
+          p_allows_wait: boolean
+          p_description: string
+          p_extra_stop_fee: number
+          p_icon: string
+          p_id: string
+          p_label: string
+          p_max_minutes: number
+          p_max_stops: number
+          p_min_fee: number
+          p_position: number
+          p_route: string
         }
         Returns: undefined
       }
@@ -3677,6 +3932,10 @@ export type Database = {
           updated_at: string
           value: number
         }[]
+      }
+      app_admin_transfer_business: {
+        Args: { p_business: string; p_email: string }
+        Returns: number
       }
       app_admin_user_detail: {
         Args: { p_id: string }
@@ -3854,6 +4113,8 @@ export type Database = {
         Returns: {
           comment: string
           created_at: string
+          driver_name: string
+          driver_rating: number
           id: string
           rating: number
           reviewer: string
@@ -3893,8 +4154,8 @@ export type Database = {
       can_read_private_media: { Args: { p_name: string }; Returns: boolean }
       can_write_media: { Args: { p_name: string }; Returns: boolean }
       cancel_errand: {
-        Args: { p_order_id: string; p_reason: string }
-        Returns: undefined
+        Args: { p_code?: string; p_order_id: string; p_reason: string }
+        Returns: string
       }
       client_cancel_service: {
         Args: { p_order_id: string; p_reason?: string }
@@ -3968,6 +4229,10 @@ export type Database = {
         Args: { p_order_id: string; p_proof_url: string }
         Returns: undefined
       }
+      client_report_errand: {
+        Args: { p_note: string; p_order: string }
+        Returns: undefined
+      }
       client_report_service: {
         Args: { p_order_id: string; p_reason: string }
         Returns: string
@@ -4000,7 +4265,9 @@ export type Database = {
           p_pickup_address: string
           p_pickup_location: Json
           p_pickup_municipality?: string
+          p_places?: Json
           p_request_id?: string
+          p_return?: boolean
           p_type: string
           p_wait_max?: number
         }
@@ -4074,6 +4341,15 @@ export type Database = {
         Returns: boolean
       }
       driver_delete_vehicle: { Args: { p_id: string }; Returns: undefined }
+      driver_errand_advance: {
+        Args: { p_order: string; p_position: number }
+        Returns: undefined
+      }
+      driver_errand_cancel_respond: {
+        Args: { p_accept: boolean; p_order: string }
+        Returns: undefined
+      }
+      driver_errand_start: { Args: { p_order: string }; Returns: undefined }
       driver_hand_cash: { Args: { p_orders: string[] }; Returns: number }
       driver_heartbeat: { Args: Record<PropertyKey, never>; Returns: undefined }
       driver_offers: {
@@ -4127,6 +4403,17 @@ export type Database = {
         Args: { p_kind: string; p_note?: string; p_order_id: string }
         Returns: undefined
       }
+      driver_reviews: {
+        Args: { p_limit?: number }
+        Returns: {
+          average: number
+          comment: string
+          created_on: string
+          rating: number
+          stars: number[]
+          total: number
+        }[]
+      }
       driver_save_vehicle: {
         Args: {
           p_brand: string
@@ -4165,9 +4452,20 @@ export type Database = {
         Returns: undefined
       }
       ensure_my_role: { Args: { p_role: string }; Returns: undefined }
+      errand_add_report: {
+        Args: {
+          p_driver: string
+          p_note: string
+          p_order: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       errand_counter_ttl: { Args: Record<PropertyKey, never>; Returns: string }
+      errand_deadline: { Args: { p_order: string }; Returns: string }
       errand_extras_get: { Args: { p_order: string }; Returns: Json }
       errand_party: { Args: { p_order: string }; Returns: string }
+      errand_trip: { Args: { p_order: string }; Returns: Json }
       errand_type_label: { Args: { p_type: string }; Returns: string }
       errand_wait: {
         Args: {
@@ -4278,6 +4576,10 @@ export type Database = {
         }[]
       }
       no_independent_reason: { Args: { p_order: string }; Returns: string }
+      notification_app: {
+        Args: { p_data: Json; p_user: string }
+        Returns: string
+      }
       notify_admins: {
         Args: { p_body: string; p_title: string; p_type: string }
         Returns: undefined

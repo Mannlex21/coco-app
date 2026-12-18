@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import type { Ionicons } from "@expo/vector-icons";
 import type { ColorPalette } from "@coco/shared/config/theme";
-import type { ErrandPayment, ErrandType } from "@coco/shared/core/entities";
+import type { ErrandPayment } from "@coco/shared/core/entities";
 import { isOffer, type DriverOrder } from "@/hooks/useDriverStore";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -67,23 +67,14 @@ export const getStatusMeta = (order: DriverOrder) =>
 // ---------- Mandados ----------
 export const isErrand = (order: DriverOrder) => order.kind === "errand";
 
-export const ERRAND_TYPE_LABEL: Record<ErrandType, string> = {
-	simple: "Mandado",
-	with_wait: "Mandado con espera",
-	document: "Documentos",
-	freight: "Flete",
-};
-
 export const ERRAND_PAYMENT_LABEL: Record<ErrandPayment, string> = {
 	driver_advances: "Tú pones el dinero y el cliente te paga todo al recibir",
 	driver_picks_up: "Pasas primero por el dinero con el cliente",
 };
 
-/** Título corto del pedido: el negocio o el tipo de mandado. */
-export const orderTitle = (order: DriverOrder) =>
-	isErrand(order) && order.errandType
-		? ERRAND_TYPE_LABEL[order.errandType]
-		: order.businessName;
+/** Título corto del pedido: el negocio o el tipo de mandado (`errandLabel` viene del catálogo). */
+export const orderTitle = (order: DriverOrder, errandLabel?: (id: string | undefined) => string) =>
+	isErrand(order) ? (errandLabel?.(order.errandType) ?? "Mandado") : order.businessName;
 
 /**
  * Efectivo que el repartidor cobra al cliente al entregar. En un mandado donde ya recogió el

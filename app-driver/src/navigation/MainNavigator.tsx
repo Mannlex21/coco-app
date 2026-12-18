@@ -33,6 +33,7 @@ import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
 import { useVehicles } from "@/hooks/useVehicles";
 import { VehicleOnboardingScreen } from "@/screens/Start/VehicleOnboardingScreen";
 import { ToneScreen } from "@coco/shared/screens/ToneScreen";
+import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { BillingScreen } from "@coco/shared/screens/BillingScreen";
 import { VehiclesScreen } from "@/screens/Profile/screens/VehiclesScreen";
 import { CoverageScreen } from "@/screens/Profile/screens/CoverageScreen";
@@ -200,6 +201,7 @@ export const MainNavigator = () => {
 				component={LegalScreen}
 				options={getScreenOptions("Legal")}
 			/>
+			<RootStack.Screen name="Reviews" component={ReviewsScreen} options={getScreenOptions("Calificaciones")} />
 			<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 			<RootStack.Screen
 				name="NotificationPrefs"

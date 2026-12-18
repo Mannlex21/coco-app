@@ -4,10 +4,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	listCatalogs,
+	saveCancelReason,
 	saveCategory,
+	saveErrandType,
 	saveGroup,
 	saveVehicle,
+	type CancelReason,
 	type Category,
+	type ErrandTypeRow,
 	type CategoryGroup,
 	type VehicleType,
 } from "@/api/admin";
@@ -18,11 +22,13 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { parseAmount } from "@/utils/format";
 import { FULFILLMENT_MODES, SERVICE_PLACES } from "@/utils/labels";
 
-type Tab = "categories" | "groups" | "vehicles";
+type Tab = "categories" | "groups" | "vehicles" | "errands" | "reasons";
 type Editing =
 	| { kind: "categories"; item: Category | null }
 	| { kind: "groups"; item: CategoryGroup | null }
-	| { kind: "vehicles"; item: VehicleType | null };
+	| { kind: "vehicles"; item: VehicleType | null }
+	| { kind: "errands"; item: ErrandTypeRow | null }
+	| { kind: "reasons"; item: CancelReason | null };
 
 const ID_CATEGORY = /^[a-z][a-z0-9_]{1,40}$/;
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -46,6 +52,37 @@ const VEHICLE_ICONS: IconName[] = [
 ];
 
 const ID_VEHICLE = /^[a-z][a-z0-9_]{1,30}$/;
+
+const ERRAND_ICONS: IconName[] = [
+	"bag-handle-outline",
+	"paper-plane-outline",
+	"hourglass-outline",
+	"document-text-outline",
+	"repeat-outline",
+	"git-branch-outline",
+	"help-circle-outline",
+	"car-outline",
+	"cart-outline",
+	"gift-outline",
+	"key-outline",
+	"medkit-outline",
+	"paw-outline",
+	"cube-outline",
+];
+
+const ROUTES = [
+	{ value: "to_me", label: "De un lugar al cliente" },
+	{ value: "from_me", label: "Del cliente a un lugar" },
+	{ value: "round_trip", label: "Ida y vuelta" },
+	{ value: "multi", label: "Varias paradas" },
+];
+
+const RULES = [
+	{ value: "overdue", label: "Solo vencido el tiempo máximo" },
+	{ value: "no_activity", label: "Repartidor sin avances" },
+	{ value: "mutual", label: "El repartidor confirma" },
+	{ value: "review", label: "Lo revisa soporte" },
+];
 
 export const CatalogsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
@@ -79,6 +116,34 @@ export const CatalogsScreen = ({ navigation }: any) => {
 				{ key: "requires_plate", type: "switch", label: "Exige placa", initial: v?.requires_plate ?? true },
 				{ key: "allows_freight", type: "switch", label: "Sirve para fletes", initial: v?.allows_freight ?? false },
 				{ key: "active", type: "switch", label: "Disponible", initial: v?.active ?? true },
+			];
+		}
+		if (editing.kind === "errands") {
+			const t = editing.item;
+			const icon = (t?.icon ?? "bag-handle-outline") as IconName;
+			return [
+				{ key: "id", type: "text", label: "Clave", initial: t?.id ?? "", readOnly: !!t, required: true, minLength: 2, maxLength: 31, placeholder: "pharmacy", hint: "No se puede cambiar después." },
+				{ key: "label", type: "text", label: "Nombre", initial: t?.label ?? "", required: true, minLength: 2, maxLength: 40 },
+				{ key: "description", type: "text", label: "Descripción", initial: t?.description ?? "", maxLength: 160 },
+				{ key: "icon", type: "icon", label: "Ícono", icons: ERRAND_ICONS.includes(icon) ? ERRAND_ICONS : [icon, ...ERRAND_ICONS], initial: icon },
+				{ key: "route", type: "choice", label: "Recorrido", options: ROUTES, initial: t?.route ?? "to_me", required: true },
+				{ key: "max_stops", type: "number", label: "Máximo de lugares", initial: String(t?.max_stops ?? 4), decimals: 0, min: 1, max: 6, visibleIf: (v) => v.route === "multi" },
+				{ key: "extra_stop_fee", type: "number", label: "Cargo por lugar extra", initial: String(t?.extra_stop_fee ?? 0), decimals: 2, max: 10000, visibleIf: (v) => v.route === "multi" },
+				{ key: "min_fee", type: "number", label: "Tarifa mínima", initial: String(t?.min_fee ?? ""), required: true, decimals: 2, max: 10000 },
+				{ key: "max_minutes", type: "number", label: "Tiempo máximo (minutos)", initial: String(t?.max_minutes ?? 120), required: true, decimals: 0, min: 15, max: 1440, hint: "Pasado ese tiempo el cliente puede cancelar." },
+				{ key: "allows_wait", type: "switch", label: "Permite espera cobrada", initial: t?.allows_wait ?? false },
+				{ key: "position", type: "number", label: "Orden", initial: String(t?.position ?? 0), decimals: 0, max: 999 },
+				{ key: "active", type: "switch", label: "Disponible", initial: t?.active ?? true },
+			];
+		}
+		if (editing.kind === "reasons") {
+			const r = editing.item;
+			return [
+				{ key: "code", type: "text", label: "Clave", initial: r?.code ?? "", readOnly: !!r, required: true, minLength: 2, maxLength: 31, placeholder: "wrong_place", hint: "No se puede cambiar después." },
+				{ key: "label", type: "text", label: "Motivo que ve el cliente", initial: r?.label ?? "", required: true, minLength: 3, maxLength: 80 },
+				{ key: "rule", type: "choice", label: "Cuándo cancela", options: RULES, initial: r?.rule ?? "review", required: true },
+				{ key: "position", type: "number", label: "Orden", initial: String(r?.position ?? 0), decimals: 0, max: 999 },
+				{ key: "active", type: "switch", label: "Visible", initial: r?.active ?? true },
 			];
 		}
 		const c = editing.item;
@@ -125,6 +190,33 @@ export const CatalogsScreen = ({ navigation }: any) => {
 					allows_freight: !!v.allows_freight,
 					active: !!v.active,
 				});
+		} else if (editing.kind === "errands") {
+			const id = String(v.id).trim();
+			const minFee = parseAmount(String(v.min_fee));
+			if (!ID_VEHICLE.test(id)) return fail("La clave debe empezar con letra minúscula y usar solo minúsculas, números y guion bajo.");
+			if (String(v.label).trim().length < 2) return fail("El nombre necesita al menos 2 caracteres.");
+			if (!(minFee >= 0)) return fail("Escribe la tarifa mínima.");
+			action = () =>
+				saveErrandType({
+					id,
+					label: String(v.label).trim(),
+					description: String(v.description ?? "").trim(),
+					icon: String(v.icon),
+					route: String(v.route),
+					allows_wait: !!v.allows_wait,
+					max_stops: Math.round(parseAmount(String(v.max_stops || "1"))) || 1,
+					min_fee: minFee,
+					extra_stop_fee: parseAmount(String(v.extra_stop_fee || "0")) || 0,
+					max_minutes: Math.round(parseAmount(String(v.max_minutes))),
+					position: Math.round(position) || 0,
+					active: !!v.active,
+				});
+		} else if (editing.kind === "reasons") {
+			const code = String(v.code).trim();
+			if (!ID_VEHICLE.test(code)) return fail("La clave debe empezar con letra minúscula y usar solo minúsculas, números y guion bajo.");
+			if (String(v.label).trim().length < 3) return fail("El motivo necesita al menos 3 caracteres.");
+			action = () =>
+				saveCancelReason({ code, label: String(v.label).trim(), rule: String(v.rule), position: Math.round(position) || 0, active: !!v.active });
 		} else {
 			const id = String(v.id).trim();
 			if (!ID_CATEGORY.test(id)) return fail("La clave debe empezar con letra minúscula y usar solo minúsculas, números y guion bajo.");
@@ -150,7 +242,7 @@ export const CatalogsScreen = ({ navigation }: any) => {
 
 	const titleOf = () => {
 		if (!editing) return "";
-		const noun = editing.kind === "categories" ? "giro" : editing.kind === "groups" ? "grupo" : "vehículo";
+		const noun = { categories: "giro", groups: "grupo", vehicles: "vehículo", errands: "tipo de mandado", reasons: "motivo" }[editing.kind];
 		return editing.item ? `Editar ${noun}` : `Nuevo ${noun}`;
 	};
 
@@ -173,6 +265,8 @@ export const CatalogsScreen = ({ navigation }: any) => {
 					{ value: "categories", label: "Giros" },
 					{ value: "groups", label: "Grupos" },
 					{ value: "vehicles", label: "Vehículos" },
+					{ value: "errands", label: "Mandados" },
+					{ value: "reasons", label: "Motivos" },
 				]}
 			/>
 			{loading ? (
@@ -213,6 +307,29 @@ export const CatalogsScreen = ({ navigation }: any) => {
 										onPress={() => setEditing({ kind: "vehicles", item: v })}
 									/>
 								))
+							))}
+						{tab === "errands" &&
+							data.errands.map((t, i) => (
+								<Row
+									key={t.id}
+									last={i === data.errands.length - 1}
+									title={t.label}
+									subtitle={`Desde $${t.min_fee} · ${t.max_minutes} min`}
+									leading={<Ionicons name={t.icon as IconName} size={24} color={colors.textSecondaryLight} />}
+									meta={status(t.active)}
+									onPress={() => setEditing({ kind: "errands", item: t })}
+								/>
+							))}
+						{tab === "reasons" &&
+							data.reasons.map((r, i) => (
+								<Row
+									key={r.code}
+									last={i === data.reasons.length - 1}
+									title={r.label}
+									subtitle={RULES.find((x) => x.value === r.rule)?.label}
+									meta={status(r.active)}
+									onPress={() => setEditing({ kind: "reasons", item: r })}
+								/>
 							))}
 					</Card>
 				</Body>

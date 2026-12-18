@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "../config/theme";
-import { useBusinessReviews } from "../hooks/supabase/useBusinessReviews";
+import { useBusinessReviews, type BusinessReview, type ReviewSummary } from "../hooks/supabase/useBusinessReviews";
 import { useTheme } from "../hooks/useTheme";
 import { countOf } from "../utils/plural";
 
@@ -32,6 +32,12 @@ export const ReviewsSection = ({ businessId }: { businessId: string }) => {
 
 	if (loading) return <ActivityIndicator color={colors.textSecondaryLight} style={{ marginVertical: Spacing.lg }} />;
 	if (error) return <Text style={{ color: colors.error }}>No se pudieron cargar las calificaciones.</Text>;
+	return <ReviewList reviews={reviews} summary={summary} />;
+};
+
+/** Resumen y lista, sin saber de dónde vienen (negocio o repartidor). Sin `reviewer` la reseña es anónima. */
+export const ReviewList = ({ reviews, summary }: { reviews: BusinessReview[]; summary: ReviewSummary }) => {
+	const { colors } = useTheme();
 	if (summary.total === 0) {
 		return <Text style={{ color: colors.textSecondaryLight }}>Aún no hay calificaciones.</Text>;
 	}
@@ -68,8 +74,13 @@ export const ReviewsSection = ({ businessId }: { businessId: string }) => {
 					<Stars value={r.rating} />
 					{!!r.title && <Text style={[styles.title, { color: colors.textPrimaryLight }]}>{r.title}</Text>}
 					{!!r.comment && <Text style={{ color: colors.textPrimaryLight }}>{r.comment}</Text>}
+					{!!r.driverName && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+							Repartidor: {r.driverName}{r.driverRating ? ` · ★ ${r.driverRating}` : ""}
+						</Text>
+					)}
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-						{r.reviewer} · {formatDate(r.createdAt)}
+						{r.reviewer ? `${r.reviewer} · ` : ""}{formatDate(r.createdAt)}
 					</Text>
 				</View>
 			))}

@@ -356,17 +356,21 @@ export const listAudit = (offset = 0) =>
 
 // Los catálogos los puede leer cualquier usuario autenticado (RLS), incluidos los ocultos.
 export async function listCatalogs() {
-	const [groups, categories, vehicles] = await Promise.all([
+	const [groups, categories, vehicles, errands, reasons] = await Promise.all([
 		supabase.from("business_category_groups").select("*").order("position"),
 		supabase.from("business_categories").select("*").order("position"),
 		supabase.from("vehicle_types").select("*").order("rank"),
+		supabase.from("errand_types").select("*").order("position"),
+		supabase.from("errand_cancel_reasons").select("*").order("position"),
 	]);
-	const failed = groups.error ?? categories.error ?? vehicles.error;
+	const failed = groups.error ?? categories.error ?? vehicles.error ?? errands.error ?? reasons.error;
 	if (failed) throw new Error(failed.message);
 	return {
 		groups: (groups.data ?? []) as CategoryGroup[],
 		categories: (categories.data ?? []) as Category[],
 		vehicles: (vehicles.data ?? []) as VehicleType[],
+		errands: (errands.data ?? []) as ErrandTypeRow[],
+		reasons: (reasons.data ?? []) as CancelReason[],
 	};
 }
 
@@ -715,7 +719,7 @@ export const listFeeAlerts = () => call<FeeAlert[]>("app_admin_fee_alerts");
 
 export interface DriverReport {
 	id: string;
-	kind: "load" | "wait";
+	kind: "load" | "wait" | "errand";
 	order_id: string;
 	driver_name: string;
 	client_name: string | null;
@@ -725,6 +729,60 @@ export interface DriverReport {
 }
 
 export const listDriverReports = () => call<DriverReport[]>("app_admin_driver_reports");
+
+export const resolveErrandReport = (id: string, cancel: boolean) =>
+	call<void>("app_admin_resolve_errand_report", { p_id: id, p_cancel: cancel });
+
+export interface ErrandTypeRow {
+	id: string;
+	label: string;
+	description: string;
+	icon: string;
+	route: string;
+	allows_wait: boolean;
+	max_stops: number;
+	min_fee: number;
+	extra_stop_fee: number;
+	max_minutes: number;
+	position: number;
+	active: boolean;
+}
+
+export interface CancelReason {
+	code: string;
+	label: string;
+	rule: string;
+	position: number;
+	active: boolean;
+}
+
+export const saveErrandType = (t: ErrandTypeRow) =>
+	call<void>("app_admin_save_errand_type", {
+		p_id: t.id,
+		p_label: t.label,
+		p_description: t.description,
+		p_icon: t.icon,
+		p_route: t.route,
+		p_allows_wait: t.allows_wait,
+		p_max_stops: t.max_stops,
+		p_min_fee: t.min_fee,
+		p_extra_stop_fee: t.extra_stop_fee,
+		p_max_minutes: t.max_minutes,
+		p_position: t.position,
+		p_active: t.active,
+	});
+
+export const saveCancelReason = (r: CancelReason) =>
+	call<void>("app_admin_save_cancel_reason", {
+		p_code: r.code,
+		p_label: r.label,
+		p_rule: r.rule,
+		p_position: r.position,
+		p_active: r.active,
+	});
+
+export const transferBusiness = (businessId: string, email: string) =>
+	call<number>("app_admin_transfer_business", { p_business: businessId, p_email: email });
 
 export const reviewLoadReport = (id: string, uphold: boolean) =>
 	call<void>("app_admin_review_load", { p_id: id, p_uphold: uphold });

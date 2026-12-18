@@ -37,7 +37,8 @@ import { AddressSheet } from "@/components/AddressSheet";
 import { PickupSheet, type PickupPlace } from "@/components/PickupSheet";
 import { useClientActions } from "@/hooks/clientOrders";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
-import { ERRAND_PAYMENT_LABELS, ERRAND_TYPES } from "@/utils/errandUi";
+import { ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
+import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { formatMoney } from "@/utils/orderUi";
 
 const FEE_STEP = 5;
@@ -57,7 +58,10 @@ export const ErrandScreen = () => {
 	const [type, setType] = useState<ErrandType>((useRoute<any>().params?.type as ErrandType) ?? "simple");
 	const [description, setDescription] = useState("");
 	const [pickup, setPickup] = useState<PickupPlace | null>(null);
-	const [pickupOpen, setPickupOpen] = useState(false);
+	// Lugar que se está editando: 0 = el primero, 1… = los extra.
+	const [editing, setEditing] = useState<number | null>(null);
+	const [extraPlaces, setExtraPlaces] = useState<PickupPlace[]>([]);
+	const { types } = useErrandTypes();
 	const pickupKey = pickup && zoneKeyOf(pickup.parts);
 	const pickupText = pickup ? formatAddress(pickup.parts) : "";
 	const [advanceText, setAdvanceText] = useState("");
@@ -76,7 +80,9 @@ export const ErrandScreen = () => {
 	const requestId = useRef(newRequestId());
 	const keys = useFormKeys();
 
-	if (!settings) {
+	const info = types?.find((t) => t.id === type);
+
+	if (!settings || !info) {
 		return (
 			<View style={[styles.center, { backgroundColor: colors.backgroundLight }]}>
 				<ActivityIndicator color={colors.clientBg} />
@@ -91,7 +97,10 @@ export const ErrandScreen = () => {
 		.sort((a, b) => a - b);
 	const waitMax = waitOptions.includes(waitChoice) ? waitChoice : waitIncluded;
 
-	const minFee = settings[`errand_min_fee_${type}`] ?? 0;
+	const places = info.route === "multi" ? extraPlaces.slice(0, info.maxStops - 1) : [];
+	const fromMe = info.route === "from_me";
+	const roundTrip = info.route === "round_trip";
+	const minFee = info.minFee + info.extraStopFee * places.length;
 	const maxAdvance = settings.errand_max_advance ?? 0;
 	const fee = minFee + feeDelta;
 	const advance = Number(advanceText.replace(",", ".")) || 0;
@@ -104,6 +113,7 @@ export const ErrandScreen = () => {
 		if (!pickupKey) return "Indica dónde se hace el mandado.";
 		if (!address) return "Elige o agrega tu dirección de entrega.";
 		if (advance < 0 || advance > maxAdvance) return `El dinero a adelantar no puede pasar de ${formatMoney(maxAdvance)}.`;
+		if (places.some((p) => !zoneKeyOf(p.parts))) return "Completa la dirección de cada lugar.";
 		if (type === "freight" && !minVehicle) return "Elige el vehículo para el flete.";
 		if (type === "freight") {
 			if (cargo.trim().length < 3) return "Di qué hay que cargar.";
@@ -150,7 +160,8 @@ export const ErrandScreen = () => {
 				fee,
 				minVehicle,
 				requestId: requestId.current,
-				waitMax: type === "with_wait" ? waitMax : undefined,
+				waitMax: info.allowsWait ? waitMax : undefined,
+				places: places.map((p) => ({ address: `${p.name}, ${formatAddress(p.parts)}`, municipality: zoneKeyOf(p.parts)! })),
 				freight:
 					type === "freight"
 						? { items: cargo.trim(), count: Number(pieces), floors: Number(floors) || 0, helper }
@@ -177,12 +188,20 @@ export const ErrandScreen = () => {
 				<FormColumns gap={Spacing.lg}>
 				<Block title="¿Qué necesitas?">
 					<View style={styles.wrap}>
-						{ERRAND_TYPES.map((t) => (
-							<Pill key={t.id} text={t.label} active={t.id === type} onPress={() => setType(t.id)} />
+						{types!.filter((t) => t.active).map((t) => (
+							<Pill
+								key={t.id}
+								text={t.label}
+								active={t.id === type}
+								onPress={() => {
+									setType(t.id);
+									setFeeDelta(0);
+								}}
+							/>
 						))}
 					</View>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						{ERRAND_TYPES.find((t) => t.id === type)?.description}
+						{info.description}
 					</Text>
 				</Block>
 
@@ -200,21 +219,43 @@ export const ErrandScreen = () => {
 					/>
 				</Block>
 
-				<Block title={type === "document" ? "Se recoge en" : "Se hace en"}>
-					<PlaceCard
-						name={pickup?.name}
-						detail={pickupText}
-						empty="Agregar lugar"
-						onPress={() => setPickupOpen(true)}
-					/>
+				{(fromMe || roundTrip) && (
+					<Block title={roundTrip ? "Pasa contigo y regresa a" : "Se recoge en"}>
+						<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
+					</Block>
+				)}
+
+				<Block title={fromMe ? "Se entrega en" : type === "document" ? "Se recoge en" : "Se hace en"}>
+					<PlaceCard name={pickup?.name} detail={pickupText} empty="Agregar lugar" onPress={() => setEditing(0)} />
+					{places.map((place, i) => (
+						<View key={i} style={{ gap: Spacing.xs }}>
+							<PlaceCard name={place.name} detail={formatAddress(place.parts)} empty="Agregar lugar" onPress={() => setEditing(i + 1)} />
+							<TouchableOpacity onPress={() => setExtraPlaces((all) => all.filter((_, j) => j !== i))} hitSlop={8}>
+								<Text style={{ color: colors.error, fontSize: FontSize.sm, textAlign: "right" }}>Quitar lugar {i + 2}</Text>
+							</TouchableOpacity>
+						</View>
+					))}
+					{info.route === "multi" && pickup && places.length < info.maxStops - 1 && (
+						<TouchableOpacity style={[styles.option, { borderColor: colors.borderLight }]} onPress={() => setEditing(places.length + 1)}>
+							<Ionicons name="add-circle-outline" size={20} color={colors.clientBg} />
+							<Text style={{ flex: 1, color: colors.textPrimaryLight }}>Agregar otra parada</Text>
+							{info.extraStopFee > 0 && (
+								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>+{formatMoney(info.extraStopFee)}</Text>
+							)}
+						</TouchableOpacity>
+					)}
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Solo lo verán repartidores que trabajan en esta zona y en la de entrega.
+						{fromMe
+							? "El repartidor pasa contigo por el envío y la tarifa se le paga en ese momento."
+							: "Solo lo verán repartidores que trabajan en esta zona y en la de entrega."}
 					</Text>
 				</Block>
 
-				<Block title="Se entrega en">
-					<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
-				</Block>
+				{!fromMe && !roundTrip && (
+					<Block title="Se entrega en">
+						<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
+					</Block>
+				)}
 
 				{type === "freight" && freightVehicles.length > 0 && (
 					<Block title="Vehículo mínimo">
@@ -226,7 +267,7 @@ export const ErrandScreen = () => {
 					</Block>
 				)}
 
-				{type === "with_wait" && (
+				{info.allowsWait && (
 					<Block title="¿Cuánto puede esperar?">
 						<View style={styles.wrap}>
 							{waitOptions.map((m) => (
@@ -390,12 +431,22 @@ export const ErrandScreen = () => {
 			</View>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
 			<PickupSheet
-				visible={pickupOpen}
-				title={type === "document" ? "¿Dónde se recoge?" : "¿Dónde se hace?"}
+				visible={editing !== null}
+				title={fromMe ? "¿Dónde se entrega?" : type === "document" ? "¿Dónde se recoge?" : "¿Dónde se hace?"}
 				// La primera vez solo se copia la zona de la dirección predeterminada: calle, números y referencias son de esa casa.
-				initial={pickup ?? { name: "", parts: address ? { ...address.parts, street: "", extNumber: "", intNumber: "", notes: "" } : emptyAddress() }}
-				onClose={() => setPickupOpen(false)}
-				onAccept={setPickup}
+				initial={
+					(editing ? extraPlaces[editing - 1] : pickup) ??
+					{ name: "", parts: address ? { ...address.parts, street: "", extNumber: "", intNumber: "", notes: "" } : emptyAddress() }
+				}
+				onClose={() => setEditing(null)}
+				onAccept={(place) => {
+					if (!editing) return setPickup(place);
+					setExtraPlaces((all) => {
+						const next = [...all];
+						next[editing - 1] = place;
+						return next;
+					});
+				}}
 			/>
 			<CocoLoader overlay visible={submitting} color={colors.clientBg} label="Publicando tu mandado…" />
 		</KeyboardAvoidingView>

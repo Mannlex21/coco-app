@@ -306,30 +306,3 @@ export const fetchWeeklySummary = async (
 	}));
 };
 
-export interface ErrandSettings {
-	minFee: Record<ErrandType, number>;
-	maxAdvance: number;
-}
-
-// Mínimos de tarifa y tope de dinero que fija el administrador (platform_settings).
-export const fetchErrandSettings = async (
-	supabase: SupabaseClient,
-): Promise<ErrandSettings> => {
-	const { data, error } = await supabase
-		.from("platform_settings")
-		.select("key, value")
-		.like("key", "errand_%");
-	if (error) throw error;
-	const values = new Map<string, number>(
-		(data ?? []).map((r: { key: string; value: number }) => [r.key, Number(r.value)]),
-	);
-	return {
-		minFee: {
-			simple: values.get("errand_min_fee_simple") ?? 25,
-			with_wait: values.get("errand_min_fee_with_wait") ?? 50,
-			document: values.get("errand_min_fee_document") ?? 30,
-			freight: values.get("errand_min_fee_freight") ?? 150,
-		},
-		maxAdvance: values.get("errand_max_advance") ?? 500,
-	};
-};

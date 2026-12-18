@@ -17,7 +17,8 @@ export type DriverType = "business" | "independent";
 // "system": cancelado automáticamente porque el negocio no respondió a tiempo.
 // "errand" = mandado: pedido sin negocio que toma un repartidor independiente.
 export type OrderKind = "business" | "errand";
-export type ErrandType = "simple" | "with_wait" | "document" | "freight";
+/** Id de un tipo del catálogo `errand_types` ("freight" es el flete). */
+export type ErrandType = string;
 // driver_advances: el repartidor pone el dinero y el cliente se lo paga al recibir.
 // driver_picks_up: el repartidor pasa primero por el dinero con el cliente.
 export type ErrandPayment = "driver_advances" | "driver_picks_up";

@@ -115,7 +115,7 @@ describe("mandados", () => {
 	it("distingue mandados y los titula por tipo", () => {
 		expect(isErrand(errand())).toBe(true);
 		expect(isErrand(make({}))).toBe(false);
-		expect(orderTitle(errand())).toBe("Mandado con espera");
+		expect(orderTitle(errand(), (id) => `tipo ${id}`)).toBe("tipo with_wait");
 		expect(orderTitle(make({}))).toBe("Taquería");
 	});
 

@@ -441,6 +441,8 @@ export const useClientActions = () => {
 		/** Flete: datos de la carga y rutas privadas de sus fotos. */
 		freight?: { items: string; count: number; floors: number; helper: boolean };
 		freightPhotos?: string[];
+		/** Lugares extra (varias paradas). */
+		places?: { address: string; municipality: string }[];
 	}
 
 	// La base valida tipo, tarifa mínima, tope del dinero y mandados abiertos (create_errand).
@@ -462,16 +464,24 @@ export const useClientActions = () => {
 			p_wait_max: e.waitMax,
 			p_freight: e.freight,
 			p_freight_photos: e.freightPhotos,
+			p_places: e.places,
 		});
 		if (error) throw error;
 		await reload(data as string);
 		return data as string;
 	};
 
-	const cancelErrand = async (orderId: string, reason: string) => {
-		const { error } = await supabase.rpc("cancel_errand", { p_order_id: orderId, p_reason: reason });
+	// Libre antes de iniciar; después la base exige un motivo del catálogo (p_code) y decide el resultado.
+	const cancelErrand = async (orderId: string, reason: string, code?: string) => {
+		const { data, error } = await supabase.rpc("cancel_errand", { p_order_id: orderId, p_reason: reason, p_code: code });
 		if (error) throw error;
 		await reload(orderId);
+		return data as "cancelled" | "requested" | "review";
+	};
+
+	const reportErrand = async (orderId: string, note: string) => {
+		const { error } = await supabase.rpc("client_report_errand", { p_order: orderId, p_note: note });
+		if (error) throw error;
 	};
 
 	const respondCounteroffer = async (counterofferId: string, orderId: string, accept: boolean) => {
@@ -489,5 +499,5 @@ export const useClientActions = () => {
 		return (data as string | null) ?? null;
 	};
 
-	return { createOrder, bookService, createErrand, cancelErrand, respondCounteroffer, cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, reload };
+	return { createOrder, bookService, createErrand, cancelErrand, reportErrand, respondCounteroffer, cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, reload };
 };
