@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text } from "@coco/shared/components/Typography";
+import { VisualizationPicker } from "@coco/shared/components/VisualizationPicker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
@@ -13,6 +14,8 @@ export interface FilterGroup {
 	options: { value: string; label: string }[];
 	/** Para grupos que siempre tienen una opción elegida (p. ej. el orden): sin «Todos», y no cuenta como filtro mientras sea esta. */
 	defaultValue?: string;
+	/** Grupo «Lista / Cuadrícula» (valores `list` y `grid`): se muestra como selector a todo lo ancho, no como chips. */
+	viewPicker?: boolean;
 }
 
 /** Elegido por grupo; sin clave (o `""`) = «Todos». */
@@ -60,6 +63,13 @@ export const FilterButton = ({ groups, values, onChange }: Props) => {
 						{groups.map((g) => (
 							<View key={g.key} style={styles.group}>
 								<Text style={[styles.groupTitle, { color: colors.textSecondaryLight }]}>{g.title}</Text>
+								{g.viewPicker ? (
+									<VisualizationPicker
+										showLabel={false}
+										type={valueOf(g, draft) === "grid" ? "grid" : "list"}
+										setType={(type) => setDraft((d) => ({ ...d, [g.key]: type }))}
+									/>
+								) : (
 								<View style={styles.chips}>
 									{(g.defaultValue === undefined ? [{ value: "", label: "Todos" }, ...g.options] : g.options).map((o) => {
 										const on = valueOf(g, draft) === o.value;
@@ -76,6 +86,7 @@ export const FilterButton = ({ groups, values, onChange }: Props) => {
 										);
 									})}
 								</View>
+								)}
 							</View>
 						))}
 					</ScrollView>

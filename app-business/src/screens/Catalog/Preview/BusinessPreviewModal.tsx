@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Modal, RefreshControl, SectionList, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Modal, RefreshControl, ScrollView, SectionList, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
@@ -33,51 +34,113 @@ const VISIBILITY_NOTE: Record<string, string> = {
 	suspended: "Tu negocio está suspendido: los clientes no lo ven.",
 };
 
+type PreviewKind = "home" | "store";
+
+const PREVIEW_KINDS = [
+	{ kind: "home" as const, label: "En Inicio", hint: "Tu tarjeta en la lista", icon: "home-outline" as const },
+	{ kind: "store" as const, label: "Tu negocio", hint: "Portada y menú completo", icon: "storefront-outline" as const },
+];
+
 /**
- * Vista previa a pantalla completa: la ficha del negocio y su catálogo tal como los ve el cliente en
- * app-clientes (mismos componentes, `@coco/shared/storefront`), solo lectura: sin carrito ni pedidos.
+ * Vista previa de solo lectura de lo que ve el cliente en app-clientes (mismos componentes,
+ * `@coco/shared/storefront`). Primero se elige cuál: la tarjeta del Inicio (en la misma hoja inferior) o la
+ * ficha del negocio con su catálogo (pantalla completa), sin carrito ni pedidos.
  */
 export const BusinessPreviewModal = ({ visible, business, onClose }: Props) => {
+	const { colors } = useTheme();
+	const [kind, setKind] = useState<PreviewKind | null>(null);
+	const close = () => {
+		setKind(null);
+		onClose();
+	};
+	const fullScreen = visible && kind === "store";
+
 	return (
-		<Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-			{/* El catálogo se pide solo al abrir: no cuesta nada mientras la vista previa está cerrada. */}
-			{/* Otra ventana: sus márgenes (barra de navegación) se miden aquí dentro. */}
-			{visible && (
-				<SafeAreaProvider>
-					<Preview business={business} onClose={onClose} />
-				</SafeAreaProvider>
-			)}
-		</Modal>
+		<>
+			<AnimatedModal visible={visible && kind !== "store"} onRequestClose={close} variant="sheet">
+				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+					{kind === "home" ? (
+						<HomePreview business={business} onClose={close} />
+					) : (
+						<>
+							<Text style={[styles.barTitle, { color: colors.textPrimaryLight }]}>¿Qué vista previa quieres ver?</Text>
+							<View style={styles.choices}>
+								{PREVIEW_KINDS.map((c) => (
+									<TouchableOpacity
+										key={c.kind}
+										onPress={() => setKind(c.kind)}
+										activeOpacity={0.7}
+										accessibilityRole="button"
+										style={[styles.choice, { borderColor: colors.borderLight, backgroundColor: colors.backgroundLight }]}
+									>
+										<Ionicons name={c.icon} size={26} color={colors.businessBg} />
+										<Text style={[styles.choiceLabel, { color: colors.textPrimaryLight }]}>{c.label}</Text>
+										<Text style={[styles.choiceHint, { color: colors.textSecondaryLight }]}>{c.hint}</Text>
+									</TouchableOpacity>
+								))}
+							</View>
+						</>
+					)}
+				</View>
+			</AnimatedModal>
+
+			<Modal visible={fullScreen} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+				{/* El catálogo se pide solo al abrir: no cuesta nada mientras la vista previa está cerrada. */}
+				{/* Otra ventana: sus márgenes (barra de navegación) se miden aquí dentro. */}
+				{fullScreen && (
+					<SafeAreaProvider>
+						<Preview business={business} onClose={close} />
+					</SafeAreaProvider>
+				)}
+			</Modal>
+		</>
+	);
+};
+
+// La vista previa muestra el negocio como si estuviera abierto aunque ahora esté cerrado: se ve el menú completo.
+const useAsOpen = (business: Business) => useMemo(() => ({ ...business, isOpen: true }), [business]);
+
+/** La tarjeta del Inicio del cliente, en las dos formas en que puede verla. */
+const HomePreview = ({ business: real, onClose }: { business: Business; onClose: () => void }) => {
+	const { colors } = useTheme();
+	const business = useAsOpen(real);
+	const [cardView, setCardView] = useState<BusinessCardView>("list");
+	const { categoryLabel } = useCatalogs();
+	const deliverySettings = usePlatformSettings("delivery_");
+	const feeHints = useDeliveryFeeHints([real.id]);
+	const note = VISIBILITY_NOTE[business.status];
+
+	return (
+		<>
+			<View style={styles.sheetHeader}>
+				<Text style={[styles.barTitle, styles.barTexts, { color: colors.textPrimaryLight }]}>Así apareces en Inicio</Text>
+				<TouchableOpacity onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cerrar vista previa">
+					<Ionicons name="close" size={26} color={colors.textPrimaryLight} />
+				</TouchableOpacity>
+			</View>
+			{!!note && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{note}</Text>}
+			<ScrollView style={styles.sheetBody} contentContainerStyle={styles.homeCard}>
+				<SegmentedChoice value={cardView} options={BUSINESS_CARD_VIEWS} onChange={setCardView} />
+				<BusinessCard
+					view={cardView}
+					business={business}
+					categoryName={categoryLabel(business.category)}
+					shipping={business.fulfillmentModes.includes("delivery") ? shippingBadge(business, feeHints[business.id], deliverySettings) : null}
+				/>
+			</ScrollView>
+		</>
 	);
 };
 
 const Preview = ({ business: real, onClose }: { business: Business; onClose: () => void }) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
-	// La vista previa muestra el negocio como si estuviera abierto aunque ahora esté cerrado: se ve el menú completo.
-	const business = useMemo(() => ({ ...real, isOpen: true }), [real]);
+	const business = useAsOpen(real);
 	const { sections, loading, error, refetch } = useBusinessCatalog(real);
 	// Pila de productos abiertos: un recomendado se abre encima y «atrás» regresa al anterior.
 	const [stack, setStack] = useState<string[]>([]);
 	const open = (p: CatalogProduct) => setStack((prev) => [...prev, p.id]);
 	const openedId = stack[stack.length - 1];
-
-	// La tarjeta del Inicio del cliente, en las dos formas en que puede verla.
-	const [cardView, setCardView] = useState<BusinessCardView>("list");
-	const { categoryLabel } = useCatalogs();
-	const deliverySettings = usePlatformSettings("delivery_");
-	const feeHints = useDeliveryFeeHints([real.id]);
-	const homeCard = (
-		<View style={styles.homeCard}>
-			<SegmentedChoice label="Así apareces en Inicio" value={cardView} options={BUSINESS_CARD_VIEWS} onChange={setCardView} />
-			<BusinessCard
-				view={cardView}
-				business={business}
-				categoryName={categoryLabel(business.category)}
-				shipping={business.fulfillmentModes.includes("delivery") ? shippingBadge(business, feeHints[business.id], deliverySettings) : null}
-			/>
-		</View>
-	);
 
 	const listColumns = useIsTablet() ? 2 : 1;
 	const data = useMemo(() => buildStorefrontData(sections, "", undefined, listColumns), [sections, listColumns]);
@@ -102,12 +165,7 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 				sections={data}
 				keyExtractor={(p) => p.id}
 				stickySectionHeadersEnabled={false}
-				ListHeaderComponent={
-					<>
-						{homeCard}
-						<StorefrontHeader business={business} topInset={0} />
-					</>
-				}
+				ListHeaderComponent={<StorefrontHeader business={business} topInset={0} />}
 				refreshControl={
 					<RefreshControl refreshing={loading && sections.length > 0} onRefresh={refetch} colors={[colors.businessBg]} tintColor={colors.businessBg} />
 				}
@@ -174,5 +232,12 @@ const styles = StyleSheet.create({
 		paddingBottom: Spacing.xs,
 	},
 	loading: { paddingVertical: Spacing.xl },
-	homeCard: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md, gap: Spacing.md, width: "100%", maxWidth: 460, alignSelf: "center" },
+	sheet: { flexShrink: 1, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, padding: Spacing.lg, gap: Spacing.sm },
+	sheetHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
+	sheetBody: { flexGrow: 0, flexShrink: 1 },
+	choices: { flexDirection: "row", gap: Spacing.sm },
+	choice: { flex: 1, alignItems: "center", gap: Spacing.xs, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
+	choiceLabel: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+	choiceHint: { fontSize: FontSize.xs, textAlign: "center" },
+	homeCard: { gap: Spacing.md, width: "100%", maxWidth: 460, alignSelf: "center" },
 });

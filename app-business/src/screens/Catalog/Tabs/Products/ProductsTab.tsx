@@ -22,7 +22,6 @@ import {
 	EmptyState,
 	SearchInput,
 	FloatingButton,
-	VisualizationPicker,
 } from "@coco/shared/components";
 import { ProductListItem } from "@/screens/Catalog/Tabs/Products/components/ProductListItem";
 import { ProductGridItem } from "@/screens/Catalog/Tabs/Products/components/ProductGridItem";
@@ -52,6 +51,8 @@ export const ProductsTab = () => {
 	const [filters, setFilters] = useState<FilterValues>({});
 	const hasServices = products.some((p) => p.kind === "service");
 	const filterGroups: FilterGroup[] = [
+		// defaultValue es el viewType actual a propósito para que nunca cuente como filtro activo.
+		{ key: "view", title: "Vista", viewPicker: true, defaultValue: viewType, options: [{ value: "list", label: "Lista" }, { value: "grid", label: "Cuadrícula" }] },
 		{ key: "availability", title: "Disponibilidad", options: [{ value: "available", label: "Disponibles" }, { value: "paused", label: "Pausados" }] },
 		{ key: "section", title: "Sección", options: [{ value: "none", label: "Sin sección (borradores)" }] },
 		...(hasServices ? [{ key: "kind", title: "Tipo", options: [{ value: "product", label: "Productos" }, { value: "service", label: "Servicios" }] }] : []),
@@ -80,7 +81,7 @@ export const ProductsTab = () => {
 				]}
 			>
 				<View style={styles.searchRow}>
-					<FilterButton groups={filterGroups} values={filters} onChange={setFilters} />
+					<FilterButton groups={filterGroups} values={{ ...filters, view: viewType }} onChange={({ view, ...rest }) => { if (view) setViewType(view as 'list' | 'grid'); setFilters(rest); }} />
 					<View style={styles.searchFlex}>
 						<SearchInput
 							value={searchTerm}
@@ -91,13 +92,6 @@ export const ProductsTab = () => {
 							placeholder="Buscar producto"
 						/>
 					</View>
-				</View>
-				<View style={styles.pickerContainer}>
-				<VisualizationPicker
-					type={viewType}
-					setType={setViewType}
-					showLabel={false}
-				/>
 				</View>
 			</View>
 
@@ -173,9 +167,6 @@ const styles = StyleSheet.create({
 		paddingTop: Spacing.md,
 		paddingBottom: Spacing.md,
 		borderBottomWidth: StyleSheet.hairlineWidth,
-	},
-	pickerContainer: {
-		marginTop: Spacing.xs,
 	},
 	listContent: {
 		paddingHorizontal: Spacing.md,

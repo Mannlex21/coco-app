@@ -959,7 +959,9 @@ Código hecho; falta compilar build nativo nuevo y probar en dispositivo.
 | S31-HP2 | HP | Llega un aviso real de pedido/oferta con el tono elegido | Sigue usando canal de notificación y volumen de notificaciones; la app no pide permiso de micrófono | UI | ⬜ |
 | S31-HP3 | HP | Formularios en las 4 apps: Enter en campos de texto | `next` pasa al campo siguiente; `last` ejecuta lo del botón principal (o solo cierra el teclado en reportes de pago, precio final, ofertas/contraofertas, crear mandado, reporte de carga, PIN de entrega, eliminar cuenta e invitar repartidor/trabajador); multilínea hace salto de línea; en app-admin `FormModal` envía con Enter, también montos | UI | ⬜ |
 | S31-HP4 | HP | app-client Inicio: abrir filtros → «Cómo ver los negocios» y cambiar Lista / Grande / Cuadrícula | Cambia la vista; se conserva al reiniciar la app (`home:view`); por omisión Lista en teléfono y Grande (portada, 2–4 columnas) en tablet; tarjetas de igual altura, un dato por línea y «Nuevo» sin calificación | UI | ⬜ |
-| S31-HP5 | HP | app-business → Catálogo → vista previa «Así apareces en Inicio» | Muestra las tres vistas, siempre como abierto y de solo lectura | UI | ⬜ |
+| S31-HP5 | HP | app-business → Catálogo → vista previa «Así apareces en Inicio» | Abre una hoja inferior para elegir En Inicio o Tu negocio: En Inicio muestra una hoja inferior pequeña con la tarjeta (Lista/Grande); Tu negocio abre pantalla completa con portada y menú, sin la tarjeta de Inicio; ambas se ven como abierto y de solo lectura | UI | ⬜ |
+| S31-HP6 | HP | app-client Inicio, vista Grande: negocio abierto y negocio cerrado | Sobre la portada, arriba a la izquierda, muestra Abierto o Cerrado; si está cerrado la tarjeta se ve atenuada pero se puede tocar | UI | ⬜ |
+| S31-HP7 | HP | app-business → Catálogo → Productos: abrir Filtros y cambiar Lista/Cuadrícula | Primer grupo Vista con `VisualizationPicker` a todo lo ancho; no cuenta como filtro; «Limpiar» no lo cambia; aplica con «Aplicar» | UI | ⬜ |
 
 ### S32 — Tienda cliente, adjuntos por producto y mandados (17-Dic)
 

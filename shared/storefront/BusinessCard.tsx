@@ -80,8 +80,10 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 		</View>
 	);
 
+	const closedOpacity = view === "cover" && !business.isOpen ? 0.45 : 1;
+
 	const body = (
-		<View style={[styles.body, view === "list" && styles.listBody, view === "cover" && styles.coverBody]}>
+		<View style={[styles.body, view === "list" && styles.listBody, view === "cover" && styles.coverBody, { opacity: closedOpacity }]}>
 			{view === "list" && status}
 			<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>
 				{business.name}
@@ -108,7 +110,10 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 			]}
 		>
 			{view === "cover" ? (
-				<BusinessImage kind="cover" uri={business.coverUrl} style={styles.cover} />
+				<>
+					<BusinessImage kind="cover" uri={business.coverUrl} style={[styles.cover, { opacity: closedOpacity }]} />
+					<View style={[styles.statusPill, { backgroundColor: colors.surfaceLight }]}>{status}</View>
+				</>
 			) : (
 				<BusinessImage kind="logo" uri={business.logoUrl} style={styles.listLogo} />
 			)}
@@ -134,6 +139,15 @@ const styles = StyleSheet.create({
 	fee: { flexShrink: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	freeFrom: { fontSize: FontSize.xs, fontWeight: FontWeight.regular },
 	heart: { alignSelf: "flex-start" },
+	statusPill: {
+		position: "absolute",
+		top: Spacing.sm,
+		left: Spacing.sm,
+		height: 34,
+		borderRadius: 17,
+		paddingHorizontal: Spacing.md,
+		justifyContent: "center",
+	},
 	heartFloating: {
 		position: "absolute",
 		top: Spacing.sm,
