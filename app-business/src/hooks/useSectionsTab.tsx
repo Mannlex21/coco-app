@@ -92,43 +92,25 @@ export const useSectionsTab = () => {
 		});
 	};
 
-	const getMenuOptions = (section: Section): ContextMenuItem[] => {
+	// `canMove`: solo cuando la lista está en el orden del cliente y sin filtros; ordenada A–Z, subir o bajar no se vería.
+	const getMenuOptions = (section: Section, canMove: boolean): ContextMenuItem[] => {
 		if (!section || !colors) return [];
 		const options: ContextMenuItem[] = [];
-		const isFiltering = searchTerm.trim().length > 0;
-		// Se calcula al armar el menú: un estado guardado llegaba con el valor de la apertura anterior.
 		const index = sections.findIndex((s) => s.id === section.id);
-		const isFirst = index === 0;
-		const isLast = index === sections.length - 1;
 
-		if (!isFiltering) {
-			if (!isFirst) {
-				options.push({
-					label: "Subir Posición",
-					icon: (
-						<MaterialIcons
-							name="arrow-upward"
-							size={20}
-							color={colors.textPrimaryLight}
-						/>
-					),
-					onPress: () => handleMoveSection(section, "up"),
-				});
-			}
-
-			if (!isLast) {
-				options.push({
-					label: "Bajar Posición",
-					icon: (
-						<MaterialIcons
-							name="arrow-downward"
-							size={20}
-							color={colors.textPrimaryLight}
-						/>
-					),
-					onPress: () => handleMoveSection(section, "down"),
-				});
-			}
+		if (canMove && index > 0) {
+			options.push({
+				label: "Subir Posición",
+				icon: <MaterialIcons name="arrow-upward" size={20} color={colors.textPrimaryLight} />,
+				onPress: () => handleMoveSection(section, "up"),
+			});
+		}
+		if (canMove && index !== -1 && index < sections.length - 1) {
+			options.push({
+				label: "Bajar Posición",
+				icon: <MaterialIcons name="arrow-downward" size={20} color={colors.textPrimaryLight} />,
+				onPress: () => handleMoveSection(section, "down"),
+			});
 		}
 
 		return [
@@ -202,12 +184,12 @@ export const useSectionsTab = () => {
 		];
 	};
 
-	const handleOpenMenu = (section: Section) => {
+	const handleOpenMenu = (section: Section, canMove = false) => {
 		if (!canEditCatalog) return;
 
 		showContextMenu(
 			section?.name || "",
-			getMenuOptions(section),
+			getMenuOptions(section, canMove),
 			section?.description || "Sin descripción",
 		);
 	};

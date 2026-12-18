@@ -10,6 +10,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ProductListItem } from "@/screens/Catalog/Tabs/Products/components/ProductListItem";
 import { ProductGridItem } from "@/screens/Catalog/Tabs/Products/components/ProductGridItem";
 import { useAppStore } from "@coco/shared/hooks";
+import { countOf } from "@coco/shared/utils/plural";
 
 interface SectionItemProps {
 	section: any;
@@ -38,58 +39,32 @@ export const SectionItem = ({
 
 	return (
 		<View style={styles.sectionContainer}>
-			<View
-				style={[
-					styles.sectionHeader,
-					{ backgroundColor: colors.backgroundLight },
-				]}
-			>
-				<View style={{ flex: 1, marginRight: 8 }}>
-					<Text
-						style={[
-							styles.sectionTitle,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
-						{section.name}
+			<View style={styles.sectionHeader}>
+				<View style={styles.headerText}>
+				<Text style={[styles.sectionTitle, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+					{section.name}
+				</Text>
+				{section.description ? (
+					<Text style={[styles.sectionDesc, { color: colors.textSecondaryLight }]} numberOfLines={2}>
+						{section.description}
 					</Text>
-					{section.description ? (
-						<Text
-							style={[
-								styles.sectionDesc,
-								{ color: colors.textSecondaryLight },
-							]}
-							numberOfLines={2}
-						>
-							{section.description}
-						</Text>
-					) : null}
+				) : null}
+				<Text style={[styles.sectionDesc, { color: colors.textSecondaryLight }]}>
+					{countOf(section.products?.length ?? 0, "producto")}
+				</Text>
 				</View>
-
 				<TouchableOpacity
-					disabled={isMoving}
-					style={[
-						styles.menuIconButton,
-						isMoving && { opacity: 0.5 },
-					]}
-					onPress={() => onOpenMenu(section)}
-				>
-					<View style={styles.content}>
+						disabled={isMoving}
+						style={[styles.menuIconButton, isMoving && { opacity: 0.5 }]}
+						onPress={() => onOpenMenu(section)}
+						accessibilityLabel={`Opciones de ${section.name}`}
+					>
 						{isMoving ? (
-							<ActivityIndicator
-								size="small"
-								color={colors.businessBg}
-								style={styles.spinner}
-							/>
+							<ActivityIndicator size="small" color={colors.businessBg} />
 						) : (
-							<Ionicons
-								name="ellipsis-vertical"
-								size={18}
-								color={colors.textSecondaryLight}
-							/>
+							<Ionicons name="ellipsis-vertical" size={18} color={colors.textSecondaryLight} />
 						)}
-					</View>
-				</TouchableOpacity>
+					</TouchableOpacity>
 			</View>
 
 			<View
@@ -153,19 +128,20 @@ const styles = StyleSheet.create({
 	},
 	sectionHeader: {
 		flexDirection: "row",
-		justifyContent: "space-between",
 		alignItems: "center",
-		paddingVertical: Spacing.sm,
+		justifyContent: "space-between",
+		gap: Spacing.sm,
 		paddingHorizontal: Spacing.md,
+		paddingVertical: Spacing.sm,
 		marginTop: Spacing.xs,
 	},
+	headerText: { flex: 1 },
 	sectionTitle: {
-		fontSize: FontSize.xxl,
+		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,
 	},
 	sectionDesc: {
-		fontSize: FontSize.xs,
-		marginTop: 1,
+		fontSize: FontSize.sm,
 	},
 	menuIconButton: {
 		padding: Spacing.xs,
@@ -188,14 +164,5 @@ const styles = StyleSheet.create({
 	emptyProductsText: {
 		fontSize: FontSize.sm,
 		textAlign: "center",
-	},
-	content: {
-		flex: 1,
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-	},
-	spinner: {
-		marginLeft: 10,
 	},
 });

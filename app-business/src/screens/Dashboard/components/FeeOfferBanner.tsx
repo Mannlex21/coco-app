@@ -37,7 +37,7 @@ export const FeeOfferBanner = () => {
 		: null;
 
 	return (
-		<View style={[styles.banner, { backgroundColor: colors.inputBg }]} accessibilityRole="summary">
+		<View style={[styles.banner, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]} accessibilityRole="summary">
 			<Ionicons name="pricetag-outline" size={22} color={colors.success} />
 			<View style={styles.text}>
 				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
@@ -58,7 +58,8 @@ const styles = StyleSheet.create({
 		gap: Spacing.sm,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	text: { flex: 1 },
 	title: { fontSize: FontSize.md, fontWeight: FontWeight.bold },

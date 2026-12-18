@@ -22,7 +22,7 @@ export const OrderVolumeCard = () => {
 			style={[
 				styles.moduleContainer,
 				{
-					backgroundColor: colors.inputBg,
+					backgroundColor: colors.surfaceLight,
 					borderColor: colors.borderLight,
 				},
 			]}
@@ -90,7 +90,7 @@ export const OrderVolumeCard = () => {
 
 const styles = StyleSheet.create({
 	moduleContainer: {
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
 		borderWidth: StyleSheet.hairlineWidth,

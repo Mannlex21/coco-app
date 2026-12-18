@@ -4,6 +4,7 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { useNavigation } from "@react-navigation/native";
 import {
@@ -47,7 +48,7 @@ export const PendingOrdersCard = () => {
 						{
 							backgroundColor: tile.urgent
 								? colors.warningLight
-								: colors.inputBg,
+								: colors.surfaceLight,
 							borderColor: tile.urgent
 								? colors.warning
 								: colors.borderLight,
@@ -80,6 +81,9 @@ export const PendingOrdersCard = () => {
 					{tile.tab === "new" && tile.count > 0 && (
 						<OrderCountdown expiresAt={nextExpiry} />
 					)}
+					<View style={styles.chevron} pointerEvents="none">
+						<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+					</View>
 				</TouchableOpacity>
 			))}
 		</View>
@@ -95,10 +99,12 @@ const styles = StyleSheet.create({
 	},
 	tile: {
 		flex: 0.48,
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
 		borderWidth: StyleSheet.hairlineWidth,
 	},
+	// Tarjeta pequeña: solo el «>», centrado a lo alto en el borde derecho.
+	chevron: { position: "absolute", top: 0, bottom: 0, right: Spacing.sm, justifyContent: "center" },
 	label: {
 		fontSize: FontSize.xs,
 		fontWeight: FontWeight.medium,

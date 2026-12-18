@@ -1,3 +1,4 @@
+import { useToast } from "@coco/shared/providers/ToastContext";
 import React, { useEffect, useState } from "react";
 import {
 	ActivityIndicator,
@@ -26,7 +27,7 @@ import {
 	ToggleField,
 	VisualizationPicker,
 } from "@coco/shared/components";
-import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 
 interface RouteParams {
@@ -52,6 +53,7 @@ export const CrossSellAssociation = () => {
 
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const { showToast } = useToast();
 	const keys = useFormKeys();
 	const { user } = useAppStore();
 	const [errors, setErrors] = useState<{ name?: string; products?: string }>({});
@@ -147,13 +149,7 @@ export const CrossSellAssociation = () => {
 				items: itemsToSave,
 			}, setCurrentGroupId);
 
-			showDialog({
-				title: "¡Éxito!",
-				message:
-					"Las ventas cruzadas han sido guardadas correctamente.",
-				intent: "success",
-			});
-
+			showToast("Ventas cruzadas guardadas");
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
@@ -217,42 +213,7 @@ export const CrossSellAssociation = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<Text
-					style={[
-						styles.headerSub,
-						{ color: colors.textSecondaryLight },
-					]}
-				>
-					Configura productos sugeridos que se ofrecerán al cliente
-					cuando elija el producto base.
-				</Text>
-
-				<View style={styles.inputContainer}>
-					<Text
-						style={[
-							styles.label,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
-						Producto Base
-					</Text>
-					<View
-						style={[
-							styles.readOnlyBox,
-							{ backgroundColor: colors.borderLight },
-						]}
-					>
-						<Text
-							style={{
-								color: colors.textPrimaryLight,
-								fontWeight: FontWeight.bold,
-							}}
-						>
-							{originProductName}
-						</Text>
-					</View>
-				</View>
-
+				<FormBlock>
 				<InputField
 					label="Nombre del grupo de sugerencias"
 					placeholder="Ej. Sugerencias del Chef o Completa tu orden"
@@ -266,30 +227,9 @@ export const CrossSellAssociation = () => {
 					editable={!isSaving}
 					{...keys.last(0, handleSave, isSaving)}
 				/>
+				</FormBlock>
 
-				{/* Estilo de visualización y disponibilidad: columna izquierda en tablet */}
-				<View style={styles.pickerWrapper}>
-					<VisualizationPicker
-						type={formData.visualizationType}
-						setType={(type) =>
-							handleInputChange("visualizationType", type)
-						}
-						label="Estilo de visualización"
-						showLabel={true}
-					/>
-				</View>
-
-				<ToggleField
-					label="Grupo Disponible"
-					activeDescription="Este grupo de sugerencias se muestra en el menú."
-					inactiveDescription="Este grupo de sugerencias está oculto en el menú."
-					value={formData.isAvailable}
-					onValueChange={(val) =>
-						handleInputChange("isAvailable", val)
-					}
-					disabled={isSaving}
-				/>
-				<ColumnBreak />
+				<FormBlock side="right">
 				<LinkedItemsField
 					label="Productos sugeridos"
 					emptyText="Todavía no hay productos. Agrega los que quieras ofrecer junto con este."
@@ -339,6 +279,61 @@ export const CrossSellAssociation = () => {
 				{!!errors.products && formData.selectedCrossSellProducts.length === 0 && (
 					<Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.products}</Text>
 				)}
+				</FormBlock>
+
+				<FormBlock>
+				<View style={styles.pickerWrapper}>
+					<VisualizationPicker
+						type={formData.visualizationType}
+						setType={(type) =>
+							handleInputChange("visualizationType", type)
+						}
+						label="Estilo de visualización"
+						showLabel={true}
+					/>
+				</View>
+				</FormBlock>
+
+				<FormBlock>
+				<ToggleField
+					label="Grupo Disponible"
+					activeDescription="Este grupo de sugerencias se muestra en el menú."
+					inactiveDescription="Este grupo de sugerencias está oculto en el menú."
+					value={formData.isAvailable}
+					onValueChange={(val) =>
+						handleInputChange("isAvailable", val)
+					}
+					disabled={isSaving}
+				/>
+				</FormBlock>
+
+				<FormBlock>
+				<View style={styles.inputContainer}>
+					<Text
+						style={[
+							styles.label,
+							{ color: colors.textPrimaryLight },
+						]}
+					>
+						Producto Base
+					</Text>
+					<View
+						style={[
+							styles.readOnlyBox,
+							{ backgroundColor: colors.borderLight },
+						]}
+					>
+						<Text
+							style={{
+								color: colors.textPrimaryLight,
+								fontWeight: FontWeight.bold,
+							}}
+						>
+							{originProductName}
+						</Text>
+					</View>
+				</View>
+				</FormBlock>
 
 				</FormColumns>
 			</KeyboardAwareScrollView>

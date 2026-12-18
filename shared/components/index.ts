@@ -38,3 +38,7 @@ export * from "@coco/shared/components/MenuKit";
 export * from "@coco/shared/components/SegmentedChoice";
 export * from "@coco/shared/components/BiometricLoginCard";
 export * from "@coco/shared/components/BiometricGate";
+export * from "@coco/shared/components/MultiSelectField";
+export * from "@coco/shared/components/AlphabeticalList";
+export * from "@coco/shared/components/FilterButton";
+export * from "@coco/shared/components/CatalogCard";

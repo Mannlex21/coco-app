@@ -148,7 +148,7 @@ export const DashboardScreen = () => {
 			style={[
 				styles.card,
 				cardColors,
-				isOnline && { borderColor: colors.success },
+				isOnline && { borderColor: colors.success, borderWidth: 1 },
 			]}
 		>
 			<ToggleField
@@ -251,7 +251,7 @@ export const DashboardScreen = () => {
 			</View>
 
 			<View style={styles.statsRow}>
-				<View style={[styles.stat, { backgroundColor: colors.inputBg }]}>
+				<View style={[styles.stat, cardColors]}>
 					<Text style={[styles.statValue, { color: colors.textPrimaryLight }]}>
 						{current.deliveries}
 					</Text>
@@ -259,7 +259,7 @@ export const DashboardScreen = () => {
 						Entregas
 					</Text>
 				</View>
-				<View style={[styles.stat, { backgroundColor: colors.inputBg }]}>
+				<View style={[styles.stat, cardColors]}>
 					<Text style={[styles.statValue, { color: colors.textPrimaryLight }]}>
 						{formatMoney(current.independentEarnings)}
 					</Text>
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.title, fontWeight: FontWeight.black },
 	card: {
 		borderRadius: BorderRadius.lg,
-		borderWidth: 1,
+		borderWidth: StyleSheet.hairlineWidth,
 		padding: Spacing.md,
 	},
 	rowBetween: {
@@ -465,6 +465,7 @@ const styles = StyleSheet.create({
 	stat: {
 		flex: 1,
 		borderRadius: BorderRadius.lg,
+		borderWidth: StyleSheet.hairlineWidth,
 		padding: Spacing.md,
 	},
 	statValue: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },

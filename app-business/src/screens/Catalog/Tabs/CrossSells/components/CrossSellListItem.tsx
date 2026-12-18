@@ -1,18 +1,9 @@
 import React, { memo } from "react";
-import {
-	StyleSheet,
-	View,
-	TouchableOpacity,
-	Image,
-} from "react-native";
+import { StyleSheet, View, TouchableOpacity } from "react-native";
+import { CatalogCard } from "@coco/shared/components/CatalogCard";
 import { Text } from "@coco/shared/components/Typography";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import {
-	BorderRadius,
-	FontSize,
-	FontWeight,
-	Spacing,
-} from "@coco/shared/config/theme";
+import { MaterialIcons } from "@expo/vector-icons";
+import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { ProductCrossSellItem } from "@coco/shared/core/entities";
 import { RolesApp } from "@coco/shared/constants";
 
@@ -36,22 +27,24 @@ export const CrossSellListItem = memo(
 		onAdd = () => {},
 		role,
 	}: CrossSellListItemProps) => {
-		const hasImage = item.imageUrl && item.imageUrl.trim() !== "";
-
 		// 💰 Si hay un precio de sobreescritura lo usamos, si no, el normal
 		const finalPrice = item.overridePrice ?? item.normalPrice;
 
 		return (
-			<TouchableOpacity
-				style={[
-					styles.listProductCard,
-					{
-						backgroundColor: colors.surfaceLight,
-						borderBottomWidth: 1,
-						borderBottomColor: colors.borderLight,
-					},
-				]}
-				activeOpacity={0.7}
+			<CatalogCard
+				layout="list"
+				image={showImage ? { uri: item.imageUrl, icon: "fast-food-outline" } : undefined}
+				imageOverlay={
+					showAddButton ? (
+						<TouchableOpacity
+							style={[styles.addBtn, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}
+							activeOpacity={0.7}
+							onPress={onAdd}
+						>
+							<MaterialIcons name="shopping-cart" size={14} color={colors.textPrimaryLight} />
+						</TouchableOpacity>
+					) : undefined
+				}
 				onPress={onPress}
 			>
 				{/* 📝 Información del Producto Cruzado (Izquierda) */}
@@ -100,75 +93,18 @@ export const CrossSellListItem = memo(
 						{"Producto sugerido para venta cruzada"}
 					</Text>
 				</View>
-
-				{/* 🖼️ Acción / Imagen (Derecha) */}
-				<View style={styles.listActionColumn}>
-					{showImage && (
-						<View style={styles.listImageContainer}>
-							{hasImage ? (
-								<Image
-									source={{ uri: item.imageUrl! }}
-									style={styles.listProductImage}
-									resizeMode="cover"
-								/>
-							) : (
-								<View
-									style={[
-										styles.listProductImage,
-										styles.fallbackPlaceholder,
-										{ backgroundColor: colors.borderLight },
-									]}
-								>
-									<Ionicons
-										name="fast-food-outline"
-										size={24}
-										color={colors.textSecondaryLight}
-									/>
-								</View>
-							)}
-						</View>
-					)}
-
-					{showAddButton && (
-						<TouchableOpacity
-							style={[
-								styles.addBtn,
-								{
-									borderColor: colors.borderLight,
-									backgroundColor: colors.surfaceLight,
-								},
-							]}
-							activeOpacity={0.7}
-							onPress={onAdd}
-						>
-							<MaterialIcons
-								name="shopping-cart"
-								size={14}
-								color={colors.textPrimaryLight}
-							/>
-						</TouchableOpacity>
-					)}
-				</View>
-			</TouchableOpacity>
+			</CatalogCard>
 		);
 	},
 );
 
 const styles = StyleSheet.create({
-	listProductCard: {
-		paddingVertical: Spacing.md,
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-	},
 	listProductInfo: {
-		flex: 1,
-		paddingRight: Spacing.md,
 		gap: 2,
 	},
 	productName: {
-		fontSize: FontSize.lg,
-		fontWeight: FontWeight.semibold,
+		fontSize: FontSize.md,
+		fontWeight: FontWeight.bold,
 	},
 	priceRow: {
 		flexDirection: "row",
@@ -183,25 +119,6 @@ const styles = StyleSheet.create({
 	productDesc: {
 		fontSize: FontSize.sm,
 		marginTop: 2,
-	},
-	listActionColumn: {
-		justifyContent: "center",
-		alignItems: "center",
-		position: "relative",
-	},
-	listImageContainer: {
-		position: "relative",
-		width: 88,
-		height: 88,
-	},
-	listProductImage: {
-		width: "100%",
-		height: "100%",
-		borderRadius: BorderRadius.md,
-	},
-	fallbackPlaceholder: {
-		justifyContent: "center",
-		alignItems: "center",
 	},
 	addBtn: {
 		position: "absolute",

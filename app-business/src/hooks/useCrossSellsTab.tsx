@@ -102,39 +102,8 @@ export const useCrossSellsTab = () => {
 		group: ProductCrossSellGroup,
 	): ContextMenuItem[] => {
 		if (!group || !colors) return [];
+		// La lista va de la A a la Z, así que no hay «Subir/Bajar posición» que se vea reflejado.
 		const options: ContextMenuItem[] = [];
-		// Se calcula al armar el menú: un estado guardado llegaba con el valor de la apertura anterior.
-		const index = crossSellGroups.findIndex((g) => g.id === group.id);
-		const isFirst = index === 0;
-		const isLast = index === crossSellGroups.length - 1;
-
-		if (!isFirst) {
-			options.push({
-				label: "Subir Posición",
-				icon: (
-					<MaterialIcons
-						name="arrow-upward"
-						size={20}
-						color={colors.textPrimaryLight}
-					/>
-				),
-				onPress: () => handleMoveGroup(group, "up"),
-			});
-		}
-
-		if (!isLast) {
-			options.push({
-				label: "Bajar Posición",
-				icon: (
-					<MaterialIcons
-						name="arrow-downward"
-						size={20}
-						color={colors.textPrimaryLight}
-					/>
-				),
-				onPress: () => handleMoveGroup(group, "down"),
-			});
-		}
 
 		return [
 			...options,

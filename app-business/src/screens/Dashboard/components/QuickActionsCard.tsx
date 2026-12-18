@@ -24,7 +24,7 @@ export const QuickActionsCard = () => {
 
 	const textColor = colors.textPrimaryLight;
 	const subTextColor = colors.textSecondaryLight;
-	const cardBg = colors.inputBg;
+	const cardBg = colors.surfaceLight;
 	const borderColor = colors.borderLight;
 
 	// Arreglo con los accesos directos más importantes para el negocio
@@ -130,7 +130,7 @@ export const QuickActionsCard = () => {
 
 const styles = StyleSheet.create({
 	moduleContainer: {
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
 		borderWidth: StyleSheet.hairlineWidth,

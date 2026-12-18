@@ -1,17 +1,22 @@
 import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
-import React from "react";
+import React, { useMemo, useState } from "react";
+import { useProductStore } from "@coco/shared/hooks";
 import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useNavigation } from "@react-navigation/native";
 import {
 	ActivityIndicator,
-	FlatList,
 	RefreshControl,
 	StyleSheet,
 	View,
 } from "react-native";
 import {
+	AlphabeticalList,
+	FilterButton,
+	activeFilterCount,
+	type FilterGroup,
+	type FilterValues,
 	EmptyState,
 	SearchInput,
 	FloatingButton,
@@ -38,6 +43,21 @@ export const ModifiersGroupTab = () => {
 		handleOpenMenu,
 	} = useModifiersGroupTab();
 
+	const [filters, setFilters] = useState<FilterValues>({});
+	const products = useProductStore((s) => s.products || []);
+	const filterGroups: FilterGroup[] = [
+		{ key: "availability", title: "Disponibilidad", options: [{ value: "available", label: "Disponibles" }, { value: "paused", label: "Pausados" }] },
+		{ key: "usage", title: "Uso", options: [{ value: "used", label: "En uso" }, { value: "unused", label: "Sin usar" }] },
+	];
+	const visible = useMemo(() => {
+		const used = new Set(products.flatMap((p) => p.modifierGroupIds));
+		return modifierGroups.filter(
+			(g) =>
+				(!filters.availability || (filters.availability === "available") === g.isAvailable) &&
+				(!filters.usage || (filters.usage === "used") === used.has(g.id)),
+		);
+	}, [modifierGroups, products, filters]);
+
 	return (
 		<>
 			<View
@@ -46,19 +66,25 @@ export const ModifiersGroupTab = () => {
 					{ borderBottomColor: colors.borderLight },
 				]}
 			>
-				<SearchInput
-					value={searchTerm}
-					onChangeText={setSearchTerm}
-					onSearch={handleSearch}
-					onClear={handleClearSearch}
-					colors={colors}
-					placeholder="Buscar grupo de modificadores"
-				/>
+				<View style={styles.searchRow}>
+					<FilterButton groups={filterGroups} values={filters} onChange={setFilters} />
+					<View style={styles.searchFlex}>
+						<SearchInput
+							value={searchTerm}
+							onChangeText={setSearchTerm}
+							onSearch={handleSearch}
+							onClear={handleClearSearch}
+							colors={colors}
+							placeholder="Buscar grupo de modificadores"
+						/>
+					</View>
+				</View>
 			</View>
 
-			<FlatList
-				data={modifierGroups}
-				keyExtractor={(item) => item.id}
+			<AlphabeticalList
+				items={visible}
+				getName={(g) => g.internalName || g.name}
+				getKey={(g) => g.id}
 				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				refreshControl={
 					<RefreshControl
@@ -77,12 +103,12 @@ export const ModifiersGroupTab = () => {
 						</View>
 					) : (
 						<EmptyState
-							isFiltering={searchTerm.trim().length > 0}
+							isFiltering={searchTerm.trim().length > 0 || activeFilterCount(filters) > 0}
 							colors={colors}
 						/>
 					)
 				}
-				renderItem={({ item }) => (
+				renderItem={(item) => (
 					<ModifierGroupListItem
 						item={item}
 						colors={colors}
@@ -108,6 +134,9 @@ export const ModifiersGroupTab = () => {
 };
 
 const styles = StyleSheet.create({
+	searchRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	searchFlex: { flex: 1 },
+
 	subHeaderContainer: {
 		paddingHorizontal: Spacing.md,
 		paddingTop: Spacing.md,

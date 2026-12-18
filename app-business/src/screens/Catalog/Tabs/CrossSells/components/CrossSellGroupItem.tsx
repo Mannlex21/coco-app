@@ -11,6 +11,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { CrossSellListItem } from "./CrossSellListItem";
 import { CrossSellGridItem } from "./CrossSellGridItem";
 import { useAppStore } from "@coco/shared/hooks";
+import { countOf } from "@coco/shared/utils/plural";
 
 interface CrossSellGroupItemProps {
 	group: any;
@@ -32,59 +33,18 @@ export const CrossSellGroupItem = ({
 	return (
 		<View style={styles.groupContainer}>
 			{/* CABECERA DEL GRUPO */}
-			<View
-				style={[
-					styles.groupHeader,
-					{ backgroundColor: colors.backgroundLight },
-				]}
-			>
-				<View
-					style={{
-						flex: 1,
-						marginRight: 8,
-						flexDirection: "row",
-						alignItems: "center",
-					}}
-				>
-					<Text
-						style={[
-							styles.groupTitle,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
+			<View style={styles.groupHeader}>
+				<View style={styles.headerText}>
+					<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]} numberOfLines={1}>
 						{group.name}
 					</Text>
-
-					{/* Badge por si el grupo no está disponible */}
-					{!group.isAvailable && (
-						<View
-							style={[
-								styles.disabledBadge,
-								{ backgroundColor: colors.borderLight },
-							]}
-						>
-							<Text
-								style={{
-									color: colors.textSecondaryLight,
-									fontSize: FontSize.xs,
-								}}
-							>
-								Oculto
-							</Text>
-						</View>
-					)}
+					<Text style={[styles.groupMeta, { color: group.isAvailable ? colors.textSecondaryLight : colors.warning }]}>
+						{countOf(group.items?.length ?? 0, "producto")}
+						{group.isAvailable ? "" : " · Oculto"}
+					</Text>
 				</View>
-
-				{/* BOTÓN DE MENÚ (Tres puntos) */}
-				<TouchableOpacity
-					style={styles.menuIconButton}
-					onPress={() => onOpenMenu(group)}
-				>
-					<Ionicons
-						name="ellipsis-vertical"
-						size={18}
-						color={colors.textSecondaryLight}
-					/>
+				<TouchableOpacity style={styles.menuIconButton} onPress={() => onOpenMenu(group)} accessibilityLabel={`Opciones de ${group.name}`}>
+					<Ionicons name="ellipsis-vertical" size={18} color={colors.textSecondaryLight} />
 				</TouchableOpacity>
 			</View>
 
@@ -163,24 +123,23 @@ const styles = StyleSheet.create({
 	},
 	groupHeader: {
 		flexDirection: "row",
-		justifyContent: "space-between",
 		alignItems: "center",
-		paddingVertical: Spacing.sm,
+		justifyContent: "space-between",
+		gap: Spacing.sm,
 		paddingHorizontal: Spacing.md,
+		paddingVertical: Spacing.sm,
 		marginTop: Spacing.xs,
 	},
+	headerText: { flex: 1 },
 	groupTitle: {
-		fontSize: FontSize.xxl,
+		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,
+	},
+	groupMeta: {
+		fontSize: FontSize.sm,
 	},
 	menuIconButton: {
 		padding: Spacing.xs,
-	},
-	disabledBadge: {
-		paddingHorizontal: Spacing.xs,
-		paddingVertical: 2,
-		borderRadius: 4,
-		marginLeft: Spacing.xs,
 	},
 	gridProductsContainer: {
 		/* Eliminamos flexWrap y flexDirection para que el ScrollView horizontal funcione libre */

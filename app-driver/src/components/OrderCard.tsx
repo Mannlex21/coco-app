@@ -148,6 +148,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 								: `Entregar ${formatMoney(cashToBusiness(order))}`
 							: `Cobrar ${formatMoney(amountToCollect(order))}`}
 				</Text>
+				<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
 			</View>
 		</TouchableOpacity>
 	);
@@ -156,7 +157,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 const styles = StyleSheet.create({
 	card: {
 		borderRadius: BorderRadius.lg,
-		borderWidth: 1,
+		borderWidth: StyleSheet.hairlineWidth,
 		padding: Spacing.md,
 		gap: Spacing.xs,
 	},
@@ -174,5 +175,5 @@ const styles = StyleSheet.create({
 		marginTop: Spacing.xs,
 		paddingTop: Spacing.sm,
 	},
-	price: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	price: { flex: 1, textAlign: "right", fontSize: FontSize.md, fontWeight: FontWeight.bold },
 });

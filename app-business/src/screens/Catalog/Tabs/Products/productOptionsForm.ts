@@ -114,6 +114,8 @@ export const optionsProblem = (form: OptionsForm, price: number): string | null 
 		if (Number(t.price) >= price) return "El precio de mayoreo debe ser menor que el precio normal.";
 	}
 	if (form.hasVariants) {
+		const tooLong = `${form.values1},${form.values2}`.split(",").some((v) => v.trim().length > 30);
+		if (tooLong) return "Cada valor de variante admite hasta 30 caracteres.";
 		if (!form.name1.trim() || buildVariants(form).length === 0) return "Escribe el nombre y los valores de las variantes.";
 		if (splitValues(form.values2).length > 0 && !form.name2.trim()) return "Ponle nombre al segundo atributo.";
 	}

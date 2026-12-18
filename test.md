@@ -1314,3 +1314,18 @@ Nota: sin fecha de apertura (o con la apertura pausada) se cobra todo desde la m
 - [ ] Categorías nuevas: comida rápida, helados y aguas, snacks y botanas, tortillería, ropa y calzado, papelería, regalos, joyería y bisutería, telas y mercería, pinturas, mueblería, electrodomésticos, mejoras del hogar.
 - [ ] Apps viejas instaladas: no muestran los campos nuevos y la base rechaza con mensaje los productos con variante obligatoria, encargo o adjunto.
 
+## Pruebas pendientes en dispositivo: catálogo e Inicio (17-Dic-2026)
+
+- [ ] Formularios de catálogo (producto, sección, grupo de modificadores, modificador, grupo de sugerencias): al guardar bien sale un toast y se cierra; si falla, diálogo de error y se queda con lo escrito.
+- [ ] Campos respetan la base: nombres 100, sección 60/200, descripción de producto 500, valor de variante 30, dinero con 8 enteros y 2 decimales, paso de venta con 3 y 3.
+- [ ] Formularios en tablet: dos columnas parejas por pesos; listas que crecen a la derecha; en teléfono el orden no cambia. «Más fotos» debajo de la imagen y etiquetas en hoja inferior.
+- [ ] Productos, grupos de modificadores, modificadores y sugerencias: orden A–Z; un producto guardado ya no cambia de lugar; «¿Algo más…?» queda bajo la A y los números bajo «#».
+- [ ] Tira de letras a la derecha (desde 10 elementos; sugerencias y secciones desde 2): tocar o deslizar salta a la letra, con burbuja; la lista no queda bajo las letras.
+- [ ] Filtros a la izquierda del buscador con contador: productos (disponibilidad, sin sección, tipo, inventario, etiqueta), grupos de modificadores (disponibilidad, uso), modificadores (disponibilidad, foto, sin grupo), sugerencias (disponibilidad), secciones (disponibilidad, vista, con productos). «Limpiar» y «Aplicar».
+- [ ] Secciones: «Ordenar por Mi orden / A–Z»; letras solo en A–Z; «Subir/Bajar posición» y «Ordenar secciones» solo en «Mi orden» y sin filtros.
+- [ ] Selector de producto origen de ventas cruzadas: muestra «N grupos» a la derecha y se actualiza al crear o borrar grupos.
+- [ ] Tarjetas de catálogo (lista y cuadrícula, tablet con varias columnas): mismo diseño que las de negocios del cliente; las de una misma fila miden lo mismo; títulos de sección y grupo sin borde.
+- [ ] Inicio de business y driver: tarjetas con superficie blanca y borde fino igual en todas (también «Efectivo por recibir/entregar»); «>» en las que se tocan; Por aceptar y En curso solo con «>» centrado.
+- [ ] Botones fijos abajo (guardar, acciones del pedido) con fondo y borde superior; hojas y visores con el margen correcto en Android con tres botones.
+- [ ] Pedido (business y driver): efectivo bajo «Repartidor independiente», «Recibí el efectivo» / «Ya entregué el efectivo» en la barra fija, «Reportar un problema» en la bandera del encabezado; Llamar y WhatsApp como en Cliente.
+- [ ] Selector Productos | Servicios del cliente con aire inferior y que rebota al llegar al tope.

@@ -20,6 +20,8 @@ import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 interface DropdownOption {
 	label: string;
 	value: string;
+	/** Texto al otro costado de la opción (p. ej. una cantidad). */
+	trailing?: string;
 }
 
 interface CustomDropdownProps {
@@ -212,6 +214,9 @@ export const CustomDropdown = ({
 									>
 										{item.label}
 									</Text>
+									{item.trailing !== undefined && (
+										<Text style={[styles.optionTrailing, { color: colors.textSecondaryLight }]}>{item.trailing}</Text>
+									)}
 									{isSelected && (
 										<MaterialIcons
 											name="check"
@@ -299,6 +304,10 @@ const styles = StyleSheet.create({
 	optionText: {
 		fontSize: FontSize.md,
 		flex: 1,
+	},
+	optionTrailing: {
+		fontSize: FontSize.sm,
+		marginLeft: Spacing.sm,
 	},
 	emptyContainer: {
 		padding: Spacing.lg,

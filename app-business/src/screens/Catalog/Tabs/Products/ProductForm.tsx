@@ -1,5 +1,7 @@
+import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
+import { useToast } from "@coco/shared/providers/ToastContext";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
-import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { countOf } from "@coco/shared/utils/plural";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useEffect, useState } from "react";
@@ -30,6 +32,7 @@ import {
 	ScreenHeader,
 	InputField,
 	ToggleField,
+	MultiSelectField,
 	PrimaryButton,
 	saveBarButtonStyle,
 } from "@coco/shared/components";
@@ -42,8 +45,9 @@ import {
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import * as ImagePicker from "expo-image-picker";
 import { amountLabel } from "@coco/shared/core/productOptions";
-import { ProductOptionsFields } from "./components/ProductOptionsFields";
-import { emptyOptions, optionsFromProduct, optionsProblem, toOptionsInput } from "./productOptionsForm";
+import { ImageField } from "@/screens/Catalog/components/ImageField";
+import { ExtraPhotosField, ProductOptionsFields } from "./components/ProductOptionsFields";
+import { buildVariants, emptyOptions, optionsFromProduct, optionsProblem, toOptionsInput } from "./productOptionsForm";
 
 type ProductErrors = Partial<Record<"name" | "duration" | "price" | "compareAt" | "options", string>>;
 
@@ -79,6 +83,7 @@ export const ProductForm = () => {
 	const clearError = (key: keyof ProductErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const { showToast } = useToast();
 	const keys = useFormKeys();
 	const { saveProduct, getProductById, loadings } = useProduct();
 	const { modifierGroups, refetch: fetchModifierGroups } =
@@ -280,28 +285,16 @@ export const ProductForm = () => {
 				options: toOptionsInput(options, isService),
 			}, setCurrentProductId);
 			setCurrentProductId(saved.id);
-			// Ids de variantes y URL de las fotos recién subidas, para que el siguiente guardado no las duplique.
-			const fresh = await getProductById(saved.id, true);
-			if (fresh) setOptions(optionsFromProduct(fresh));
-			// La foto local ya subió: se sustituye por la URL guardada para no subirla otra vez.
-			setFormData((prev) =>
-				prev.imageUrl === formData.imageUrl ? { ...prev, imageUrl: saved.imageUrl } : prev,
-			);
 			if (onCreated && !currentProductId) {
 				const created = await getProductById(saved.id);
-				if (created) {
-					onCreated(created);
-					navigation.goBack();
-					return;
-				}
+				if (created) onCreated(created);
 			}
-			showDialog({
-				title: "¡Éxito!",
-				message: inSections
-						? "El producto ha sido guardado correctamente."
-						: "El producto se guardó como borrador. Agrégalo a una sección para que los clientes lo vean.",
-				intent: "success",
-			});
+			showToast(
+				inSections
+					? "Producto guardado"
+					: "Producto guardado como borrador. Agrégalo a una sección para que los clientes lo vean.",
+			);
+			navigation.goBack();
 		} catch (error) {
 			console.error(error);
 			// La foto no subió: el producto no se guardó y el formulario conserva lo escrito para reintentar.
@@ -312,37 +305,6 @@ export const ProductForm = () => {
 				intent: "error",
 			});
 		}
-	};
-
-	const handleSelectImage = async () => {
-		const { status } =
-			await ImagePicker.requestMediaLibraryPermissionsAsync();
-		if (status !== "granted") {
-			showDialog({
-				title: "Permiso denegado",
-				message: "Necesitamos permiso para acceder a tus fotos.",
-				type: "info",
-			});
-			return;
-		}
-
-		const result = await ImagePicker.launchImageLibraryAsync({
-			mediaTypes: ["images"],
-			allowsEditing: true,
-			aspect: [1, 1],
-			quality: 0.5,
-		});
-
-		if (!result.canceled) {
-			setFormData({ ...formData, imageUrl: result.assets[0].uri });
-		}
-	};
-
-	const handleDeleteImage = () => {
-		setFormData({
-			...formData,
-			imageUrl: "",
-		});
 	};
 
 	if (loading) {
@@ -370,10 +332,23 @@ export const ProductForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<Text style={[styles.headerSub, { color: subTextColor }]}>
-					Llena los datos del artículo para mostrarlo en tu catálogo.
-				</Text>
+				<FormBlock weight={0.9}>
+				<InputField
+					label="Nombre del artículo"
+					maxLength={100}
+					placeholder="Ej. Hamburguesa Doble Queso"
+					value={formData.name}
+					onChangeText={(val) => {
+						setFormData({ ...formData, name: val });
+						clearError("name");
+					}}
+					error={errors.name}
+					editable={!loadings.save}
+					{...keys.next(0)}
+				/>
+				</FormBlock>
 
+				<FormBlock weight={formData.showImage ? 3.9 : 1}>
 				<SegmentedChoice
 					label="Mostrar imagen"
 					value={formData.showImage ? "yes" : "no"}
@@ -388,130 +363,19 @@ export const ProductForm = () => {
 
 				{formData.showImage && (
 					<>
-				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
-					Imagen del producto
-				</Text>
-				<View style={{ width: "100%" }}>
-					<TouchableOpacity
-						style={[
-							styles.imageContainer,
-							{
-								borderColor: colors.borderLight,
-								backgroundColor: colors.inputBg,
-							},
-							loadings.save && { opacity: 0.5 },
-						]}
-						onPress={handleSelectImage}
-						disabled={loadings.save}
-					>
-						{formData.imageUrl ? (
-							<Image
-								source={{ uri: formData.imageUrl }}
-								style={styles.image}
-								resizeMode="cover"
-							/>
-						) : (
-							<View style={styles.imagePlaceholder}>
-								<View style={styles.pureCssIcon}>
-									<View
-										style={[
-											styles.iconVertical,
-											{
-												backgroundColor:
-													colors.textSecondaryLight,
-											},
-										]}
-									/>
-									<View
-										style={[
-											styles.iconHorizontal,
-											{
-												backgroundColor:
-													colors.textSecondaryLight,
-											},
-										]}
-									/>
-								</View>
-
-								<Text
-									style={[
-										styles.placeholderText,
-										{ color: colors.textSecondaryLight },
-									]}
-								>
-									Subir imagen
-								</Text>
-							</View>
-						)}
-					</TouchableOpacity>
-
-					{/* Botones de acción flotantes */}
-					{formData.imageUrl && (
-						<View style={styles.actionButtonsContainer}>
-							<TouchableOpacity
-								style={[
-									styles.actionBtn,
-									{
-										backgroundColor: colors.surfaceLight,
-										borderColor: colors.borderStrong,
-									},
-									loadings.save && { opacity: 0.5 },
-								]}
-								onPress={handleSelectImage}
-								disabled={loadings.save}
-							>
-								<Text
-									style={[
-										styles.actionBtnText,
-										{ color: colors.textPrimaryLight },
-									]}
-								>
-									Cambiar
-								</Text>
-							</TouchableOpacity>
-
-							<TouchableOpacity
-								style={[
-									styles.actionBtn,
-									{
-										backgroundColor: colors.errorLight,
-										borderColor: colors.borderStrong,
-									},
-									loadings.save && { opacity: 0.5 },
-								]}
-								onPress={handleDeleteImage}
-								disabled={loadings.save}
-							>
-								<Text
-									style={[
-										styles.actionBtnText,
-										{ color: colors.error },
-									]}
-								>
-									Eliminar
-								</Text>
-							</TouchableOpacity>
-						</View>
-					)}
-				</View>
-
+						<ImageField
+							label="Imagen del producto"
+							uri={formData.imageUrl}
+							disabled={loadings.save}
+							onPick={(imageUrl) => setFormData({ ...formData, imageUrl })}
+							onRemove={() => setFormData({ ...formData, imageUrl: "" })}
+						/>
+						<ExtraPhotosField photos={options.extraImages} onChange={(extraImages) => setOptions({ ...options, extraImages })} disabled={loadings.save} />
 					</>
 				)}
+				</FormBlock>
 
-				<InputField
-					label="Nombre del artículo"
-					maxLength={100}
-					placeholder="Ej. Hamburguesa Doble Queso"
-					value={formData.name}
-					onChangeText={(val) => {
-						setFormData({ ...formData, name: val });
-						clearError("name");
-					}}
-					error={errors.name}
-					editable={!loadings.save}
-					{...keys.next(0)}
-				/>
-
+				<FormBlock weight={offersServices ? 1 : 0}>
 				{offersServices && (
 					<>
 						<Text style={[styles.fieldLabel, { color: subTextColor }]}>
@@ -527,7 +391,9 @@ export const ProductForm = () => {
 						</View>
 					</>
 				)}
+				</FormBlock>
 
+				<FormBlock weight={formData.kind === "service" ? 3.5 : 2.6}>
 				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
 					Tipo de precio
 				</Text>
@@ -559,10 +425,10 @@ export const ProductForm = () => {
 					placeholder="0.00"
 					value={formData.price}
 					onChangeText={(val) => {
-						setFormData({ ...formData, price: val.replace(/[^0-9.]/g, "") });
+						setFormData({ ...formData, price: decimalInput(val) });
 						clearError("price");
 					}}
-					maxLength={9}
+					maxLength={MONEY_INPUT_LENGTH}
 					error={errors.price}
 					keyboardType="numeric"
 					editable={!loadings.save && canEditPrices}
@@ -594,16 +460,18 @@ export const ProductForm = () => {
 					placeholder="Para mostrar el precio actual como oferta"
 					value={formData.compareAtPrice}
 					onChangeText={(val) => {
-						setFormData({ ...formData, compareAtPrice: val.replace(/[^0-9.]/g, "") });
+						setFormData({ ...formData, compareAtPrice: decimalInput(val) });
 						clearError("compareAt");
 					}}
-					maxLength={9}
+					maxLength={MONEY_INPUT_LENGTH}
 					error={errors.compareAt}
 					keyboardType="numeric"
 					editable={!loadings.save}
 					{...keys.next(3)}
 				/>
+				</FormBlock>
 
+				<FormBlock weight={1.5}>
 				<InputField
 					label="Descripción"
 					maxLength={500}
@@ -615,7 +483,24 @@ export const ProductForm = () => {
 					{...keys.field(4)} multiline
 					editable={!loadings.save}
 				/>
+				</FormBlock>
 
+				<FormBlock weight={1}>
+				<View style={[styles.divider]}>
+					<ToggleField
+						label="Disponibilidad"
+						activeDescription="Los clientes pueden ver este producto"
+						inactiveDescription="Producto oculto"
+						value={formData.isAvailable}
+						onValueChange={(val) =>
+							setFormData({ ...formData, isAvailable: val })
+						}
+						disabled={loadings.save}
+					/>
+				</View>
+				</FormBlock>
+
+				<FormBlock weight={formData.kind === "product" ? 4.6 + options.tiers.length + (options.hasVariants ? 2.6 + 2 * buildVariants(options).length : 0) + (options.asksFile ? 3.2 : 0) : 0}>
 				{formData.kind === "product" && (
 					<>
 						<ProductOptionsFields
@@ -626,13 +511,13 @@ export const ProductForm = () => {
 							}}
 							disabled={loadings.save}
 							canEditPrices={canEditPrices}
-							showImage={formData.showImage}
 						/>
 						{!!errors.options && <Text style={{ color: colors.error, marginHorizontal: 5 }}>{errors.options}</Text>}
 					</>
 				)}
+				</FormBlock>
 
-				<ColumnBreak />
+				<FormBlock weight={1.4 + 0.7 * formData.selectedModifierGroups.length}>
 				<LinkedItemsField
 					label="Grupos de modificadores"
 					emptyText="Sin grupos: el cliente no verá opciones extra. Agrega uno existente o crea uno nuevo."
@@ -652,56 +537,9 @@ export const ProductForm = () => {
 					onOrder={orderGroups}
 					onRemove={handleRemoveModifierGroup}
 				/>
+				</FormBlock>
 
-				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
-					Etiquetas
-				</Text>
-				<View style={styles.tags}>
-					{PRODUCT_TAGS.map((tag) => {
-						const on = formData.tags.includes(tag.value);
-						return (
-							<TouchableOpacity
-								key={tag.value}
-								disabled={loadings.save}
-								activeOpacity={0.7}
-								onPress={() =>
-									setFormData({
-										...formData,
-										tags: on
-											? formData.tags.filter(
-													(t) => t !== tag.value,
-												)
-											: [...formData.tags, tag.value],
-									})
-								}
-								style={[
-									styles.tag,
-									{
-										backgroundColor: on
-											? colors.businessBg
-											: colors.inputBg,
-										borderColor: on
-											? colors.businessBg
-											: borderColor,
-									},
-								]}
-							>
-								<Text
-									style={{
-										color: on
-											? colors.textOnPrimary
-											: colors.textSecondaryLight,
-										fontSize: FontSize.sm,
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									{tag.label}
-								</Text>
-							</TouchableOpacity>
-						);
-					})}
-				</View>
-
+				<FormBlock weight={formData.kind === "product" && !options.hasVariants ? 3.6 : 2.4}>
 				<InputField
 					label="Cantidad máxima por pedido (opcional)"
 					placeholder="Sin límite propio"
@@ -764,19 +602,20 @@ export const ProductForm = () => {
 						/>
 					</View>
 				)}
+				</FormBlock>
 
-				<View style={[styles.divider]}>
-					<ToggleField
-						label="Disponibilidad"
-						activeDescription="Los clientes pueden ver este producto"
-						inactiveDescription="Producto oculto"
-						value={formData.isAvailable}
-						onValueChange={(val) =>
-							setFormData({ ...formData, isAvailable: val })
-						}
-						disabled={loadings.save}
-					/>
-				</View>
+				<FormBlock weight={1}>
+				<MultiSelectField
+					label="Etiquetas"
+					title="Etiquetas del producto"
+					placeholder="Sin etiquetas"
+					options={PRODUCT_TAGS.map((t) => ({ value: t.value, label: t.label }))}
+					values={formData.tags}
+					onChange={(tags) => setFormData({ ...formData, tags })}
+					disabled={loadings.save}
+				/>
+				</FormBlock>
+
 				</FormColumns>
 			</KeyboardAwareScrollView>
 

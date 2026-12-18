@@ -1,3 +1,4 @@
+import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import React, { useState, useMemo } from "react";
 import {
 	View,
@@ -64,8 +65,7 @@ export const CrossSellItemsConfig = () => {
 	}, [selectedProductId, allStoreProducts]);
 
 	const handlePriceChange = (text: string) => {
-		const validatedText = text.replace(/[^0-9.]/g, "");
-		setOverridePrice(validatedText);
+		setOverridePrice(decimalInput(text));
 	};
 
 	const handleFinish = () => {
@@ -174,6 +174,7 @@ export const CrossSellItemsConfig = () => {
 						value={overridePrice}
 						onChangeText={handlePriceChange}
 						keyboardType="decimal-pad"
+						maxLength={MONEY_INPUT_LENGTH}
 						editable={isPriceEditable}
 						showLabel={true}
 						{...keys.last(0, handleFinish, !selectedProductId)}

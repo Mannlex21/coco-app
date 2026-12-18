@@ -1,4 +1,5 @@
-import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { useToast } from "@coco/shared/providers/ToastContext";
+import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { useState, useEffect } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -42,6 +43,7 @@ export const SectionForm = () => {
 	const { title, sectionId } = (route.params as RouteParams) || {};
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const { showToast } = useToast();
 	const keys = useFormKeys();
 	const insets = useSafeAreaInsets();
 	const { getSectionById, saveSection, loadings } = useSection();
@@ -170,11 +172,8 @@ export const SectionForm = () => {
 				productIds,
 			}, setCurrentSectionId);
 			if (savedId) setCurrentSectionId(savedId);
-			showDialog({
-				title: "¡Éxito!",
-				message: `La sección ha sido ${currentSectionId ? "actualizada" : "creada"} correctamente.`,
-				intent: "success",
-			});
+			showToast(currentSectionId ? "Sección actualizada" : "Sección creada");
+			navigation.goBack();
 		} catch (error: any) {
 			showDialog({
 				title: "Error",
@@ -209,11 +208,7 @@ export const SectionForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<Text style={[styles.headerSub, { color: subTextColor }]}>
-					Organiza tus productos en categorías (ej. Entradas,
-					Bebidas).
-				</Text>
-
+				<FormBlock>
 				<InputField
 					label="Nombre de la sección"
 					maxLength={60}
@@ -228,7 +223,26 @@ export const SectionForm = () => {
 					showLabel={true}
 					{...keys.next(0)}
 				/>
+				</FormBlock>
 
+				<FormBlock side="right">
+				<LinkedItemsField
+					label="Productos de la sección"
+					emptyText="Todavía no hay productos. Agrega uno existente o crea uno nuevo."
+					addLabel="Agregar"
+					items={formData.selectedProducts.map((p) => ({
+						id: p.id,
+						title: p.name,
+						subtitle: `MXN$${p.price?.toFixed(2) || "0.00"}`,
+					}))}
+					disabled={loadings.save}
+					onAdd={addProducts}
+					onOrder={orderProducts}
+					onRemove={handleRemoveProduct}
+				/>
+				</FormBlock>
+
+				<FormBlock>
 				<InputField
 					label="Descripción (Opcional)"
 					maxLength={200}
@@ -241,7 +255,24 @@ export const SectionForm = () => {
 					editable={!loadings.save} // Bloqueamos por guardado
 					showLabel={true}
 				/>
+				</FormBlock>
 
+				<FormBlock>
+				<View style={[styles.divider]}>
+					<ToggleField
+						label="Disponibilidad"
+						activeDescription="Los clientes pueden ver esta sección"
+						inactiveDescription="Sección oculta"
+						value={formData.isAvailable}
+						onValueChange={(val) =>
+							handleInputChange("isAvailable", val)
+						}
+						disabled={loadings.save} // Bloqueamos por guardado
+					/>
+				</View>
+				</FormBlock>
+
+				<FormBlock>
 				<View style={[styles.divider]}>
 					<VisualizationPicker
 						type={formData.visualizationType}
@@ -268,23 +299,9 @@ export const SectionForm = () => {
 						}
 					/>
 				</View>
+				</FormBlock>
 
-				<ColumnBreak />
-				<LinkedItemsField
-					label="Productos de la sección"
-					emptyText="Todavía no hay productos. Agrega uno existente o crea uno nuevo."
-					addLabel="Agregar"
-					items={formData.selectedProducts.map((p) => ({
-						id: p.id,
-						title: p.name,
-						subtitle: `MXN$${p.price?.toFixed(2) || "0.00"}`,
-					}))}
-					disabled={loadings.save}
-					onAdd={addProducts}
-					onOrder={orderProducts}
-					onRemove={handleRemoveProduct}
-				/>
-
+				<FormBlock side="right">
 				<View style={[styles.divider]}>
 					<WeeklyScheduleField
 						label="Horario de la sección"
@@ -299,17 +316,10 @@ export const SectionForm = () => {
 
 					{!!errors.schedule && <Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.schedule}</Text>}
 
-					<ToggleField
-						label="Disponibilidad"
-						activeDescription="Los clientes pueden ver esta sección"
-						inactiveDescription="Sección oculta"
-						value={formData.isAvailable}
-						onValueChange={(val) =>
-							handleInputChange("isAvailable", val)
-						}
-						disabled={loadings.save} // Bloqueamos por guardado
-					/>
+
 				</View>
+				</FormBlock>
+
 				</FormColumns>
 			</KeyboardAwareScrollView>
 

@@ -1,3 +1,6 @@
+import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
+import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
+import { useToast } from "@coco/shared/providers/ToastContext";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useState, useEffect } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -15,7 +18,7 @@ import { InputField, ToggleField } from "@coco/shared/components";
 import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { Modifier } from "@coco/shared/core/entities";
-import { PhotoPicker } from "@/screens/Catalog/components/PhotoPicker";
+import { ImageField } from "@/screens/Catalog/components/ImageField";
 import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
 import { ScreenHeader, saveBarButtonStyle } from "@coco/shared/components";
 
@@ -30,6 +33,7 @@ export const ModifierForm = () => {
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const { showToast } = useToast();
 	const keys = useFormKeys();
 	const [errors, setErrors] = useState<{ name?: string; price?: string }>({});
 
@@ -78,10 +82,11 @@ export const ModifierForm = () => {
 		setSaving(true);
 		try {
 			const saved = await saveModifier(
-				{ name: form.name, extraPrice: price, isAvailable: form.isAvailable, imageUrl: form.imageUrl },
+				{ name: form.name.trim(), extraPrice: price, isAvailable: form.isAvailable, imageUrl: form.imageUrl },
 				modifier?.id,
 			);
 			params.onModifierSaved?.(saved);
+			showToast("Modificador guardado");
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
@@ -110,11 +115,8 @@ export const ModifierForm = () => {
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
-				<Text style={[styles.headerSub, { color: subTextColor }]}>
-					Un modificador es una opción que el cliente puede elegir (ej. Tocino
-					extra). Puedes usarlo en varios grupos.
-				</Text>
-
+				<FormColumns>
+				<FormBlock weight={1.1}>
 				<InputField
 					label="Nombre del modificador"
 					maxLength={100}
@@ -127,34 +129,36 @@ export const ModifierForm = () => {
 					error={errors.name}
 					{...keys.next(0)}
 				/>
+				</FormBlock>
 
+				<FormBlock weight={1.9}>
+				<ImageField
+					label="Foto (opcional)"
+					uri={form.imageUrl}
+					disabled={saving}
+					onPick={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))}
+					onRemove={() => setForm((f) => ({ ...f, imageUrl: undefined }))}
+				/>
+				</FormBlock>
+
+				<FormBlock weight={1.1}>
 				<InputField
 					label="Precio extra (MXN)"
 					placeholder="0.00"
 					value={form.extraPrice}
 					editable={canEditPrices}
 					onChangeText={(val) => {
-						setForm({ ...form, extraPrice: val.replace(/[^0-9.]/g, "") });
+						setForm({ ...form, extraPrice: decimalInput(val) });
 						if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
 					}}
-					maxLength={8}
+					maxLength={MONEY_INPUT_LENGTH}
 					error={errors.price}
-					keyboardType="numeric"
+					keyboardType="decimal-pad"
 					{...keys.last(1, handleSave, saving)}
 				/>
+				</FormBlock>
 
-				<Text style={[styles.headerSub, { color: subTextColor, marginBottom: 8 }]}>Foto (opcional)</Text>
-				<PhotoPicker
-					uri={form.imageUrl}
-					disabled={saving}
-					onPick={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))}
-					onRemove={() => setForm((f) => ({ ...f, imageUrl: undefined }))}
-				/>
-
-				<View
-					style={[styles.divider, { backgroundColor: colors.borderLight }]}
-				/>
-
+				<FormBlock weight={1}>
 				<ToggleField
 					label="Disponibilidad"
 					activeDescription="Los clientes pueden ver este modificador"
@@ -164,6 +168,9 @@ export const ModifierForm = () => {
 						setForm({ ...form, isAvailable: val })
 					}
 				/>
+				</FormBlock>
+
+				</FormColumns>
 			</KeyboardAwareScrollView>
 
 			<View

@@ -219,6 +219,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			: null;
 	const errand = isErrand(order);
 	const cashDue = owesCash(order);
+	const inFlight = order.status === "assigned" || order.status === "in_transit";
+	const canReportCash = !!cashDue && !order.cashReportOpenAt;
 	const hasFooter =
 		offer ||
 		order.status === "assigned" ||
@@ -252,7 +254,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 				rightActions={
-					order.status === "assigned" || order.status === "in_transit" ? (
+					inFlight || canReportCash ? (
 						<TouchableOpacity
 							style={[
 								styles.headerButton,
@@ -260,7 +262,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								isTablet && styles.headerButtonWide,
 							]}
 							disabled={busy}
-							onPress={() => setReporting(true)}
+							onPress={() => (inFlight ? setReporting(true) : setReportingCash(true))}
 							accessibilityRole="button"
 							accessibilityLabel="Reportar un problema"
 							hitSlop={8}
@@ -674,41 +676,23 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									? "Cobrado"
 									: "Se cobra al cliente al entregar."}
 							</Text>
-							{cashDue && (
-								<Text
-									style={{
-										color: order.cashHandedAt
-											? colors.success
-											: colors.warning,
-										fontSize: FontSize.sm,
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									{order.cashReportOpenAt
-										? "Reportaste un problema con el efectivo. El administrador lo está revisando."
-										: order.cashHandedAt
-											? `Marcaste el efectivo como entregado. Falta que ${order.businessName} confirme que lo recibió.`
-											: `Aún debes entregar ${formatMoney(cashToBusiness(order))} a ${order.businessName}.`}
-								</Text>
-							)}
-							{cashDue && !order.cashReportOpenAt && (
-								<TouchableOpacity
-									onPress={() => setReportingCash(true)}
-									disabled={busy}
-									accessibilityRole="button"
-									hitSlop={8}
-								>
-									<Text
-										style={{
-											color: colors.error,
-											fontSize: FontSize.sm,
-											fontWeight: FontWeight.semibold,
-										}}
-									>
-										Reportar un problema con el efectivo
-									</Text>
-								</TouchableOpacity>
-							)}
+					{cashDue && (
+						<Text
+							style={{
+								color: order.cashHandedAt
+									? colors.success
+									: colors.warning,
+								fontSize: FontSize.sm,
+								fontWeight: FontWeight.semibold,
+							}}
+						>
+							{order.cashReportOpenAt
+								? "Reportaste un problema con el efectivo. El administrador lo está revisando."
+								: order.cashHandedAt
+									? `Marcaste el efectivo como entregado. Falta que ${order.businessName} confirme que lo recibió.`
+									: `Aún debes entregar ${formatMoney(cashToBusiness(order))} a ${order.businessName}.`}
+						</Text>
+					)}
 						</>
 					)}
 				</Card>
@@ -796,14 +780,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 											¿El cliente no recuerda el PIN? Llama al negocio para que lo libere y
 											confirma la entrega sin código.
 										</Text>
-										<LinkRow
-											icon="call-outline"
-											text={`Llamar a ${order.businessName}`}
-											color={colors.driverBg}
-											onPress={() => call(order.businessPhone)}
-											action="WhatsApp"
-											actionColor={colors.success}
-											onAction={() => chat(order.businessPhone)}
+										<ContactButtons
+											role="driver"
+											centered
+											onCall={() => call(order.businessPhone)}
+											onWhatsapp={() => chat(order.businessPhone)}
 										/>
 									</>
 								) : null}
@@ -830,7 +811,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				<View
 					style={[
 						styles.footer,
-						{ paddingBottom: insets.bottom + (isTablet ? Spacing.xl : Spacing.sm) },
+						// Fondo propio: los botones principales no flotan sobre el contenido que pasa por debajo.
+						{ backgroundColor: colors.backgroundLight, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight },
+						{ paddingBottom: insets.bottom + Spacing.sm },
 					]}
 					onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
 				>
@@ -938,7 +921,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					{cashDue && !order.cashHandedAt && !order.cashReportOpenAt && (
 						<PrimaryButton
 							title="Ya entregué el efectivo"
-							rightLabel={formatMoney(cashToBusiness(order))}
 							loading={busy}
 							onPress={() =>
 								confirm(
@@ -1248,8 +1230,10 @@ const styles = StyleSheet.create({
 		right: 0,
 		bottom: 0,
 		alignItems: "center",
+		// Mismo aire (8) entre botones, arriba y abajo.
 		paddingHorizontal: Spacing.md,
-		gap: Spacing.xs,
+		paddingTop: Spacing.sm,
+		gap: Spacing.sm,
 	},
 	input: {
 		borderWidth: 1,

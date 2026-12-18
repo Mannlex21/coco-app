@@ -31,7 +31,7 @@ export const RatingsCard = () => {
 			style={[
 				styles.moduleContainer,
 				{
-					backgroundColor: colors.inputBg,
+					backgroundColor: colors.surfaceLight,
 					borderColor: colors.borderLight,
 				},
 			]}
@@ -88,7 +88,7 @@ export const RatingsCard = () => {
 
 const styles = StyleSheet.create({
 	moduleContainer: {
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
 		borderWidth: StyleSheet.hairlineWidth,

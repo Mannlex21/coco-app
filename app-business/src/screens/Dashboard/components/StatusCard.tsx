@@ -31,7 +31,7 @@ export const StatusCard = () => {
 	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
 	const pendingInvites = useStaffAccessStore((s) => s.memberships.filter((m) => m.status === "pending").length);
 
-	const cardBg = colors.inputBg;
+	const cardBg = colors.surfaceLight;
 	const borderColor = colors.borderLight;
 
 	const handleToggle = async () => {
@@ -184,7 +184,7 @@ export const StatusCard = () => {
 const styles = StyleSheet.create({
 	registerBanner: {
 		padding: Spacing.md,
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		marginBottom: Spacing.md,
 		flexDirection: "row",
 		alignItems: "center",
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
 	},
 	mainCard: {
 		padding: Spacing.md,
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",

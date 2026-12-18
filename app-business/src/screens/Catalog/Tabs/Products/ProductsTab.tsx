@@ -1,3 +1,6 @@
+import { useMemo, useState } from "react";
+import { PRODUCT_TAGS } from "@coco/shared/core/entities";
+import { isDraft, isSoldOut } from "@coco/shared/hooks/supabase";
 import { useGridColumns } from "@coco/shared/hooks/useGridColumns";
 import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
@@ -6,12 +9,16 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useNavigation } from "@react-navigation/native";
 import {
 	ActivityIndicator,
-	FlatList,
 	RefreshControl,
 	StyleSheet,
 	View,
 } from "react-native";
 import {
+	AlphabeticalList,
+	FilterButton,
+	activeFilterCount,
+	type FilterGroup,
+	type FilterValues,
 	EmptyState,
 	SearchInput,
 	FloatingButton,
@@ -42,6 +49,27 @@ export const ProductsTab = () => {
 		loadings,
 	} = useProductsTab();
 	const role = appRole ?? user?.role;
+	const [filters, setFilters] = useState<FilterValues>({});
+	const hasServices = products.some((p) => p.kind === "service");
+	const filterGroups: FilterGroup[] = [
+		{ key: "availability", title: "Disponibilidad", options: [{ value: "available", label: "Disponibles" }, { value: "paused", label: "Pausados" }] },
+		{ key: "section", title: "Sección", options: [{ value: "none", label: "Sin sección (borradores)" }] },
+		...(hasServices ? [{ key: "kind", title: "Tipo", options: [{ value: "product", label: "Productos" }, { value: "service", label: "Servicios" }] }] : []),
+		{ key: "stock", title: "Inventario", options: [{ value: "tracked", label: "Con inventario" }, { value: "soldout", label: "Agotados" }] },
+		{ key: "tag", title: "Etiqueta", options: PRODUCT_TAGS.map((t) => ({ value: t.value, label: t.label })) },
+	];
+	const visible = useMemo(
+		() =>
+			products.filter(
+				(p) =>
+					(!filters.availability || (filters.availability === "available") === p.isAvailable) &&
+					(filters.section !== "none" || isDraft(p)) &&
+					(!filters.kind || p.kind === filters.kind) &&
+					(!filters.stock || (filters.stock === "tracked" ? p.stock !== null : isSoldOut(p))) &&
+					(!filters.tag || (p.tags as string[]).includes(filters.tag)),
+			),
+		[products, filters],
+	);
 
 	return (
 		<>
@@ -51,32 +79,35 @@ export const ProductsTab = () => {
 					{ borderBottomColor: colors.borderLight },
 				]}
 			>
-				<SearchInput
-					value={searchTerm}
-					onChangeText={setSearchTerm}
-					onSearch={handleSearch}
-					onClear={handleClearSearch}
-					colors={colors}
-					placeholder="Buscar producto"
-				/>
+				<View style={styles.searchRow}>
+					<FilterButton groups={filterGroups} values={filters} onChange={setFilters} />
+					<View style={styles.searchFlex}>
+						<SearchInput
+							value={searchTerm}
+							onChangeText={setSearchTerm}
+							onSearch={handleSearch}
+							onClear={handleClearSearch}
+							colors={colors}
+							placeholder="Buscar producto"
+						/>
+					</View>
+				</View>
 				<View style={styles.pickerContainer}>
-					<VisualizationPicker
-						type={viewType}
-						setType={setViewType}
-						showLabel={false}
-					/>
+				<VisualizationPicker
+					type={viewType}
+					setType={setViewType}
+					showLabel={false}
+				/>
 				</View>
 			</View>
 
-			<FlatList
-				key={viewType === "grid" ? `g${columns}` : "l"}
-				data={products}
-				keyExtractor={(item) => item.id}
-				numColumns={viewType === "grid" ? columns : 1}
+			<AlphabeticalList
+				items={visible}
+				getName={(p) => p.name}
+				getKey={(p) => p.id}
+				columns={viewType === "grid" ? columns : 1}
+				rowStyle={styles.gridRow}
 				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
-				columnWrapperStyle={
-					viewType === "grid" ? styles.gridRow : undefined
-				}
 				refreshControl={
 					<RefreshControl
 						refreshing={loadings.refresh}
@@ -94,12 +125,12 @@ export const ProductsTab = () => {
 						</View>
 					) : (
 						<EmptyState
-							isFiltering={searchTerm.trim().length > 0}
+							isFiltering={searchTerm.trim().length > 0 || activeFilterCount(filters) > 0}
 							colors={colors}
 						/>
 					)
 				}
-				renderItem={({ item }) =>
+				renderItem={(item) =>
 					viewType === "grid" ? (
 						<ProductGridItem
 							item={item}
@@ -134,6 +165,9 @@ export const ProductsTab = () => {
 };
 
 const styles = StyleSheet.create({
+	searchRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	searchFlex: { flex: 1 },
+
 	subHeaderContainer: {
 		paddingHorizontal: Spacing.md,
 		paddingTop: Spacing.md,

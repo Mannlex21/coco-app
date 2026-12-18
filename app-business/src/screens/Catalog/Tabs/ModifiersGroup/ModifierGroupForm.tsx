@@ -1,4 +1,5 @@
-import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { useToast } from "@coco/shared/providers/ToastContext";
+import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
@@ -53,6 +54,7 @@ export const ModifierGroupForm = () => {
 
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const { showToast } = useToast();
 	const keys = useFormKeys();
 	const { user } = useAppStore();
 	const { saveModifierGroup, getModifierGroupById, loadings } =
@@ -120,17 +122,9 @@ export const ModifierGroupForm = () => {
 				choices: formData.selectedModifier,
 			}, setCurrentGroupId);
 			setCurrentGroupId(savedId);
-			if (onCreated && !groupId) {
-				onCreated({ id: savedId, name: formData.name.trim() });
-				navigation.goBack();
-				return;
-			}
-			showDialog({
-				title: "¡Éxito!",
-				message:
-					"El grupo de modificadores ha sido guardado correctamente.",
-				intent: "success",
-			});
+			if (onCreated && !groupId) onCreated({ id: savedId, name: formData.name.trim() });
+			showToast("Grupo de modificadores guardado");
+			navigation.goBack();
 		} catch (error) {
 			console.error(error);
 			showDialog({
@@ -243,16 +237,7 @@ export const ModifierGroupForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<Text
-					style={[
-						styles.headerSub,
-						{ color: colors.textSecondaryLight },
-					]}
-				>
-					Configura opciones adicionales u obligatorias para tus
-					productos.
-				</Text>
-
+				<FormBlock weight={1.1}>
 				<InputField
 					label="Nombre visible para el cliente"
 					maxLength={100}
@@ -271,7 +256,9 @@ export const ModifierGroupForm = () => {
 					editable={!loadings.save}
 					{...keys.next(0)}
 				/>
+				</FormBlock>
 
+				<FormBlock weight={1.1}>
 				<InputField
 					label="Nombre interno"
 					maxLength={100}
@@ -286,43 +273,9 @@ export const ModifierGroupForm = () => {
 					editable={!loadings.save}
 					{...keys.next(1)}
 				/>
+				</FormBlock>
 
-				<View style={styles.rowInputs}>
-					<View style={{ flex: 1 }}>
-						<InputField
-							label="Mín. permitidos"
-							placeholder="0"
-							value={formData.minSelectable}
-							onChangeText={(val) => {
-								setFormData({ ...formData, minSelectable: val.replace(/\D/g, "") });
-								clearError("range");
-							}}
-							maxLength={2}
-							error={errors.range}
-							keyboardType="numeric"
-							editable={!loadings.save}
-							{...keys.next(2)}
-						/>
-					</View>
-					<View style={{ width: 16 }} />
-					<View style={{ flex: 1 }}>
-						<InputField
-							label="Máx. permitidos"
-							placeholder="1"
-							value={formData.maxSelectable}
-							onChangeText={(val) => {
-								setFormData({ ...formData, maxSelectable: val.replace(/\D/g, "") });
-								clearError("range");
-							}}
-							maxLength={2}
-							keyboardType="numeric"
-							editable={!loadings.save}
-							{...keys.last(3, handleSave, loadings.save)}
-						/>
-					</View>
-				</View>
-
-				<ColumnBreak />
+				<FormBlock side="right">
 				<LinkedItemsField
 					label="Modificadores del grupo"
 					emptyText="Todavía no hay modificadores. Agrega uno existente o crea uno nuevo."
@@ -338,7 +291,46 @@ export const ModifierGroupForm = () => {
 					onRemove={handleRemoveProduct}
 					onPressItem={handleEditModifier}
 				/>
+				</FormBlock>
 
+				<FormBlock weight={1.2}>
+				<View style={styles.rowInputs}>
+					<View style={{ flex: 1 }}>
+						<InputField
+							label="Mín. permitidos"
+							placeholder="0"
+							value={formData.minSelectable}
+							onChangeText={(val) => {
+								setFormData({ ...formData, minSelectable: val.replace(/\D/g, "") });
+								clearError("range");
+							}}
+							maxLength={2}
+							error={errors.range}
+							keyboardType="number-pad"
+							editable={!loadings.save}
+							{...keys.next(2)}
+						/>
+					</View>
+					<View style={{ width: 16 }} />
+					<View style={{ flex: 1 }}>
+						<InputField
+							label="Máx. permitidos"
+							placeholder="1"
+							value={formData.maxSelectable}
+							onChangeText={(val) => {
+								setFormData({ ...formData, maxSelectable: val.replace(/\D/g, "") });
+								clearError("range");
+							}}
+							maxLength={2}
+							keyboardType="number-pad"
+							editable={!loadings.save}
+							{...keys.last(3, handleSave, loadings.save)}
+						/>
+					</View>
+				</View>
+				</FormBlock>
+
+				<FormBlock weight={1}>
 				<View style={styles.divider}>
 					<ToggleField
 						label="Disponibilidad"
@@ -351,6 +343,8 @@ export const ModifierGroupForm = () => {
 						disabled={loadings.save}
 					/>
 				</View>
+				</FormBlock>
+
 				</FormColumns>
 			</KeyboardAwareScrollView>
 

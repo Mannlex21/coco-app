@@ -48,6 +48,22 @@ export const useCrossSells = () => {
 		setLoadings((prev) => ({ ...prev, [key]: value }));
 	};
 
+	/** Cuántos grupos de ventas cruzadas tiene cada producto (los que no tienen ninguno no aparecen). */
+	const fetchGroupCounts = useCallback(
+		async (productIds: string[]): Promise<Record<string, number>> => {
+			if (productIds.length === 0) return {};
+			const { data, error: countError } = await supabase
+				.from(TABLES.PRODUCT_CROSS_SELL_GROUPS)
+				.select("origin_product_id")
+				.in("origin_product_id", productIds);
+			if (countError) throw countError;
+			const counts: Record<string, number> = {};
+			for (const row of data ?? []) counts[row.origin_product_id] = (counts[row.origin_product_id] ?? 0) + 1;
+			return counts;
+		},
+		[supabase],
+	);
+
 	/**
 	 * 🔄 FETCH: Obtiene los grupos filtrados por el producto seleccionado
 	 */
@@ -337,6 +353,7 @@ export const useCrossSells = () => {
 		loadings,
 		error,
 		fetchCrossSellByProduct,
+		fetchGroupCounts,
 		saveCrossSellGroup,
 		saveCrossSellItems,
 		updateGroupsOrder,

@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import {
@@ -15,9 +16,14 @@ import { Spacing } from "@coco/shared/config/theme";
 import { useSectionsTab } from "@/hooks/useSectionsTab";
 import { SectionItem } from "@/screens/Catalog/Tabs/Sections/components/SectionItem";
 import {
+	AlphabeticalList,
+	FilterButton,
 	FloatingButton,
 	SearchInput,
 	EmptyState,
+	activeFilterCount,
+	type FilterGroup,
+	type FilterValues,
 } from "@coco/shared/components";
 
 export const SectionsTab = () => {
@@ -39,9 +45,50 @@ export const SectionsTab = () => {
 		loadings,
 	} = useSectionsTab();
 
-	// Reordenar un resultado filtrado dañaría el orden de las demás secciones.
-	const canReorder =
-		canEditCatalog && sections.length > 1 && searchTerm.trim().length === 0;
+	const [filters, setFilters] = useState<FilterValues>({});
+	const filterGroups: FilterGroup[] = [
+		{
+			key: "sort",
+			title: "Ordenar por",
+			defaultValue: "order",
+			options: [
+				{ value: "order", label: "Mi orden" },
+				{ value: "abc", label: "A–Z" },
+			],
+		},
+		{ key: "availability", title: "Disponibilidad", options: [{ value: "available", label: "Disponibles" }, { value: "paused", label: "Pausadas" }] },
+		{ key: "view", title: "Vista", options: [{ value: "list", label: "Lista" }, { value: "grid", label: "Cuadrícula" }] },
+		{ key: "products", title: "Productos", options: [{ value: "with", label: "Con productos" }, { value: "empty", label: "Vacías" }] },
+	];
+	const byAbc = filters.sort === "abc";
+	const visible = useMemo(
+		() =>
+			sections.filter(
+				(s) =>
+					(!filters.availability || (filters.availability === "available") === s.isAvailable) &&
+					(!filters.view || s.visualizationType === filters.view) &&
+					(!filters.products || (filters.products === "with") === (s.products.length > 0)),
+			),
+		[sections, filters],
+	);
+	// Subir/bajar y reordenar solo tienen sentido con todas las secciones a la vista y en el orden del cliente.
+	const filtering = searchTerm.trim().length > 0 || !!(filters.availability || filters.view || filters.products);
+	const canReorder = canEditCatalog && sections.length > 1 && !filtering;
+	const canMove = canReorder && !byAbc;
+	const openMenu = (section: any) => handleOpenMenu(section, canMove);
+
+	const renderSection = (item: any) => (
+		<SectionItem section={item} colors={colors} navigation={navigation} onOpenMenu={openMenu} isMoving={movingSectionId === item.id} />
+	);
+	const refreshControl = <RefreshControl refreshing={loadings.refresh} onRefresh={handleRefresh} colors={[colors.businessBg]} />;
+	const empty =
+		loadings.fetch && !loadings.refresh ? (
+			<View style={styles.loaderContainer}>
+				<ActivityIndicator size="large" color={colors.businessBg} />
+			</View>
+		) : (
+			<EmptyState isFiltering={filtering} colors={colors} />
+		);
 
 	return (
 		<>
@@ -54,6 +101,7 @@ export const SectionsTab = () => {
 				]}
 			>
 				<View style={styles.searchRow}>
+					<FilterButton groups={filterGroups} values={filters} onChange={setFilters} />
 					<View style={styles.searchField}>
 						<SearchInput
 							value={searchTerm}
@@ -77,42 +125,28 @@ export const SectionsTab = () => {
 				</View>
 			</View>
 
-			<FlatList
-				data={sections}
-				keyExtractor={(item) => item.id}
-				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
-				renderItem={({ item }) => (
-					<SectionItem
-						section={item}
-						colors={colors}
-						navigation={navigation}
-						onOpenMenu={handleOpenMenu}
-						isMoving={movingSectionId === item.id}
-					/>
-				)}
-				refreshControl={
-					<RefreshControl
-						refreshing={loadings.refresh}
-						onRefresh={handleRefresh}
-						colors={[colors.businessBg]}
-					/>
-				}
-				ListEmptyComponent={
-					loadings.fetch && !loadings.refresh ? (
-						<View style={styles.loaderContainer}>
-							<ActivityIndicator
-								size="large"
-								color={colors.businessBg}
-							/>
-						</View>
-					) : (
-						<EmptyState
-							isFiltering={searchTerm.trim().length > 0}
-							colors={colors}
-						/>
-					)
-				}
-			/>
+			{byAbc ? (
+				<AlphabeticalList
+					items={visible}
+					getName={(s) => s.name}
+					getKey={(s) => s.id}
+					// Pocas secciones por negocio: con A–Z la tira de letras aparece desde 2.
+					minIndexItems={2}
+					contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
+					renderItem={renderSection}
+					refreshControl={refreshControl}
+					ListEmptyComponent={empty}
+				/>
+			) : (
+				<FlatList
+					data={visible}
+					keyExtractor={(item) => item.id}
+					contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
+					renderItem={({ item }) => renderSection(item)}
+					refreshControl={refreshControl}
+					ListEmptyComponent={empty}
+				/>
+			)}
 
 			{canEditCatalog && (
 			<FloatingButton

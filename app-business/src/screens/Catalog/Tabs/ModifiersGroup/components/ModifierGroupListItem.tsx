@@ -1,9 +1,6 @@
 import { countOf } from "@coco/shared/utils/plural";
-import {
-	StyleSheet,
-	TouchableOpacity,
-	View,
-} from "react-native";
+import { StyleSheet, View } from "react-native";
+import { CatalogCard } from "@coco/shared/components/CatalogCard";
 import { Text } from "@coco/shared/components/Typography";
 import {
 	FontSize,
@@ -48,20 +45,43 @@ export const ModifierGroupListItem = ({
 		: item.optionsCount || 0;
 
 	return (
-		<TouchableOpacity
-			style={[
-				styles.container,
-				{
-					backgroundColor: colors.surfaceLight,
-					borderBottomColor: colors.borderLight,
-					opacity: item.isAvailable ? 1 : 0.7,
-				},
-			]}
-			activeOpacity={0.7}
+		<View style={{ opacity: item.isAvailable ? 1 : 0.7 }}>
+		<CatalogCard
+			layout="list"
 			onPress={onPress}
+			trailing={
+				<View style={styles.badgeContainer}>
+					{/* 1. Cantidad de Opciones */}
+					<Badge
+						text={countOf(optionsCount, "opción", "opciones")}
+						bgColor={colors.borderLight}
+						textColor={colors.textPrimaryLight}
+					/>
+
+					{/* 2. Requerido / Opcional */}
+					<Badge
+						text={isRequired ? "Requerido" : "Opcional"}
+						bgColor={
+							isRequired ? colors.errorLight : colors.successLight
+						}
+						textColor={isRequired ? colors.error : colors.success}
+						isBold={true}
+					/>
+
+					{/* 3. Estado de pausa */}
+					{!item.isAvailable && (
+						<Badge
+							text="Pausado"
+							bgColor={colors.errorLight}
+							textColor={colors.error}
+							isBold={true}
+						/>
+					)}
+				</View>
+			}
 		>
 			{/* Contenedor del Texto (Lado Izquierdo) */}
-			<View style={styles.textContainer}>
+			<View>
 				{/* Nombre Público */}
 				<Text
 					style={[styles.title, { color: colors.textPrimaryLight }]}
@@ -91,37 +111,8 @@ export const ModifierGroupListItem = ({
 					{selectionRule}
 				</Text>
 			</View>
-
-			{/* Contenedor de Badges (Lado Derecho) */}
-			<View style={styles.badgeContainer}>
-				{/* 1. Cantidad de Opciones */}
-				<Badge
-					text={countOf(optionsCount, "opción", "opciones")}
-					bgColor={colors.borderLight}
-					textColor={colors.textPrimaryLight}
-				/>
-
-				{/* 2. Requerido / Opcional */}
-				<Badge
-					text={isRequired ? "Requerido" : "Opcional"}
-					bgColor={
-						isRequired ? colors.errorLight : colors.successLight
-					}
-					textColor={isRequired ? colors.error : colors.success}
-					isBold={true}
-				/>
-
-				{/* 3. Estado de pausa */}
-				{!item.isAvailable && (
-					<Badge
-						text="Pausado"
-						bgColor={colors.errorLight}
-						textColor={colors.error}
-						isBold={true}
-					/>
-				)}
-			</View>
-		</TouchableOpacity>
+		</CatalogCard>
+		</View>
 	);
 };
 
@@ -149,18 +140,6 @@ const Badge = ({ text, bgColor, textColor, isBold = false }: BadgeProps) => (
 );
 
 const styles = StyleSheet.create({
-	container: {
-		flexDirection: "row",
-		alignItems: "flex-start",
-		justifyContent: "space-between",
-		paddingVertical: Spacing.md,
-		paddingHorizontal: Spacing.xs,
-		borderBottomWidth: 1,
-	},
-	textContainer: {
-		flex: 1,
-		paddingRight: Spacing.sm,
-	},
 	title: {
 		fontSize: FontSize.md,
 		fontWeight: FontWeight.semibold,

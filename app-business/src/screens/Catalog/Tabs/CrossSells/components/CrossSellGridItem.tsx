@@ -1,18 +1,9 @@
 import React from "react";
-import {
-	StyleSheet,
-	View,
-	TouchableOpacity,
-	Image,
-} from "react-native";
+import { StyleSheet, View, TouchableOpacity } from "react-native";
+import { CatalogCard } from "@coco/shared/components/CatalogCard";
 import { Text } from "@coco/shared/components/Typography";
-import { MaterialIcons, Ionicons } from "@expo/vector-icons";
-import {
-	BorderRadius,
-	FontSize,
-	FontWeight,
-	Spacing,
-} from "@coco/shared/config/theme";
+import { MaterialIcons } from "@expo/vector-icons";
+import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { RolesApp } from "@coco/shared/constants";
 import { ProductCrossSellItem } from "@coco/shared/core/entities";
 
@@ -34,60 +25,27 @@ export const CrossSellGridItem = React.memo(
 		onAdd = () => {},
 		role,
 	}: CrossSellGridItemProps) => {
-		const hasImage = item.imageUrl && item.imageUrl.trim() !== "";
-
 		// 💰 Manejo de precios combo/normal
 		const finalPrice = item.overridePrice ?? item.normalPrice;
 
 		return (
-			<TouchableOpacity
-				style={styles.gridProductCard}
-				activeOpacity={0.8}
-				onPress={onPress}
-			>
-				<View style={styles.imageWrapper}>
-					{hasImage ? (
-						<Image
-							source={{ uri: item.imageUrl }}
-							style={styles.gridProductImage}
-							resizeMode="cover"
-						/>
-					) : (
-						<View
-							style={[
-								styles.gridProductImagePlaceholder,
-								{ backgroundColor: colors.borderLight },
-							]}
-						>
-							<Ionicons
-								name="fast-food-outline"
-								size={44}
-								color={colors.textSecondaryLight}
-							/>
-						</View>
-					)}
-
-					{showAddButton && (
+			<CatalogCard
+				layout="cover"
+				image={{ uri: item.imageUrl, icon: "fast-food-outline" }}
+				imageOverlay={
+					showAddButton ? (
 						<TouchableOpacity
-							style={[
-								styles.addBtn,
-								{
-									borderColor: colors.borderLight,
-									backgroundColor: colors.surfaceLight,
-								},
-							]}
+							style={[styles.addBtn, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}
 							activeOpacity={0.7}
 							onPress={onAdd}
 						>
-							<MaterialIcons
-								name="shopping-cart"
-								size={16}
-								color={colors.textPrimaryLight}
-							/>
+							<MaterialIcons name="shopping-cart" size={16} color={colors.textPrimaryLight} />
 						</TouchableOpacity>
-					)}
-				</View>
-
+					) : undefined
+				}
+				onPress={onPress}
+				style={styles.gridProductCard}
+			>
 				<View style={styles.gridProductInfo}>
 					<Text
 						style={[
@@ -134,7 +92,7 @@ export const CrossSellGridItem = React.memo(
 						{"Producto sugerido para venta cruzada"}
 					</Text>
 				</View>
-			</TouchableOpacity>
+			</CatalogCard>
 		);
 	},
 );
@@ -142,25 +100,6 @@ export const CrossSellGridItem = React.memo(
 const styles = StyleSheet.create({
 	gridProductCard: {
 		width: 160,
-		marginBottom: Spacing.md,
-		paddingVertical: Spacing.sm,
-	},
-	imageWrapper: {
-		position: "relative",
-		width: "100%",
-		height: 140,
-		borderRadius: BorderRadius.xl,
-		overflow: "hidden",
-	},
-	gridProductImage: {
-		width: "100%",
-		height: "100%",
-	},
-	gridProductImagePlaceholder: {
-		width: "100%",
-		height: "100%",
-		justifyContent: "center",
-		alignItems: "center",
 	},
 	addBtn: {
 		position: "absolute",
@@ -174,12 +113,11 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 	},
 	gridProductInfo: {
-		marginTop: Spacing.xs,
-		gap: 1,
+		gap: 2,
 	},
 	gridProductName: {
 		fontSize: FontSize.md,
-		fontWeight: FontWeight.semibold,
+		fontWeight: FontWeight.bold,
 	},
 	priceRow: {
 		flexDirection: "row",

@@ -1,3 +1,4 @@
+import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
@@ -13,19 +14,17 @@ interface Props {
 	onChange: (next: OptionsForm) => void;
 	disabled?: boolean;
 	canEditPrices: boolean;
-	/** Sin foto principal no se ofrecen fotos adicionales. */
-	showImage: boolean;
 }
 
 const DEFAULT_STEP = { piece: "1", kg: "0.25", m: "0.5", l: "1" } as const;
 const MAX_TIERS = 3;
 const MAX_EXTRA_PHOTOS = 4;
 const ATTACHMENT_IDEAS = ["Receta médica", "Diseño", "Foto", "Documento a imprimir"];
-const decimal = (t: string) => t.replace(/[^0-9.]/g, "");
+const decimal = (t: string) => decimalInput(t);
 const integer = (t: string) => t.replace(/\D/g, "");
 
-/** Venta por unidad, mayoreo, variantes, más fotos, encargo y archivo adjunto (solo productos). */
-export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices, showImage }: Props) => {
+/** Venta por unidad, mayoreo, variantes, encargo y archivo adjunto (solo productos). */
+export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices }: Props) => {
 	const { colors } = useTheme();
 	const set = (patch: Partial<OptionsForm>) => onChange({ ...value, ...patch });
 	const step = amountLabel(value.saleUnit, Number(value.unitStep) || 0);
@@ -61,9 +60,9 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices,
 						label={`Se pide de ${value.unitStep || "…"} en ${value.unitStep || "…"} ${value.saleUnit}`}
 						placeholder="Ej. 0.25"
 						value={value.unitStep}
-						onChangeText={(t) => set({ unitStep: decimal(t) })}
-						keyboardType="numeric"
-						maxLength={6}
+						onChangeText={(t) => set({ unitStep: decimalInput(t, 3, 3) })}
+						keyboardType="decimal-pad"
+						maxLength={7}
 						editable={!disabled}
 					/>
 					{hint(`El precio y el inventario del producto son por cada ${step || "paso"}.`)}
@@ -88,8 +87,8 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices,
 							label={value.saleUnit === "piece" ? "Precio c/u" : `Precio por ${step}`}
 							value={tier.price}
 							onChangeText={(t) => set({ tiers: value.tiers.map((x, j) => (j === i ? { ...x, price: decimal(t) } : x)) })}
-							keyboardType="numeric"
-							maxLength={9}
+							keyboardType="decimal-pad"
+							maxLength={MONEY_INPUT_LENGTH}
 							editable={!disabled && canEditPrices}
 						/>
 					</View>
@@ -145,8 +144,8 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices,
 										placeholder="El del producto"
 										value={v.price}
 										onChangeText={(t) => setVariant(v, { price: decimal(t) })}
-										keyboardType="numeric"
-										maxLength={9}
+										keyboardType="decimal-pad"
+										maxLength={MONEY_INPUT_LENGTH}
 										editable={!disabled && canEditPrices}
 									/>
 								</View>
@@ -176,36 +175,6 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices,
 							</View>
 						</>
 					)}
-				</>
-			)}
-
-			{showImage && (
-				<>
-					{title(`Más fotos (hasta ${MAX_EXTRA_PHOTOS})`)}
-					<View style={styles.row}>
-						{value.extraImages.map((uri, i) => (
-							<PhotoPicker
-								key={uri}
-								uri={uri}
-								disabled={disabled}
-								onPick={(next) => set({ extraImages: value.extraImages.map((x, j) => (j === i ? next : x)) })}
-								onRemove={() => set({ extraImages: value.extraImages.filter((_, j) => j !== i) })}
-							/>
-						))}
-						{value.extraImages.length < MAX_EXTRA_PHOTOS && (
-							<TouchableOpacity
-								style={[styles.add, { borderColor: colors.borderLight }]}
-								disabled={disabled}
-								onPress={async () => {
-									const uri = await pickSquarePhoto();
-									if (uri) set({ extraImages: [...value.extraImages, uri] });
-								}}
-								accessibilityLabel="Agregar otra foto"
-							>
-								<Ionicons name="add" size={24} color={colors.textSecondaryLight} />
-							</TouchableOpacity>
-						)}
-					</View>
 				</>
 			)}
 
@@ -253,6 +222,40 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices,
 				</>
 			)}
 		</View>
+	);
+};
+
+/** Fotos adicionales del producto: van justo debajo de la foto principal. */
+export const ExtraPhotosField = ({ photos, onChange, disabled }: { photos: string[]; onChange: (photos: string[]) => void; disabled?: boolean }) => {
+	const { colors } = useTheme();
+	return (
+		<>
+			<Text style={[styles.title, { color: colors.textSecondaryLight }]}>{`Más fotos (hasta ${MAX_EXTRA_PHOTOS})`}</Text>
+			<View style={styles.row}>
+				{photos.map((uri, i) => (
+					<PhotoPicker
+						key={uri}
+						uri={uri}
+						disabled={disabled}
+						onPick={(next) => onChange(photos.map((x, j) => (j === i ? next : x)))}
+						onRemove={() => onChange(photos.filter((_, j) => j !== i))}
+					/>
+				))}
+				{photos.length < MAX_EXTRA_PHOTOS && (
+					<TouchableOpacity
+						style={[styles.add, { borderColor: colors.borderLight }]}
+						disabled={disabled}
+						onPress={async () => {
+							const uri = await pickSquarePhoto();
+							if (uri) onChange([...photos, uri]);
+						}}
+						accessibilityLabel="Agregar otra foto"
+					>
+						<Ionicons name="add" size={24} color={colors.textSecondaryLight} />
+					</TouchableOpacity>
+				)}
+			</View>
+		</>
 	);
 };
 

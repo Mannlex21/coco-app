@@ -2,6 +2,8 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@coco/shared/hooks/useTheme";
 
 /** Ancho máximo de un botón de guardar (el de la barra de pestañas): en tablet no se estira de lado a lado. */
 export const SAVE_BUTTON_MAX_WIDTH = 640;
@@ -27,9 +29,13 @@ interface Props {
  * máximo y separación del borde que la barra flotante de pestañas. El contenido pasa por debajo.
  */
 export const FloatingSaveButton = ({ title, onPress, loading, disabled }: Props) => {
-	const bottom = useTabBarBottom();
+	const insets = useSafeAreaInsets();
+	const { colors } = useTheme();
 	return (
-		<View style={[styles.wrap, { paddingBottom: bottom }]} pointerEvents="box-none">
+		// Fondo propio: el contenido que pasa por debajo no se mezcla con el botón.
+		<View
+			style={[styles.wrap, { paddingBottom: insets.bottom + 8, backgroundColor: colors.backgroundLight, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight }]}
+		>
 			<View style={styles.row}>
 				<PrimaryButton title={title} onPress={onPress} loading={loading} disabled={disabled} />
 			</View>
@@ -38,6 +44,6 @@ export const FloatingSaveButton = ({ title, onPress, loading, disabled }: Props)
 };
 
 const styles = StyleSheet.create({
-	wrap: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" },
+	wrap: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", paddingTop: 8 },
 	row: { width: "100%", maxWidth: 640, paddingHorizontal: 16 },
 });

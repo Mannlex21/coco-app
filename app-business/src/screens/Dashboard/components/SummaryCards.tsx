@@ -26,7 +26,7 @@ export const SummaryCards = () => {
 				<View
 					style={[
 						styles.summaryCard,
-						{ backgroundColor: colors.inputBg },
+						{ backgroundColor: colors.surfaceLight, borderColor: colors.borderLight },
 					]}
 				>
 					<Ionicons
@@ -56,7 +56,7 @@ export const SummaryCards = () => {
 				<View
 					style={[
 						styles.summaryCard,
-						{ backgroundColor: colors.inputBg },
+						{ backgroundColor: colors.surfaceLight, borderColor: colors.borderLight },
 					]}
 				>
 					<Ionicons
@@ -87,7 +87,7 @@ export const SummaryCards = () => {
 			<View
 				style={[
 					styles.totalsCard,
-					{ backgroundColor: colors.inputBg },
+					{ backgroundColor: colors.surfaceLight, borderColor: colors.borderLight },
 				]}
 			>
 				<Text
@@ -129,9 +129,10 @@ export const SummaryCards = () => {
 
 const styles = StyleSheet.create({
 	totalsCard: {
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	totalsTitle: {
 		fontSize: FontSize.md,
@@ -160,8 +161,9 @@ const styles = StyleSheet.create({
 	},
 	summaryCard: {
 		flex: 0.48,
-		borderRadius: BorderRadius.md,
+		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
+		borderWidth: StyleSheet.hairlineWidth,
 	},
 	iconMargin: {
 		marginBottom: Spacing.xs,

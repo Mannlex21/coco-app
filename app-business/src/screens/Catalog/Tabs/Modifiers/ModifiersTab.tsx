@@ -1,8 +1,7 @@
 import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
 	ActivityIndicator,
-	FlatList,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -10,7 +9,17 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
-import { EmptyState, FloatingButton, SearchInput } from "@coco/shared/components";
+import {
+	AlphabeticalList,
+	CatalogCard,
+	EmptyState,
+	FilterButton,
+	FloatingButton,
+	SearchInput,
+	activeFilterCount,
+	type FilterGroup,
+	type FilterValues,
+} from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
@@ -26,6 +35,23 @@ export const ModifiersTab = () => {
 	const canEdit = usePermission("catalog_edit");
 	const { modifiers, loading, searchTerm, setSearchTerm, refetch, deleteModifier } =
 		useModifiers();
+
+	const [filters, setFilters] = useState<FilterValues>({});
+	const filterGroups: FilterGroup[] = [
+		{ key: "availability", title: "Disponibilidad", options: [{ value: "available", label: "Disponibles" }, { value: "paused", label: "Pausados" }] },
+		{ key: "photo", title: "Foto", options: [{ value: "with", label: "Con foto" }, { value: "without", label: "Sin foto" }] },
+		{ key: "group", title: "Grupo", options: [{ value: "none", label: "Sin grupo" }] },
+	];
+	const visible = useMemo(
+		() =>
+			modifiers.filter(
+				(m) =>
+					(!filters.availability || (filters.availability === "available") === m.isAvailable) &&
+					(!filters.photo || (filters.photo === "with") === !!m.imageUrl) &&
+					(filters.group !== "none" || m.groups.length === 0),
+			),
+		[modifiers, filters],
+	);
 
 	// Al volver de crear o editar un modificador la lista se actualiza.
 	useFocusEffect(
@@ -64,58 +90,65 @@ export const ModifiersTab = () => {
 	return (
 		<>
 			<View style={[styles.subHeader, { borderBottomColor: colors.borderLight }]}>
-				<SearchInput
-					value={searchTerm}
-					onChangeText={setSearchTerm}
-					onSearch={() => refetch(searchTerm)}
-					onClear={() => {
-						setSearchTerm("");
-						refetch("");
-					}}
-					colors={colors}
-					placeholder="Buscar modificador"
-				/>
+				<View style={styles.searchRow}>
+					<FilterButton groups={filterGroups} values={filters} onChange={setFilters} />
+					<View style={styles.searchFlex}>
+						<SearchInput
+							value={searchTerm}
+							onChangeText={setSearchTerm}
+							onSearch={() => refetch(searchTerm)}
+							onClear={() => {
+								setSearchTerm("");
+								refetch("");
+							}}
+							colors={colors}
+							placeholder="Buscar modificador"
+						/>
+					</View>
+				</View>
 			</View>
 
-			<FlatList
-				data={modifiers}
-				keyExtractor={(m) => m.id}
+			<AlphabeticalList
+				items={visible}
+				getName={(m) => m.name}
+				getKey={(m) => m.id}
 				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
-				renderItem={({ item }) => (
+				renderItem={(item) => (
 					<View style={{ opacity: item.isAvailable ? 1 : 0.5 }}>
-						<TouchableOpacity
-							style={[styles.row, { borderBottomColor: colors.borderLight }]}
-							activeOpacity={0.7}
+						<CatalogCard
+							layout="list"
+							image={{ uri: item.imageUrl, icon: "add-circle-outline" }}
+							imageSize={72}
 							onPress={() => edit(item)}
+							trailing={
+								canEdit ? (
+									<TouchableOpacity
+										onPress={() => confirmDelete(item)}
+										hitSlop={10}
+										accessibilityLabel={`Eliminar ${item.name}`}
+									>
+										<Ionicons name="trash-outline" size={22} color={colors.textSecondaryLight} />
+									</TouchableOpacity>
+								) : undefined
+							}
 						>
-							<View style={{ flex: 1, gap: 2 }}>
-								<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
-									{item.name}
-								</Text>
-								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-									{item.extraPrice ? `+MXN$${item.extraPrice.toFixed(2)}` : "Sin costo extra"}
-									{item.isAvailable ? "" : " · Pausado"}
-								</Text>
-								<Text
-									style={{
-										color: item.groups.length ? colors.textSecondaryLight : colors.warning,
-										fontSize: FontSize.sm,
-									}}
-									numberOfLines={1}
-								>
-									{item.groups.length ? item.groups.map((g) => g.name).join(", ") : "Sin grupo"}
-								</Text>
-							</View>
-							{canEdit && (
-								<TouchableOpacity
-									onPress={() => confirmDelete(item)}
-									hitSlop={10}
-									accessibilityLabel={`Eliminar ${item.name}`}
-								>
-									<Ionicons name="trash-outline" size={22} color={colors.textSecondaryLight} />
-								</TouchableOpacity>
-							)}
-						</TouchableOpacity>
+							<Text style={[styles.name, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+								{item.name}
+							</Text>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								{item.extraPrice ? `+MXN$${item.extraPrice.toFixed(2)}` : "Sin costo extra"}
+								{item.isAvailable ? "" : " · Pausado"}
+							</Text>
+							<Text
+								style={{
+									color: item.groups.length ? colors.textSecondaryLight : colors.warning,
+									fontSize: FontSize.sm,
+								}}
+								numberOfLines={1}
+							>
+								{item.groups.length ? item.groups.map((g) => g.name).join(", ") : "Sin grupo"}
+							</Text>
+						</CatalogCard>
 					</View>
 				)}
 				ListEmptyComponent={
@@ -124,7 +157,7 @@ export const ModifiersTab = () => {
 							<ActivityIndicator size="large" color={colors.businessBg} />
 						</View>
 					) : (
-						<EmptyState isFiltering={searchTerm.trim().length > 0} colors={colors} />
+						<EmptyState isFiltering={searchTerm.trim().length > 0 || activeFilterCount(filters) > 0} colors={colors} />
 					)
 				}
 			/>
@@ -143,6 +176,8 @@ export const ModifiersTab = () => {
 };
 
 const styles = StyleSheet.create({
+	searchRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	searchFlex: { flex: 1 },
 	subHeader: {
 		paddingTop: Spacing.md,
 		paddingHorizontal: Spacing.md,
@@ -150,14 +185,6 @@ const styles = StyleSheet.create({
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
 	list: { },
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: Spacing.md,
-		paddingHorizontal: Spacing.md,
-		paddingVertical: Spacing.md,
-		borderBottomWidth: StyleSheet.hairlineWidth,
-	},
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	loader: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 200 },
 });

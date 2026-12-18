@@ -16,7 +16,6 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { NoteButton } from "@coco/shared/components/NoteButton";
 import { ContactButtons } from "@coco/shared/components/ContactButtons";
-import { LinkRow } from "@coco/shared/components/LinkRow";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { whatsappUrl, type MapTarget } from "@coco/shared/utils/maps";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
@@ -301,6 +300,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	];
 
 	// El repartidor no entrega: solo con el pedido en camino y un repartidor que no sea el propio dueño.
+	const canReportCash = cashDue > 0 && canAdvance && !order.cashReportOpenAt;
 	const canReportDriver =
 		order.status === "in_transit" &&
 		hasDriver &&
@@ -318,6 +318,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 	// Todos los botones de acción flotan abajo; la barra existe si hay al menos uno.
 	const hasBar =
+		(cashDue > 0 && canAdvance && !order.cashReportOpenAt) ||
 		canCancel ||
 		isMine ||
 		(canReleasePin && canAdvance);
@@ -331,17 +332,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 				rightActions={
-					canReportDriver ? (
+					canReportDriver || canReportCash ? (
 						<TouchableOpacity
 							style={[
 								styles.headerButton,
-								{ backgroundColor: colors.inputBg, opacity: reportWait > 0 ? 0.6 : 1 },
-								(isTablet || reportWait > 0) && styles.headerButtonWide,
+								{ backgroundColor: colors.inputBg, opacity: canReportDriver && reportWait > 0 ? 0.6 : 1 },
+								(isTablet || (canReportDriver && reportWait > 0)) && styles.headerButtonWide,
 							]}
-							disabled={loadings.action || reportWait > 0}
-							onPress={() => setReportVisible(true)}
+							disabled={loadings.action || (canReportDriver && reportWait > 0)}
+							onPress={() => (canReportDriver ? setReportVisible(true) : setCashReportVisible(true))}
 							accessibilityRole="button"
-							accessibilityLabel={reportWait > 0 ? `Reportar un problema en ${reportWaitText}` : "Reportar un problema"}
+							accessibilityLabel={canReportDriver && reportWait > 0 ? `Reportar un problema en ${reportWaitText}` : "Reportar un problema"}
 							hitSlop={8}
 						>
 							<Ionicons
@@ -349,14 +350,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								size={20}
 								color={colors.textPrimaryLight}
 							/>
-							{(isTablet || reportWait > 0) && (
+							{(isTablet || (canReportDriver && reportWait > 0)) && (
 								<Text
 									style={{
 										color: colors.textPrimaryLight,
 										fontWeight: FontWeight.semibold,
 									}}
 								>
-									{reportWait > 0
+									{canReportDriver && reportWait > 0
 										? isTablet
 											? `Reportar un problema en ${reportWaitText}`
 											: reportWaitText
@@ -795,70 +796,29 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								? "Repartidor independiente"
 								: "Repartidor del negocio"}
 						</Text>
+						{cashDue > 0 && (
+							<Text
+								style={{
+									color: order.cashHandedAt ? colors.success : colors.warning,
+									fontSize: FontSize.sm,
+									fontWeight: FontWeight.semibold,
+								}}
+							>
+								{order.cashReportOpenAt
+									? "Hay un reporte de dinero abierto. El administrador lo está revisando."
+									: order.cashHandedAt
+										? `El repartidor dice que ya te entregó ${formatMoney(cashDue)}. Confirma cuando lo tengas.`
+										: `Te debe ${formatMoney(cashDue)} en efectivo (lo cobrado menos su tarifa).`}
+							</Text>
+						)}
 						{order.driverPhone ? (
-							<LinkRow
-								icon="call-outline"
-								text={order.driverPhone}
-								color={colors.businessBg}
-								onPress={() => Linking.openURL(`tel:${order.driverPhone}`)}
-								action="WhatsApp"
-								actionColor={colors.success}
-								onAction={() => Linking.openURL(whatsappUrl(order.driverPhone!))}
+							<ContactButtons
+								role="business"
+								centered
+								onCall={() => Linking.openURL(`tel:${order.driverPhone}`)}
+								onWhatsapp={() => Linking.openURL(whatsappUrl(order.driverPhone!))}
 							/>
 						) : null}
-						{cashDue > 0 && (
-							<>
-								<Text
-									style={{
-										color: order.cashHandedAt ? colors.success : colors.warning,
-										fontSize: FontSize.sm,
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									{order.cashReportOpenAt
-										? "Hay un reporte de dinero abierto. El administrador lo está revisando."
-										: order.cashHandedAt
-											? `El repartidor dice que ya te entregó ${formatMoney(cashDue)}. Confirma cuando lo tengas.`
-											: `Te debe ${formatMoney(cashDue)} en efectivo (lo cobrado menos su tarifa).`}
-								</Text>
-								{canAdvance && !order.cashReportOpenAt && (
-									<PrimaryButton
-										title="Recibí el efectivo"
-										rightLabel={formatMoney(cashDue)}
-										loading={loadings.action}
-										onPress={() =>
-											showDialog({
-												title: "Confirmar efectivo",
-												message: `¿Recibiste ${formatMoney(cashDue)} en efectivo del repartidor? Esto cierra la cuenta de este pedido.`,
-												type: "options",
-												confirmText: "Sí, lo recibí",
-												cancelText: "Cancelar",
-												intent: "primary",
-												onConfirm: () => run(() => confirmCash([order.id])),
-											})
-										}
-									/>
-								)}
-								{canAdvance && !order.cashReportOpenAt && (
-									<TouchableOpacity
-										onPress={() => setCashReportVisible(true)}
-										disabled={loadings.action}
-										accessibilityRole="button"
-										hitSlop={8}
-									>
-										<Text
-											style={{
-												color: colors.error,
-												fontSize: FontSize.sm,
-												fontWeight: FontWeight.semibold,
-											}}
-										>
-											Reportar un problema con el efectivo
-										</Text>
-									</TouchableOpacity>
-								)}
-							</>
-						)}
 						{canReleasePin && canAdvance && (
 							<>
 								<Text
@@ -959,13 +919,32 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				<View
 					style={[
 						styles.actionBar,
+						// Fondo propio: los botones principales no flotan sobre el contenido que pasa por debajo.
+						{ backgroundColor: colors.backgroundLight, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight },
 						{
-							paddingBottom:
-								insets.bottom + (isTablet ? Spacing.xl : Spacing.md),
+							paddingBottom: insets.bottom + Spacing.sm,
 						},
 					]}
 					onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
 				>
+					{cashDue > 0 && canAdvance && !order.cashReportOpenAt && (
+						<PrimaryButton
+							title="Recibí el efectivo"
+							loading={loadings.action}
+							style={isTablet ? styles.cashButton : undefined}
+							onPress={() =>
+								showDialog({
+									title: "Confirmar efectivo",
+									message: `¿Recibiste ${formatMoney(cashDue)} en efectivo del repartidor? Esto cierra la cuenta de este pedido.`,
+									type: "options",
+									confirmText: "Sí, lo recibí",
+									cancelText: "Cancelar",
+									intent: "primary",
+									onConfirm: () => run(() => confirmCash([order.id])),
+								})
+							}
+						/>
+					)}
 					{isMine && order.status === "assigned" && (
 						<PrimaryButton
 							title="Salir a entregar"
@@ -1376,6 +1355,7 @@ const AmountRow = ({
 );
 
 const styles = StyleSheet.create({
+	cashButton: { width: 260 },
 	flex: { flex: 1 },
 	content: { padding: Spacing.md, gap: Spacing.md },
 	statusRow: {
@@ -1413,7 +1393,9 @@ const styles = StyleSheet.create({
 		left: 0,
 		right: 0,
 		bottom: 0,
-		padding: Spacing.md,
+		// Mismo aire (8) entre botones, arriba y abajo.
+		paddingHorizontal: Spacing.md,
+		paddingTop: Spacing.sm,
 		gap: Spacing.sm,
 		alignItems: "center",
 	},
