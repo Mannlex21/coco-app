@@ -34,6 +34,7 @@ import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
+import { CardsScreen } from "@coco/shared/screens/CardsScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { ToneScreen } from "@coco/shared/screens/ToneScreen";
@@ -369,6 +370,7 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Editar Perfil", "modal")}
 			/>
 			<RootStack.Screen name="BusinessCoverage" component={BusinessCoverageScreen} options={getScreenOptions("Zonas que atiendes")} />
+			<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
 			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 		</RootStack.Navigator>

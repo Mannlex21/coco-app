@@ -21,6 +21,7 @@ import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
+import { CardsScreen } from "@coco/shared/screens/CardsScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { LocationOffBanner } from "@/components/LocationOffBanner";
 import { useDriverSync } from "@/hooks/useDriverSync";
@@ -223,6 +224,7 @@ export const MainNavigator = () => {
 					component={ChangePasswordScreen}
 					options={getScreenOptions("Cambiar contraseña")}
 				/>
+				<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
 				<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 				<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			</RootStack.Navigator>

@@ -15,6 +15,7 @@ import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { SuspendedScreen } from "@coco/shared/screens/SuspendedScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
+import { CardsScreen } from "@coco/shared/screens/CardsScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useClientSync } from "@/hooks/clientOrders";
@@ -119,6 +120,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Checkout" component={CheckoutScreen} options={getScreenOptions("Confirmar pedido")} />
 			<RootStack.Screen name="OrderDetail" component={OrderDetailScreen} options={getScreenOptions("Pedido")} />
 			<RootStack.Screen name="UserSetup" component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
+			<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
 			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			<RootStack.Screen name="Legal" component={LegalScreen} options={getScreenOptions("Legal")} />

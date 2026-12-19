@@ -31,7 +31,7 @@ export const ProfileScreen = () => {
 					]}
 					showsVerticalScrollIndicator={false}
 				>
-					<PreferencesCard addressesRoute="Addresses" />
+					<PreferencesCard addressesRoute="Addresses" cardsRoute="Cards" />
 					<AboutCard />
 					<LogoutCard />
 

@@ -1,9 +1,10 @@
 import { BottomNotice } from "@coco/shared/components/StickyFooter";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import React, { useCallback, useEffect, useState } from "react";
-import { AppState, Linking, StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Text } from "@coco/shared/components/Typography";
+import { CardPaymentModal, type CardForm } from "@coco/shared/components/CardPaymentModal";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -20,7 +21,11 @@ interface Summary {
 	due_at: string | null;
 	blocked: boolean;
 	bank: { name: string | null; holder: string | null; clabe: string | null };
-	last_receipt: { amount: number; status: "pending" | "approved" | "rejected"; note: string | null } | null;
+	last_receipt: {
+		amount: number;
+		status: "pending" | "approved" | "rejected";
+		note: string | null;
+	} | null;
 }
 
 /** Adeudo con Coco: cuánto se debe, a dónde transferir y el comprobante. Sin `businessId` es la del repartidor. */
@@ -33,37 +38,75 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 	const [amount, setAmount] = useState("");
 	const [sending, setSending] = useState(false);
 	const [paying, setPaying] = useState(false);
+	const [form, setForm] = useState<CardForm | null>(null);
 	const keys = useFormKeys();
 	const notice = useNotice();
 	const [amountError, setAmountError] = useState<string | null>(null);
 
 	const load = useCallback(async () => {
-		const { data: row, error } = await supabase.rpc("billing_summary", businessId ? { p_business: businessId } : {});
+		const { data: row, error } = await supabase.rpc(
+			"billing_summary",
+			businessId ? { p_business: businessId } : {},
+		);
 		setFailed(!!error);
 		if (!error) setData(row as unknown as Summary);
 	}, [supabase, businessId]);
 
 	useEffect(() => {
 		load();
-		// Al volver de Mercado Pago el saldo ya puede haber cambiado.
+		// Al volver a la app el saldo ya puede haber cambiado.
 		const sub = AppState.addEventListener("change", (state) => state === "active" && load());
 		return () => sub.remove();
 	}, [load]);
 
+	const mpPay = async (card?: unknown) => {
+		const { data: res, error } = await supabase.functions.invoke("mp-pay", {
+			body: { businessId, card },
+		});
+		if (error) {
+			const detail = await error.context?.json?.().catch(() => null);
+			throw new Error(detail?.error ?? "Revisa tu conexión e inténtalo de nuevo.");
+		}
+		return res;
+	};
+
 	const payOnline = async () => {
 		setPaying(true);
 		try {
-			const { data: res, error } = await supabase.functions.invoke("mp-checkout", { body: { businessId } });
-			if (error) {
-				const detail = await error.context?.json?.().catch(() => null);
-				throw new Error(detail?.error ?? "Revisa tu conexión e inténtalo de nuevo.");
-			}
-			await Linking.openURL(res.url);
+			const { publicKey, amount, email, customerId, cardIds } = await mpPay();
+			setForm({
+				title: `Pagar $${amount.toFixed(2)}`,
+				publicKey,
+				brick: "payment",
+				initialization: {
+					amount,
+					payer: { email, ...(customerId ? { customerId, cardsIds: cardIds } : null) },
+				},
+				paymentMethods: { creditCard: "all", debitCard: "all", maxInstallments: 1 },
+			});
 		} catch (error: any) {
 			notice.show("error", error?.message ?? "No se pudo abrir el pago.");
 		} finally {
 			setPaying(false);
 		}
+	};
+
+	const payCard = async (card: unknown) => {
+		const { status } = await mpPay(card);
+		setForm(null);
+		await load();
+		showDialog(
+			status === "approved"
+				? {
+						title: "Pago recibido",
+						message: "Tu adeudo quedó registrado como pagado.",
+						intent: "success",
+					}
+				: {
+						title: "Pago en revisión",
+						message: "No vuelvas a pagar: te avisamos cuando se acredite.",
+					},
+		);
 	};
 
 	const send = async () => {
@@ -72,7 +115,10 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 			setAmountError("Escribe cuánto transferiste");
 			return notice.show("error", "Escribe cuánto transferiste");
 		}
-		const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
+		const picked = await ImagePicker.launchImageLibraryAsync({
+			mediaTypes: ["images"],
+			quality: 0.7,
+		});
 		if (picked.canceled) return;
 		setSending(true);
 		try {
@@ -93,7 +139,11 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 			if (error) throw new Error(error.message);
 			setAmount("");
 			await load();
-			showDialog({ title: "Comprobante enviado", message: "Lo revisaremos y te avisamos.", intent: "success" });
+			showDialog({
+				title: "Comprobante enviado",
+				message: "Lo revisaremos y te avisamos.",
+				intent: "success",
+			});
 		} catch (error: any) {
 			notice.show("error", error?.message ?? "No se pudo enviar. Inténtalo de nuevo.");
 		} finally {
@@ -101,7 +151,13 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 		}
 	};
 
-	const card = [styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }];
+	const card = [
+		styles.card,
+		{
+			backgroundColor: colors.surfaceLight,
+			borderColor: colors.borderLight,
+		},
+	];
 	const strong = [styles.strong, { color: colors.textPrimaryLight }];
 	const sub = [styles.sub, { color: colors.textSecondaryLight }];
 
@@ -117,11 +173,15 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 
 	const pending = data.last_receipt?.status === "pending";
 	const due = data.due_at
-		? new Date(data.due_at).toLocaleDateString("es-MX", { day: "numeric", month: "long" })
+		? new Date(data.due_at).toLocaleDateString("es-MX", {
+				day: "numeric",
+				month: "long",
+			})
 		: null;
 
 	return (
 		<View style={card}>
+			<CardPaymentModal form={form} onClose={() => setForm(null)} onSubmit={payCard} />
 			<Text style={strong}>
 				{data.balance > 0
 					? `Saldo por pagar: $${data.balance.toFixed(2)}`
@@ -146,9 +206,13 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 					Transfiere a {data.bank.holder} · {data.bank.name} · CLABE {data.bank.clabe}
 				</Text>
 			)}
-			{pending && <Text style={sub}>Tu comprobante de ${data.last_receipt!.amount.toFixed(2)} está en revisión.</Text>}
+			{pending && (
+				<Text style={sub}>Tu comprobante de ${data.last_receipt!.amount.toFixed(2)} está en revisión.</Text>
+			)}
 			{data.last_receipt?.status === "rejected" && (
-				<Text style={[styles.sub, { color: colors.error }]}>Comprobante rechazado: {data.last_receipt.note}</Text>
+				<Text style={[styles.sub, { color: colors.error }]}>
+					Comprobante rechazado: {data.last_receipt.note}
+				</Text>
 			)}
 
 			{data.balance > 0 && !pending && (
@@ -170,11 +234,24 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 					/>
 					<BottomNotice notice={notice} />
 					<View style={styles.actions}>
-						<PrimaryButton title="Subir comprobante" loading={sending} disabled={paying} onPress={send} style={styles.action} />
-						<PrimaryButton title="Pagar en línea" loading={paying} disabled={sending} onPress={payOnline} style={styles.action} />
+						<PrimaryButton
+							title="Subir comprobante"
+							loading={sending}
+							disabled={paying}
+							onPress={send}
+							style={styles.action}
+						/>
+						<PrimaryButton
+							title="Pagar con tarjeta"
+							loading={paying}
+							disabled={sending}
+							onPress={payOnline}
+							style={styles.action}
+						/>
 					</View>
 					<Text style={sub}>
-						En línea pagas tu saldo completo con Mercado Pago (tarjeta, transferencia o efectivo) y se registra solo.
+						Con tarjeta pagas tu saldo completo en un solo pago (procesado por Mercado Pago) y se registra
+						solo.
 					</Text>
 				</>
 			)}
@@ -183,9 +260,18 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 };
 
 const styles = StyleSheet.create({
-	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.sm },
+	card: {
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+		padding: Spacing.md,
+		gap: Spacing.sm,
+	},
 	strong: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	sub: { fontSize: FontSize.sm },
-	actions: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
+	actions: {
+		flexDirection: "row",
+		justifyContent: "center",
+		gap: Spacing.sm,
+	},
 	action: { flex: 1 },
 });

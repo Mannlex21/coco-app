@@ -11,9 +11,11 @@ import { MenuCard, MenuRow, MenuSectionTitle } from "@coco/shared/components/Men
 interface Props {
 	/** Ruta de la pantalla de direcciones; solo las apps que la tienen muestran la opción. */
 	addressesRoute?: string;
+	/** Ruta de "Mis tarjetas". */
+	cardsRoute?: string;
 }
 
-export const PreferencesCard = ({ addressesRoute }: Props) => {
+export const PreferencesCard = ({ addressesRoute, cardsRoute }: Props) => {
 	const { colors, isDark, toggleTheme } = useTheme();
 	const navigation = useNavigation<any>();
 	const icon = (name: any) => <Ionicons name={name} size={22} color={colors.textSecondaryLight} />;
@@ -34,6 +36,9 @@ export const PreferencesCard = ({ addressesRoute }: Props) => {
 				/>
 				{addressesRoute && (
 					<MenuRow title="Direcciones" leading={icon("location")} onPress={() => navigation.navigate(addressesRoute)} />
+				)}
+				{cardsRoute && (
+					<MenuRow title="Mis tarjetas" leading={icon("card")} onPress={() => navigation.navigate(cardsRoute)} />
 				)}
 				<BiometricRow />
 				<MenuRow title="Notificaciones" leading={icon("notifications")} onPress={() => navigation.navigate("Inbox")} last />

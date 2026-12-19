@@ -51,7 +51,10 @@ export const ProfileScreen = () => {
 				>
 					<BusinessSelectorCard />
 					<TeamCard />
-					<PreferencesCard addressesRoute={isStaffMode ? undefined : "Addresses"} />
+					<PreferencesCard
+						addressesRoute={isStaffMode ? undefined : "Addresses"}
+						cardsRoute={isStaffMode ? undefined : "Cards"}
+					/>
 					<AboutCard />
 					<LogoutCard />
 

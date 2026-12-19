@@ -223,6 +223,12 @@ export const useUser = () => {
 	// contraseña de Coco (solo Google): la pantalla ya pidió escribir ELIMINAR (ver useHasPassword).
 	const deleteAccount = async (password: string | null) => {
 		if (password !== null) await confirmPassword(password);
+		// Las tarjetas guardadas viven en Mercado Pago: se borran antes de que la cuenta deje de existir.
+		const { data: auth } = await supabase.auth.getUser();
+		if (auth.user?.app_metadata?.mp_customer_id) {
+			const { error: cardsError } = await supabase.functions.invoke("mp-cards", { body: { action: "forget" } });
+			if (cardsError) throw new Error("No se pudieron borrar tus tarjetas. Inténtalo más tarde.");
+		}
 		const { error } = await supabase.rpc("delete_my_account");
 		if (error) throw error;
 		await unregisterPushToken(supabase);

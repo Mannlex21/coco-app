@@ -1298,7 +1298,13 @@ Casos manuales para probar en el teléfono (requieren migraciones `12300` a `129
 
 ### Pago en línea del adeudo (Mercado Pago, pendientes sin ejecutar)
 
-- [ ] Pago aprobado: el adeudo queda abonado (negocio y repartidor).
+- [ ] «Pagar con tarjeta» abre el formulario dentro de la app (Expo Go y APK; tema claro y oscuro; teclado no tapa campos).
+- [ ] Tarjeta rechazada: muestra el motivo y deja reintentar.
+- [x] Pago aprobado con tarjeta en negocio (19-Dic-2026, Expo Go).
+- [x] Mis tarjetas en negocio: guardar y listar (19-Dic-2026).
+- [ ] Mis tarjetas: quitar; cliente y repartidor; eliminar cuenta borra las tarjetas.
+- [ ] Pagar el adeudo con una tarjeta guardada (solo CVV).
+- [ ] Pago aprobado: el adeudo queda abonado (repartidor).
 - [ ] Aviso repetido del webhook: no duplica el abono.
 - [ ] Pago en efectivo pendiente: no abona hasta acreditarse.
 - [ ] Devolución: revierte el abono.
