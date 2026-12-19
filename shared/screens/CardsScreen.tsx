@@ -38,6 +38,8 @@ export const CardsScreen = ({ navigation }: any) => {
 	const activeId = useAppStore((s) => (s.appRole === "business" ? s.activeBusiness?.id : undefined));
 	const { params } = useRoute<any>();
 	const businessId: string | undefined = params?.businessId ?? activeId;
+	const isDriver = useAppStore((s) => s.appRole === "driver");
+	const hasBank = isDriver || !!businessId;
 	const [wallet, setWallet] = useState<Wallet | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<CardForm | null>(null);
@@ -107,7 +109,7 @@ export const CardsScreen = ({ navigation }: any) => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title={businessId ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title={hasBank ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			<ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 				{error ? (
 					<>
@@ -153,7 +155,7 @@ export const CardsScreen = ({ navigation }: any) => {
 						<Text style={muted}>Tus datos los guarda Mercado Pago; Coco no los almacena.</Text>
 					</>
 				)}
-				{businessId && <BankAccountSection businessId={businessId} />}
+				{hasBank && <BankAccountSection businessId={businessId} />}
 			</ScrollView>
 			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
 				<PrimaryButton title="Agregar tarjeta" onPress={add} disabled={!wallet} />

@@ -7,6 +7,7 @@ import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text } from "@coco/shared/components/Typography";
 import { VisualizationPicker } from "@coco/shared/components/VisualizationPicker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 export interface FilterGroup {
@@ -37,6 +38,7 @@ interface Props {
 /** Botón de filtros junto al buscador: muestra cuántos hay activos y abre una hoja desde abajo para elegirlos. */
 export const FilterButton = ({ groups, values, onChange }: Props) => {
 	const { colors } = useTheme();
+	const accent = useRoleColor();
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState<FilterValues>(values);
 	const count = activeFilterCount(values, groups);
@@ -51,7 +53,7 @@ export const FilterButton = ({ groups, values, onChange }: Props) => {
 			<TouchableOpacity onPress={show} hitSlop={8} style={styles.button} accessibilityRole="button" accessibilityLabel={count > 0 ? `Filtros, ${count} activos` : "Filtros"}>
 				<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
 				{count > 0 && (
-					<View style={[styles.badge, { backgroundColor: colors.businessBg }]}>
+					<View style={[styles.badge, { backgroundColor: accent }]}>
 						<Text style={{ color: colors.textOnPrimary, fontSize: 10, fontWeight: FontWeight.bold }}>{count}</Text>
 					</View>
 				)}

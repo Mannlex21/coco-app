@@ -7,18 +7,20 @@ import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusinessPaymentInfo } from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
-/** Cuenta del negocio donde el cliente transfiere apartados y anticipos. */
-export const BankAccountSection = ({ businessId }: { businessId: string }) => {
+/** Cuenta bancaria del negocio (o del repartidor, sin negocio) para recibir transferencias. */
+export const BankAccountSection = ({ businessId }: { businessId?: string }) => {
 	const { colors } = useTheme();
 	const keys = useFormKeys();
 	const name = useBusinessStore((s) => s.businesses.find((b) => b.id === businessId)?.name);
 	const insets = useSafeAreaInsets();
-	const { info, loaded, save } = useBusinessPaymentInfo(businessId);
+	const userId = useAppStore((s) => s.user?.id);
+	const { info, loaded, save } = useBusinessPaymentInfo(businessId ?? userId, businessId ? "business" : "driver");
 	const [open, setOpen] = useState(false);
 	const [bank, setBank] = useState({ bankName: "", accountHolder: "", clabe: "", notes: "" });
 	const [error, setError] = useState<string | null>(null);
@@ -65,7 +67,11 @@ export const BankAccountSection = ({ businessId }: { businessId: string }) => {
 							: "Sin cuenta registrada"}
 					</Text>
 					<Text style={muted}>
-						{info?.clabe ? info.accountHolder : "Agrégala para cobrar apartados y anticipos."}
+						{info?.clabe
+							? info.accountHolder
+							: businessId
+								? "Agrégala para cobrar apartados y recibir depósitos de Coco."
+								: "Agrégala para que Coco te deposite."}
 					</Text>
 				</View>
 				<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
@@ -112,18 +118,20 @@ export const BankAccountSection = ({ businessId }: { businessId: string }) => {
 							}}
 							editable={!saving}
 							showLabel
-							{...keys.next(2)}
+							{...(businessId ? keys.next(2) : keys.last(2, submit, saving))}
 						/>
-						<InputField
-							label="Indicaciones (opcional)"
-							placeholder="Ej. Pon tu nombre como concepto"
-							value={bank.notes}
-							maxLength={200}
-							onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))}
-							editable={!saving}
-							showLabel
-							{...keys.last(3, submit, saving)}
-						/>
+						{!!businessId && (
+							<InputField
+								label="Indicaciones (opcional)"
+								placeholder="Ej. Pon tu nombre como concepto"
+								value={bank.notes}
+								maxLength={200}
+								onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))}
+								editable={!saving}
+								showLabel
+								{...keys.last(3, submit, saving)}
+							/>
+						)}
 					</ScrollView>
 					<View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
 						<PrimaryButton title="Guardar" loading={saving} onPress={submit} />

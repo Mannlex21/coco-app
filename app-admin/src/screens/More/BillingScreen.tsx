@@ -48,10 +48,12 @@ export const BillingScreen = ({ navigation }: any) => {
 						/>
 					</Card>
 
-					{data.payouts.length > 0 && <SectionTitle>Por depositar a negocios</SectionTitle>}
+					{data.payouts.length > 0 && <SectionTitle>Por depositar</SectionTitle>}
 					{data.payouts.map((p) => (
-						<Card key={p.business_id}>
-							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{p.name}</Text>
+						<Card key={p.id}>
+							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
+								{p.name} {p.is_driver ? "(repartidor)" : "(negocio)"}
+							</Text>
 							<InfoLine label="Saldo a su favor" value={money(p.amount)} strong />
 							<InfoLine
 								label="CLABE"
@@ -222,7 +224,7 @@ export const BillingScreen = ({ navigation }: any) => {
 				onClose={() => setPaying(null)}
 				onSubmit={async (v) => {
 					if (!paying) return;
-					if (await run(() => registerPayout(paying.business_id, Number(v.amount), String(v.reference)))) {
+					if (await run(() => registerPayout(paying, Number(v.amount), String(v.reference)))) {
 						setPaying(null);
 						reload();
 					}

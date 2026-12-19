@@ -2,6 +2,7 @@ import { BottomNotice } from "@coco/shared/components/StickyFooter";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import React, { useCallback, useEffect, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { Text } from "@coco/shared/components/Typography";
 import { CardPaymentModal, type CardForm } from "@coco/shared/components/CardPaymentModal";
@@ -29,7 +30,7 @@ interface Summary {
 }
 
 /** Adeudo con Coco: cuánto se debe, a dónde transferir y el comprobante. Sin `businessId` es la del repartidor. */
-export const BillingPanel = ({ businessId }: { businessId?: string }) => {
+export const BillingPanel = ({ businessId, refreshKey }: { businessId?: string; refreshKey?: number }) => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
@@ -53,11 +54,14 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 	}, [supabase, businessId]);
 
 	useEffect(() => {
+		// Al pedir recarga o cambiar de negocio no se deja a la vista el saldo anterior.
+		setData(null);
+		setFailed(false);
 		load();
 		// Al volver a la app el saldo ya puede haber cambiado.
 		const sub = AppState.addEventListener("change", (state) => state === "active" && load());
 		return () => sub.remove();
-	}, [load]);
+	}, [load, refreshKey]);
 
 	const mpPay = async (card?: unknown) => {
 		const { data: res, error } = await supabase.functions.invoke("mp-pay", {
@@ -161,15 +165,36 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 	const strong = [styles.strong, { color: colors.textPrimaryLight }];
 	const sub = [styles.sub, { color: colors.textSecondaryLight }];
 
+	// Título y explicación siempre visibles; la tarjeta es solo el estatus.
+	const layout = (status: React.ReactNode, extra?: React.ReactNode) => (
+		<View style={styles.panel}>
+			<Text style={strong}>Estado de tu cuenta</Text>
+			<Text style={sub}>
+				{businessId
+					? "Coco te cobra una cuota por cada pedido."
+					: "Coco te cobra una comisión por mandados y fletes."}{" "}
+				El corte es cada lunes; los adeudos pequeños se acumulan para el siguiente.
+			</Text>
+			{status}
+			{extra}
+		</View>
+	);
+
 	if (failed) {
-		return (
+		return layout(
 			<View style={card}>
 				<Text style={sub}>No se pudo consultar tu cuenta con Coco.</Text>
 				<PrimaryButton title="Reintentar" onPress={load} />
-			</View>
+			</View>,
 		);
 	}
-	if (!data) return null;
+	if (!data) {
+		return layout(
+			<View style={card}>
+				<Text style={[sub, styles.center]}>Cargando...</Text>
+			</View>,
+		);
+	}
 
 	const pending = data.last_receipt?.status === "pending";
 	const due = data.due_at
@@ -178,29 +203,55 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 				month: "long",
 			})
 		: null;
+	const money = `$${Math.abs(data.balance).toFixed(2)}`;
+	const state: { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string; title: string; detail: string } =
+		data.blocked
+			? {
+					icon: "alert-circle",
+					tint: colors.error,
+					bg: colors.errorLight,
+					title: `Debes ${money}`,
+					detail: "Tu corte venció y tu cuenta está pausada. Se reactiva en cuanto aprobemos tu pago.",
+				}
+			: data.balance > 0
+				? {
+						icon: "time",
+						tint: colors.warning,
+						bg: colors.warningLight,
+						title: `Debes ${money}`,
+						detail:
+							data.due_amount && due
+								? `Paga $${data.due_amount.toFixed(2)} antes del ${due}.`
+								: "Entra en el siguiente corte.",
+					}
+				: data.balance < 0
+					? {
+							icon: "wallet",
+							tint: colors.success,
+							bg: colors.successLight,
+							title: `A tu favor ${money}`,
+							detail: "Coco te lo deposita a tu cuenta bancaria.",
+						}
+					: {
+							icon: "checkmark-circle",
+							tint: colors.success,
+							bg: colors.successLight,
+							title: "No debes nada",
+							detail: "Estás al corriente.",
+						};
 
-	return (
-		<View style={card}>
+	return layout(
+		<View style={[card, styles.status]}>
+			<View style={[styles.badge, { backgroundColor: state.bg }]}>
+				<Ionicons name={state.icon} size={28} color={state.tint} />
+			</View>
+			<View style={styles.info}>
+				<Text style={strong}>{state.title}</Text>
+				<Text style={sub}>{state.detail}</Text>
+			</View>
+		</View>,
+		<>
 			<CardPaymentModal form={form} onClose={() => setForm(null)} onSubmit={payCard} />
-			<Text style={strong}>
-				{data.balance > 0
-					? `Saldo por pagar: $${data.balance.toFixed(2)}`
-					: data.balance < 0
-						? `Saldo a tu favor: $${Math.abs(data.balance).toFixed(2)}`
-						: "No debes nada"}
-			</Text>
-			{data.blocked ? (
-				<Text style={[styles.sub, { color: colors.error }]}>
-					Tu corte venció y tu cuenta está pausada. Se reactiva en cuanto aprobemos tu pago.
-				</Text>
-			) : data.due_amount && due ? (
-				<Text style={[styles.sub, { color: colors.warning }]}>
-					Paga ${data.due_amount.toFixed(2)} antes del {due}.
-				</Text>
-			) : (
-				<Text style={sub}>El corte es cada lunes; los adeudos pequeños se acumulan para el siguiente.</Text>
-			)}
-
 			{data.balance > 0 && data.bank.clabe && (
 				<Text style={sub} selectable>
 					Transfiere a {data.bank.holder} · {data.bank.name} · CLABE {data.bank.clabe}
@@ -217,7 +268,8 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 
 			{data.balance > 0 && !pending && (
 				<>
-					<InputField money
+					<InputField
+						money
 						label="Monto que transferiste (MXN)"
 						placeholder={String(data.due_amount ?? data.balance)}
 						value={amount}
@@ -255,11 +307,16 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 					</Text>
 				</>
 			)}
-		</View>
+		</>,
 	);
 };
 
 const styles = StyleSheet.create({
+	panel: { gap: Spacing.sm },
+	status: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
+	badge: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+	info: { flex: 1, gap: 2 },
+	center: { textAlign: "center" },
 	card: {
 		borderWidth: 1,
 		borderRadius: BorderRadius.md,

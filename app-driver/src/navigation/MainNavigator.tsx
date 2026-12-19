@@ -224,7 +224,7 @@ export const MainNavigator = () => {
 					component={ChangePasswordScreen}
 					options={getScreenOptions("Cambiar contraseña")}
 				/>
-				<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
+				<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Tarjetas y cuenta bancaria")} />
 				<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 				<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			</RootStack.Navigator>

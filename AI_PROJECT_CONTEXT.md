@@ -713,7 +713,9 @@ Tarjetas guardadas (19-Dic-2026): Perfil → «Mis tarjetas» en cliente, negoci
 
 Cambios del 19-Dic-2026 (negocio y admin):
 - **Saldo y movimientos** (Perfil, antes «Cobros y cuenta con Coco»): adeudo, pago y lista de `business_ledger` con filtros (todos, cuotas y cargos, mis pagos, depósitos, abonos de Coco, ajustes), de 20 en 20.
-- **Depósitos de Coco** (migración 15600): tipo `payout` en `business_ledger`. Admin → Cobranza → «Por depositar a negocios» muestra saldo a favor y CLABE; la transferencia se hace fuera de la app y se registra con monto y referencia (`app_admin_payouts`, `app_admin_register_payout`): no pasa del saldo a favor, no repite referencia y avisa al dueño. Solo negocios; repartidores pendiente.
+- **Depósitos de Coco** (migración 15600): tipo `payout` en `business_ledger`. Admin → Cobranza → «Por depositar» muestra saldo a favor y CLABE; la transferencia se hace fuera de la app y se registra con monto y referencia (`app_admin_payouts`, `app_admin_register_payout`): no pasa del saldo a favor, no repite referencia y avisa al dueño. Negocios y repartidores (ver abajo).
+- En «Saldo y movimientos» y «Mi cuenta con Coco»: estatus con icono (adeudo, a favor, al corriente), filtro por tipo y periodo, verde «+» lo que Coco da, rojo «−» lo que se le paga, negro los cargos, y deslizar hacia abajo para recargar.
+- **Depósitos a repartidores** (migración 15700): saldo a favor = suma de `driver_ledger` en negativo; CLABE en `driver_payment_info` (Perfil → «Tarjetas y cuenta bancaria»); movimientos con los mismos filtros en «Mi cuenta con Coco» (`LedgerList`). Admin paga a negocios y repartidores desde Cobranza → «Por depositar». Hoy nada abona solo a un repartidor: falta el pago de pedidos con tarjeta del cliente (no construido).
 - **Apartado y anticipos:** pantalla `DepositSettings`, por negocio (Información del negocio, o el aviso de Agenda).
 - **Cuenta bancaria del negocio:** Perfil → «Tarjetas y cuenta bancaria» (`BankAccountSection`).
 - **Agenda:** pestaña propia, solo en negocios que ofrecen citas.

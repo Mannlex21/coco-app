@@ -19,7 +19,7 @@ interface Props {
 export const PreferencesCard = ({ addressesRoute, cardsRoute }: Props) => {
 	const { colors, isDark, toggleTheme } = useTheme();
 	const navigation = useNavigation<any>();
-	const isBusiness = useAppStore((s) => s.appRole === "business");
+	const hasBank = useAppStore((s) => s.appRole === "business" || s.appRole === "driver");
 	const icon = (name: any) => <Ionicons name={name} size={22} color={colors.textSecondaryLight} />;
 
 	return (
@@ -40,7 +40,7 @@ export const PreferencesCard = ({ addressesRoute, cardsRoute }: Props) => {
 					<MenuRow title="Direcciones" leading={icon("location")} onPress={() => navigation.navigate(addressesRoute)} />
 				)}
 				{cardsRoute && (
-					<MenuRow title={isBusiness ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} leading={icon("card")} onPress={() => navigation.navigate(cardsRoute)} />
+					<MenuRow title={hasBank ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} leading={icon("card")} onPress={() => navigation.navigate(cardsRoute)} />
 				)}
 				<BiometricRow />
 				<MenuRow title="Notificaciones" leading={icon("notifications")} onPress={() => navigation.navigate("Inbox")} last />

@@ -1377,3 +1377,7 @@ Cambios del 19-Dic (negocio y admin):
 - [ ] Guardar Apartado y anticipos y la cuenta bancaria.
 - [ ] Crear y editar secciones y servicios con el catálogo separado.
 - [ ] Negocio con un solo tipo (productos o servicios) entra directo al catálogo.
+- [x] Depósito a repartidor en la base (transacción deshecha): exceso, referencia repetida, no-admin y cuenta ajena rechazados.
+- [ ] Repartidor registra su CLABE, admin le deposita y lo ve en «Mi cuenta con Coco».
+- [x] Saldo y movimientos con adeudo (cargo de prueba de $185, 19-Dic).
+- [ ] Cuenta pausada, saldo a favor, movimientos en verde y recarga al deslizar en repartidor.

@@ -712,7 +712,8 @@ export const setCocoBank = (bank: { name: string; holder: string; clabe: string 
 	call<void>("app_admin_set_bank", { p_name: bank.name, p_holder: bank.holder, p_clabe: bank.clabe });
 
 export interface Payout {
-	business_id: string;
+	id: string;
+	is_driver: boolean;
 	name: string;
 	amount: number;
 	bank_name: string | null;
@@ -722,8 +723,13 @@ export interface Payout {
 
 export const listPayouts = () => call<Payout[]>("app_admin_payouts");
 
-export const registerPayout = (businessId: string, amount: number, reference: string) =>
-	call<void>("app_admin_register_payout", { p_business: businessId, p_amount: amount, p_reference: reference.trim() });
+export const registerPayout = ({ id, is_driver }: Payout, amount: number, reference: string) =>
+	call<void>("app_admin_register_payout", {
+		p_id: id,
+		p_is_driver: is_driver,
+		p_amount: amount,
+		p_reference: reference.trim(),
+	});
 
 export interface FeeAlert {
 	order_id: string;

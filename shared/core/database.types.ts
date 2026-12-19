@@ -927,7 +927,15 @@ export type Database = {
           lng?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "driver_current_location_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       driver_ledger: {
         Row: {
@@ -997,6 +1005,42 @@ export type Database = {
             foreignKeyName: "driver_link_codes_driver_id_fkey"
             columns: ["driver_id"]
             isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_payment_info: {
+        Row: {
+          account_holder: string | null
+          bank_name: string | null
+          clabe: string | null
+          driver_id: string
+          notes: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_holder?: string | null
+          bank_name?: string | null
+          clabe?: string | null
+          driver_id: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_holder?: string | null
+          bank_name?: string | null
+          clabe?: string | null
+          driver_id?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_payment_info_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: true
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -2037,19 +2081,27 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          id?: number
+          id?: never
           lat: number
           lng: number
           order_id: string
         }
         Update: {
           created_at?: string
-          id?: number
+          id?: never
           lat?: number
           lng?: number
           order_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "order_location_crumbs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_offers: {
         Row: {
@@ -3741,12 +3793,12 @@ export type Database = {
           fulfillment: string
           id: string
           kind: string
+          needs_review: boolean
           payment_status: string
           platform_fee: number
+          review_distance_m: number
           status: string
           total: number
-          needs_review: boolean
-          review_distance_m: number
         }[]
       }
       app_admin_payment_receipts: {
@@ -3757,6 +3809,18 @@ export type Database = {
           created_at: string
           id: string
           image_path: string
+          is_driver: boolean
+          name: string
+        }[]
+      }
+      app_admin_payouts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_holder: string
+          amount: number
+          bank_name: string
+          clabe: string
+          id: string
           is_driver: boolean
           name: string
         }[]
@@ -3783,6 +3847,15 @@ export type Database = {
       }
       app_admin_register_payment: {
         Args: { p_amount: number; p_id: string }
+        Returns: undefined
+      }
+      app_admin_register_payout: {
+        Args: {
+          p_amount: number
+          p_id: string
+          p_is_driver: boolean
+          p_reference: string
+        }
         Returns: undefined
       }
       app_admin_reinstate_business: {
@@ -4106,12 +4179,12 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: string
       }
-      business_complete_service: {
-        Args: { p_final_amount?: number; p_order_id: string }
-        Returns: undefined
-      }
       business_cancel_respond: {
         Args: { p_accept: boolean; p_order: string }
+        Returns: undefined
+      }
+      business_complete_service: {
+        Args: { p_final_amount?: number; p_order_id: string }
         Returns: undefined
       }
       business_confirm_cash: { Args: { p_orders: string[] }; Returns: number }
@@ -4597,6 +4670,8 @@ export type Database = {
       }
       generate_staff_code: { Args: Record<PropertyKey, never>; Returns: string }
       geo_distance_km: { Args: { a: Json; b: Json }; Returns: number }
+      geo_distance_m: { Args: { a: Json; b: Json }; Returns: number }
+      geo_valid: { Args: { p: Json }; Returns: boolean }
       has_business_permission: {
         Args: { bid: string; perm: string }
         Returns: boolean
