@@ -8,6 +8,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import Svg, { G, Path } from "react-native-svg";
 import Constants from "expo-constants";
+import { HAS_NATIVE_GOOGLE, nativeGoogleIdToken } from "@coco/shared/native/googleSignIn";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { useTheme } from "../hooks/useTheme";
@@ -51,12 +52,23 @@ export const GoogleButton = () => {
 	const { showDialog } = useDialog();
 	const [loading, setLoading] = useState(false);
 
-	// Abre el acceso de Google en el navegador y vuelve a la app con la sesión (la sigue useSessionBootstrap).
+	// En un build sale el inicio nativo de Google; en Expo Go (o sin configurar) se abre la página de Google.
+	// En ambos casos la sesión la sigue useSessionBootstrap.
 	const handleGoogleLogin = async () => {
 		if (loading) return;
 		setLoading(true);
 		const redirectTo = authRedirectUrl();
 		try {
+			if (HAS_NATIVE_GOOGLE) {
+				const token = await nativeGoogleIdToken();
+				if (token === null) return;
+				if (token !== "web") {
+					const { error: tokenError } = await supabase.auth.signInWithIdToken({ provider: "google", token });
+					if (tokenError) throw tokenError;
+					return;
+				}
+			}
+
 			const { data, error } = await supabase.auth.signInWithOAuth({
 				provider: "google",
 				options: { redirectTo, skipBrowserRedirect: true },

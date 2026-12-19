@@ -7,15 +7,16 @@
 const fs = require("fs");
 const path = require("path");
 const { versionFor } = require("../app-version");
+const { withIosGoogle } = require("../ios-google");
 
 module.exports = ({ config }) => {
 	const local = path.join(__dirname, "google-services.json");
 	const googleServicesFile =
 		process.env.GOOGLE_SERVICES_JSON ?? (fs.existsSync(local) ? local : undefined);
 	const { version } = versionFor(config.slug);
-	return {
+	return withIosGoogle({
 		...config,
 		version,
 		android: { ...config.android, googleServicesFile },
-	};
+	});
 };

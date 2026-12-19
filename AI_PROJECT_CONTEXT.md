@@ -742,6 +742,7 @@ Toda librería que no funcione en Expo Go lleva su contraparte, activa solo con 
 | `@rnmapbox/maps` | `shared/native/mapbox` | Recuadro gris con leyenda; tocarlo marca un punto de prueba |
 | `expo-notifications` (push) | `shared/native/notifications` | Sin errores; cada aviso nuevo de `user_notifications` sale arriba (color `notification`) y al tocarlo abre su pantalla |
 | Ubicación en segundo plano (`expo-task-manager`) | `app-driver/src/services/locationTask` | Solo con la app abierta |
+| `@react-native-google-signin/google-signin` (inicio nativo) | `shared/native/googleSignIn` | Página web de Google (también sin `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, y en iOS sin `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`; el plugin de iOS lo agrega `ios-google.js`) |
 
 ---
 
