@@ -12,18 +12,16 @@ interface Props {
 	disabled?: boolean;
 	/** Color del rol de la app (texto e íconos); el fondo es su versión clara. */
 	role: "client" | "business" | "driver";
-	/** Botones al centro en vez de a la izquierda. */
-	centered?: boolean;
 }
 
 /** «Cómo llegar», «Llamar» y «WhatsApp» como botones lado a lado (WhatsApp en verde). */
-export const ContactButtons = ({ onRoute, onCall, onWhatsapp, disabled, role, centered }: Props) => {
+export const ContactButtons = ({ onRoute, onCall, onWhatsapp, disabled, role }: Props) => {
 	const { colors } = useTheme();
 	const fg = role === "client" ? colors.clientBg : role === "driver" ? colors.driverBg : colors.businessBg;
 	const bg = role === "client" ? colors.clientLight : role === "driver" ? colors.infoLight : colors.businessLight;
 	const dim = { opacity: disabled ? 0.5 : 1 };
 	return (
-		<View style={[styles.row, centered && { justifyContent: "center" }]}>
+		<View style={styles.row}>
 			{onRoute && (
 				<TouchableOpacity style={[styles.btn, { backgroundColor: bg }]} onPress={onRoute}>
 					<Ionicons name="navigate-outline" size={18} color={fg} />
@@ -47,6 +45,6 @@ export const ContactButtons = ({ onRoute, onCall, onWhatsapp, disabled, role, ce
 };
 
 const styles = StyleSheet.create({
-	row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+	row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: Spacing.sm },
 	btn: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 });

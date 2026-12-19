@@ -979,6 +979,17 @@ Código hecho; falta compilar build nativo nuevo y probar en dispositivo.
 | S32-UI4 | UI | Visor de fotos: tocar lo oscuro, deslizar hacia abajo, con y sin zoom | Cierra sin zoom; ampliada no cierra con esos gestos; deslizar de lado cambia de foto | UI | ⬜ |
 
 
+### S33 — Cancelación de pedidos y candado de mandados (18-Dic)
+
+| ID | Tipo | Caso | Esperado | Nivel | Estado |
+|---|---|---|---|---|---|
+| S33-HP1 | HP | Cliente cancela un pedido aún sin aceptar, con motivo | Se cancela y avisa al negocio | UI/SQL | ⬜ |
+| S33-BVA1 | BVA | Envío aceptado: «No llegó en el tiempo máximo» a los 89 y 91 min | A los 89 rechaza con aviso; a los 91 cancela y deja reporte en el admin | UI/SQL | ⬜ |
+| S33-HP2 | HP | «De común acuerdo»: el negocio acepta en un caso y rechaza en otro | Acepta: cancelado; rechaza: sigue activo y el cliente recibe aviso | UI | ⬜ |
+| S33-NEG1 | NEG | «Otro motivo» o pedido con anticipo | El pedido sigue activo, el reporte llega a app-admin como «Pedido de …» y no se cierra solo | UI/SQL | ⬜ |
+| S33-NEG2 | NEG | Recoger en tienda aceptado | No ofrece el motivo de atraso | UI | ⬜ |
+| S33-HP3 | HP | Mandado: cancelar antes y después de que el repartidor inicie | Antes libre; después pide motivo del catálogo | UI | ⬜ |
+
 ## 7. Matriz de cobertura por tipo de caso
 
 Dónde se ejerce cada tipo (para detectar huecos entre sesiones):
@@ -1309,7 +1320,7 @@ Nota: sin fecha de apertura (o con la apertura pausada) se cobra todo desde la m
 - [ ] Hasta 4 fotos extra por producto y foto opcional por modificador (`modifier_options.image_url`); formulario `ProductOptionsFields.tsx` / `productOptionsForm.ts` y lógica `shared/core/productOptions.ts`.
 - [ ] Encargo con `lead_time_hours` (1 a 720): el cliente elige fecha y hora dentro del horario hasta 60 días y puede encargar con el negocio cerrado.
 - [ ] Anticipo opcional del encargo (`businesses.preorder_deposit_percent` de 0 a 50 sobre el subtotal, en Cobros y cuenta), pagado por transferencia como el apartado de citas; al confirmar el negocio, el total queda en lo que falta cobrar.
-- [ ] Cancelación de encargos: el cliente no puede cancelar solo un encargo; si cancela el negocio queda devolución pendiente; cerrar el negocio no cancela encargos.
+- [ ] Cancelación de encargos: el cliente cancela un encargo según S33 (con anticipo lo revisa soporte); si cancela el negocio queda devolución pendiente; cerrar el negocio no cancela encargos.
 - [ ] Adjuntos genéricos por producto (`products.attachment_label`, `products.attachment_required`): el cliente elige hasta 10 archivos PDF o imagen de 5 MB en la página del producto, ve cuáles van en cada renglón del carrito y puede reutilizar uno ya elegido; se suben al confirmar a `customers/{uid}/attachments/{id}/item.ext` y quedan en `order_items.attachment_label`/`attachment_paths`; compatibilidad con `orders.attachment_path` (`file.ext`).
 - [ ] Borrado de adjuntos 7 días después de entregado o cancelado (Edge Function `supabase/functions/purge-attachments`, cron diario).
 - [ ] Farmacia rechaza cancelando el pedido con motivo.

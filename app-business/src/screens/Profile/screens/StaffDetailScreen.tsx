@@ -177,6 +177,6 @@ const styles = StyleSheet.create({
 	content: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, gap: Spacing.sm },
 	group: { marginTop: Spacing.md, gap: Spacing.xs },
 	groupTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	buttons: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.lg },
+	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm, marginTop: Spacing.lg },
 	buttonItem: { flex: 1 },
 });

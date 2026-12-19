@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import type { ProblemKind } from "@/hooks/useDriverActions";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { formatScheduled } from "@coco/shared/utils/scheduleSlots";
@@ -443,7 +444,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					<DistanceText km={fromBusiness} state={locState} hasTarget={isValidGeo(order.businessLocation)} />
 					<ContactButtons
 						role="driver"
-						centered
 						onRoute={
 							order.businessAddress || order.businessLocation
 								? () => setRouteTo(businessTarget)
@@ -483,7 +483,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							<DistanceText km={fromClient} state={locState} hasTarget={isValidGeo(order.deliveryLocation)} />
 							<ContactButtons
 								role="driver"
-								centered
 								onRoute={() => setRouteTo(clientTarget)}
 								onCall={order.clientPhone ? () => call(order.clientPhone) : undefined}
 								onWhatsapp={order.clientPhone ? () => chat(order.clientPhone) : undefined}
@@ -828,7 +827,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										</Text>
 										<ContactButtons
 											role="driver"
-											centered
 											onCall={() => call(order.businessPhone)}
 											onWhatsapp={() => chat(order.businessPhone)}
 										/>
@@ -981,82 +979,64 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						/>
 					)}
 					{offer && (
-						<PrimaryButton
-							title={errand ? "Aceptar mandado": "Aceptar pedido"}
-							rightLabel={formatMoney(
-								errand ? order.deliveryCost : driverShare(order),
-							)}
-							leftIcon="timer-outline"
-							leftLabel={
-								remaining !== null ? formatCountdown(remaining) : undefined
-							}
-							loading={busy}
-							onPress={() =>
-								confirm(
-									errand ? "Aceptar mandado" : "Aceptar pedido",
-									errand
-										? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
-												order.subtotal > 0
-													? order.errandPayment === "driver_picks_up"
-														? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
-														: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
-													: ""
-											}.`
-										: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
-									() => acceptOffer(order.id),
-								)
-							}
-						/>
-					)}
-
-					{offer && errand && (
-						<View style={{ gap: Spacing.xs }}>
-							{order.myCounteroffer !== undefined ? (
-								<>
-									<Text
-										style={{
-											color: colors.textSecondaryLight,
-											textAlign: "center",
-											fontSize: FontSize.sm,
-										}}
-									>
-										Tu propuesta de {formatMoney(order.myCounteroffer)} espera la
-										respuesta del cliente.
+						<>
+							{/* Cuánto ganas y cuánto queda para decidir, encima de los botones. */}
+							<View style={styles.offerSummary}>
+								<View style={{ flex: 1 }}>
+									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+										{errand ? "Tarifa" : "Tu parte"}
 									</Text>
-									<TouchableOpacity
-										style={styles.secondary}
-										disabled={busy}
+									<Text style={[styles.offerAmount, { color: colors.textPrimaryLight }]}>
+										{formatMoney(errand ? order.deliveryCost : driverShare(order))}
+									</Text>
+								</View>
+								{remaining !== null && (
+									<View style={[styles.offerTimer, { backgroundColor: colors.warningLight }]}>
+										<Ionicons name="timer-outline" size={18} color={colors.warning} />
+										<Text style={[styles.strong, { color: colors.textPrimaryLight, fontVariant: ["tabular-nums"] }]}>{formatCountdown(remaining)}</Text>
+									</View>
+								)}
+							</View>
+							{errand && order.myCounteroffer !== undefined && (
+								<Text style={{ color: colors.textSecondaryLight, textAlign: "center", fontSize: FontSize.sm }}>
+									Tu propuesta de {formatMoney(order.myCounteroffer)} espera la respuesta del cliente.
+								</Text>
+							)}
+							<View style={styles.buttonRow}>
+								{errand && (
+									<SecondaryButton
+										style={styles.rowButton}
+										title={order.myCounteroffer !== undefined ? "Retirar propuesta" : "Contraofertar"}
+										disabled={busy || (order.myCounteroffer === undefined && !trip)}
 										onPress={() =>
-											run(() => withdrawCounterOffer(order.id))
+											order.myCounteroffer !== undefined
+												? run(() => withdrawCounterOffer(order.id))
+												: setCountering(true)
 										}
-									>
-										<Text
-											style={{
-												color: colors.error,
-												fontWeight: FontWeight.semibold,
-											}}
-										>
-											Retirar propuesta
-										</Text>
-									</TouchableOpacity>
-								</>
-							) : (
-								<TouchableOpacity
-									style={styles.secondary}
-									disabled={busy || !trip}
-									onPress={() => setCountering(true)}
-								>
-									<Text
-										style={{
-											color: colors.driverBg,
-											fontWeight: FontWeight.semibold,
-										}}
-									>
-										Contraofertar tarifa
-									</Text>
-								</TouchableOpacity>
-							)}
-						</View>
+									/>
+								)}
+								<PrimaryButton
+									style={styles.rowButton}
+									title={errand ? "Aceptar mandado" : "Aceptar pedido"}
+									loading={busy}
+								onPress={() =>
+									confirm(
+										errand ? "Aceptar mandado" : "Aceptar pedido",
+										errand
+											? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
+													order.subtotal > 0
+														? order.errandPayment === "driver_picks_up"
+															? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
+															: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
+														: ""
+												}.`
+											: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
+										() => acceptOffer(order.id),
+									)
+								}
+								/>
+							</View>
+						</>
 					)}
 				</View>
 			)}
@@ -1241,7 +1221,6 @@ const styles = StyleSheet.create({
 		padding: Spacing.sm,
 		gap: 2,
 	},
-	secondary: { alignItems: "center", padding: Spacing.md },
 	headerButton: {
 		height: 44,
 		width: 44,
@@ -1254,12 +1233,15 @@ const styles = StyleSheet.create({
 	headerButtonWide: { width: "auto", paddingHorizontal: Spacing.md },
 	outlinedWide: { width: "auto", paddingHorizontal: Spacing.md },
 	buttonRow: {
-		flexDirection: "row",
+		flexDirection: "row", justifyContent: "center", alignSelf: "center",
 		gap: Spacing.sm,
 		width: "100%",
 		maxWidth: 420,
 	},
 	rowButton: { flex: 1, width: "auto" },
+	offerSummary: { flexDirection: "row", alignItems: "center", alignSelf: "center", width: "100%", maxWidth: 420, gap: Spacing.sm },
+	offerAmount: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
+	offerTimer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 104, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 	outlined: {
 		width: 48,
 		alignItems: "center",

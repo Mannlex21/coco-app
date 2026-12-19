@@ -24,7 +24,7 @@ import {
 import {
 	fetchDriverLinks,
 	fetchDriverOrders,
-	fetchDriverStats,
+	fetchDriverAvailability, fetchDriverRating, fetchDriverStats,
 } from "@/hooks/driverData";
 import { useDailyGoal } from "@/hooks/useDailyGoal";
 import { useDriverApproval } from "@/hooks/useDriverApproval";
@@ -119,15 +119,23 @@ export const DashboardScreen = () => {
 		setRefreshing(true);
 		try {
 			const store = useDriverStore.getState();
-			const [result, linksResult, statsResult] = await Promise.all([
+			// Todo lo que pinta el inicio: pedidos y ofertas, vínculos, estadísticas, calificación,
+			// disponibilidad, aprobación y vehículos.
+			const [result, linksResult, statsResult, ratingResult, availability] = await Promise.all([
 				fetchDriverOrders(supabase),
 				fetchDriverLinks(supabase, user.id),
 				fetchDriverStats(supabase),
+				fetchDriverRating(supabase),
+				fetchDriverAvailability(supabase, user.id),
+				reloadApproval(),
+				reloadVehicles(),
 			]);
 			store.setOrders(result.orders);
 			store.setHistoryDone(result.historyDone);
 			store.setLinks(linksResult);
 			store.setStats(statsResult);
+			store.setRating(ratingResult);
+			store.setAvailability(availability.isOnline, availability.independentMode);
 		} catch {
 			fail("No se pudo actualizar. Revisa tu conexión.");
 		} finally {
@@ -317,6 +325,84 @@ export const DashboardScreen = () => {
 	// Peso aproximado de cada tarjeta (1 ≈ 100 px de alto); el efectivo a veces no se muestra y la entrega en curso crece con los pedidos.
 	const parts = splitColumns(cards as ReactElement[], { status: 1.5, cash: 0.7, active: 1 + 1.4 * activeOrders.length, stats: 3, goal: 1.8 }, columns);
 
+	const ratingCard = (
+		<TouchableOpacity
+			activeOpacity={0.8}
+			onPress={() => navigation.navigate("Reviews")}
+			style={[styles.ratingCard, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+		>
+			<Text style={[styles.ratingTitle, { color: colors.textPrimaryLight }]}>Calificación</Text>
+			<View style={styles.ratingRow}>
+				<Text style={[styles.ratingHero, { color: colors.textPrimaryLight }]}>{rating?.average?.toFixed(1) ?? "—"}</Text>
+				<View style={{ flex: 1, gap: 4 }}>
+					<View style={{ flexDirection: "row" }}>
+						{[1, 2, 3, 4, 5].map((s) => (
+							<Ionicons key={s} name={s <= Math.round(rating?.average ?? 0) ? "star" : "star-outline"} size={14} color={colors.warning} />
+						))}
+					</View>
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+						{countOf(rating?.total ?? 0, "calificación", "calificaciones")}
+					</Text>
+				</View>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Ver comentarios</Text>
+				<Ionicons name="chevron-forward" size={16} color={colors.textSecondaryLight} />
+			</View>
+		</TouchableOpacity>
+	);
+
+	const banners = (
+		<>
+			{invitations > 0 && (
+				<TouchableOpacity
+					style={[
+						styles.banner,
+						{
+							backgroundColor: colors.warningLight,
+							borderColor: colors.warning,
+						},
+					]}
+					onPress={() => navigation.navigate("Businesses")}
+					activeOpacity={0.8}
+				>
+					<Ionicons name="mail-unread-outline" size={22} color={colors.warning} />
+					<Text style={[styles.bannerText, { color: colors.textPrimaryLight }]}>
+						Tienes {invitations}{" "}
+						{invitations === 1
+							? "invitación pendiente"
+							: "invitaciones pendientes"}
+					</Text>
+					<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+				</TouchableOpacity>
+			)}
+
+			{/* Ofertas */}
+			{offers.length > 0 && (
+				<TouchableOpacity
+					style={[
+						styles.banner,
+						{
+							backgroundColor: colors.driverBg,
+							borderColor: colors.driverBg,
+						},
+					]}
+					onPress={() =>
+						navigation.navigate("Pedidos", { tab: "offers", at: Date.now() })
+					}
+					activeOpacity={0.85}
+				>
+					<Ionicons name="megaphone" size={22} color={colors.textOnPrimary} />
+					<Text style={[styles.bannerText, { color: colors.textOnPrimary }]}>
+						{offers.length}{" "}
+						{offers.length === 1
+							? "pedido disponible"
+							: "pedidos disponibles"}
+					</Text>
+					<Ionicons name="chevron-forward" size={18} color={colors.textOnPrimary} />
+				</TouchableOpacity>
+			)}
+		</>
+	);
+
 	return (
 		<View
 			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
@@ -339,88 +425,26 @@ export const DashboardScreen = () => {
 					/>
 				}
 			>
-				<TouchableOpacity
-					activeOpacity={0.8}
-					onPress={() => navigation.navigate("Reviews")}
-					style={[styles.ratingCard, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-				>
-					<Text style={[styles.ratingTitle, { color: colors.textPrimaryLight }]}>Calificación</Text>
-					<View style={styles.ratingRow}>
-						<Text style={[styles.ratingHero, { color: colors.textPrimaryLight }]}>{rating?.average?.toFixed(1) ?? "—"}</Text>
-						<View style={{ flex: 1, gap: 4 }}>
-							<View style={{ flexDirection: "row" }}>
-								{[1, 2, 3, 4, 5].map((s) => (
-									<Ionicons key={s} name={s <= Math.round(rating?.average ?? 0) ? "star" : "star-outline"} size={14} color={colors.warning} />
-								))}
-							</View>
-							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-								{countOf(rating?.total ?? 0, "calificación", "calificaciones")}
-							</Text>
-						</View>
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Ver comentarios</Text>
-						<Ionicons name="chevron-forward" size={16} color={colors.textSecondaryLight} />
-					</View>
-				</TouchableOpacity>
-
-				{invitations > 0 && (
-					<TouchableOpacity
-						style={[
-							styles.banner,
-							{
-								backgroundColor: colors.warningLight,
-								borderColor: colors.warning,
-							},
-						]}
-						onPress={() => navigation.navigate("Businesses")}
-						activeOpacity={0.8}
-					>
-						<Ionicons name="mail-unread-outline" size={22} color={colors.warning} />
-						<Text style={[styles.bannerText, { color: colors.textPrimaryLight }]}>
-							Tienes {invitations}{" "}
-							{invitations === 1
-								? "invitación pendiente"
-								: "invitaciones pendientes"}
-						</Text>
-						<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
-					</TouchableOpacity>
-				)}
-
-				{/* Ofertas */}
-				{offers.length > 0 && (
-					<TouchableOpacity
-						style={[
-							styles.banner,
-							{
-								backgroundColor: colors.driverBg,
-								borderColor: colors.driverBg,
-							},
-						]}
-						onPress={() =>
-							navigation.navigate("Pedidos", { tab: "offers", at: Date.now() })
-						}
-						activeOpacity={0.85}
-					>
-						<Ionicons name="megaphone" size={22} color={colors.textOnPrimary} />
-						<Text style={[styles.bannerText, { color: colors.textOnPrimary }]}>
-							{offers.length}{" "}
-							{offers.length === 1
-								? "pedido disponible"
-								: "pedidos disponibles"}
-						</Text>
-						<Ionicons name="chevron-forward" size={18} color={colors.textOnPrimary} />
-					</TouchableOpacity>
-				)}
-
 				{columns === 1 ? (
-					cards
+					// Celular: En línea, efectivo por entregar, calificación y luego lo demás.
+					<>
+						{cards.slice(0, 2)}
+						{ratingCard}
+						{banners}
+						{cards.slice(2)}
+					</>
 				) : (
-					<View style={styles.columns}>
-						{parts.map((part, c) => (
-							<View key={c} style={styles.column}>
-								{part}
-							</View>
-						))}
-					</View>
+					<>
+						{ratingCard}
+						{banners}
+						<View style={styles.columns}>
+							{parts.map((part, c) => (
+								<View key={c} style={styles.column}>
+									{part}
+								</View>
+							))}
+						</View>
+					</>
 				)}
 			</ScrollView>
 		</View>

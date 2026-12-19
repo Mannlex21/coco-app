@@ -4046,6 +4046,10 @@ export type Database = {
         Args: { p_final_amount?: number; p_order_id: string }
         Returns: undefined
       }
+      business_cancel_respond: {
+        Args: { p_accept: boolean; p_order: string }
+        Returns: undefined
+      }
       business_confirm_cash: { Args: { p_orders: string[] }; Returns: number }
       business_confirm_refund: {
         Args: { p_evidence_url: string; p_order_id: string }
@@ -4155,6 +4159,10 @@ export type Database = {
       can_write_media: { Args: { p_name: string }; Returns: boolean }
       cancel_errand: {
         Args: { p_code?: string; p_order_id: string; p_reason: string }
+        Returns: string
+      }
+      client_cancel_order: {
+        Args: { p_code?: string; p_order: string; p_reason?: string }
         Returns: string
       }
       client_cancel_service: {

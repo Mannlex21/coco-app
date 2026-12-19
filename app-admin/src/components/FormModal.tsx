@@ -331,6 +331,6 @@ const styles = StyleSheet.create({
 	chip: { borderWidth: 1, borderRadius: BorderRadius.md, paddingVertical: 8, paddingHorizontal: Spacing.md },
 	chipText: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
 	error: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
-	buttons: { flexDirection: "row", gap: Spacing.sm, paddingTop: Spacing.xs },
+	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm, paddingTop: Spacing.xs },
 	flex: { flex: 1 },
 });

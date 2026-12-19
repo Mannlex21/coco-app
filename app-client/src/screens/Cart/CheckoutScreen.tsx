@@ -1,7 +1,7 @@
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	Keyboard,
-	KeyboardAvoidingView,
 	Linking,
 	ActivityIndicator,
 	ScrollView,
@@ -219,7 +219,7 @@ export const CheckoutScreen = () => {
 
 	return (
 		<View style={styles.flex}>
-		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
 			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
 				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{business.name}</Text>
@@ -395,7 +395,7 @@ export const CheckoutScreen = () => {
 				</Block>
 			</ScrollView>
 
-			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
+			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 				{problem && (
 					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 						{problem}
@@ -446,7 +446,7 @@ export const CheckoutScreen = () => {
 					setPickerOpen(false);
 				}}
 			/>
-		</KeyboardAvoidingView>
+		</SoftKeyboardAvoidingView>
 		{loader}
 		</View>
 	);
@@ -490,5 +490,5 @@ const styles = StyleSheet.create({
 	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
 	sep: { height: StyleSheet.hairlineWidth },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
-	footer: { padding: Spacing.lg, gap: Spacing.sm, borderTopWidth: 1 },
+	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, gap: Spacing.sm, borderTopWidth: 1 },
 });

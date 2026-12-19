@@ -83,16 +83,16 @@ export const BillingScreen = ({ navigation }: any) => {
 						))
 					)}
 
-					{data.reports.length > 0 && <SectionTitle>Reportes de mandados, fletes y esperas</SectionTitle>}
+					{data.reports.length > 0 && <SectionTitle>Reportes de pedidos, mandados, fletes y esperas</SectionTitle>}
 					{data.reports.map((r) => (
 						<Card key={`${r.kind}-${r.id}`}>
 							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
-								{r.kind === "errand" ? `Mandado de ${r.client_name ?? "cliente"} con ${r.driver_name}` : r.kind === "load" ? `${r.driver_name}: la carga no coincide` : `${r.client_name ?? "Cliente"} reportó a ${r.driver_name}`}
+								{r.kind === "order" ? `Pedido de ${r.client_name ?? "cliente"}` : r.kind === "errand" ? `Mandado de ${r.client_name ?? "cliente"} con ${r.driver_name}` : r.kind === "load" ? `${r.driver_name}: la carga no coincide` : `${r.client_name ?? "Cliente"} reportó a ${r.driver_name}`}
 							</Text>
 							<InfoLine label="Detalle" value={r.note} />
 							<InfoLine label="Fecha" value={fmtDateTime(r.happened_at)} />
 							{!!r.photo && <ReceiptThumb src={r.photo} label="Foto" />}
-							{r.kind === "errand" && (
+							{(r.kind === "errand" || r.kind === "order") && (
 								<ActionBar>
 									<ActionButton
 										label="Cerrar reporte"
@@ -104,16 +104,16 @@ export const BillingScreen = ({ navigation }: any) => {
 										}}
 									/>
 									<ActionButton
-										label="Cancelar mandado"
+										label={r.kind === "order" ? "Cancelar pedido" : "Cancelar mandado"}
 										icon="close"
 										tone="error"
 										disabled={busy}
 										onPress={() =>
 											confirm({
-												title: "Cancelar mandado",
-												message: "Si el mandado sigue activo se cancela y se avisa al cliente.",
+												title: r.kind === "order" ? "Cancelar pedido" : "Cancelar mandado",
+												message: "Si sigue activo se cancela y se avisa al cliente.",
 												intent: "error",
-												confirmText: "Cancelar mandado",
+												confirmText: r.kind === "order" ? "Cancelar pedido" : "Cancelar mandado",
 												action: () => resolveErrandReport(r.id, true),
 												onDone: reload,
 											})

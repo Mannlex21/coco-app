@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
 	section: { gap: Spacing.sm },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	card: { borderRadius: BorderRadius.lg, borderWidth: 1, padding: Spacing.md, gap: Spacing.sm },
-	row: { flexDirection: "row", gap: Spacing.sm },
+	row: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
 	rowButton: { flex: 1 },
 	codeBox: { borderRadius: BorderRadius.lg, borderWidth: 1, alignItems: "center", paddingVertical: Spacing.xl },
 	code: { fontSize: FontSize.hero, fontWeight: FontWeight.black, letterSpacing: 4 },

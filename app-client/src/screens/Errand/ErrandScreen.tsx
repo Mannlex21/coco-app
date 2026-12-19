@@ -1,7 +1,7 @@
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useRef, useState } from "react";
 import {
 	Keyboard,
-	KeyboardAvoidingView,
 	ActivityIndicator,
 	Image,
 	ScrollView,
@@ -181,7 +181,7 @@ export const ErrandScreen = () => {
 	};
 
 	return (
-		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Pedir un mandado" onBack={() => navigation.goBack()} />
 			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
 				{/* En tablet ancha: el mandado a la izquierda; el dinero y el resumen a la derecha. */}
@@ -416,7 +416,7 @@ export const ErrandScreen = () => {
 				</FormColumns>
 			</ScrollView>
 
-			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
+			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 				{problem && (
 					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 						{problem}
@@ -449,7 +449,7 @@ export const ErrandScreen = () => {
 				}}
 			/>
 			<CocoLoader overlay visible={submitting} color={colors.clientBg} label="Publicando tu mandado…" />
-		</KeyboardAvoidingView>
+		</SoftKeyboardAvoidingView>
 	);
 };
 
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
 	sumRow: { flexDirection: "row", justifyContent: "space-between" },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	photo: { width: 72, height: 72, borderRadius: BorderRadius.sm },
-	footer: { padding: Spacing.lg, gap: Spacing.sm, borderTopWidth: 1 },
+	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, gap: Spacing.sm, borderTopWidth: 1 },
 	// En tablet el botón no se estira de lado a lado.
 	submit: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 });

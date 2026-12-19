@@ -719,7 +719,7 @@ export const listFeeAlerts = () => call<FeeAlert[]>("app_admin_fee_alerts");
 
 export interface DriverReport {
 	id: string;
-	kind: "load" | "wait" | "errand";
+	kind: "load" | "wait" | "errand" | "order";
 	order_id: string;
 	driver_name: string;
 	client_name: string | null;

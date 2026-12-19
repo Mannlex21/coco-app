@@ -1,6 +1,6 @@
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import {
 	ActivityIndicator,
-	KeyboardAvoidingView,
 	FlatList,
 	StyleSheet,
 	TouchableOpacity,
@@ -56,7 +56,7 @@ export const CartScreen = () => {
 		});
 
 	return (
-		<KeyboardAvoidingView behavior="padding" style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title={isService ? "Por agendar" : "Tu carrito"} onBack={() => navigation.goBack()} />
 			{cart.length === 0 ? (
 				<EmptyState
@@ -121,7 +121,7 @@ export const CartScreen = () => {
 							/>
 						}
 					/>
-					<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
+					<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 						<View style={styles.totalRow}>
 							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
 							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
@@ -149,7 +149,7 @@ export const CartScreen = () => {
 					</View>
 				</>
 			)}
-		</KeyboardAvoidingView>
+		</SoftKeyboardAvoidingView>
 	);
 };
 
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
 	lineBottom: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: Spacing.md },
 	stepper: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	qty: { fontSize: FontSize.md, fontWeight: FontWeight.bold, minWidth: 22, textAlign: "center" },
-	footer: { padding: Spacing.lg, gap: Spacing.sm, borderTopWidth: 1 },
+	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, gap: Spacing.sm, borderTopWidth: 1 },
 	totalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 	total: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

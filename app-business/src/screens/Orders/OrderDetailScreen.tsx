@@ -39,6 +39,7 @@ import {
 import {
 	EmptyState,
 	PrimaryButton,
+	SecondaryButton,
 	ServiceSlotPicker,
 	ScreenHeader,
 } from "@coco/shared/components";
@@ -104,6 +105,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		offerToIndependents,
 		assignLeastBusyDriver,
 		reportTransitProblem,
+		respondCancelRequest,
 		releaseDriver,
 		fetchOwnDrivers,
 	} = useOrders();
@@ -396,6 +398,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					)}
 				</View>
 
+				{canCancelOrders && !!order.cancelRequestedAt && ["accepted", "assigned", "in_transit"].includes(order.status) && (
+					<View style={{ gap: Spacing.sm }}>
+						<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
+							El cliente pide cancelar este pedido.
+						</Text>
+						<View style={styles.pairRow}>
+							<SecondaryButton title="Rechazar" style={styles.pairPrimary} onPress={() => run(() => respondCancelRequest(order.id, false))} />
+							<PrimaryButton title="Aceptar cancelación" style={{ ...styles.pairPrimary, backgroundColor: colors.error }} onPress={() => run(() => respondCancelRequest(order.id, true))} />
+						</View>
+					</View>
+				)}
 				{order.status === "cancelled" && (
 					<Card
 						colors={colors}
@@ -618,7 +631,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					)}
 					{!isPending && <ContactButtons
 						role="business"
-						centered
 						onRoute={
 							hasDriver || order.servicePlace === "at_client"
 								? () => setRouteTo({ location: order.deliveryLocation, text: order.deliveryAddress })
@@ -814,7 +826,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						{order.driverPhone ? (
 							<ContactButtons
 								role="business"
-								centered
 								onCall={() => Linking.openURL(`tel:${order.driverPhone}`)}
 								onWhatsapp={() => Linking.openURL(whatsappUrl(order.driverPhone!))}
 							/>
@@ -1400,7 +1411,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 	},
 	tileRow: { flexDirection: "row", gap: Spacing.sm, width: "100%", maxWidth: 420 },
-	pairRow: { flexDirection: "row", gap: Spacing.sm, width: "100%", maxWidth: 420 },
+	pairRow: { flexDirection: "row", justifyContent: "center", alignSelf: "center", gap: Spacing.sm, width: "100%", maxWidth: 420 },
 	headerButton: {
 		height: 44,
 		width: 44,

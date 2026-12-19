@@ -479,6 +479,13 @@ export const useClientActions = () => {
 		return data as "cancelled" | "requested" | "review";
 	};
 
+	const cancelOrder = async (orderId: string, reason: string, code?: string) => {
+		const { data, error } = await supabase.rpc("client_cancel_order", { p_order: orderId, p_reason: reason, p_code: code });
+		if (error) throw error;
+		await reload(orderId);
+		return data as "cancelled" | "requested" | "review";
+	};
+
 	const reportErrand = async (orderId: string, note: string) => {
 		const { error } = await supabase.rpc("client_report_errand", { p_order: orderId, p_note: note });
 		if (error) throw error;
@@ -499,5 +506,5 @@ export const useClientActions = () => {
 		return (data as string | null) ?? null;
 	};
 
-	return { createOrder, bookService, createErrand, cancelErrand, reportErrand, respondCounteroffer, cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, reload };
+	return { createOrder, bookService, createErrand, cancelErrand, cancelOrder, reportErrand, respondCounteroffer, cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, reload };
 };

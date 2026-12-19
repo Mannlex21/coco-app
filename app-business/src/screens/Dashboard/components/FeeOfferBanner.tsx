@@ -11,7 +11,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 type Offer = { percent: number; ends_at: string | null };
 
 /** Aviso al dueño de su periodo gratis o descuento vigente en la comisión de Coco. */
-export const FeeOfferBanner = () => {
+export const FeeOfferBanner = ({ refreshKey }: { refreshKey?: number }) => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const businessId = useAppStore((s) => s.activeBusiness?.id);
@@ -28,7 +28,7 @@ export const FeeOfferBanner = () => {
 		return () => {
 			alive = false;
 		};
-	}, [supabase, businessId, isOwner]);
+	}, [supabase, businessId, isOwner, refreshKey]);
 
 	if (!isOwner || !offer || offer.businessId !== businessId) return null;
 

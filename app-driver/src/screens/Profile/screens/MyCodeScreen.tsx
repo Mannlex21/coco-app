@@ -112,7 +112,7 @@ export const MyCodeScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.md },
-	buttons: { flexDirection: "row", gap: Spacing.sm, width: "100%", maxWidth: 420, alignSelf: "center" },
+	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm, width: "100%", maxWidth: 420, alignSelf: "center" },
 	flex: { flex: 1 },
 	codeBox: {
 		borderRadius: BorderRadius.lg,

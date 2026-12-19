@@ -318,6 +318,18 @@ export const useOrders = () => {
 			cancellation_reason: reason.trim(),
 		});
 
+	// El cliente pide cancelar de común acuerdo: el negocio acepta o rechaza.
+	const respondCancelRequest = async (orderId: string, accept: boolean) => {
+		setFunctionLoading("action", true);
+		try {
+			const { error: rpcError } = await supabase.rpc("business_cancel_respond", { p_order: orderId, p_accept: accept });
+			await refreshOrder(orderId);
+			if (rpcError) throw rpcError;
+		} finally {
+			setFunctionLoading("action", false);
+		}
+	};
+
 	// El repartidor no entrega un pedido en camino: el negocio lo libera (para enviarlo de nuevo) o lo cancela.
 	const reportTransitProblem = async (
 		orderId: string,
@@ -442,6 +454,7 @@ export const useOrders = () => {
 		offerToIndependents,
 		assignLeastBusyDriver,
 		reportTransitProblem,
+		respondCancelRequest,
 		releaseDriver,
 		fetchOwnDrivers,
 	};

@@ -176,6 +176,6 @@ const styles = StyleSheet.create({
 	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.sm },
 	strong: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	sub: { fontSize: FontSize.sm },
-	actions: { flexDirection: "row", gap: Spacing.sm },
+	actions: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
 	action: { flex: 1 },
 });

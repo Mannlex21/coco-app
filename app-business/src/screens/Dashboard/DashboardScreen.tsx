@@ -1,8 +1,10 @@
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
-import React, { type ReactElement } from "react";
+import React, { useState, type ReactElement } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl, useWindowDimensions } from "react-native";
 import { Spacing } from "@coco/shared/config/theme";
 import { useBusiness } from "@coco/shared/hooks";
+import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
+import { useOrders } from "@coco/shared/hooks/supabase/useOrders";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
@@ -23,7 +25,23 @@ import { splitColumns } from "@coco/shared/utils/splitColumns";
 export const DashboardScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
-	const { onRefresh, loadings } = useBusiness();
+	const { onRefresh: reloadBusinesses } = useBusiness();
+	const { fetchOrders } = useOrders();
+	const { refresh: reloadMemberships } = useMyStaffMemberships();
+	const [refreshing, setRefreshing] = useState(false);
+	// Cambia en cada recarga: lo usan las tarjetas que consultan por su cuenta.
+	const [refreshKey, setRefreshKey] = useState(0);
+
+	// Todas las tarjetas: negocio (estado y calificación), pedidos (ventas, pendientes, efectivo), permisos y oferta.
+	const onRefresh = async () => {
+		setRefreshing(true);
+		try {
+			await Promise.all([reloadBusinesses(), fetchOrders(), reloadMemberships()]);
+			setRefreshKey((k) => k + 1);
+		} finally {
+			setRefreshing(false);
+		}
+	};
 	const canOrders = usePermission("orders_view");
 	const canSales = usePermission("sales_view");
 	const canReviews = usePermission("reviews_view");
@@ -33,7 +51,7 @@ export const DashboardScreen = () => {
 	// Tarjetas en el orden de siempre; en tablet se reparten en columnas contiguas (2, o 3 si hay mucho ancho).
 	const cards = [
 		<StatusCard key="status" />,
-		<FeeOfferBanner key="offer" />,
+		<FeeOfferBanner key="offer" refreshKey={refreshKey} />,
 		canOrders && <PendingOrdersCard key="pending" />,
 		canOrders && <BusinessCashDue key="cash" />,
 		canSales && <SummaryCards key="summary" />,
@@ -54,7 +72,7 @@ export const DashboardScreen = () => {
 				contentContainerStyle={[styles.content, { paddingBottom: tabClearance }]}
 				refreshControl={
 					<RefreshControl
-						refreshing={loadings.refresh}
+						refreshing={refreshing}
 						onRefresh={onRefresh}
 						colors={[colors.businessBg]}
 						tintColor={colors.businessBg}

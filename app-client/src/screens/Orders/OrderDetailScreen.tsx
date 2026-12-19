@@ -79,7 +79,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
-	const { cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, cancelErrand, reportErrand, respondCounteroffer } = useClientActions();
+	const { cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, cancelErrand, cancelOrder, reportErrand, respondCounteroffer } = useClientActions();
 	const isErrand = order.kind === "errand";
 	const searching = isErrand && order.status === "accepted" && !order.driverId;
 	const { offers } = useCounteroffers(order.id, searching);
@@ -203,6 +203,24 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 		isErrand && order.status === "delivered" && !!order.driverId && !!trip && !trip.reported &&
 		Date.now() - (order.deliveredAt ?? order.createdAt).getTime() < 48 * 3600_000;
 
+	// Pedido a negocio: libre mientras no lo aceptan; después solo con motivo.
+	const canCancelOrder =
+		!isErrand && !isService && !order.cancelRequestedAt &&
+		["pending", "accepted", "assigned", "in_transit"].includes(order.status);
+	const businessReasons = [
+		...(order.fulfillment === "delivery" ? [{ id: "overdue", label: "No llegó en el tiempo máximo" }] : []),
+		{ id: "mutual", label: "De común acuerdo con el negocio" },
+		{ id: "other", label: "Otro motivo (lo revisa soporte)" },
+	];
+
+	const afterCancel = (result: "cancelled" | "requested" | "review") => {
+		if (result === "requested") {
+			showDialog({ title: "Solicitud enviada", message: isErrand ? "El repartidor debe confirmar la cancelación." : "El negocio debe confirmar la cancelación.", intent: "info" });
+		} else if (result === "review") {
+			showDialog({ title: "Lo revisaremos", message: `Tu solicitud llegó a soporte. Mientras tanto el ${isErrand ? "mandado" : "pedido"} sigue activo.`, intent: "info" });
+		}
+	};
+
 	const openLockedCancel = async () => {
 		const { data, error } = await supabase.from("errand_cancel_reasons").select("code, label, rule").eq("active", true).order("position");
 		if (error) return showDialog({ title: "No se pudo cargar", message: error.message, intent: "error" });
@@ -214,11 +232,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 		run(async () => {
 			const result = await cancelErrand(order.id, note, code);
 			await reloadTrip();
-			if (result === "requested") {
-				showDialog({ title: "Solicitud enviada", message: "El repartidor debe confirmar la cancelación.", intent: "info" });
-			} else if (result === "review") {
-				showDialog({ title: "Lo revisaremos", message: "Tu solicitud llegó a soporte. Mientras tanto el mandado sigue activo.", intent: "info" });
-			}
+			afterCancel(result);
 		}, "No se pudo cancelar");
 
 	const answerOffer = (offerId: string, accept: boolean) =>
@@ -234,7 +248,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const whatsapp = (phone?: string) => phone && Linking.openURL(`https://wa.me/52${phone.replace(/\D/g, "").slice(-10)}`);
 
 	const canRate = order.status === "delivered" && !rated && (!isErrand || !!order.driverId);
-	const hasFooter = canCancelErrand || canRate || canCancelService || canReport || canReportErrand;
+	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService || canReport || canReportErrand;
 
 	return (
 		<View style={styles.flex}>
@@ -532,9 +546,12 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			{!isErrand && (
 			<Section title="Contactar al negocio">
 				<ContactButtons role="client" onCall={() => call(bizPhone)} onWhatsapp={() => whatsapp(bizPhone)} disabled={!bizPhone} />
+				{!!order.cancelRequestedAt && order.status !== "cancelled" && order.status !== "delivered" && (
+					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>Esperando que el negocio confirme la cancelación.</Text>
+				)}
 				{!isService && open && (
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Para cancelar o cambiar tu pedido, comunícate con el negocio.
+						Para cambiar tu pedido, comunícate con el negocio.
 					</Text>
 				)}
 			</Section>
@@ -542,10 +559,13 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 
 		</ScrollView>
 		{hasFooter && (
-			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.md }]}>
+			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 			<View style={styles.buttonRow}>
 				{canCancelErrand && (
 					<PrimaryButton title="Cancelar mandado" onPress={locked ? openLockedCancel : confirmCancelErrand} style={{ flex: 1, backgroundColor: colors.error }} />
+				)}
+				{canCancelOrder && (
+					<PrimaryButton title="Cancelar pedido" onPress={() => setModal(order.status === "pending" ? "cancelErrand" : "cancelLocked")} style={{ flex: 1, backgroundColor: colors.error }} />
 				)}
 				{canReportErrand && <PrimaryButton title="Nunca me llegó" onPress={() => setModal("errandReport")} style={{ flex: 1, backgroundColor: colors.error }} />}
 				{canRate && (
@@ -570,22 +590,22 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				visible={modal === "cancelErrand"}
 				title="Motivo de la cancelación"
 				label="Cuéntanos por qué cancelas"
-				confirmLabel="Cancelar mandado"
+				confirmLabel={isErrand ? "Cancelar mandado" : "Cancelar pedido"}
 				minLength={3}
 				loading={busy}
 				onClose={() => setModal(null)}
-				onConfirm={(text) => run(async () => void (await cancelErrand(order.id, text)), "No se pudo cancelar")}
+				onConfirm={(text) => run(async () => void (await (isErrand ? cancelErrand(order.id, text) : cancelOrder(order.id, text).then(afterCancel))), "No se pudo cancelar")}
 			/>
 			<ChoiceSheet
 				visible={modal === "cancelLocked"}
-				title="El repartidor ya comenzó"
-				choices={cancelReasons.map((r) => ({ id: r.code, label: r.label }))}
+				title={isErrand ? "El repartidor ya comenzó" : "El negocio ya aceptó"}
+				choices={isErrand ? cancelReasons.map((r) => ({ id: r.code, label: r.label })) : businessReasons}
 				notePlaceholder="Cuéntanos qué pasó"
 				noteRequiredFor="other"
 				confirmLabel="Enviar"
 				destructive
 				onCancel={() => setModal(null)}
-				onConfirm={doLockedCancel}
+				onConfirm={isErrand ? doLockedCancel : (code, note) => run(async () => afterCancel(await cancelOrder(order.id, note, code)), "No se pudo cancelar")}
 			/>
 			<ReasonModal
 				visible={modal === "errandReport"}
@@ -655,9 +675,9 @@ const Note = ({ icon, color, children }: { icon: keyof typeof Ionicons.glyphMap;
 );
 
 const styles = StyleSheet.create({
-	buttonRow: { flexDirection: "row", gap: Spacing.sm },
+	buttonRow: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
 	flex: { flex: 1 },
-	footer: { padding: Spacing.lg, borderTopWidth: 1 },
+	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: 1 },
 	container: { flex: 1 },
 	proofBox: { gap: Spacing.sm, marginTop: Spacing.xs },
 	proof: { width: "100%", height: 180, borderRadius: BorderRadius.md },
