@@ -11,6 +11,7 @@ export const BillingScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	// Cada bloque muestra su propia carga, así que el gesto solo pide la recarga.
 	const [refreshKey, setRefreshKey] = useState(0);
+	const [payments, setPayments] = useState(0);
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader title="Mi cuenta con Coco" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
@@ -26,8 +27,8 @@ export const BillingScreen = ({ navigation }: any) => {
 					/>
 				}
 			>
-				<BillingPanel refreshKey={refreshKey} />
-				<LedgerList refreshKey={refreshKey} />
+				<BillingPanel refreshKey={refreshKey} onPaid={() => setPayments((n) => n + 1)} />
+				<LedgerList refreshKey={refreshKey + payments} />
 			</ScrollView>
 		</View>
 	);

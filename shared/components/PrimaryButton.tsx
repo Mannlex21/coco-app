@@ -20,6 +20,8 @@ interface PrimaryButtonProps {
 	rightLabel?: string;
 	/** Ícono que acompaña a `leftLabel`. */
 	leftIcon?: React.ComponentProps<typeof Ionicons>["name"];
+	/** Ícono junto al título. */
+	icon?: React.ComponentProps<typeof Ionicons>["name"];
 	onPress: () => void;
 	loading?: boolean;
 	disabled?: boolean;
@@ -32,6 +34,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 	title,
 	leftLabel,
 	leftIcon,
+	icon,
 	rightLabel,
 	onPress,
 	loading = false,
@@ -63,13 +66,10 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 			{loading ? (
 				<ActivityIndicator size="small" color={colors.textOnPrimary} />
 			) : (
-				<Text
-					style={[
-						styles.btnText,
-						{ color: colors.textOnPrimary },
-						textStyle,
-					]}
-				>{title}</Text>
+				<View style={styles.content}>
+					{icon ? <Ionicons name={icon} size={18} color={colors.textOnPrimary} /> : null}
+					<Text style={[styles.btnText, { color: colors.textOnPrimary }, textStyle]}>{title}</Text>
+				</View>
 			)}
 			{leftLabel && !loading ? (
 				<View style={styles.left}>
@@ -112,6 +112,7 @@ const styles = StyleSheet.create({
 	disabled: {
 		opacity: 0.6,
 	},
+	content: { flexDirection: "row", alignItems: "center", gap: 8 },
 	right: { position: "absolute", right: 16 },
 	left: {
 		position: "absolute",

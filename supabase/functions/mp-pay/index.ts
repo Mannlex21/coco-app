@@ -1,4 +1,4 @@
-// Cobro con tarjeta del adeudo con Coco (Card Payment Brick de Mercado Pago dentro de la app).
+// Cobro con tarjeta del adeudo con Coco (campos seguros de Mercado Pago dentro de la app).
 // La llaman app-business y app-driver con la sesion del usuario (desplegar CON verificacion de JWT).
 // Sin `card` devuelve la llave publica y el monto; con `card` hace el cargo. El monto lo calcula la base:
 // billing_summary valida ademas que la cuenta sea de quien llama. Los datos de la tarjeta nunca pasan por

@@ -41,6 +41,8 @@ export interface SavedCard {
 	lastFour: string;
 	month: number;
 	year: number;
+	method: string;
+	holder: string | null;
 }
 
 const BRANDS: Record<string, string> = {
@@ -66,5 +68,7 @@ export const savedCards = async (customerId: string | null): Promise<SavedCard[]
 		lastFour: c.last_four_digits,
 		month: c.expiration_month,
 		year: c.expiration_year,
+		method: c.payment_method?.id,
+		holder: c.cardholder?.name ?? null,
 	}));
 };

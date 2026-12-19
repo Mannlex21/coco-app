@@ -1298,9 +1298,11 @@ Casos manuales para probar en el teléfono (requieren migraciones `12300` a `129
 
 ### Pago en línea del adeudo (Mercado Pago, pendientes sin ejecutar)
 
-- [ ] «Pagar con tarjeta» abre el formulario dentro de la app (Expo Go y APK; tema claro y oscuro; teclado no tapa campos).
+- [ ] «Pagar» abre la hoja; tarjeta guardada, otra tarjeta y SPEI, y la flecha regresa al paso anterior (Expo Go y APK; tema claro y oscuro; teclado no tapa campos).
+- [ ] Formulario propio: «Otra tarjeta» (Visa, Mastercard y Amex) y «Agregar tarjeta» en Mis tarjetas.
+- [ ] Al pagar se actualizan el estatus y los movimientos sin salir de la pantalla.
 - [ ] Tarjeta rechazada: muestra el motivo y deja reintentar.
-- [x] Pago aprobado con tarjeta en negocio (19-Dic-2026, Expo Go).
+- [x] Pago aprobado con tarjeta en negocio (19-Dic-2026, Expo Go, formulario anterior).
 - [x] Mis tarjetas en negocio: guardar y listar (19-Dic-2026).
 - [ ] Mis tarjetas: quitar; cliente y repartidor; eliminar cuenta borra las tarjetas.
 - [ ] Pagar el adeudo con una tarjeta guardada (solo CVV).

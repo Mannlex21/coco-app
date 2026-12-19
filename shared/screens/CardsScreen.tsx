@@ -74,11 +74,6 @@ export const CardsScreen = ({ navigation }: any) => {
 		setForm({
 			title: "Agregar tarjeta",
 			publicKey: wallet.publicKey,
-			brick: "cardPayment",
-			// El formulario exige un monto; aquí no se cobra nada.
-			initialization: { amount: 100, payer: { email: wallet.email } },
-			paymentMethods: { maxInstallments: 1 },
-			submitText: "Guardar tarjeta",
 		});
 
 	const save = async (data: any) => {
@@ -109,7 +104,11 @@ export const CardsScreen = ({ navigation }: any) => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title={hasBank ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader
+				title={hasBank ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"}
+				onBack={() => navigation.goBack()}
+				fontSizeTitle={FontSize.xl}
+			/>
 			<ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 				{error ? (
 					<>

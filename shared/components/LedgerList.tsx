@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { Chip } from "@coco/shared/components/Chip";
 import { FilterButton, type FilterValues } from "@coco/shared/components/FilterButton";
@@ -29,6 +29,8 @@ const FILTERS = [
 ];
 
 const PAGE = 20;
+/** Alto mínimo de la lista: en pantallas muy chicas se desplaza además la página entera. */
+const MIN_LIST_HEIGHT = 240;
 
 const PERIODS = [
 	{
@@ -137,67 +139,76 @@ export const LedgerList = ({
 					))}
 				</ScrollView>
 			</View>
-			{!showLoader && rows.length === 0 && (
-				<Text style={muted}>
-					{result?.failed
-						? "No se pudieron cargar los movimientos."
-						: "No hay movimientos con estos filtros."}
-				</Text>
-			)}
-			{rows.map((r) => {
-				const amount = Number(r.amount);
-				// Verde «+»: Coco le da dinero. Rojo «−»: le paga a Coco. Negro sin signo: un cargo.
-				const paid = r.kind === "payment";
-				const received = r.kind === "payout" || (!paid && amount < 0);
-				const tone = received ? colors.success : paid ? colors.error : colors.textPrimaryLight;
-				const balance = r.balance_after == null ? null : Number(r.balance_after);
-				return (
-					<View
-						key={r.id}
-						style={{
-							flexDirection: "row",
-							gap: Spacing.sm,
-							paddingVertical: Spacing.sm,
-							borderBottomWidth: 1,
-							borderBottomColor: colors.borderLight,
-						}}
-					>
-						<View style={{ flex: 1 }}>
-							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-								{LABEL[r.kind] ?? "Movimiento"}
-							</Text>
-							{!!r.note && <Text style={muted}>{r.note}</Text>}
-							<Text style={muted}>
-								{new Date(r.created_at).toLocaleString("es-MX", {
-									timeZone,
-									day: "2-digit",
-									month: "short",
-									hour: "2-digit",
-									minute: "2-digit",
-								})}
-							</Text>
+			{/* La lista va fuera del flujo: así ocupa el espacio libre sin que sus renglones alarguen la página. */}
+			<View style={{ flexGrow: 1, minHeight: MIN_LIST_HEIGHT }}>
+				<ScrollView nestedScrollEnabled style={StyleSheet.absoluteFill} contentContainerStyle={{ flexGrow: 1 }}>
+					{!showLoader && rows.length === 0 && (
+						<Text style={muted}>
+							{result?.failed
+								? "No se pudieron cargar los movimientos."
+								: "No hay movimientos con estos filtros."}
+						</Text>
+					)}
+					{rows.map((r) => {
+						const amount = Number(r.amount);
+						// Verde «+»: Coco le da dinero. Rojo «−»: le paga a Coco. Negro sin signo: un cargo.
+						const paid = r.kind === "payment";
+						const received = r.kind === "payout" || (!paid && amount < 0);
+						const tone = received ? colors.success : paid ? colors.error : colors.textPrimaryLight;
+						const balance = r.balance_after == null ? null : Number(r.balance_after);
+						return (
+							<View
+								key={r.id}
+								style={{
+									flexDirection: "row",
+									gap: Spacing.sm,
+									paddingVertical: Spacing.sm,
+									borderBottomWidth: 1,
+									borderBottomColor: colors.borderLight,
+								}}
+							>
+								<View style={{ flex: 1 }}>
+									<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
+										{LABEL[r.kind] ?? "Movimiento"}
+									</Text>
+									{!!r.note && <Text style={muted}>{r.note}</Text>}
+									<Text style={muted}>
+										{new Date(r.created_at).toLocaleString("es-MX", {
+											timeZone,
+											day: "2-digit",
+											month: "short",
+											hour: "2-digit",
+											minute: "2-digit",
+										})}
+									</Text>
+								</View>
+								<View style={{ alignItems: "flex-end" }}>
+									<Text style={{ color: tone, fontWeight: FontWeight.bold }}>
+										{received ? "+" : paid ? "−" : ""}${Math.abs(amount).toFixed(2)}
+									</Text>
+									{balance != null && (
+										<Text style={muted}>
+											{balance < 0 ? "A tu favor" : "Saldo"} ${Math.abs(balance).toFixed(2)}
+										</Text>
+									)}
+								</View>
+							</View>
+						);
+					})}
+					{showLoader && (
+						<View style={{ flexGrow: 1, alignItems: "center", justifyContent: "center" }}>
+							<CocoLoader
+								fullScreen={false}
+								size={64}
+								color={businessId ? colors.businessBg : colors.driverBg}
+							/>
 						</View>
-						<View style={{ alignItems: "flex-end" }}>
-							<Text style={{ color: tone, fontWeight: FontWeight.bold }}>
-								{received ? "+" : paid ? "−" : ""}${Math.abs(amount).toFixed(2)}
-							</Text>
-							{balance != null && (
-								<Text style={muted}>
-									{balance < 0 ? "A tu favor" : "Saldo"} ${Math.abs(balance).toFixed(2)}
-								</Text>
-							)}
-						</View>
-					</View>
-				);
-			})}
-			{showLoader && (
-				<View style={{ flexGrow: 1, minHeight: 200, alignItems: "center", justifyContent: "center" }}>
-					<CocoLoader fullScreen={false} size={64} color={businessId ? colors.businessBg : colors.driverBg} />
-				</View>
-			)}
-			{!showLoader && rows.length === limit && (
-				<SecondaryButton title="Ver más" onPress={() => setLimit((n) => n + PAGE)} />
-			)}
+					)}
+					{!showLoader && rows.length === limit && (
+						<SecondaryButton title="Ver más" onPress={() => setLimit((n) => n + PAGE)} />
+					)}
+				</ScrollView>
+			</View>
 		</View>
 	);
 };

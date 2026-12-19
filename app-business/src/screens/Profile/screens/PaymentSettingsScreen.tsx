@@ -19,6 +19,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const fees = usePlatformSettings("fee_");
 	// Cada bloque muestra su propia carga, así que el gesto solo pide la recarga.
 	const [refreshKey, setRefreshKey] = useState(0);
+	const [payments, setPayments] = useState(0);
 	const muted = { color: colors.textSecondaryLight, fontSize: FontSize.sm };
 
 	return (
@@ -35,21 +36,47 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 				}
 				contentContainerStyle={{ flexGrow: 1, padding: Spacing.md, gap: Spacing.sm, paddingBottom: 20 }}
 			>
-				{business && <BillingPanel businessId={business.id} refreshKey={refreshKey} />}
+				{business && (
+					<BillingPanel
+						businessId={business.id}
+						refreshKey={refreshKey}
+						onPaid={() => setPayments((n) => n + 1)}
+					/>
+				)}
+				{fees && (
+					<>
+						<Text
+							style={{
+								color: colors.textPrimaryLight,
+								fontSize: FontSize.lg,
+								fontWeight: FontWeight.bold,
+							}}
+						>
+							Sobre la cuota
+						</Text>
+						<Text style={muted}>
+							{(fees.fee_order_fixed ?? 0) > 0
+								? `$${fees.fee_order_fixed.toFixed(2)}`
+								: `${fees.fee_order_percent ?? 0}% del subtotal`}{" "}
+							por cada pedido entregado o recogido.
+						</Text>
+					</>
+				)}
 				<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg, fontWeight: FontWeight.bold }}>
 					Movimientos
 				</Text>
-				{fees && (
-					<Text style={muted}>
-						Cuota:{" "}
-						{(fees.fee_order_fixed ?? 0) > 0
-							? `$${fees.fee_order_fixed.toFixed(2)}`
-							: `${fees.fee_order_percent ?? 0}% del subtotal`}{" "}
-						por pedido entregado o recogido. En verde (+) lo que Coco te da, en rojo (−) lo que tú le pagas
-						y en negro tus cargos.
-					</Text>
+				<Text style={muted}>
+					En negro tus cargos, en rojo (−) lo que le pagas a Coco y en verde (+) lo que Coco te abona o te
+					deposita a tu CLABE.
+				</Text>
+				{business && (
+					<LedgerList
+						key={business.id}
+						businessId={business.id}
+						timeZone={timezone}
+						refreshKey={refreshKey + payments}
+					/>
 				)}
-				{business && <LedgerList key={business.id} businessId={business.id} timeZone={timezone} refreshKey={refreshKey} />}
 			</KeyboardAwareScrollView>
 		</View>
 	);
