@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Notifications from "expo-notifications";
+import { Notifications } from "@coco/shared/native/notifications";
 
 /**
  * Tonos de aviso. Cada id es a la vez el canal de Android y el archivo `assets/sounds/<id>.wav` de la app.

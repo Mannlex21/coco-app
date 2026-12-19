@@ -45,6 +45,8 @@ export interface ColorPalette {
 	warningLight: string;
 	info: string;
 	infoLight: string;
+	/** Aviso de notificación dentro de la app (solo Expo Go). */
+	notification: string;
 }
 // La paleta vive en JSON fijos (colors.light.json / colors.dark.json): cambia los
 // valores allí y toda la app los toma sin tocar código.

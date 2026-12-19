@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Animated, Keyboard, ScrollView, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { NoticeBar, NOTICE_HEIGHT } from "@coco/shared/components/NoticeBar";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { Text } from "@coco/shared/components/Typography";
@@ -11,7 +12,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 const SHOW_MS = 4000;
-const HEIGHT = 48;
+const HEIGHT = NOTICE_HEIGHT;
 const SHEET_HEIGHT = 280;
 // El mismo ancho máximo que el botón de guardar (tablet).
 const MAX_WIDTH = 640;
@@ -91,12 +92,7 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 						{ paddingHorizontal: inset, opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [HEIGHT, 0] }) }] },
 					]}
 				>
-					<TouchableOpacity style={[styles.notice, { backgroundColor: tone.bg }]} onPress={read} activeOpacity={0.85} accessibilityRole="alert">
-						<Ionicons name={ICONS[message.kind]} size={20} color={tone.fg} />
-						<Text style={[styles.text, { color: tone.fg }]} numberOfLines={1}>
-							{message.text}
-						</Text>
-					</TouchableOpacity>
+					<NoticeBar icon={ICONS[message.kind]} background={tone.bg} color={tone.fg} text={message.text} onPress={read} />
 				</Animated.View>
 			)}
 			<View
@@ -170,19 +166,6 @@ const styles = StyleSheet.create({
 	clear: { backgroundColor: "transparent" },
 	lifted: { marginTop: -(HEIGHT + Spacing.sm) },
 	slot: { height: HEIGHT, marginBottom: Spacing.sm },
-	notice: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: Spacing.sm,
-		height: HEIGHT,
-		width: "100%",
-		maxWidth: MAX_WIDTH,
-		alignSelf: "center",
-		paddingHorizontal: Spacing.md,
-		borderRadius: BorderRadius.md,
-		elevation: 4,
-	},
-	text: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 	flex: { flex: 1 },
 	bar: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 	barContent: { width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", gap: Spacing.sm },

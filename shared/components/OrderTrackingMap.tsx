@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Camera, MapView, MarkerView } from "@rnmapbox/maps";
+import { Camera, MapView, MarkerView } from "@coco/shared/native/mapbox";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mapStyle } from "@coco/shared/components/LocationPinPicker";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";

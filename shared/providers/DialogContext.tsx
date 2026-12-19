@@ -1,3 +1,4 @@
+import { DevNotificationHost } from "@coco/shared/native/DevNotifications";
 import { NoticeHost } from "@coco/shared/components/StickyFooter";
 import React, { createContext, useState, useContext, ReactNode } from "react";
 import { AppDialog } from "@coco/shared/components/AppDialog";
@@ -40,6 +41,7 @@ export const DialogProvider = ({ children }: { children: ReactNode }) => {
 	return (
 		<DialogContext.Provider value={{ showDialog, hideDialog }}>
 			<NoticeHost>{children}</NoticeHost>
+			<DevNotificationHost />
 
 			<AppDialog
 				visible={visible}

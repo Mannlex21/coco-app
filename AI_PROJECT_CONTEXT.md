@@ -725,6 +725,24 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 - No copiar el dashboard de negocios como producto de cliente; el marketplace es otro flujo.
 - No completar Google Sign-In con exploits ni keys; falta SHA-1 / OAuth client IDs de forma oficial.
 
+### 7.9 Mapa y ubicación del repartidor (18-Dic)
+
+- **La zona manda:** el municipio y la colonia salen de `address_parts` (`mx_zones`) y el envío de `municipality_fees` / `business_coverage`. El buscador y el mapa **nunca** cambian la zona elegida.
+- **Sin pagar Mapbox:** la búsqueda es temporal y solo centra el mapa (`shared/utils/geocoding.ts`); se guarda lo que la persona escribió y el pin que ella puso. No usar `permanent=true`.
+- **Piezas:** `LocationPinPicker` y `useAddressMap` (pin de la dirección), `OrderTrackingMap` (seguimiento en cliente y negocio), `app-driver/src/hooks/useLocationTracking.ts` y `services/locationTask.ts` (envío en segundo plano, solo con un pedido en camino).
+- **Admin** (`platform_settings`): `map_enabled` apaga mapa, buscador y ubicación; `tracking_accuracy` 1–3 regula precisión y frecuencia.
+- **Base** (migraciones 15000–15500): la ubicación solo entra por `driver_report_location`; entregar lejos o sin ubicación reciente marca `orders.needs_review`, visible en admin.
+
+### 7.10 Modo Expo Go (`shared/native`)
+
+Toda librería que no funcione en Expo Go lleva su contraparte, activa solo con `IS_EXPO_GO` (`shared/native/expoGo.ts`); en cualquier build se usa la real. **No importar la librería directo:** importar de `shared/native`. Al agregar una librería nativa nueva, agregar su contraparte aquí.
+
+| Librería | Importar de | En Expo Go |
+|---|---|---|
+| `@rnmapbox/maps` | `shared/native/mapbox` | Recuadro gris con leyenda; tocarlo marca un punto de prueba |
+| `expo-notifications` (push) | `shared/native/notifications` | Sin errores; cada aviso nuevo de `user_notifications` sale arriba (color `notification`) y al tocarlo abre su pantalla |
+| Ubicación en segundo plano (`expo-task-manager`) | `app-driver/src/services/locationTask` | Solo con la app abierta |
+
 ---
 
 ## 8. Estado de implementación (corte código actual)

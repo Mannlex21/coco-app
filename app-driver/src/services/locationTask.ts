@@ -4,8 +4,12 @@ import { Platform } from "react-native";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { supabase } from "@/infrastructure/supabase/config";
+import { IS_EXPO_GO } from "@coco/shared/native/expoGo";
 
 const TASK = "coco-driver-location";
+
+/** Expo Go no permite ubicación en segundo plano: ahí solo se envía con la app abierta. */
+let devWatch: Location.LocationSubscription | null = null;
 
 /** Precisión elegida en admin (tracking_accuracy): 1 baja, 2 media, 3 alta. */
 const LEVELS: Record<number, { accuracy: Location.Accuracy; timeInterval: number }> = {
@@ -15,6 +19,11 @@ const LEVELS: Record<number, { accuracy: Location.Accuracy; timeInterval: number
 };
 
 export const stopLocationUpdates = async () => {
+	if (IS_EXPO_GO) {
+		devWatch?.remove();
+		devWatch = null;
+		return;
+	}
 	if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK);
 };
 
@@ -28,7 +37,7 @@ const send = async ({ coords }: Location.LocationObject) => {
 	return data;
 };
 
-TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
+if (!IS_EXPO_GO) TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
 	const last = data?.locations.at(-1);
 	if (error || !last) return;
 	try {
@@ -59,6 +68,13 @@ export const locationProblem = async (ask: boolean) => {
 export const startLocationUpdates = async (level: number) => {
 	const { granted } = await Location.getForegroundPermissionsAsync();
 	if (!granted) return false;
+	if (IS_EXPO_GO) {
+		devWatch?.remove();
+		devWatch = await Location.watchPositionAsync({ ...(LEVELS[level] ?? LEVELS[2]), distanceInterval: 0 }, (position) => {
+			void send(position).catch(() => null);
+		});
+		return true;
+	}
 	// Con servicio en primer plano (aviso fijo) no se pide el permiso de ubicación "siempre".
 	await Location.startLocationUpdatesAsync(TASK, {
 		...(LEVELS[level] ?? LEVELS[2]),

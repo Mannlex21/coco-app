@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Modal, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Mapbox, { Camera, FillLayer, LineLayer, MapView, ShapeSource } from "@rnmapbox/maps";
+import Mapbox, { Camera, FillLayer, LineLayer, MapView, ShapeSource } from "@coco/shared/native/mapbox";
 import * as Location from "expo-location";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";

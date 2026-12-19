@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
 import * as Device from "expo-device";
-import Constants, { ExecutionEnvironment } from "expo-constants";
-import * as Notifications from "expo-notifications";
+import Constants from "expo-constants";
+import { useDevNotificationFeed } from "@coco/shared/native/DevNotifications";
+import { IS_EXPO_GO } from "@coco/shared/native/expoGo";
+import { Notifications } from "@coco/shared/native/notifications";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -22,15 +24,8 @@ Notifications.setNotificationHandler({
 	}),
 });
 
-/**
- * Las push remotas no existen en Expo Go para Android (desde SDK 53): ni canales ni token.
- * Con un build de desarrollo o de producción sí.
- */
-export const PUSH_SUPPORTED = !(
-	Platform.OS === "android" &&
-	(Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
-		Constants.appOwnership === "expo")
-);
+/** En Expo Go no hay push (ni canales ni token); en cualquier build sí. */
+export const PUSH_SUPPORTED = !IS_EXPO_GO;
 
 // Token de este dispositivo, para borrarlo al cerrar sesion.
 let currentToken: string | null = null;
@@ -101,6 +96,7 @@ export const openFromPush = (
 export const usePushNotifications = (onOpen: (data: PushData) => void, toneRole?: ToneRole) => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((state) => state.user?.id);
+	useDevNotificationFeed(userId);
 
 	useEffect(() => {
 		if (!userId) return;

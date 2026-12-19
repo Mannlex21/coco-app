@@ -2,7 +2,7 @@ import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import React, { useEffect, useState } from "react";
-import * as Notifications from "expo-notifications";
+import { Notifications } from "@coco/shared/native/notifications";
 import { Platform } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {

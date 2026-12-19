@@ -33,5 +33,6 @@
 	"warning": "#FFC25E",
 	"warningLight": "#3A2D12",
 	"info": "#5B9BFF",
+	"notification": "#7C5CF5",
 	"infoLight": "#17243A"
 }
