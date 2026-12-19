@@ -119,6 +119,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [proposeVisible, setProposeVisible] = useState(false);
 	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
 	const [deliveryVisible, setDeliveryVisible] = useState(false);
+	const [ownVisible, setOwnVisible] = useState(false);
 	const [reportVisible, setReportVisible] = useState(false);
 	const [offerVisible, setOfferVisible] = useState(false);
 	const [searchingVisible, setSearchingVisible] = useState(false);
@@ -273,6 +274,24 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							)}
 			</TouchableOpacity>
 		) : null;
+	// En celular no caben «Liberar pedido» y «Salir a entregar»: un botón abre la hoja con las dos.
+	const ownInSheet = !isTablet && isMine && canAssign && order.status === "assigned";
+	const ownOptions: DeliveryOption[] = [
+		{
+			id: "start",
+			icon: "bicycle-outline",
+			label: "Salir a entregar",
+			description: "Marca el pedido en camino.",
+			onSelect: () => run(() => startOwnDelivery(order.id)),
+		},
+		{
+			id: "release",
+			icon: "swap-horizontal-outline",
+			label: "Liberar pedido",
+			description: "Ya no lo entregas tú: podrás repartirlo de otra forma.",
+			onSelect: () => run(() => releaseDriver(order.id)),
+		},
+	];
 	const deliveryOptions: DeliveryOption[] = [
 		...(isOwner && !!userId
 			? [
@@ -956,32 +975,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							}
 						/>
 					)}
-					{isMine && order.status === "assigned" && (
-						<PrimaryButton
-							title="Salir a entregar"
-							loading={loadings.action}
-							onPress={() => run(() => startOwnDelivery(order.id))}
-						/>
-					)}
-					{isMine && order.status === "in_transit" && (
-						<PrimaryButton
-							title="Confirmar entrega"
-							loading={loadings.action}
-							onPress={() =>
-								run(async () => {
-									const ok = await confirmOwnDelivery(
-										order.id,
-										pinNeeded ? pin : undefined,
-									);
-									if (!ok) {
-										throw new Error(
-											"El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.",
-										);
-									}
-								})
-							}
-						/>
-					)}
 					{hasDeposit && canDeposit && (order.status === "pending" ||
 						order.status === "accepted") && (
 						<TouchableOpacity
@@ -1106,14 +1099,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					)}
 					<View style={styles.pairRow}>
 					{cancelButton(!isTablet)}
-					{canAssign && order.status === "assigned" && (
+					{canAssign && order.status === "assigned" && !ownInSheet && (isMine ? (
+						<SecondaryButton
+							title="Liberar pedido"
+							disabled={loadings.action}
+							style={styles.pairPrimary}
+							onPress={() => run(() => releaseDriver(order.id))}
+						/>
+					) : (
 						<PrimaryButton
 							title="Liberar repartidor"
 							loading={loadings.action}
 							style={styles.pairPrimary}
 							onPress={() => run(() => releaseDriver(order.id))}
 						/>
-					)}
+					))}
 					{canOffer && !searching && (
 						<PrimaryButton
 							title="Repartir"
@@ -1144,21 +1144,56 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress={() => run(() => acceptOrder(order.id))}
 						/>
 					)}
-					{canReleasePin && canAdvance && (
+					{canReleasePin && canAdvance && (() => {
+						const releasePin = () =>
+							showDialog({
+								title: "Liberar PIN",
+								message:
+									"El repartidor podrá confirmar la entrega sin el PIN. Hazlo solo si el cliente confirma que recibió su pedido.",
+								type: "options",
+								confirmText: "Liberar",
+								cancelText: "Cancelar",
+								intent: "warning",
+								onConfirm: () => run(() => releaseDeliveryPin(order.id)),
+							});
+						return isMine ? (
+							<SecondaryButton title="Liberar PIN" disabled={loadings.action} style={styles.pairPrimary} onPress={releasePin} />
+						) : (
+							<PrimaryButton title="Liberar PIN" loading={loadings.action} style={styles.pairPrimary} onPress={releasePin} />
+						);
+					})()}
+					{ownInSheet && (
 						<PrimaryButton
-							title="Liberar PIN"
+							title="Entregar pedido"
+							loading={loadings.action}
+							style={styles.pairPrimary}
+							onPress={() => setOwnVisible(true)}
+						/>
+					)}
+					{isMine && order.status === "assigned" && !ownInSheet && (
+						<PrimaryButton
+							title="Salir a entregar"
+							loading={loadings.action}
+							style={styles.pairPrimary}
+							onPress={() => run(() => startOwnDelivery(order.id))}
+						/>
+					)}
+					{isMine && order.status === "in_transit" && (
+						<PrimaryButton
+							title="Confirmar entrega"
 							loading={loadings.action}
 							style={styles.pairPrimary}
 							onPress={() =>
-								showDialog({
-									title: "Liberar PIN",
-									message:
-										"El repartidor podrá confirmar la entrega sin el PIN. Hazlo solo si el cliente confirma que recibió su pedido.",
-									type: "options",
-									confirmText: "Liberar",
-									cancelText: "Cancelar",
-									intent: "warning",
-									onConfirm: () => run(() => releaseDeliveryPin(order.id)),
+								run(async () => {
+									const ok = await confirmOwnDelivery(
+										order.id,
+										pinNeeded ? pin : undefined,
+									);
+									if (!ok) {
+										throw new Error(
+											"El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.",
+										);
+									}
 								})
 							}
 						/>
@@ -1212,6 +1247,12 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				visible={deliveryVisible}
 				options={deliveryOptions}
 				onClose={() => setDeliveryVisible(false)}
+			/>
+			<DeliveryOptionsSheet
+				visible={ownVisible}
+				title="Tu entrega"
+				options={ownOptions}
+				onClose={() => setOwnVisible(false)}
 			/>
 			<MapPickerSheet
 				target={routeTo}

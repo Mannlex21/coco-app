@@ -22,17 +22,18 @@ export interface DeliveryOption {
 interface Props {
 	visible: boolean;
 	options: DeliveryOption[];
+	title?: string;
 	onClose: () => void;
 }
 
-/** Hoja desde abajo con las formas de repartir un pedido aceptado. */
-export const DeliveryOptionsSheet = ({ visible, options, onClose }: Props) => {
+/** Hoja desde abajo con las opciones de reparto de un pedido. */
+export const DeliveryOptionsSheet = ({ visible, options, title = "¿Cómo se reparte este pedido?", onClose }: Props) => {
 	const { colors } = useTheme();
 	return (
 		<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
 			<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
 				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-					¿Cómo se reparte este pedido?
+					{title}
 				</Text>
 				{options.map((o) => (
 					<TouchableOpacity
