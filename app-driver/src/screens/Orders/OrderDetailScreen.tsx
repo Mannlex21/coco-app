@@ -756,6 +756,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								CALCULADORA DE CAMBIO
 							</Text>
 							<InputField
+								money
 								value={paid}
 								onChangeText={setPaid}
 								placeholder="¿Con cuánto paga el cliente?"

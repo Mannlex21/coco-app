@@ -19,6 +19,11 @@ import { memo, useState, type ReactNode, type Ref } from "react";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import type { InputHandle } from "@coco/shared/hooks/useFormKeys";
 
+const MoneySign = () => {
+	const { colors } = useTheme();
+	return <Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>$</Text>;
+};
+
 interface InputFieldProps extends TextInputProps {
 	label?: string;
 	showLabel?: boolean;
@@ -32,6 +37,8 @@ interface InputFieldProps extends TextInputProps {
 	height?: number;
 	/** Ícono o prefijo dentro del marco, antes del texto. */
 	left?: ReactNode;
+	/** Campo de dinero: muestra «$» a la izquierda. */
+	money?: boolean;
 	/** Botón dentro del marco, después del texto. */
 	right?: ReactNode;
 	/** Sin el margen exterior, cuando la pantalla ya separa. */
@@ -67,7 +74,8 @@ export const InputField = memo(
 			invalid,
 			lines,
 			height: lineHeight = 48,
-			left,
+			money,
+			left = money ? <MoneySign /> : undefined,
 			right,
 			flush,
 			containerStyle,

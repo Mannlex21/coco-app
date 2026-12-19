@@ -46,7 +46,7 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 				Este es el envío que le ofreces al repartidor. Puedes ofrecer lo pactado con el cliente o más para agilizar la entrega, nunca menos. Si ninguno lo acepta en el tiempo de espera, podrás ofrecerlo de nuevo con otro precio.
 			</Text>
-			<InputField
+			<InputField money
 				label="Envío que ofreces (MXN)"
 				showLabel
 				placeholder="0.00"

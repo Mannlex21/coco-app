@@ -93,7 +93,7 @@ export const useSectionsTab = () => {
 	};
 
 	// `canMove`: solo cuando la lista está en el orden del cliente y sin filtros; ordenada A–Z, subir o bajar no se vería.
-	const getMenuOptions = (section: Section, canMove: boolean): ContextMenuItem[] => {
+	const getMenuOptions = (section: Section, canMove: boolean, kind?: "product" | "service"): ContextMenuItem[] => {
 		if (!section || !colors) return [];
 		const options: ContextMenuItem[] = [];
 		const index = sections.findIndex((s) => s.id === section.id);
@@ -166,6 +166,7 @@ export const useSectionsTab = () => {
 					navigation.navigate("SectionForm", {
 						title: "Editar Sección",
 						sectionId: section.id,
+						kind,
 					}),
 			},
 			{
@@ -184,12 +185,12 @@ export const useSectionsTab = () => {
 		];
 	};
 
-	const handleOpenMenu = (section: Section, canMove = false) => {
+	const handleOpenMenu = (section: Section, canMove = false, kind?: "product" | "service") => {
 		if (!canEditCatalog) return;
 
 		showContextMenu(
 			section?.name || "",
-			getMenuOptions(section, canMove),
+			getMenuOptions(section, canMove, kind),
 			section?.description || "Sin descripción",
 		);
 	};

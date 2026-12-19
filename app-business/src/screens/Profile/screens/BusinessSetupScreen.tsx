@@ -620,7 +620,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							}
 						}}
 					/>
-					<FieldError flush message={errors.category} />
+	<FieldError flush message={errors.category} />
 				</View>
 
 				<View style={[styles.section, { borderColor, gap: 0 }]}>
@@ -751,7 +751,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						/>
 						{ownPricing ? (
 							<>
-								<InputField
+								<InputField money
 									label="Costo de envío en tu zona (MXN)"
 									placeholder="0.00"
 									value={form.deliveryCost}
@@ -795,7 +795,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						</View>
 						{freeOn && (
 							<>
-								<InputField
+								<InputField money
 									label="Subtotal mínimo para envío gratis (MXN, 0 = siempre)"
 									placeholder="200"
 									value={freeMin}
@@ -840,10 +840,24 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					</>
 				)}
 
+				{isEditing && (
+					<TouchableOpacity
+						onPress={() => navigation.navigate("DepositSettings", { businessId: business.id })}
+						accessibilityRole="button"
+						style={[styles.section, { borderColor, flexDirection: "row", alignItems: "center", gap: Spacing.md }]}
+					>
+						<View style={{ flex: 1 }}>
+							<Text style={[styles.sectionTitle, { color: textColor }]}>Apartado y anticipos</Text>
+							<Text style={[styles.hint, { color: subTextColor }]}>Cuánto cobras por adelantado en este negocio.</Text>
+						</View>
+						<Ionicons name="chevron-forward" size={18} color={subTextColor} />
+					</TouchableOpacity>
+				)}
+
 				{hasProducts && (
 				<View style={[styles.section, { borderColor }]}>
 				<Text style={[styles.sectionTitle, { color: textColor }]}>Pedidos</Text>
-				<InputField
+				<InputField money
 					label="Pedido mínimo (MXN, 0 = sin mínimo)"
 					placeholder="0"
 					value={form.minOrder}

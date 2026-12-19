@@ -49,7 +49,7 @@ const EMPTY_COPY: Record<OrdersTab, { title: string; description: string }> = {
 	},
 };
 
-export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
+export const OrdersScreen = () => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
@@ -92,7 +92,7 @@ export const OrdersScreen = ({ embedded = false }: { embedded?: boolean }) => {
 				{ backgroundColor: colors.backgroundLight },
 			]}
 		>
-			{!embedded && <DashboardHeader label="Pedidos" />}
+			<DashboardHeader label="Pedidos" />
 
 			<View
 				style={[styles.tabs, { borderBottomColor: colors.borderLight }]}

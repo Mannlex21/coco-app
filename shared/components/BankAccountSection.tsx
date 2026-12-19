@@ -1,0 +1,153 @@
+import React, { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { InputField } from "@coco/shared/components/InputField";
+import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { Text } from "@coco/shared/components/Typography";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useBusinessPaymentInfo } from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
+import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
+import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+
+/** Cuenta del negocio donde el cliente transfiere apartados y anticipos. */
+export const BankAccountSection = ({ businessId }: { businessId: string }) => {
+	const { colors } = useTheme();
+	const keys = useFormKeys();
+	const name = useBusinessStore((s) => s.businesses.find((b) => b.id === businessId)?.name);
+	const insets = useSafeAreaInsets();
+	const { info, loaded, save } = useBusinessPaymentInfo(businessId);
+	const [open, setOpen] = useState(false);
+	const [bank, setBank] = useState({ bankName: "", accountHolder: "", clabe: "", notes: "" });
+	const [error, setError] = useState<string | null>(null);
+	const [saving, setSaving] = useState(false);
+
+	const edit = () => {
+		if (!info) return;
+		setBank({ bankName: info.bankName, accountHolder: info.accountHolder, clabe: info.clabe, notes: info.notes });
+		setError(null);
+		setOpen(true);
+	};
+
+	const submit = async () => {
+		if (!/^\d{18}$/.test(bank.clabe)) return setError("La CLABE tiene 18 dígitos");
+		setSaving(true);
+		try {
+			await save(bank);
+			setOpen(false);
+		} catch (e: any) {
+			setError(e?.message ?? "No se pudo guardar. Inténtalo de nuevo.");
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const muted = { color: colors.textSecondaryLight };
+	const title = [styles.strong, { color: colors.textPrimaryLight }];
+
+	return (
+		<View style={styles.section}>
+			<Text style={title}>Cuenta para recibir transferencias</Text>
+			{!!name && <Text style={muted}>{name}</Text>}
+			<Pressable
+				onPress={edit}
+				disabled={!loaded}
+				accessibilityRole="button"
+				style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+			>
+				<Ionicons name="business-outline" size={24} color={colors.textSecondaryLight} />
+				<View style={styles.info}>
+					<Text style={title}>
+						{info?.clabe
+							? `${info.bankName || "CLABE"} •••• ${info.clabe.slice(-4)}`
+							: "Sin cuenta registrada"}
+					</Text>
+					<Text style={muted}>
+						{info?.clabe ? info.accountHolder : "Agrégala para cobrar apartados y anticipos."}
+					</Text>
+				</View>
+				<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+			</Pressable>
+
+			<AnimatedModal visible={open} onRequestClose={() => !saving && setOpen(false)} variant="sheet">
+				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+					<ScrollView
+						style={styles.scroll}
+						contentContainerStyle={styles.form}
+						keyboardShouldPersistTaps="handled"
+					>
+						<Text style={title}>Cuenta bancaria</Text>
+						<InputField
+							label="Banco"
+							placeholder="Ej. BBVA"
+							value={bank.bankName}
+							maxLength={60}
+							onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))}
+							editable={!saving}
+							showLabel
+							{...keys.next(0)}
+						/>
+						<InputField
+							label="Titular de la cuenta"
+							placeholder="Nombre completo"
+							value={bank.accountHolder}
+							maxLength={100}
+							onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))}
+							editable={!saving}
+							showLabel
+							{...keys.next(1)}
+						/>
+						<InputField
+							label="CLABE interbancaria (18 dígitos)"
+							placeholder="000000000000000000"
+							value={bank.clabe}
+							keyboardType="number-pad"
+							maxLength={18}
+							error={error}
+							onChangeText={(v) => {
+								setBank((b) => ({ ...b, clabe: v.replace(/\D/g, "") }));
+								setError(null);
+							}}
+							editable={!saving}
+							showLabel
+							{...keys.next(2)}
+						/>
+						<InputField
+							label="Indicaciones (opcional)"
+							placeholder="Ej. Pon tu nombre como concepto"
+							value={bank.notes}
+							maxLength={200}
+							onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))}
+							editable={!saving}
+							showLabel
+							{...keys.last(3, submit, saving)}
+						/>
+					</ScrollView>
+					<View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
+						<PrimaryButton title="Guardar" loading={saving} onPress={submit} />
+					</View>
+				</View>
+			</AnimatedModal>
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	section: { gap: Spacing.sm },
+	strong: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	card: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.md,
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+		padding: Spacing.md,
+	},
+	info: { flex: 1 },
+	sheet: { borderTopLeftRadius: BorderRadius.lg, borderTopRightRadius: BorderRadius.lg, maxHeight: "90%" },
+	scroll: { flexShrink: 1 },
+	form: { padding: Spacing.md, gap: Spacing.sm },
+	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
+});

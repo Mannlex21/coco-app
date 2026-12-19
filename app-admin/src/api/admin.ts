@@ -497,7 +497,7 @@ export const saveVehicle = (v: VehicleType) =>
 		p_active: v.active,
 	});
 
-export type LedgerKind = "platform_fee" | "free_shipping_credit" | "payment" | "charge" | "adjustment";
+export type LedgerKind = "platform_fee" | "free_shipping_credit" | "payment" | "charge" | "adjustment" | "payout";
 
 export interface LedgerEntry {
 	id: string;
@@ -710,6 +710,20 @@ export const getCocoBank = () => call<CocoBank>("app_admin_bank");
 
 export const setCocoBank = (bank: { name: string; holder: string; clabe: string }) =>
 	call<void>("app_admin_set_bank", { p_name: bank.name, p_holder: bank.holder, p_clabe: bank.clabe });
+
+export interface Payout {
+	business_id: string;
+	name: string;
+	amount: number;
+	bank_name: string | null;
+	account_holder: string | null;
+	clabe: string | null;
+}
+
+export const listPayouts = () => call<Payout[]>("app_admin_payouts");
+
+export const registerPayout = (businessId: string, amount: number, reference: string) =>
+	call<void>("app_admin_register_payout", { p_business: businessId, p_amount: amount, p_reference: reference.trim() });
 
 export interface FeeAlert {
 	order_id: string;

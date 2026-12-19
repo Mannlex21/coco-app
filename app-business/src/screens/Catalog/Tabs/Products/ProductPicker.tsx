@@ -27,7 +27,7 @@ export const ProductPicker = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
-	const { alreadySelectedProducts = [], onSelect } = route.params || {};
+	const { alreadySelectedProducts = [], onSelect, kind = "product" } = route.params || {};
 
 	const { products, loadings, fetchProducts, searchTerm, setSearchTerm } =
 		useProduct();
@@ -90,7 +90,7 @@ export const ProductPicker = () => {
 	return (
 		<View style={{ flex: 1, backgroundColor: bgApp }}>
 			<ScreenHeader
-				title="Vincular Productos"
+				title={kind === "service" ? "Vincular Servicios" : "Vincular Productos"}
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
@@ -100,14 +100,13 @@ export const ProductPicker = () => {
 					value={searchTerm}
 					onChangeText={setSearchTerm}
 					onClear={() => setSearchTerm("")}
-					placeholder="Buscar producto por nombre..."
+					placeholder={kind === "service" ? "Buscar servicio por nombre..." : "Buscar producto por nombre..."}
 					colors={colors}
 				/>
 			</View>
 
 			<Text style={[styles.headerSub, { color: subTextColor }]}>
-				Busca y selecciona los productos que formarán parte de esta
-				sección.
+				Busca y selecciona los {kind === "service" ? "servicios" : "productos"} que formarán parte de esta sección.
 			</Text>
 
 			{loadings.fetch ? (
@@ -116,7 +115,7 @@ export const ProductPicker = () => {
 				</View>
 			) : (
 				<FlatList
-					data={products}
+					data={products.filter((p) => p.kind === kind)}
 					keyExtractor={(item) => item.id}
 					renderItem={renderProductItem}
 					contentContainerStyle={styles.scrollContent}
@@ -125,7 +124,7 @@ export const ProductPicker = () => {
 						<Text
 							style={[styles.emptyText, { color: subTextColor }]}
 						>
-							No se encontraron productos.
+							No se encontraron {kind === "service" ? "servicios" : "productos"}.
 						</Text>
 					}
 				/>

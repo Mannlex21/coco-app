@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, reviewLoadReport,
+import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, listPayouts, registerPayout, type Payout, reviewLoadReport,
 	resolveErrandReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
@@ -13,13 +13,14 @@ import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDateTime, money } from "@/utils/format";
 
 const load = async () => {
-	const [bank, receipts, alerts, reports] = await Promise.all([
+	const [bank, receipts, alerts, reports, payouts] = await Promise.all([
 		getCocoBank(),
 		listPaymentReceipts(),
 		listFeeAlerts(),
 		listDriverReports(),
+		listPayouts(),
 	]);
-	return { bank, receipts, alerts, reports };
+	return { bank, receipts, alerts, reports, payouts };
 };
 
 export const BillingScreen = ({ navigation }: any) => {
@@ -27,6 +28,7 @@ export const BillingScreen = ({ navigation }: any) => {
 	const { busy, run, confirm } = useRunAction();
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(load, []);
 	const [editingBank, setEditingBank] = useState(false);
+	const [paying, setPaying] = useState<Payout | null>(null);
 	const [rejecting, setRejecting] = useState<PaymentReceipt | null>(null);
 
 	return (
@@ -45,6 +47,27 @@ export const BillingScreen = ({ navigation }: any) => {
 							onPress={() => setEditingBank(true)}
 						/>
 					</Card>
+
+					{data.payouts.length > 0 && <SectionTitle>Por depositar a negocios</SectionTitle>}
+					{data.payouts.map((p) => (
+						<Card key={p.business_id}>
+							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{p.name}</Text>
+							<InfoLine label="Saldo a su favor" value={money(p.amount)} strong />
+							<InfoLine
+								label="CLABE"
+								value={p.clabe ? `${p.clabe} · ${p.bank_name ?? ""} · ${p.account_holder ?? ""}` : "Sin registrar"}
+							/>
+							<ActionBar>
+								<ActionButton
+									label="Registrar depósito"
+									icon="checkmark"
+									tone="success"
+									disabled={busy || !p.clabe}
+									onPress={() => setPaying(p)}
+								/>
+							</ActionBar>
+						</Card>
+					))}
 
 					<SectionTitle>Comprobantes por revisar</SectionTitle>
 					{data.receipts.length === 0 ? (
@@ -182,6 +205,25 @@ export const BillingScreen = ({ navigation }: any) => {
 					const ok = await run(() => setCocoBank({ name: String(v.name), holder: String(v.holder), clabe: String(v.clabe) }));
 					if (ok) {
 						setEditingBank(false);
+						reload();
+					}
+				}}
+			/>
+			<FormModal
+				visible={!!paying}
+				title="Registrar depósito"
+				message={`Primero haz la transferencia a ${paying?.name ?? ""}; aquí solo se registra.`}
+				confirmText="Registrar"
+				loading={busy}
+				fields={[
+					{ key: "amount", type: "number", label: "Monto depositado (MXN)", initial: String(paying?.amount ?? ""), required: true, min: 0.01, max: paying?.amount },
+					{ key: "reference", type: "text", label: "Referencia o clave de rastreo", required: true, minLength: 4, maxLength: 60 },
+				]}
+				onClose={() => setPaying(null)}
+				onSubmit={async (v) => {
+					if (!paying) return;
+					if (await run(() => registerPayout(paying.business_id, Number(v.amount), String(v.reference)))) {
+						setPaying(null);
 						reload();
 					}
 				}}

@@ -68,7 +68,7 @@ export const CounterOfferSheet = ({
 				>
 					Contraofertar tarifa
 				</Text>
-				<InputField
+				<InputField money
 					value={text}
 					onChangeText={setText}
 					placeholder="Tu tarifa (MXN)"

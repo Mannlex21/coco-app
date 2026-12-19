@@ -37,13 +37,15 @@ import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField"
 interface RouteParams {
 	title?: string;
 	sectionId?: string;
+	/** Catálogo desde el que se abrió: solo se muestran y eligen elementos de ese tipo. */
+	kind?: "product" | "service";
 	returnScreen?: string;
 }
 
 export const SectionForm = () => {
 	const navigation = useNavigation<any>();
 	const route = useRoute<any>();
-	const { title, sectionId } = (route.params as RouteParams) || {};
+	const { title, sectionId, kind = "product" } = (route.params as RouteParams) || {};
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showToast } = useToast();
@@ -103,6 +105,16 @@ export const SectionForm = () => {
 		}
 	}, [sectionId, getSectionById]);
 
+	const noun = kind === "service" ? "servicio" : "producto";
+	const plural = `${noun}s`;
+	// Lo del otro catálogo no se muestra, pero se conserva al guardar.
+	const shown = formData.selectedProducts.filter((p) => p.kind === kind);
+	const replaceShown = (list: Product[]) =>
+		setFormData((prev) => ({
+			...prev,
+			selectedProducts: [...prev.selectedProducts.filter((p) => p.kind !== kind), ...list],
+		}));
+
 	const handleRemoveProduct = (productId: string) => {
 		const filteredProducts = formData.selectedProducts.filter(
 			(p) => p.id !== productId,
@@ -112,20 +124,21 @@ export const SectionForm = () => {
 
 	const addProducts = () =>
 		navigation.navigate("AddItem", {
-			title: "Agregar producto",
-			noun: "producto",
+			title: `Agregar ${noun}`,
+			noun,
 			existing: {
 				name: "ProductPicker",
 				params: {
-					alreadySelectedProducts: formData.selectedProducts,
-					onSelect: (list: Product[]) =>
-						handleInputChange("selectedProducts", list),
+					kind,
+					alreadySelectedProducts: shown,
+					onSelect: replaceShown,
 				},
 			},
 			create: {
 				name: "ProductForm",
 				params: {
-					title: "Nuevo Producto",
+					title: kind === "service" ? "Nuevo Servicio" : "Nuevo Producto",
+					kind,
 					onCreated: (product: Product) =>
 						setFormData((prev) => ({
 							...prev,
@@ -140,20 +153,15 @@ export const SectionForm = () => {
 
 	const orderProducts = () =>
 		navigation.navigate("LinkedOrder", {
-			title: "Ordenar productos",
+			title: `Ordenar ${plural}`,
 			hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en la sección.",
-			items: formData.selectedProducts.map((p) => ({
+			items: shown.map((p) => ({
 				id: p.id,
 				title: p.name,
 				subtitle: `MXN$${p.price?.toFixed(2) || "0.00"}`,
 			})),
 			onChange: (ids: string[]) =>
-				setFormData((prev) => ({
-					...prev,
-					selectedProducts: ids
-						.map((id) => prev.selectedProducts.find((p) => p.id === id))
-						.filter((p): p is Product => !!p),
-				})),
+				replaceShown(ids.map((id) => shown.find((p) => p.id === id)).filter((p): p is Product => !!p)),
 		});
 
 	const handleSave = async () => {
@@ -214,7 +222,7 @@ export const SectionForm = () => {
 					<InputField
 						label="Nombre de la sección"
 						maxLength={60}
-						placeholder="Ejemplo: Hamburguesas, Bebidas o Postres"
+						placeholder={kind === "service" ? "Ejemplo: Cortes, Color o Uñas" : "Ejemplo: Hamburguesas, Bebidas o Postres"}
 						value={formData.name}
 						onChangeText={(text) => {
 							handleInputChange("name", text);
@@ -230,10 +238,10 @@ export const SectionForm = () => {
 
 				<FormBlock side="right">
 				<LinkedItemsField
-					label="Productos de la sección"
-					emptyText="Todavía no hay productos. Agrega uno existente o crea uno nuevo."
+					label={kind === "service" ? "Servicios de la sección" : "Productos de la sección"}
+					emptyText={`Todavía no hay ${plural}. Agrega uno existente o crea uno nuevo.`}
 					addLabel="Agregar"
-					items={formData.selectedProducts.map((p) => ({
+					items={shown.map((p) => ({
 						id: p.id,
 						title: p.name,
 						subtitle: `MXN$${p.price?.toFixed(2) || "0.00"}`,
@@ -249,7 +257,9 @@ export const SectionForm = () => {
 				<InputField
 					label="Descripción (Opcional)"
 					maxLength={200}
-					placeholder="Ejemplo: Todos nuestros combos incluyen papas y refresco."
+					placeholder={
+						kind === "service" ? "Ejemplo: Incluye lavado y secado." : "Ejemplo: Todos nuestros combos incluyen papas y refresco."
+					}
 					value={formData.description}
 					onChangeText={(text) =>
 						handleInputChange("description", text)
@@ -282,25 +292,24 @@ export const SectionForm = () => {
 						setType={(type) =>
 							handleInputChange("visualizationType", type)
 						}
-						label="Visualización de productos"
+						label={`Visualización de ${plural}`}
 					/>
-					<SegmentedChoice
-						label="Desplazamiento"
-						value={formData.visualizationType === "grid" ? formData.scrollDirection : "vertical"}
-						options={[
-							{ value: "vertical", label: "Vertical", icon: "swap-vertical" },
-							{ value: "horizontal", label: "Horizontal", icon: "swap-horizontal" },
-						]}
-						onChange={(v) => handleInputChange("scrollDirection", v)}
-						disabled={formData.visualizationType !== "grid"}
-						hint={
-							formData.visualizationType === "grid"
-								? formData.scrollDirection === "horizontal"
+					{formData.visualizationType === "grid" && (
+						<SegmentedChoice
+							label="Desplazamiento"
+							value={formData.scrollDirection}
+							options={[
+								{ value: "vertical", label: "Vertical", icon: "swap-vertical" },
+								{ value: "horizontal", label: "Horizontal", icon: "swap-horizontal" },
+							]}
+							onChange={(v) => handleInputChange("scrollDirection", v)}
+							hint={
+								formData.scrollDirection === "horizontal"
 									? "Una sola fila deslizable, con tarjetas que destacan la imagen."
-									: "Los productos se acomodan en columnas hacia abajo."
-								: "Solo disponible con la visualización en cuadrícula."
-						}
-					/>
+									: `Los ${plural} se acomodan en columnas hacia abajo.`
+							}
+						/>
+					)}
 				</View>
 				</FormBlock>
 

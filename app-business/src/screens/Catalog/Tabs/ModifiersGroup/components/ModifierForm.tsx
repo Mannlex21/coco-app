@@ -145,7 +145,7 @@ export const ModifierForm = () => {
 
 				<FormBlock weight={1.1}>
 				<View ref={validation.field("price")} collapsable={false}>
-					<InputField
+					<InputField money
 						label="Precio extra (MXN)"
 						placeholder="0.00"
 						value={form.extraPrice}

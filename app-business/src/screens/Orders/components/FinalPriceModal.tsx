@@ -41,7 +41,7 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 				El precio era aproximado (${estimate.toFixed(2)}). Escribe lo que cobraste en total.
 			</Text>
-			<InputField
+			<InputField money
 				label="Monto final (MXN)"
 				placeholder="0.00"
 				value={value}

@@ -13,6 +13,7 @@ import { useAppStore } from "@coco/shared/hooks";
 import { countOf } from "@coco/shared/utils/plural";
 
 interface SectionItemProps {
+	kind: "product" | "service";
 	section: any;
 	colors: any;
 	navigation: any;
@@ -21,6 +22,7 @@ interface SectionItemProps {
 }
 
 export const SectionItem = ({
+	kind,
 	section,
 	colors,
 	navigation,
@@ -50,7 +52,7 @@ export const SectionItem = ({
 					</Text>
 				) : null}
 				<Text style={[styles.sectionDesc, { color: colors.textSecondaryLight }]}>
-					{countOf(section.products?.length ?? 0, "producto")}
+					{countOf(section.products?.length ?? 0, kind === "service" ? "servicio" : "producto")}
 				</Text>
 				</View>
 				<TouchableOpacity
@@ -113,7 +115,7 @@ export const SectionItem = ({
 								{ color: colors.textSecondaryLight },
 							]}
 						>
-							No hay productos en esta sección
+							{kind === "service" ? "No hay servicios en esta sección" : "No hay productos en esta sección"}
 						</Text>
 					</View>
 				)}

@@ -127,7 +127,7 @@ export const useProductsTab = () => {
 					),
 			},
 			{
-				label: "Editar Producto",
+				label: product.kind === "service" ? "Editar Servicio" : "Editar Producto",
 				icon: (
 					<MaterialIcons
 						name="edit"
@@ -137,13 +137,13 @@ export const useProductsTab = () => {
 				),
 				onPress: () => {
 					navigation.navigate("ProductForm", {
-						title: "Editar Producto",
+						title: product.kind === "service" ? "Editar Servicio" : "Editar Producto",
 						productId: product.id,
 					});
 				},
 			},
 			{
-				label: "Eliminar Producto",
+				label: product.kind === "service" ? "Eliminar Servicio" : "Eliminar Producto",
 				icon: (
 					<MaterialIcons
 						name="delete"

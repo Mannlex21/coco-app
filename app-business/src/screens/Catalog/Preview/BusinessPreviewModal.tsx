@@ -36,6 +36,12 @@ const VISIBILITY_NOTE: Record<string, string> = {
 
 type PreviewKind = "home" | "store";
 
+// Las mismas pestañas que ve el cliente cuando la tienda tiene de los dos.
+const KIND_TABS = [
+	{ value: "product" as const, label: "Productos", icon: "bag-outline" as const },
+	{ value: "service" as const, label: "Servicios", icon: "calendar-outline" as const },
+];
+
 const PREVIEW_KINDS = [
 	{ kind: "home" as const, label: "En Inicio", hint: "Tu tarjeta en la lista", icon: "home-outline" as const },
 	{ kind: "store" as const, label: "Tu negocio", hint: "Portada y menú completo", icon: "storefront-outline" as const },
@@ -143,7 +149,10 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 	const openedId = stack[stack.length - 1];
 
 	const listColumns = useIsTablet() ? 2 : 1;
-	const data = useMemo(() => buildStorefrontData(sections, "", undefined, listColumns), [sections, listColumns]);
+	const [tab, setTab] = useState<"product" | "service">("product");
+	const mixed = new Set(sections.flatMap((s) => s.products.map((p) => p.kind))).size > 1;
+	const kind = mixed ? tab : undefined;
+	const data = useMemo(() => buildStorefrontData(sections, "", kind, listColumns), [sections, kind, listColumns]);
 	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 	const note = VISIBILITY_NOTE[business.status];
 
@@ -165,7 +174,16 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 				sections={data}
 				keyExtractor={(p) => p.id}
 				stickySectionHeadersEnabled={false}
-				ListHeaderComponent={<StorefrontHeader business={business} topInset={0} />}
+				ListHeaderComponent={
+					<>
+						<StorefrontHeader business={business} topInset={0} />
+						{mixed && (
+							<View style={styles.kindRow}>
+								<SegmentedChoice value={tab} options={KIND_TABS} onChange={setTab} />
+							</View>
+						)}
+					</>
+				}
 				refreshControl={
 					<RefreshControl refreshing={loading && sections.length > 0} onRefresh={refetch} colors={[colors.businessBg]} tintColor={colors.businessBg} />
 				}
@@ -214,6 +232,7 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
+	kindRow: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 	bar: {
 		flexDirection: "row",
 		alignItems: "center",

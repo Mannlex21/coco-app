@@ -1325,7 +1325,7 @@ Nota: sin fecha de apertura (o con la apertura pausada) se cobra todo desde la m
 - [ ] Variantes de hasta 2 atributos (`product_variants`) con inventario, precio opcional y foto por color; el inventario se descuenta por variante y regresa al cancelar; variantes con precio propio sin mayoreo.
 - [ ] Hasta 4 fotos extra por producto y foto opcional por modificador (`modifier_options.image_url`); formulario `ProductOptionsFields.tsx` / `productOptionsForm.ts` y lógica `shared/core/productOptions.ts`.
 - [ ] Encargo con `lead_time_hours` (1 a 720): el cliente elige fecha y hora dentro del horario hasta 60 días y puede encargar con el negocio cerrado.
-- [ ] Anticipo opcional del encargo (`businesses.preorder_deposit_percent` de 0 a 50 sobre el subtotal, en Cobros y cuenta), pagado por transferencia como el apartado de citas; al confirmar el negocio, el total queda en lo que falta cobrar.
+- [ ] Anticipo opcional del encargo (`businesses.preorder_deposit_percent` de 0 a 50 sobre el subtotal, en Apartado y anticipos), pagado por transferencia como el apartado de citas; al confirmar el negocio, el total queda en lo que falta cobrar.
 - [ ] Cancelación de encargos: el cliente cancela un encargo según S33 (con anticipo lo revisa soporte); si cancela el negocio queda devolución pendiente; cerrar el negocio no cancela encargos.
 - [ ] Adjuntos genéricos por producto (`products.attachment_label`, `products.attachment_required`): el cliente elige hasta 10 archivos PDF o imagen de 5 MB en la página del producto, ve cuáles van en cada renglón del carrito y puede reutilizar uno ya elegido; se suben al confirmar a `customers/{uid}/attachments/{id}/item.ext` y quedan en `order_items.attachment_label`/`attachment_paths`; compatibilidad con `orders.attachment_path` (`file.ext`).
 - [ ] Borrado de adjuntos 7 días después de entregado o cancelado (Edge Function `supabase/functions/purge-attachments`, cron diario).
@@ -1369,3 +1369,11 @@ Controles compartidos:
 - [ ] Campos blancos con borde; verde/color de la app al escribir, rojo con error, gris solo desactivados.
 - [ ] Buscadores (inicio, dentro de un negocio, selector de productos), monto a adelantar, horarios y páginas de un PDF.
 - [ ] Selectores (listas, fecha, dirección, ícono en admin), contadores (producto, carrito, tarifa), píldoras, opciones de radio/casilla e interruptores, en tema claro y oscuro.
+
+Cambios del 19-Dic (negocio y admin):
+- [x] Depósito de Coco en la base (probado en transacción deshecha): rechaza exceso, referencia repetida y no-admin.
+- [ ] Admin registra un depósito desde Cobranza; el negocio lo ve en Saldo y movimientos y recibe el aviso.
+- [ ] Filtros de Saldo y movimientos y «Ver más».
+- [ ] Guardar Apartado y anticipos y la cuenta bancaria.
+- [ ] Crear y editar secciones y servicios con el catálogo separado.
+- [ ] Negocio con un solo tipo (productos o servicios) entra directo al catálogo.

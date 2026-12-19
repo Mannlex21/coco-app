@@ -45,7 +45,6 @@ import {
 	type PriceType,
 	type ProductKind,
 } from "@coco/shared/core/entities";
-import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import * as ImagePicker from "expo-image-picker";
 import { amountLabel } from "@coco/shared/core/productOptions";
 import { ImageField } from "@/screens/Catalog/components/ImageField";
@@ -57,6 +56,8 @@ type ProductErrors = Partial<Record<"name" | "duration" | "price" | "compareAt" 
 interface RouteParams {
 	title?: string;
 	productId?: string;
+	/** Tipo con el que empieza un alta. */
+	kind?: ProductKind;
 	returnScreen: string;
 	// Alta desde otro formulario (ej. una sección): al guardar se avisa y se vuelve.
 	onCreated?: (product: Product) => void;
@@ -76,6 +77,7 @@ export const ProductForm = () => {
 		title,
 		productId,
 		onCreated,
+		kind: initialKind = "product",
 		returnScreen = "",
 	} = (route.params as RouteParams) || {};
 	// Tras el alta guarda el id creado: los siguientes «Guardar» actualizan el mismo producto.
@@ -101,10 +103,6 @@ export const ProductForm = () => {
 	const [options, setOptions] = useState(emptyOptions);
 	// Un producto sin sección es un borrador: los clientes no lo ven.
 	const [inSections, setInSections] = useState(!!productId ? true : false);
-	// Solo un negocio que atiende con cita puede ofrecer servicios.
-	const offersServices = useAppStore(
-		(s) => s.activeBusiness?.fulfillmentModes.includes("service") ?? false,
-	);
 
 	const choice = (label: string, active: boolean, onPress: () => void) => (
 		<TouchableOpacity
@@ -143,7 +141,7 @@ export const ProductForm = () => {
 		maxPerOrder: "",
 		stock: "",
 		calories: "",
-		kind: "product" as ProductKind,
+		kind: initialKind,
 		priceType: "fixed" as PriceType,
 		durationMinutes: "",
 		tags: [] as string[],
@@ -255,7 +253,7 @@ export const ProductForm = () => {
 			? Number.parseFloat(formData.compareAtPrice)
 			: null;
 		const found: ProductErrors = {};
-		if (!formData.name.trim()) found.name = "Escribe el nombre del producto";
+		if (!formData.name.trim()) found.name = isService ? "Escribe el nombre del servicio" : "Escribe el nombre del producto";
 		if (isService && !(duration >= 5 && duration <= 1440)) {
 			found.duration = "Indica la duración (5 a 1440 min)";
 		}
@@ -295,17 +293,20 @@ export const ProductForm = () => {
 			}
 			showToast(
 				inSections
-					? "Producto guardado"
-					: "Producto guardado como borrador. Agrégalo a una sección para que los clientes lo vean.",
+					? `${isService ? "Servicio" : "Producto"} guardado`
+					: `${isService ? "Servicio" : "Producto"} guardado como borrador. Agrégalo a una sección para que los clientes lo vean.`,
 			);
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
 			// La foto no subió: el producto no se guardó y el formulario conserva lo escrito para reintentar.
 			const imageError = error instanceof ImageUploadError;
-			validation.notice.show("error", imageError ? `No se pudo subir la foto: ${error.message}` : "No pudimos guardar el producto en este momento.");
+			validation.notice.show("error", imageError ? `No se pudo subir la foto: ${error.message}` : `No pudimos guardar el ${isService ? "servicio" : "producto"} en este momento.`);
 		}
 	};
+
+	const isService = formData.kind === "service";
+	const noun = isService ? "servicio" : "producto";
 
 	if (loading) {
 		return (
@@ -318,7 +319,7 @@ export const ProductForm = () => {
 	return (
 		<View style={{ flex: 1, backgroundColor: bgApp }}>
 			<ScreenHeader
-				title={title || "Formulario Producto"}
+				title={title || `Formulario de ${noun}`}
 				fontSizeTitle={FontSize.xl}
 				onBack={() => navigation.goBack()}
 			/>
@@ -336,9 +337,9 @@ export const ProductForm = () => {
 				<FormBlock weight={0.9}>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
-						label="Nombre del artículo"
+						label={isService ? "Nombre del servicio" : "Nombre del artículo"}
 						maxLength={100}
-						placeholder="Ej. Hamburguesa Doble Queso"
+						placeholder={isService ? "Ej. Corte de cabello" : "Ej. Hamburguesa Doble Queso"}
 						value={formData.name}
 						onChangeText={(val) => {
 							setFormData({ ...formData, name: val });
@@ -361,37 +362,19 @@ export const ProductForm = () => {
 					]}
 					onChange={(v) => setFormData({ ...formData, showImage: v === "yes", imageUrl: v === "yes" ? formData.imageUrl : "" })}
 					disabled={loadings.save}
-					hint={formData.showImage ? undefined : "Este producto se mostrará a los clientes sin imagen."}
+					hint={formData.showImage ? undefined : `Este ${noun} se mostrará a los clientes sin imagen.`}
 				/>
 
 				{formData.showImage && (
 					<>
 						<ImageField
-							label="Imagen del producto"
+							label={`Imagen del ${noun}`}
 							uri={formData.imageUrl}
 							disabled={loadings.save}
 							onPick={(imageUrl) => setFormData({ ...formData, imageUrl })}
 							onRemove={() => setFormData({ ...formData, imageUrl: "" })}
 						/>
 						<ExtraPhotosField photos={options.extraImages} onChange={(extraImages) => setOptions({ ...options, extraImages })} disabled={loadings.save} />
-					</>
-				)}
-				</FormBlock>
-
-				<FormBlock weight={offersServices ? 1 : 0}>
-				{offersServices && (
-					<>
-						<Text style={[styles.fieldLabel, { color: subTextColor }]}>
-							¿Qué ofreces?
-						</Text>
-						<View style={styles.chips}>
-							{choice("Producto", formData.kind === "product", () =>
-								setFormData({ ...formData, kind: "product" }),
-							)}
-							{choice("Servicio con cita", formData.kind === "service", () =>
-								setFormData({ ...formData, kind: "service" }),
-							)}
-						</View>
 					</>
 				)}
 				</FormBlock>
@@ -418,7 +401,7 @@ export const ProductForm = () => {
 				)}
 
 				<View ref={validation.field("price")} collapsable={false}>
-					<InputField
+					<InputField money
 						label={
 							formData.priceType === "estimated"
 								? "Precio aproximado (MXN)"
@@ -463,7 +446,7 @@ export const ProductForm = () => {
 				)}
 
 				<View ref={validation.field("compareAt")} collapsable={false}>
-					<InputField
+					<InputField money
 						label="Precio anterior (opcional)"
 						placeholder="Para mostrar el precio actual como oferta"
 						value={formData.compareAtPrice}
@@ -484,7 +467,7 @@ export const ProductForm = () => {
 				<InputField
 					label="Descripción"
 					maxLength={500}
-					placeholder="Ingredientes, porciones, etc..."
+					placeholder={isService ? "Qué incluye, cómo prepararse, etc." : "Ingredientes, porciones, etc..."}
 					value={formData.description}
 					onChangeText={(val) =>
 						setFormData({ ...formData, description: val })
@@ -498,8 +481,8 @@ export const ProductForm = () => {
 				<View style={[styles.divider]}>
 					<ToggleField
 						label="Disponibilidad"
-						activeDescription="Los clientes pueden ver este producto"
-						inactiveDescription="Producto oculto"
+						activeDescription={`Los clientes pueden ver este ${noun}`}
+						inactiveDescription={isService ? "Servicio oculto" : "Producto oculto"}
 						value={formData.isAvailable}
 						onValueChange={(val) =>
 							setFormData({ ...formData, isAvailable: val })
@@ -552,7 +535,7 @@ export const ProductForm = () => {
 
 				<FormBlock weight={formData.kind === "product" && !options.hasVariants ? 3.6 : 2.4}>
 				<InputField
-					label="Cantidad máxima por pedido (opcional)"
+					label={isService ? "Máximo por cita (opcional)" : "Cantidad máxima por pedido (opcional)"}
 					placeholder="Sin límite propio"
 					value={formData.maxPerOrder}
 					onChangeText={(val) =>
@@ -564,7 +547,7 @@ export const ProductForm = () => {
 					keyboardType="number-pad"
 					maxLength={4}
 					editable={!loadings.save}
-					{...keys.next(5)}
+					{...(isService ? keys.last(5, handleSave, loadings.save) : keys.next(5))}
 				/>
 
 				{formData.kind === "product" && !options.hasVariants && (
@@ -585,6 +568,7 @@ export const ProductForm = () => {
 					/>
 				)}
 
+				{!isService && (
 				<InputField
 					label="Calorías (opcional)"
 					placeholder="Ej. 650"
@@ -600,6 +584,7 @@ export const ProductForm = () => {
 					editable={!loadings.save}
 					{...keys.last(7, handleSave, loadings.save)}
 				/>
+				)}
 
 				{formData.kind === "product" && (
 					<View style={[styles.divider]}>
@@ -615,7 +600,8 @@ export const ProductForm = () => {
 				)}
 				</FormBlock>
 
-				<FormBlock weight={1}>
+				<FormBlock weight={isService ? 0 : 1}>
+				{!isService && (
 				<MultiSelectField
 					label="Etiquetas"
 					title="Etiquetas del producto"
@@ -625,6 +611,7 @@ export const ProductForm = () => {
 					onChange={(tags) => setFormData({ ...formData, tags })}
 					disabled={loadings.save}
 				/>
+				)}
 				</FormBlock>
 
 				</FormColumns>

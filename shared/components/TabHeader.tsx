@@ -13,6 +13,8 @@ interface Props {
 	title: string;
 	loadingLabel?: boolean;
 	loadingTitle?: boolean;
+	/** Si se da, muestra la flecha de regreso a la izquierda de los textos. */
+	onBack?: () => void;
 	/** Acciones a la derecha (campana de notificaciones, etc.). */
 	right?: ReactNode;
 	/** Si se da, el título es un botón (con flecha), p. ej. para elegir la dirección de entrega. */
@@ -23,15 +25,21 @@ interface Props {
  * Encabezado de las pantallas principales de las 4 apps (referencia: app-business). Siempre el mismo
  * orden y estilo: texto pequeño arriba, texto grande debajo y las acciones a la derecha.
  */
-export const TabHeader = ({ label, title, loadingLabel, loadingTitle, right, onTitlePress }: Props) => {
+export const TabHeader = ({ label, title, loadingLabel, loadingTitle, right, onTitlePress, onBack }: Props) => {
 	const { colors } = useTheme();
 	return (
-		<View
-			style={[
-				styles.header,
-				{ backgroundColor: colors.surfaceLight, borderBottomColor: colors.borderLight },
-			]}
-		>
+		<View style={[styles.header, { backgroundColor: colors.surfaceLight, borderBottomColor: colors.borderLight }]}>
+			{onBack && (
+				<TouchableOpacity
+					style={styles.back}
+					onPress={onBack}
+					hitSlop={8}
+					accessibilityRole="button"
+					accessibilityLabel="Regresar"
+				>
+					<Ionicons name="arrow-back" size={24} color={colors.textPrimaryLight} />
+				</TouchableOpacity>
+			)}
 			<View style={styles.texts}>
 				<View style={styles.labelBox}>
 					{loadingLabel ? (
@@ -47,7 +55,10 @@ export const TabHeader = ({ label, title, loadingLabel, loadingTitle, right, onT
 						<Skeleton width={160} height={FontSize.xl} variant="text" />
 					) : onTitlePress ? (
 						<TouchableOpacity style={styles.titlePress} onPress={onTitlePress} activeOpacity={0.7}>
-							<Text style={[styles.title, styles.titleFlex, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+							<Text
+								style={[styles.title, styles.titleFlex, { color: colors.textPrimaryLight }]}
+								numberOfLines={1}
+							>
 								{title}
 							</Text>
 							<Ionicons name="chevron-down" size={18} color={colors.textPrimaryLight} />
@@ -74,6 +85,7 @@ const styles = StyleSheet.create({
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
 	texts: { flex: 1 },
+	back: { marginRight: Spacing.md },
 	labelBox: { minHeight: FontSize.md, justifyContent: "center" },
 	label: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
 	titleBox: { marginBottom: Spacing.xs, minHeight: FontSize.xl, justifyContent: "center" },

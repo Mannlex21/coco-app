@@ -77,7 +77,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 						/>
 					</View>
 					<View style={styles.flex}>
-						<InputField
+						<InputField money
 							label={value.saleUnit === "piece" ? "Precio c/u" : `Precio por ${step}`}
 							value={tier.price}
 							onChangeText={(t) => set({ tiers: value.tiers.map((x, j) => (j === i ? { ...x, price: decimal(t) } : x)) })}
@@ -133,7 +133,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 							</View>
 							<View style={styles.line}>
 								<View style={styles.flex}>
-									<InputField
+									<InputField money
 										label="Precio (opcional)"
 										placeholder="El del producto"
 										value={v.price}

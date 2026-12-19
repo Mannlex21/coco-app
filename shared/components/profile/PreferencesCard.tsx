@@ -2,6 +2,7 @@ import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { View, StyleSheet  } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { Spacing } from "@coco/shared/config/theme";
@@ -18,6 +19,7 @@ interface Props {
 export const PreferencesCard = ({ addressesRoute, cardsRoute }: Props) => {
 	const { colors, isDark, toggleTheme } = useTheme();
 	const navigation = useNavigation<any>();
+	const isBusiness = useAppStore((s) => s.appRole === "business");
 	const icon = (name: any) => <Ionicons name={name} size={22} color={colors.textSecondaryLight} />;
 
 	return (
@@ -38,7 +40,7 @@ export const PreferencesCard = ({ addressesRoute, cardsRoute }: Props) => {
 					<MenuRow title="Direcciones" leading={icon("location")} onPress={() => navigation.navigate(addressesRoute)} />
 				)}
 				{cardsRoute && (
-					<MenuRow title="Mis tarjetas" leading={icon("card")} onPress={() => navigation.navigate(cardsRoute)} />
+					<MenuRow title={isBusiness ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} leading={icon("card")} onPress={() => navigation.navigate(cardsRoute)} />
 				)}
 				<BiometricRow />
 				<MenuRow title="Notificaciones" leading={icon("notifications")} onPress={() => navigation.navigate("Inbox")} last />

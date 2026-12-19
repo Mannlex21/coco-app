@@ -217,7 +217,7 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 
 			{data.balance > 0 && !pending && (
 				<>
-					<InputField
+					<InputField money
 						label="Monto que transferiste (MXN)"
 						placeholder={String(data.due_amount ?? data.balance)}
 						value={amount}

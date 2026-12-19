@@ -228,7 +228,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 								</View>
 								{editing === key && (
 									<View style={{ gap: Spacing.sm }}>
-										<InputField
+										<InputField money
 											label={`Costo de envío a ${name} (MXN)`}
 											showLabel
 											placeholder="0.00"
@@ -268,7 +268,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 				initial={rows.length === 0 && ownKey ? [ownKey] : []}
 				renderExtra={(picked) =>
 					ownMode ? (
-						<InputField
+						<InputField money
 							label={picked.length > 1 ? "Costo de envío a esas zonas (MXN)" : "Costo de envío a esa zona (MXN)"}
 							showLabel
 							placeholder="0.00"

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { Order } from "@coco/shared/core/entities";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { ORDER_TABS } from "@/screens/Orders/orderUi";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { zonedDayStart, zonedMonthStart, zonedWeekday } from "@coco/shared/utils/calendar";
@@ -21,6 +22,11 @@ export const useDashboardStats = () => {
 	const orders = useOrderStore((state) => state.orders);
 	// Hoy, la semana y el mes cuentan desde la medianoche del negocio, no la del teléfono.
 	const timezone = useBusinessTimezone();
+	// Con citas y productos, «Por aceptar» y «En curso» son de pedidos: las citas se ven en su pestaña Agenda.
+	const agendaApart = useAppStore((state) => {
+		const modes = state.activeBusiness?.fulfillmentModes ?? [];
+		return modes.includes("service") && modes.length > 1;
+	});
 
 	return useMemo(() => {
 		const now = new Date();
@@ -46,12 +52,13 @@ export const useDashboardStats = () => {
 
 		for (const o of orders) {
 			const created = o.createdAt.getTime();
-			if (o.status === "pending") {
+			const counts = !(agendaApart && o.fulfillment === "service");
+			if (counts && o.status === "pending") {
 				pendingCount++;
 				if (o.expiresAt && !o.proposedFor && (!nextExpiry || o.expiresAt < nextExpiry)) {
 					nextExpiry = o.expiresAt;
 				}
-			} else if (isActive(o)) {
+			} else if (counts && isActive(o)) {
 				activeCount++;
 			}
 			if (o.status !== "cancelled" && created >= today) ordersToday++;
@@ -111,5 +118,5 @@ export const useDashboardStats = () => {
 			monthChange,
 			topProducts,
 		};
-	}, [orders, timezone]);
+	}, [orders, timezone, agendaApart]);
 };

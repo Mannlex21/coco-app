@@ -376,7 +376,7 @@ export const ErrandScreen = () => {
 							{...keys.last(4)}
 							flush
 							height={54}
-							left={<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>$</Text>}
+							money
 							style={{ fontSize: FontSize.lg }}
 						/>
 					</View>

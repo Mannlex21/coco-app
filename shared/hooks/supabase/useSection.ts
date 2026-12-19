@@ -82,6 +82,9 @@ export const useSection = () => {
                                 tags,
                                 compare_at_price,
                                 calories,
+                                kind,
+                                price_type,
+                                duration_minutes,
                                 created_at,
                                 updated_at
                             )
@@ -159,6 +162,9 @@ export const useSection = () => {
                             tags,
                             compare_at_price,
                             calories,
+                            kind,
+                            price_type,
+                            duration_minutes,
                             created_at,
                             updated_at
                         )

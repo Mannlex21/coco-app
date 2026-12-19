@@ -28,7 +28,14 @@ import { ProductGridItem } from "@/screens/Catalog/Tabs/Products/components/Prod
 import { useProductsTab } from "@/hooks/useProductsTab";
 import { useAppStore } from "@coco/shared/hooks";
 
-export const ProductsTab = () => {
+interface Props {
+	/** Catálogo de servicios: cambia los textos y lo que se da de alta. */
+	service?: boolean;
+	/** Muestra solo un tipo (negocios que venden y además dan servicios). */
+	kind?: "product" | "service";
+}
+
+export const ProductsTab = ({ service, kind }: Props) => {
 	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
@@ -49,7 +56,7 @@ export const ProductsTab = () => {
 	} = useProductsTab();
 	const role = appRole ?? user?.role;
 	const [filters, setFilters] = useState<FilterValues>({});
-	const hasServices = products.some((p) => p.kind === "service");
+	const hasServices = !kind && products.some((p) => p.kind === "service");
 	const filterGroups: FilterGroup[] = [
 		// defaultValue es el viewType actual a propósito para que nunca cuente como filtro activo.
 		{ key: "view", title: "Vista", viewPicker: true, defaultValue: viewType, options: [{ value: "list", label: "Lista" }, { value: "grid", label: "Cuadrícula" }] },
@@ -63,13 +70,14 @@ export const ProductsTab = () => {
 		() =>
 			products.filter(
 				(p) =>
+					(!kind || p.kind === kind) &&
 					(!filters.availability || (filters.availability === "available") === p.isAvailable) &&
 					(filters.section !== "none" || isDraft(p)) &&
 					(!filters.kind || p.kind === filters.kind) &&
 					(!filters.stock || (filters.stock === "tracked" ? p.stock !== null : isSoldOut(p))) &&
 					(!filters.tag || (p.tags as string[]).includes(filters.tag)),
 			),
-		[products, filters],
+		[products, filters, kind],
 	);
 
 	return (
@@ -89,7 +97,7 @@ export const ProductsTab = () => {
 							onSearch={handleSearch}
 							onClear={handleClearSearch}
 							colors={colors}
-							placeholder="Buscar producto"
+							placeholder={service ? "Buscar servicio" : "Buscar producto"}
 						/>
 					</View>
 				</View>
@@ -145,11 +153,12 @@ export const ProductsTab = () => {
 
 			{canEditCatalog && (
 				<FloatingButton
-					label="Nuevo Producto"
+					label={service ? "Nuevo Servicio" : "Nuevo Producto"}
 					iconName="add"
 					onPress={() =>
 						navigation.navigate("ProductForm", {
-							title: "Nuevo Producto",
+							title: service ? "Nuevo Servicio" : "Nuevo Producto",
+							kind: service ? "service" : "product",
 						})
 					}
 				/>

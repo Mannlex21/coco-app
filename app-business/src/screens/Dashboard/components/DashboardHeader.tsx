@@ -8,10 +8,11 @@ interface Props {
 	label?: string;
 	/** Acción extra a la izquierda de la campana (p. ej. la vista previa en Catálogo). */
 	extraAction?: React.ReactNode;
+	onBack?: () => void;
 }
 
 /** Encabezado de las pestañas del negocio: pantalla (o saludo) arriba, nombre del negocio debajo y la campana. */
-export const DashboardHeader = ({ label, extraAction }: Props) => {
+export const DashboardHeader = ({ label, extraAction, onBack }: Props) => {
 	const { user } = useAppStore();
 	const { loadingUser } = useUser();
 	const { activeBusiness, loadings } = useBusiness();
@@ -19,6 +20,7 @@ export const DashboardHeader = ({ label, extraAction }: Props) => {
 
 	return (
 		<TabHeader
+			onBack={onBack}
 			label={label ?? `¡Hola, ${firstName}!`}
 			loadingLabel={!label && loadingUser}
 			title={activeBusiness ? activeBusiness.name : "Configurar mi negocio"}

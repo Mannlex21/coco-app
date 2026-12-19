@@ -163,6 +163,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 
 							{(f.type === "text" || f.type === "number" || f.type === "multiline" || f.type === "date") && (
 								<InputField
+									money={f.label.includes("MXN") && !f.label.includes("porcentaje")}
 									value={String(values[f.key] ?? "")}
 									onChangeText={(t) => set(f.key, clean(f, t))}
 									placeholder={f.type === "date" ? (f.placeholder ?? "AAAA-MM-DD") : f.placeholder}

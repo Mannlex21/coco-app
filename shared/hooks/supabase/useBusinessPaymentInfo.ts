@@ -56,5 +56,5 @@ export const useBusinessPaymentInfo = (businessId: string | undefined) => {
 		await load();
 	};
 
-	return { info, loaded, save };
+	return { info, loaded, save, reload: load };
 };

@@ -152,7 +152,7 @@ export const CrossSellItemsConfig = () => {
 				</View>
 
 				<View style={styles.fieldWrapper}>
-					<InputField
+					<InputField money
 						label="Precio Original"
 						value={
 							selectedProductInfo?.price != null
@@ -166,7 +166,7 @@ export const CrossSellItemsConfig = () => {
 				</View>
 
 				<View style={styles.fieldWrapper}>
-					<InputField
+					<InputField money
 						label="Precio Modificado (Opcional)"
 						placeholder={
 							isPriceEditable ? "0.00" : "Selecciona un producto"

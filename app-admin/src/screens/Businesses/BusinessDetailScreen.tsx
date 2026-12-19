@@ -30,6 +30,7 @@ import { BUSINESS_STATUS, FULFILLMENT, USER_STATUS } from "@/utils/labels";
 const LEDGER_KIND: Record<string, string> = {
 	platform_fee: "Cuota por pedido",
 	free_shipping_credit: "Envío gratis (Coco)",
+	payout: "Depósito de Coco",
 	payment: "Pago",
 	charge: "Cargo",
 	adjustment: "Ajuste",

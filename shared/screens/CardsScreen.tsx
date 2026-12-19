@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { BankAccountSection } from "@coco/shared/components/BankAccountSection";
 import { CardPaymentModal, type CardForm } from "@coco/shared/components/CardPaymentModal";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useRoute } from "@react-navigation/native";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -31,6 +34,10 @@ export const CardsScreen = ({ navigation }: any) => {
 	const bottomInset = useTabBarBottom();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
+	// El negocio además registra aquí la cuenta donde le transfieren.
+	const activeId = useAppStore((s) => (s.appRole === "business" ? s.activeBusiness?.id : undefined));
+	const { params } = useRoute<any>();
+	const businessId: string | undefined = params?.businessId ?? activeId;
 	const [wallet, setWallet] = useState<Wallet | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<CardForm | null>(null);
@@ -100,7 +107,7 @@ export const CardsScreen = ({ navigation }: any) => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title="Mis tarjetas" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title={businessId ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			<ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 				{error ? (
 					<>
@@ -146,6 +153,7 @@ export const CardsScreen = ({ navigation }: any) => {
 						<Text style={muted}>Tus datos los guarda Mercado Pago; Coco no los almacena.</Text>
 					</>
 				)}
+				{businessId && <BankAccountSection businessId={businessId} />}
 			</ScrollView>
 			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
 				<PrimaryButton title="Agregar tarjeta" onPress={add} disabled={!wallet} />

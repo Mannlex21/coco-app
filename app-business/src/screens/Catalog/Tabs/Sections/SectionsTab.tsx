@@ -26,14 +26,14 @@ import {
 	type FilterValues,
 } from "@coco/shared/components";
 
-export const SectionsTab = () => {
+export const SectionsTab = ({ kind }: { kind: "product" | "service" }) => {
 	const canEditCatalog = usePermission("catalog_edit");
 	const navigation = useNavigation<any>();
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance(FAB_CLEARANCE);
 
 	const {
-		sections,
+		sections: allSections,
 
 		handleRefresh,
 		searchTerm,
@@ -60,6 +60,14 @@ export const SectionsTab = () => {
 		{ key: "view", title: "Vista", options: [{ value: "list", label: "Lista" }, { value: "grid", label: "Cuadrícula" }] },
 		{ key: "products", title: "Productos", options: [{ value: "with", label: "Con productos" }, { value: "empty", label: "Vacías" }] },
 	];
+	// Cada catálogo ve sus secciones con lo suyo; una vacía aún no es de ninguno y sale en los dos.
+	const sections = useMemo(
+		() =>
+			allSections
+				.filter((s) => s.products.length === 0 || s.products.some((p) => p.kind === kind))
+				.map((s) => ({ ...s, products: s.products.filter((p) => p.kind === kind) })),
+		[allSections, kind],
+	);
 	const byAbc = filters.sort === "abc";
 	const visible = useMemo(
 		() =>
@@ -74,11 +82,12 @@ export const SectionsTab = () => {
 	// Subir/bajar y reordenar solo tienen sentido con todas las secciones a la vista y en el orden del cliente.
 	const filtering = searchTerm.trim().length > 0 || !!(filters.availability || filters.view || filters.products);
 	const canReorder = canEditCatalog && sections.length > 1 && !filtering;
-	const canMove = canReorder && !byAbc;
-	const openMenu = (section: any) => handleOpenMenu(section, canMove);
+	// Subir o bajar con secciones ocultas movería contra una que no se ve.
+	const canMove = canReorder && !byAbc && sections.length === allSections.length;
+	const openMenu = (section: any) => handleOpenMenu(section, canMove, kind);
 
 	const renderSection = (item: any) => (
-		<SectionItem section={item} colors={colors} navigation={navigation} onOpenMenu={openMenu} isMoving={movingSectionId === item.id} />
+		<SectionItem kind={kind} section={item} colors={colors} navigation={navigation} onOpenMenu={openMenu} isMoving={movingSectionId === item.id} />
 	);
 	const refreshControl = <RefreshControl refreshing={loadings.refresh} onRefresh={handleRefresh} colors={[colors.businessBg]} />;
 	const empty =
@@ -155,6 +164,7 @@ export const SectionsTab = () => {
 				onPress={() =>
 					navigation.navigate("SectionForm", {
 						title: "Nueva Sección",
+						kind,
 					})
 				}
 			/>

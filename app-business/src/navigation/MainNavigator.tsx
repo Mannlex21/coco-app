@@ -38,6 +38,7 @@ import { CardsScreen } from "@coco/shared/screens/CardsScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { ToneScreen } from "@coco/shared/screens/ToneScreen";
+import { DepositSettingsScreen } from "@/screens/Profile/screens/DepositSettingsScreen";
 import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
@@ -78,7 +79,8 @@ const Tab = createBottomTabNavigator();
 
 const TAB_ICONS: Record<string, [any, any]> = {
 	Inicio: ["home-outline", "home"],
-	"Catálogo": ["fast-food-outline", "fast-food"],
+	Agenda: ["calendar-outline", "calendar"],
+	"Catálogo": ["grid-outline", "grid"],
 	Perfil: ["person-outline", "person"],
 };
 
@@ -100,14 +102,22 @@ const TabNavigator = () => {
 			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
 		}), "business");
-	// Un negocio con citas ve su Agenda en lugar de Pedidos.
+	// Solo citas: la Agenda ocupa el botón de Pedidos. Citas y productos: la Agenda tiene su propia pestaña.
 	const hasService = useAppStore(
 		(state) => state.activeBusiness?.fulfillmentModes.includes("service") ?? false,
 	);
+	const hasProducts = useAppStore(
+		(state) => state.activeBusiness?.fulfillmentModes.some((m) => m !== "service") ?? true,
+	);
+	const agendaTab = hasService && hasProducts;
+	const onlyAgenda = hasService && !hasProducts;
 	const canOrders = usePermission("orders_view");
 	const canCatalog = usePermission("catalog_view");
 	const pendingCount = useOrderStore(
-		(state) => state.orders.filter((o) => o.status === "pending").length,
+		(state) => state.orders.filter((o) => o.status === "pending" && (!agendaTab || o.fulfillment !== "service")).length,
+	);
+	const pendingAppointments = useOrderStore(
+		(state) => state.orders.filter((o) => o.status === "pending" && o.fulfillment === "service").length,
 	);
 
 	// El loader cubre las pestañas mientras llegan los pedidos (de ellos salen las tarjetas de Inicio): así no se ve cómo
@@ -125,8 +135,9 @@ const TabNavigator = () => {
 					{...props}
 					accent={colors.businessBg}
 					roundRoute="Pedidos"
-					roundIcon={hasService ? "calendar-outline" : "receipt-outline"}
-					roundIconActive={hasService ? "calendar" : "receipt"}
+					roundIcon={onlyAgenda ? "calendar-outline" : "receipt-outline"}
+					roundIconActive={onlyAgenda ? "calendar" : "receipt"}
+					badges={{ Agenda: pendingAppointments || undefined }}
 					roundBadge={pendingCount > 0 ? pendingCount : undefined}
 					icons={TAB_ICONS}
 				/>
@@ -137,12 +148,13 @@ const TabNavigator = () => {
 			{canOrders && (
 				<Tab.Screen
 					name="Pedidos"
-					component={hasService ? AgendaScreen : OrdersScreen}
+					component={onlyAgenda ? AgendaScreen : OrdersScreen}
 					options={{
-						tabBarLabel: hasService ? "Agenda" : "Pedidos",
+						tabBarLabel: onlyAgenda ? "Agenda" : "Pedidos",
 					}}
 				/>
 			)}
+			{canOrders && agendaTab && <Tab.Screen name="Agenda" component={AgendaScreen} />}
 			{canCatalog && <Tab.Screen name="Catálogo" component={CatalogScreen} />}
 			<Tab.Screen name="Perfil" component={ProfileScreen}></Tab.Screen>
 		</Tab.Navigator>
@@ -326,7 +338,12 @@ export const MainNavigator = () => {
 			<RootStack.Screen
 				name="PaymentSettings"
 				component={PaymentSettingsScreen}
-				options={getScreenOptions("Apartado y cobros")}
+				options={getScreenOptions("Saldo y movimientos")}
+			/>
+			<RootStack.Screen
+				name="DepositSettings"
+				component={DepositSettingsScreen}
+				options={getScreenOptions("Apartado y anticipos")}
 			/>
 			<RootStack.Screen
 				name="DriverSettings"
@@ -370,7 +387,7 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Editar Perfil", "modal")}
 			/>
 			<RootStack.Screen name="BusinessCoverage" component={BusinessCoverageScreen} options={getScreenOptions("Zonas que atiendes")} />
-			<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
+			<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Tarjetas y cuenta bancaria")} />
 			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 		</RootStack.Navigator>

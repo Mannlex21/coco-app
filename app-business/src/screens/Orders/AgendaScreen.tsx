@@ -23,7 +23,6 @@ import { EmptyState, MonthCalendar, NumberStepper } from "@coco/shared/component
 import { dayKey, dayKeyIn, formatLongDate, todayIn } from "@coco/shared/utils/calendar";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
-import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import {
 	AGENDA_TABS,
 	EMPTY_AGENDA,
@@ -50,10 +49,6 @@ export const AgendaScreen = () => {
 	const timezone = useBusinessTimezone();
 	// El calendario trabaja con el día en la zona del negocio, no en la del teléfono.
 	const [day, setDay] = useState<Date>(() => todayIn(timezone));
-	// Si el negocio también vende o entrega, sus pedidos van en la otra vista.
-	const [view, setView] = useState<"agenda" | "orders">("agenda");
-	const hasOrders = business?.fulfillmentModes.some((m) => m !== "service") ?? false;
-
 	const appointments = useMemo(() => orders.filter(isAppointment), [orders]);
 	const marked = useMemo(
 		() =>
@@ -79,34 +74,13 @@ export const AgendaScreen = () => {
 
 	const pending = appointments.filter((o) => o.status === "pending").length;
 
-	const segment = hasOrders ? (
-		<View style={styles.segment}>
-			{(["agenda", "orders"] as const).map((v) => (
-				<TouchableOpacity
-					key={v}
-					style={[
-						styles.segmentButton,
-						{ borderColor: colors.businessBg },
-						view === v && { backgroundColor: colors.businessBg },
-					]}
-					onPress={() => setView(v)}
-				>
-					<Text style={{ color: view === v ? colors.textOnPrimary : colors.businessBg, fontWeight: FontWeight.semibold }}>
-						{v === "agenda" ? "Citas" : "Pedidos"}
-					</Text>
-				</TouchableOpacity>
-			))}
-		</View>
-	) : null;
-
 	const header = (
 		<View>
 			<DashboardHeader label="Agenda" />
-			{segment}
 			{needsDeposit && (
 				<TouchableOpacity
 					style={[styles.banner, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}
-					onPress={() => navigation.navigate("PaymentSettings")}
+					onPress={() => navigation.navigate("DepositSettings", { businessId: business?.id })}
 					activeOpacity={0.8}
 				>
 					<Ionicons name="alert-circle-outline" size={20} color={colors.warning} />
@@ -118,15 +92,6 @@ export const AgendaScreen = () => {
 			)}
 		</View>
 	);
-
-	if (view === "orders") {
-		return (
-			<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-				<View style={{ paddingTop: insets.top }}>{segment}</View>
-				<OrdersScreen embedded />
-			</View>
-		);
-	}
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
@@ -277,8 +242,6 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.md,
 		borderWidth: 1,
 	},
-	segment: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
-	segmentButton: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: BorderRadius.md, borderWidth: 1 },
 	tabsWrap: { borderBottomWidth: StyleSheet.hairlineWidth },
 	tabs: { paddingHorizontal: Spacing.sm },
 	tabButton: {
