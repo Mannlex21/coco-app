@@ -1,3 +1,6 @@
+import { InputField } from "@coco/shared/components/InputField";
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import {
 	StyleSheet,
@@ -7,14 +10,9 @@ import {
 	Platform,
 	ScrollView,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
+import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
 import {
-	CocoWordmark,
-	PrimaryButton,
-	PasswordInput,
-} from "@coco/shared/components";
-import {
-	BorderRadius,
 	FontSize,
 	FontWeight,
 	Spacing,
@@ -34,10 +32,6 @@ interface Props {
 export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 	const supabase = useSupabaseContext();
 	const { colors, isDark } = useTheme();
-	const fieldColors = {
-		backgroundColor: colors.inputBg,
-		color: colors.textPrimaryLight,
-	};
 	const accent =
 		role === "driver"
 			? colors.driverBg
@@ -46,20 +40,27 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 				: role === "admin"
 					? colors.adminBg
 					: colors.businessBg;
-	const { showDialog } = useDialog();
 	const keys = useFormKeys();
 	const [step, setStep] = useState<"email" | "code">("email");
 	const [email, setEmail] = useState("");
 	const [code, setCode] = useState("");
 	const [password, setPassword] = useState("");
 	const [loading, setLoading] = useState(false);
+	const validation = useFormErrors();
 
-	const fail = (message: string) =>
-		showDialog({ title: "Error", message, intent: "error" });
+	const fail = (message: string) => validation.notice.show("error", message);
+	const { errorOf, validate } = validation.check(
+		step === "email"
+			? { email: !email.trim() && "Escribe tu correo electrónico" }
+			: {
+					code: code.trim().length < 6 && "Escribe el código del correo",
+					password: password.length < 6 && "Mínimo 6 caracteres",
+				},
+	);
 
 	const sendCode = async () => {
 		const clean = email.trim();
-		if (!clean) return fail("Escribe tu correo electrónico.");
+		if (!validate()) return;
 		setLoading(true);
 		try {
 			const { error } = await supabase.auth.resetPasswordForEmail(clean);
@@ -77,10 +78,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 	};
 
 	const resetPassword = async () => {
-		if (code.trim().length < 6)
-			return fail("Escribe el código del correo.");
-		if (password.length < 6)
-			return fail("La contraseña debe tener al menos 6 caracteres.");
+		if (!validate()) return;
 		setLoading(true);
 		try {
 			const { error: verifyError } = await supabase.auth.verifyOtp({
@@ -133,39 +131,46 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 							: `Escribe el código que enviamos a ${email.trim()} y tu contraseña nueva.`}
 					</Text>
 					{step === "email" ? (
-						<TextInput
-							style={[styles.input, fieldColors]}
-							placeholder="Correo electrónico"
-							placeholderTextColor={colors.textSecondaryLight}
-							value={email}
-							onChangeText={setEmail}
-							autoCapitalize="none"
-							keyboardType="email-address"
-							{...keys.last(0, sendCode, loading)}
-						/>
+						<View>
+							<InputField
+								placeholder="Correo electrónico"
+								value={email}
+								onChangeText={setEmail}
+								autoCapitalize="none"
+								keyboardType="email-address"
+								{...keys.last(0, sendCode, loading)}
+								flush
+								containerStyle={{ marginBottom: Spacing.sm }}
+								error={errorOf("email")}
+							/>
+						</View>
 					) : (
 						<>
-							<TextInput
-								style={[styles.input, fieldColors]}
+							<InputField
 								placeholder="Código de 6 dígitos"
-								placeholderTextColor={colors.textSecondaryLight}
 								value={code}
 								onChangeText={setCode}
 								keyboardType="number-pad"
 								maxLength={8}
 								{...keys.next(0)}
+								flush
+								containerStyle={{ marginBottom: Spacing.sm }}
+								error={errorOf("code")}
 							/>
-							<PasswordInput
-								style={[styles.input, fieldColors]}
+							<InputField
 								placeholder="Contraseña nueva"
-								placeholderTextColor={colors.textSecondaryLight}
 								value={password}
 								onChangeText={setPassword}
 								autoCapitalize="none"
 								{...keys.last(1, resetPassword, loading)}
+								flush
+								containerStyle={{ marginBottom: Spacing.sm }}
+								secureTextEntry
+								error={errorOf("password")}
 							/>
 						</>
 					)}
+					<BottomNotice notice={validation.notice} />
 					<PrimaryButton
 						title={
 							step === "email"
@@ -220,13 +225,6 @@ const styles = StyleSheet.create({
 	hint: {
 		marginBottom: Spacing.md,
 		textAlign: "center",
-		fontSize: FontSize.md,
-	},
-	input: {
-		borderRadius: BorderRadius.md,
-		height: 48,
-		paddingHorizontal: Spacing.md,
-		marginBottom: Spacing.sm,
 		fontSize: FontSize.md,
 	},
 	link: { marginTop: Spacing.lg, alignItems: "center" },

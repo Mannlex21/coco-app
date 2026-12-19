@@ -13,6 +13,8 @@ import { StatusBar } from "expo-status-bar";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider, ToastProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
+import { AddressMapContext } from "@coco/shared/hooks/useAddressMap";
+import { PinField } from "@coco/shared/components/LocationPinPicker";
 import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
@@ -74,6 +76,7 @@ function AppContent() {
 					<ContextMenuProvider>
 						<DialogProvider>
 						<ToastProvider>
+							<AddressMapContext.Provider value={PinField}>
 							<NavigationContainer theme={CocoAppTheme}>
 								{user ? (
 									<MainNavigator />
@@ -84,6 +87,7 @@ function AppContent() {
 									/>
 								)}
 							</NavigationContainer>
+							</AddressMapContext.Provider>
 						</ToastProvider>
 						</DialogProvider>
 					</ContextMenuProvider>

@@ -1,3 +1,5 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useToast } from "@coco/shared/providers/ToastContext";
@@ -34,6 +36,7 @@ export const ModifierForm = () => {
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const { showToast } = useToast();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const [errors, setErrors] = useState<{ name?: string; price?: string }>({});
 
@@ -74,10 +77,10 @@ export const ModifierForm = () => {
 	const handleSave = async () => {
 		const price = parseFloat(form.extraPrice) || 0;
 		const found: { name?: string; price?: string } = {};
-		if (!form.name.trim()) found.name = "Escribe el nombre del modificador.";
-		if (price < 0) found.price = "El precio extra no puede ser negativo.";
+		if (!form.name.trim()) found.name = "Escribe el nombre del modificador";
+		if (price < 0) found.price = "El precio extra no puede ser negativo";
 		setErrors(found);
-		if (found.name || found.price) return;
+		if (!validation.report(found)) return;
 
 		setSaving(true);
 		try {
@@ -90,11 +93,7 @@ export const ModifierForm = () => {
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
-			showDialog({
-				title: "Error",
-				message: "No pudimos guardar el modificador en este momento.",
-				intent: "error",
-			});
+			validation.notice.show("error", "No pudimos guardar el modificador en este momento.");
 		} finally {
 			setSaving(false);
 		}
@@ -108,6 +107,7 @@ export const ModifierForm = () => {
 				fontSizeTitle={FontSize.xl}
 			/>
 			<KeyboardAwareScrollView
+				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
@@ -117,18 +117,20 @@ export const ModifierForm = () => {
 			>
 				<FormColumns>
 				<FormBlock weight={1.1}>
-				<InputField
-					label="Nombre del modificador"
-					maxLength={100}
-					placeholder="Ej. Tocineta Crujiente"
-					value={form.name}
-					onChangeText={(val) => {
-						setForm({ ...form, name: val });
-						if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
-					}}
-					error={errors.name}
-					{...keys.next(0)}
-				/>
+				<View ref={validation.field("name")} collapsable={false}>
+					<InputField
+						label="Nombre del modificador"
+						maxLength={100}
+						placeholder="Ej. Tocineta Crujiente"
+						value={form.name}
+						onChangeText={(val) => {
+							setForm({ ...form, name: val });
+							if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+						}}
+						error={errors.name}
+						{...keys.next(0)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock weight={1.9}>
@@ -142,20 +144,22 @@ export const ModifierForm = () => {
 				</FormBlock>
 
 				<FormBlock weight={1.1}>
-				<InputField
-					label="Precio extra (MXN)"
-					placeholder="0.00"
-					value={form.extraPrice}
-					editable={canEditPrices}
-					onChangeText={(val) => {
-						setForm({ ...form, extraPrice: decimalInput(val) });
-						if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
-					}}
-					maxLength={MONEY_INPUT_LENGTH}
-					error={errors.price}
-					keyboardType="decimal-pad"
-					{...keys.last(1, handleSave, saving)}
-				/>
+				<View ref={validation.field("price")} collapsable={false}>
+					<InputField
+						label="Precio extra (MXN)"
+						placeholder="0.00"
+						value={form.extraPrice}
+						editable={canEditPrices}
+						onChangeText={(val) => {
+							setForm({ ...form, extraPrice: decimalInput(val) });
+							if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
+						}}
+						maxLength={MONEY_INPUT_LENGTH}
+						error={errors.price}
+						keyboardType="decimal-pad"
+						{...keys.last(1, handleSave, saving)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock weight={1}>
@@ -173,7 +177,7 @@ export const ModifierForm = () => {
 				</FormColumns>
 			</KeyboardAwareScrollView>
 
-			<View
+			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,
 					{ borderTopColor: borderColor, backgroundColor: bgApp },
@@ -196,7 +200,7 @@ export const ModifierForm = () => {
 						{saving ? "Guardando..." : modifier ? "Guardar cambios" : "Crear modificador"}
 					</Text>
 				</TouchableOpacity>
-			</View>
+			</StickyFooter>
 		</View>
 	);
 };

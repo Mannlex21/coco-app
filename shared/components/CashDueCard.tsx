@@ -1,3 +1,5 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,7 +14,6 @@ import {
 } from "@coco/shared/config/theme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDialog } from "@coco/shared/providers/DialogContext";
 
 /** todo: aún no se marca como entregado · awaiting: ya marcado, falta confirmar · review: reporte abierto. */
 export type CashLineState = "todo" | "awaiting" | "review";
@@ -68,10 +69,10 @@ export const CashDueCard = ({
 }: Props) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
-	const { showDialog } = useDialog();
 	const [open, setOpen] = useState(false);
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [busy, setBusy] = useState(false);
+	const notice = useNotice();
 
 	const lines = useMemo(() => groups.flatMap((g) => g.lines), [groups]);
 	const total = lines.reduce((sum, l) => sum + l.amount, 0);
@@ -131,11 +132,7 @@ export const CashDueCard = ({
 			await onSubmit([...selected]);
 			setOpen(false);
 		} catch (err: any) {
-			showDialog({
-				title: "No se pudo completar",
-				message: err?.message || "Intenta de nuevo.",
-				intent: "error",
-			});
+			notice.show("error", err?.message || "No se pudo completar. Intenta de nuevo.");
 		} finally {
 			setBusy(false);
 		}
@@ -220,11 +217,7 @@ export const CashDueCard = ({
 												activeOpacity={0.8}
 											>
 												{canPick ? (
-													<Ionicons
-														name={checked ? "checkbox" : "square-outline"}
-														size={22}
-														color={checked ? accent : colors.textSecondaryLight}
-													/>
+													<SelectionMark type="check" selected={checked} />
 												) : (
 													<Ionicons
 														name={line.state === "review" ? "flag-outline" : "time-outline"}
@@ -261,9 +254,9 @@ export const CashDueCard = ({
 						cancelTitle="Cerrar"
 						onCancel={() => setOpen(false)}
 						confirmTitle={selected.size > 0 ? `${actionLabel} · ${money(selectedAmount)}` : actionLabel}
-						onConfirm={submit}
+						onConfirm={() => (selected.size ? submit() : notice.show("error", "Elige al menos un pedido"))}
+						notice={notice}
 						loading={busy}
-						disabled={selected.size === 0}
 					/>
 				</View>
 			</AnimatedModal>

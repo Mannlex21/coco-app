@@ -1,3 +1,5 @@
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -23,7 +25,6 @@ import {
 } from "@coco/shared/components";
 import { useUser, useHasPassword } from "@coco/shared/hooks";
 import type { DeletionSummary } from "@coco/shared/hooks/supabase/useUser";
-import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 
 const CONFIRM_WORD = "ELIMINAR";
@@ -35,7 +36,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
 	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
+	const validation = useFormErrors();
 	const { getDeletionSummary, deleteAccount } = useUser();
 	// Cuenta solo de Google: no tiene contraseña de Coco; se confirma escribiendo ELIMINAR.
 	const hasPassword = useHasPassword();
@@ -62,32 +63,21 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 			`Tienes un adeudo de $${summary.debt.toFixed(2)} con la plataforma. Liquídalo primero.`,
 		);
 
+	const { errorOf, validate } = validation.check({
+		password: hasPassword
+			? !password && "Escribe tu contraseña"
+			: password.trim().toUpperCase() !== CONFIRM_WORD && `Escribe ${CONFIRM_WORD} para confirmar`,
+	});
+
 	const handleDelete = async () => {
-		if (hasPassword && !password) {
-			return showDialog({
-				title: "Falta la contraseña",
-				message: "Escribe tu contraseña para confirmar.",
-				intent: "error",
-			});
-		}
-		if (!hasPassword && password.trim().toUpperCase() !== CONFIRM_WORD) {
-			return showDialog({
-				title: "Falta la confirmación",
-				message: `Escribe ${CONFIRM_WORD} para confirmar.`,
-				intent: "error",
-			});
-		}
+		if (!validate()) return;
 		setDeleting(true);
 		try {
 			await deleteAccount(hasPassword ? password : null);
 			// La sesión se cierra y la app vuelve al inicio sola.
 		} catch (error: any) {
 			setDeleting(false);
-			showDialog({
-				title: "No se pudo eliminar",
-				message: error?.message ?? "Inténtalo de nuevo en un momento.",
-				intent: "error",
-			});
+			validation.notice.show("error", error?.message ?? "Inténtalo de nuevo en un momento.");
 		}
 	};
 
@@ -246,7 +236,9 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 									autoCapitalize={hasPassword ? "none" : "characters"}
 									editable={!deleting}
 									{...keys.last(0)}
+									error={errorOf("password")}
 								/>
+								<BottomNotice notice={validation.notice} />
 								<PrimaryButton
 									title="Eliminar mi cuenta definitivamente"
 									onPress={handleDelete}

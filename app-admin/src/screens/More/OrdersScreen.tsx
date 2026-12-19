@@ -47,7 +47,12 @@ export const OrdersScreen = ({ navigation, route }: any) => {
 						title={o.business_name ?? "Mandado"}
 						subtitle={`${o.client_name ?? "Cliente"} · ${kindLabel(o)} · ${fmtDateTime(o.created_at)}`}
 						onPress={() => setSelected(o)}
-						meta={<Badge label={ORDER_STATUS[o.status]?.label ?? o.status} tone={ORDER_STATUS[o.status]?.tone} />}
+						meta={
+							<View style={styles.badges}>
+								<Badge label={ORDER_STATUS[o.status]?.label ?? o.status} tone={ORDER_STATUS[o.status]?.tone} />
+								{o.needs_review && <Badge label="Revisar entrega" tone="warning" />}
+							</View>
+						}
 						right={<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{money(o.total)}</Text>}
 					/>
 				)}
@@ -81,6 +86,17 @@ const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; k
 					<InfoLine label="Comisión" value={money(order.platform_fee)} />
 					<InfoLine label="Pago" value={order.payment_status === "paid" ? "Pagado" : "Pendiente"} />
 					<InfoLine label="Creado" value={fmtDateTime(order.created_at)} />
+					{order.needs_review && (
+						<InfoLine
+							label="Revisar entrega"
+							value={
+								order.review_distance_m === null
+									? "Sin ubicación al entregar"
+									: `Entregado a ${order.review_distance_m} m del punto`
+							}
+							strong
+						/>
+					)}
 					<Text style={[styles.sheetHint, { color: colors.textSecondaryLight }]}>
 						Esta vista es de consulta: los pedidos los gestionan negocio, cliente y repartidor.
 					</Text>
@@ -93,5 +109,6 @@ const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; k
 const styles = StyleSheet.create({
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	sheetLines: { gap: 8 },
+	badges: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
 	sheetHint: { fontSize: FontSize.sm },
 });

@@ -1,3 +1,4 @@
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { AddressFields } from "@coco/shared/components/AddressFields";
@@ -7,17 +8,23 @@ import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { AddressField, AddressParts, validateAddressFields } from "@coco/shared/utils/address";
+import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
+import type { GeoLocation } from "@coco/shared/core/entities";
+import { AddressField, AddressParts, formatAddress, validateAddressFields } from "@coco/shared/utils/address";
 
 /** Lugar donde se hace (o se recoge) un mandado. */
 export interface PickupPlace {
 	name: string;
 	parts: AddressParts;
+	/** Punto marcado en el mapa (solo el primer lugar lo guarda el mandado). */
+	location?: GeoLocation | null;
 }
 
 interface Props {
 	visible: boolean;
 	title: string;
+	/** Con mapa para marcar el punto. */
+	pinnable?: boolean;
 	/** Lo que se muestra al abrir: el lugar ya aceptado o los datos de la dirección predeterminada. */
 	initial: PickupPlace;
 	onClose: () => void;
@@ -31,21 +38,24 @@ export const PickupSheet = ({ visible, onClose, ...props }: Props) => (
 	</AnimatedModal>
 );
 
-const Sheet = ({ title, initial, onClose, onAccept }: Omit<Props, "visible">) => {
+const Sheet = ({ title, pinnable, initial, onClose, onAccept }: Omit<Props, "visible">) => {
 	const { colors } = useTheme();
 	const maxSheetHeight = useWindowDimensions().height * 0.85;
 	const [name, setName] = useState(initial.name);
 	const [parts, setParts] = useState(initial.parts);
 	const [nameError, setNameError] = useState<string>();
 	const [errors, setErrors] = useState<Partial<Record<AddressField, string>>>({});
+	const PinField = useAddressMap();
+	const [location, setLocation] = useState(initial.location ?? null);
+	const form = useFormErrors();
 
 	const accept = () => {
 		const found = validateAddressFields(parts);
-		const nameProblem = name.trim().length < 3 ? "Escribe el nombre del lugar." : undefined;
+		const nameProblem = name.trim().length < 3 ? "Escribe el nombre del lugar" : undefined;
 		setNameError(nameProblem);
 		setErrors(found);
-		if (nameProblem || Object.keys(found).length > 0) return;
-		onAccept({ name: name.trim(), parts });
+		if (!form.report({ name: nameProblem, ...found })) return;
+		onAccept({ name: name.trim(), parts, location });
 		onClose();
 	};
 
@@ -67,14 +77,17 @@ const Sheet = ({ title, initial, onClose, onAccept }: Omit<Props, "visible">) =>
 				<AddressFields
 					value={parts}
 					onChange={(v) => {
+						// Otra dirección (cambiar las referencias no cuenta): el punto marcado ya no vale.
+						if (formatAddress({ ...v, notes: "" }) !== formatAddress({ ...parts, notes: "" })) setLocation(null);
 						setParts(v);
 						setErrors({});
 					}}
 					errors={errors}
 					singleColumn
 				/>
+				{pinnable && PinField && <PinField value={location} parts={parts} onChange={setLocation} />}
 			</ScrollView>
-			<SheetActions onCancel={onClose} confirmTitle="Aceptar" onConfirm={accept} />
+			<SheetActions notice={form.notice} onCancel={onClose} confirmTitle="Aceptar" onConfirm={accept} />
 		</View>
 	);
 };

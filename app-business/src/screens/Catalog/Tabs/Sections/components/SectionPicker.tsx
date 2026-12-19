@@ -1,7 +1,7 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
 import React, { useState, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
 import {
 	View,
 	StyleSheet,
@@ -89,15 +89,7 @@ export const SectionPicker = () => {
 					</Text>
 				</View>
 
-				<Ionicons
-					name={isSelected ? "checkbox" : "square-outline"}
-					size={24}
-					color={
-						isSelected
-							? colors.businessBg
-							: colors.textSecondaryLight
-					}
-				/>
+				<SelectionMark type="check" selected={isSelected} size={24} />
 			</TouchableOpacity>
 		);
 	};

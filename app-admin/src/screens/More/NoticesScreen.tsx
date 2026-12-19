@@ -1,5 +1,6 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import React from "react";
-import { StyleSheet, Switch } from "react-native";
+import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -39,7 +40,7 @@ export const NoticesScreen = ({ navigation }: any) => {
 								title={n.title}
 								subtitle={n.subtitle}
 								right={
-									<Switch
+									<AppSwitch
 										accessibilityLabel={n.title}
 										value={data[n.type] ?? true}
 										disabled={busy}

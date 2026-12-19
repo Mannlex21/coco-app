@@ -384,17 +384,9 @@ Las apps importan `shared` por rutas profundas (`@coco/shared/hooks/useTheme`).
 
 No existe un patrón Repository: las pantallas usan **hooks** que hablan con Supabase directamente y guardan el resultado en **stores de Zustand** (`useOrders` + `useOrderStore`, `useSection` + `useSectionStore`, …). Los tipos de la base se generan con `npm run gen:types` y `shared/core/mappers.ts` los convierte a las entidades de `shared/core/entities`. Si algún día se cambia de backend, el cambio se concentra en `shared/hooks/supabase/`.
 
-### 10.4 Tracking GPS — Arquitectura lista para Mapbox
+### 10.4 Mapa y seguimiento del repartidor
 
-Planeado (aún no implementado): un hook `useTracking` leería la ubicación del repartidor en tiempo real. En MVP muestra texto. Cuando se agregue Mapbox, solo se agrega el componente visual — el hook no cambia:
-
-```typescript
-// MVP
-<StatusText status={status} />
-
-// Fase 2 — solo se descomenta
-// <MapboxMap driverLocation={location} clientLocation={deliveryAddress} />
-```
+Implementado (18-Dic), pendiente de probar en teléfono. El cliente pone un pin al guardar su dirección (la zona sigue saliendo del selector); cliente y negocio ven al repartidor **solo mientras el pedido va en camino**. El admin puede apagar el mapa y elegir la precisión del rastreo. No se paga a Mapbox por guardar resultados de búsqueda. Detalle técnico en `AI_PROJECT_CONTEXT.md` §7.6.
 
 ### 10.5 Costos de infraestructura
 
@@ -596,6 +588,11 @@ Pendientes de `app-business` (el resto de la app está funcionando):
 - **Cálculo en base de datos:** el dashboard calcula con los últimos 200 pedidos del store; con volumen alto el mes y el comparativo salen incompletos. Pasar a una consulta agregada en Supabase.
 - Pedidos perdidos por falta de respuesta (`cancelled_by = system`) como métrica.
 - Analytics avanzados (ventas por día, horas pico): Fase 4 / plan premium.
+
+### ✅ Mapa y formularios (19-Dic-2026, sin probar en teléfono)
+- Pin de dirección, seguimiento del repartidor, referencias de entrega y marca de revisión; migraciones 15000–15500 aplicadas en el proyecto de pruebas.
+- Las cuatro apps comparten los controles de formulario (campo, selector, contador, píldora, opción, interruptor), el error bajo cada campo, el aviso flotante y la barra de acciones «⋯ + botón principal».
+- Falta compilar y probar en dispositivo (lista en `test.md`).
 
 ### Feature futura: cancelación de pedidos por el cliente
 

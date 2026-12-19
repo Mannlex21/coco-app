@@ -1,3 +1,4 @@
+import { sendPreciseLocation } from "@/services/locationTask";
 import { useCallback } from "react";
 import { TABLES } from "@coco/shared/constants";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -88,6 +89,7 @@ export const useDriverActions = () => {
 	// La base valida el PIN (si se exige) y marca el pedido como pagado (efectivo).
 	// Devuelve false si el PIN es incorrecto; lanza si no se pudo confirmar.
 	const confirmDelivery = async (orderId: string, pin?: string) => {
+		await sendPreciseLocation();
 		const { data, error } = await supabase.rpc("confirm_delivery", {
 			p_order_id: orderId,
 			p_pin: pin,

@@ -1,3 +1,5 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import {
@@ -6,10 +8,8 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
-import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	useBusiness,
@@ -34,9 +34,8 @@ const LEDGER_LABEL: Record<string, string> = {
 export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const timezone = useBusinessTimezone();
-	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
 	const keys = useFormKeys();
+	const validation = useFormErrors();
 	const business = useAppStore((s) => s.activeBusiness);
 	const { updateBusiness } = useBusiness();
 	const hasService = business?.fulfillmentModes.includes("service") ?? false;
@@ -95,15 +94,15 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		const minDeposit = settings?.service_min_deposit ?? 0;
 		const found: typeof errors = {};
 		if (hasService && required) {
-			if (deposit.trim() === "" || Number.isNaN(amount) || amount <= 0) found.deposit = "Escribe el monto del apartado (mayor a 0).";
-			else if (amount < minDeposit) found.deposit = `El apartado debe ser de al menos $${minDeposit.toFixed(0)} para recibir citas.`;
-			if (!Number.isInteger(hold) || hold < 15 || hold > 2880) found.hold = "Escribe entre 15 y 2880 minutos (hasta 2 días).";
-			if (!Number.isInteger(refund) || refund < 0 || refund > 30) found.refund = "Escribe entre 0 y 30 días.";
+			if (deposit.trim() === "" || Number.isNaN(amount) || amount <= 0) found.deposit = "Escribe un monto mayor a 0";
+			else if (amount < minDeposit) found.deposit = `Mínimo $${minDeposit.toFixed(0)} para recibir citas`;
+			if (!Number.isInteger(hold) || hold < 15 || hold > 2880) found.hold = "Entre 15 y 2880 minutos";
+			if (!Number.isInteger(refund) || refund < 0 || refund > 30) found.refund = "Entre 0 y 30 días";
 		}
-		if (needsBank && !clabe) found.clabe = "Para cobrar por adelantado agrega tu CLABE: así el cliente sabe dónde transferir.";
-		if (clabe && !/^\d{18}$/.test(clabe)) found.clabe = "La CLABE interbancaria tiene 18 dígitos.";
+		if (needsBank && !clabe) found.clabe = "Agrega tu CLABE para cobrar por adelantado";
+		if (clabe && !/^\d{18}$/.test(clabe)) found.clabe = "La CLABE tiene 18 dígitos";
 		setErrors(found);
-		if (Object.keys(found).length > 0) return;
+		if (!validation.report(found)) return;
 		setSaving(true);
 		try {
 			await updateBusiness(business.id, {
@@ -112,9 +111,9 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 				...(hasService && required ? { deposit_hold_minutes: hold, deposit_refund_days: refund } : null),
 			});
 			await save({ ...bank, clabe });
-			showDialog({ title: "Guardado", message: "Tus clientes verán estos datos al pedir o agendar.", intent: "success" });
+			validation.notice.show("success", "Guardado: tus clientes verán estos datos");
 		} catch (error: any) {
-			showDialog({ title: "No se pudo guardar", message: error?.message ?? "Inténtalo de nuevo.", intent: "error" });
+			validation.notice.show("error", error?.message ?? "No se pudo guardar. Inténtalo de nuevo.");
 		} finally {
 			setSaving(false);
 		}
@@ -124,6 +123,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader title={hasService ? "Apartado y cobros" : "Cobros y cuenta con Coco"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			<KeyboardAwareScrollView
+				ref={validation.scrollRef as any}
 				contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm, paddingBottom: 20 }}
 			>
 				{business && <BillingPanel businessId={business.id} />}
@@ -219,55 +219,61 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					</View>
 				)}
 				{required && (<>
-				<InputField
-					label="Apartado máximo por cita (MXN)"
-					placeholder="50"
-					value={deposit}
-					keyboardType="numeric"
-					maxLength={7}
-					error={errors.deposit}
-					onChangeText={(v) => {
-						setDeposit(v.replace(/[^0-9.]/g, ""));
-						clearError("deposit");
-					}}
-					editable={!saving}
-					showLabel
-					{...keys.next(0)}
-				/>
-				<InputField
-					label="Tiempo para pagar el apartado (minutos)"
-					placeholder="60"
-					value={holdMinutes}
-					keyboardType="number-pad"
-					maxLength={4}
-					error={errors.hold}
-					onChangeText={(v) => {
-						setHoldMinutes(v.replace(/\D/g, ""));
-						clearError("hold");
-					}}
-					editable={!saving}
-					showLabel
-					{...keys.next(1)}
-				/>
+				<View ref={validation.field("deposit")} collapsable={false}>
+					<InputField
+						label="Apartado máximo por cita (MXN)"
+						placeholder="50"
+						value={deposit}
+						keyboardType="numeric"
+						maxLength={7}
+						error={errors.deposit}
+						onChangeText={(v) => {
+							setDeposit(v.replace(/[^0-9.]/g, ""));
+							clearError("deposit");
+						}}
+						editable={!saving}
+						showLabel
+						{...keys.next(0)}
+					/>
+				</View>
+				<View ref={validation.field("hold")} collapsable={false}>
+					<InputField
+						label="Tiempo para pagar el apartado (minutos)"
+						placeholder="60"
+						value={holdMinutes}
+						keyboardType="number-pad"
+						maxLength={4}
+						error={errors.hold}
+						onChangeText={(v) => {
+							setHoldMinutes(v.replace(/\D/g, ""));
+							clearError("hold");
+						}}
+						editable={!saving}
+						showLabel
+						{...keys.next(1)}
+					/>
+				</View>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					Si el cliente no paga el apartado en ese tiempo, la cita se cancela sola y el horario
 					queda libre para otros clientes.
 				</Text>
-				<InputField
-					label="Días de anticipación para devolver el apartado"
-					placeholder="1"
-					value={refundDays}
-					keyboardType="number-pad"
-					maxLength={2}
-					error={errors.refund}
-					onChangeText={(v) => {
-						setRefundDays(v.replace(/\D/g, ""));
-						clearError("refund");
-					}}
-					editable={!saving}
-					showLabel
-					{...keys.next(2)}
-				/>
+				<View ref={validation.field("refund")} collapsable={false}>
+					<InputField
+						label="Días de anticipación para devolver el apartado"
+						placeholder="1"
+						value={refundDays}
+						keyboardType="number-pad"
+						maxLength={2}
+						error={errors.refund}
+						onChangeText={(v) => {
+							setRefundDays(v.replace(/\D/g, ""));
+							clearError("refund");
+						}}
+						editable={!saving}
+						showLabel
+						{...keys.next(2)}
+					/>
+				</View>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					Si el cliente cancela con al menos esos días de anticipación se le devuelve el apartado (tú lo
 					transfieres y subes el comprobante); con menos, lo conservas.
@@ -317,23 +323,26 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 					maxLength={60} onChangeText={(v) => setBank((b) => ({ ...b, bankName: v }))} editable={!saving && loaded} showLabel {...keys.next(3)} />
 				<InputField label="Titular de la cuenta" placeholder="Nombre completo" value={bank.accountHolder}
 					maxLength={100} onChangeText={(v) => setBank((b) => ({ ...b, accountHolder: v }))} editable={!saving && loaded} showLabel {...keys.next(4)} />
-				<InputField label="CLABE interbancaria (18 dígitos)" placeholder="000000000000000000" value={bank.clabe}
-					keyboardType="number-pad" maxLength={18} error={errors.clabe}
-					onChangeText={(v) => {
-						setBank((b) => ({ ...b, clabe: v.replace(/\D/g, "") }));
-						clearError("clabe");
-					}}
-					editable={!saving && loaded} showLabel {...keys.next(5)} />
+				<View ref={validation.field("clabe")} collapsable={false}>
+					<InputField label="CLABE interbancaria (18 dígitos)" placeholder="000000000000000000" value={bank.clabe}
+						keyboardType="number-pad" maxLength={18} error={errors.clabe}
+						onChangeText={(v) => {
+							setBank((b) => ({ ...b, clabe: v.replace(/\D/g, "") }));
+							clearError("clabe");
+						}}
+						editable={!saving && loaded} showLabel {...keys.next(5)} />
+				</View>
 				<InputField label="Indicaciones (opcional)" placeholder="Ej. Pon tu nombre como concepto" value={bank.notes}
-					maxLength={200} onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel {...keys.last(6, handleSave, saving)} />
+						maxLength={200} onChangeText={(v) => setBank((b) => ({ ...b, notes: v }))} editable={!saving && loaded} showLabel {...keys.last(6, handleSave, saving)} />
 				</>)}
+			</KeyboardAwareScrollView>
+			<StickyFooter notice={validation.notice} bar>
 				<PrimaryButton
 					title="Guardar"
 					loading={saving}
 					onPress={handleSave}
-					marginBottom={Math.max(insets.bottom, 12)}
 				/>
-			</KeyboardAwareScrollView>
+			</StickyFooter>
 		</View>
 	);
 };

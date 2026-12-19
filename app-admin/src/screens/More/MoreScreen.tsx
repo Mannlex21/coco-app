@@ -1,5 +1,6 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import React from "react";
-import { StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, View  } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
@@ -80,11 +81,9 @@ export const MoreScreen = () => {
 						title="Modo oscuro"
 						leading={icon(isDark ? "moon" : "sunny")}
 						right={
-							<Switch
+							<AppSwitch
 								value={isDark}
 								onValueChange={toggleTheme}
-								trackColor={{ false: colors.borderLight, true: colors.adminBg }}
-								thumbColor={colors.textOnPrimary}
 							/>
 						}
 					/>

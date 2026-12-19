@@ -1,3 +1,11 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
+import { OptionRow } from "@coco/shared/components/OptionRow";
+import { Chip } from "@coco/shared/components/Chip";
+import { Stepper } from "@coco/shared/components/Stepper";
+import { SelectField } from "@coco/shared/components/SelectField";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useRef, useState } from "react";
 import {
@@ -6,11 +14,10 @@ import {
 	Image,
 	ScrollView,
 	StyleSheet,
-	Switch,
 	TouchableOpacity,
 	View,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,7 +29,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import * as ImagePicker from "expo-image-picker";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
-import { useDialog, useSupabaseContext } from "@coco/shared/providers";
+import { useSupabaseContext } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
@@ -47,7 +54,6 @@ export const ErrandScreen = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
 	const { createErrand } = useClientActions();
 	const { vehicleTypes } = useCatalogs();
 	const settings = usePlatformSettings("errand_");
@@ -79,6 +85,7 @@ export const ErrandScreen = () => {
 	const supabase = useSupabaseContext();
 	const requestId = useRef(newRequestId());
 	const keys = useFormKeys();
+	const form = useFormErrors();
 
 	const info = types?.find((t) => t.id === type);
 
@@ -108,22 +115,23 @@ export const ErrandScreen = () => {
 	const minVehicle = type === "freight" ? (vehicle ?? freightVehicles[0]?.id) : undefined;
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
 
-	const problem = (() => {
-		if (description.trim().length < 3) return "Describe lo que necesitas (mínimo 3 caracteres).";
-		if (!pickupKey) return "Indica dónde se hace el mandado.";
-		if (!address) return "Elige o agrega tu dirección de entrega.";
-		if (advance < 0 || advance > maxAdvance) return `El dinero a adelantar no puede pasar de ${formatMoney(maxAdvance)}.`;
-		if (places.some((p) => !zoneKeyOf(p.parts))) return "Completa la dirección de cada lugar.";
-		if (type === "freight" && !minVehicle) return "Elige el vehículo para el flete.";
-		if (type === "freight") {
-			if (cargo.trim().length < 3) return "Di qué hay que cargar.";
-			if (!(Number(pieces) >= 1 && Number(pieces) <= 100)) return "Indica cuántas piezas son.";
-			if (Number(floors) > 20) return "Revisa el número de pisos.";
-			if (photos.length === 0) return "Agrega al menos una foto de la carga.";
-		}
-		if (!hasPhone) return "Agrega tu teléfono para que el repartidor pueda contactarte.";
-		return null;
-	})();
+	const freight = type === "freight";
+	const addressMissing = !address && "Elige o agrega tu dirección de entrega";
+	const addressFirst = fromMe || roundTrip;
+	// En el orden de la pantalla: al enviar se sube al primero que falte.
+	const { errorOf, validate } = form.check({
+		phone: !hasPhone && "Agrega tu teléfono",
+		description: description.trim().length < 3 && "Describe lo que necesitas (3 letras o más)",
+		...(addressFirst && { address: addressMissing }),
+		pickup: !pickupKey ? "Indica dónde se hace el mandado" : places.some((p) => !zoneKeyOf(p.parts)) && "Completa la dirección de cada lugar",
+		...(!addressFirst && { address: addressMissing }),
+		vehicle: freight && !minVehicle && "Elige el vehículo para el flete",
+		cargo: freight && cargo.trim().length < 3 && "Di qué hay que cargar",
+		pieces: freight && !(Number(pieces) >= 1 && Number(pieces) <= 100) && "De 1 a 100 piezas",
+		floors: freight && Number(floors) > 20 && "Máximo 20 pisos",
+		photos: freight && photos.length === 0 && "Agrega al menos una foto de la carga",
+		advance: (advance < 0 || advance > maxAdvance) && `Máximo ${formatMoney(maxAdvance)}`,
+	});
 
 	const addPhoto = async () => {
 		const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6 });
@@ -131,7 +139,7 @@ export const ErrandScreen = () => {
 	};
 
 	const submit = async () => {
-		if (problem || !address || !pickup || !pickupKey) return;
+		if (!validate() || !address || !pickup || !pickupKey) return;
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
@@ -153,6 +161,8 @@ export const ErrandScreen = () => {
 				description,
 				pickupAddress: `${pickup.name}, ${pickupText}`,
 				pickupMunicipality: pickupKey,
+				pickupLocation: pickup.location,
+				deliveryLocation: address.location,
 				deliveryAddress: address.address,
 				deliveryAddressId: address.id,
 				payment: advance > 0 ? payment : "driver_advances",
@@ -174,7 +184,7 @@ export const ErrandScreen = () => {
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
 			if (!isNetworkError(err)) requestId.current = newRequestId();
-			showDialog({ title: "No se pudo crear el mandado", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
+			form.notice.show("error", err?.message ?? "No se pudo crear el mandado. Inténtalo de nuevo.");
 		} finally {
 			setSubmitting(false);
 		}
@@ -183,15 +193,26 @@ export const ErrandScreen = () => {
 	return (
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Pedir un mandado" onBack={() => navigation.goBack()} />
-			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+			<ScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
 				{/* En tablet ancha: el mandado a la izquierda; el dinero y el resumen a la derecha. */}
 				<FormColumns gap={Spacing.lg}>
+				{!hasPhone && (
+					<View ref={form.field("phone")} collapsable={false}>
+						<Block title="Tu teléfono">
+							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+								Agregar teléfono
+							</Text>
+							<FieldError flush message={errorOf("phone")} />
+						</Block>
+					</View>
+				)}
+
 				<Block title="¿Qué necesitas?">
 					<View style={styles.wrap}>
 						{types!.filter((t) => t.active).map((t) => (
-							<Pill
+							<Chip
 								key={t.id}
-								text={t.label}
+								label={t.label}
 								active={t.id === type}
 								onPress={() => {
 									setType(t.id);
@@ -205,6 +226,7 @@ export const ErrandScreen = () => {
 					</Text>
 				</Block>
 
+				<View ref={form.field("description")} collapsable={false}>
 				<Block title="Describe el mandado">
 					<InputField
 						label="Describe el mandado"
@@ -216,54 +238,66 @@ export const ErrandScreen = () => {
 						placeholder="Ej. Comprar 2 kg de tortillas y una caja de paracetamol"
 						multiline
 						maxLength={500}
+						error={errorOf("description")}
 					/>
 				</Block>
+				</View>
 
 				{(fromMe || roundTrip) && (
-					<Block title={roundTrip ? "Pasa contigo y regresa a" : "Se recoge en"}>
-						<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
-					</Block>
+					<View ref={form.field("address")} collapsable={false}>
+						<Block title={roundTrip ? "Pasa contigo y regresa a" : "Se recoge en"}>
+							<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
+							<FieldError flush message={errorOf("address")} />
+						</Block>
+					</View>
 				)}
 
-				<Block title={fromMe ? "Se entrega en" : type === "document" ? "Se recoge en" : "Se hace en"}>
-					<PlaceCard name={pickup?.name} detail={pickupText} empty="Agregar lugar" onPress={() => setEditing(0)} />
-					{places.map((place, i) => (
-						<View key={i} style={{ gap: Spacing.xs }}>
-							<PlaceCard name={place.name} detail={formatAddress(place.parts)} empty="Agregar lugar" onPress={() => setEditing(i + 1)} />
-							<TouchableOpacity onPress={() => setExtraPlaces((all) => all.filter((_, j) => j !== i))} hitSlop={8}>
-								<Text style={{ color: colors.error, fontSize: FontSize.sm, textAlign: "right" }}>Quitar lugar {i + 2}</Text>
+				<View ref={form.field("pickup")} collapsable={false}>
+					<Block title={fromMe ? "Se entrega en" : type === "document" ? "Se recoge en" : "Se hace en"}>
+						<PlaceCard name={pickup?.name} detail={pickupText} empty="Agregar lugar" onPress={() => setEditing(0)} />
+						{places.map((place, i) => (
+							<View key={i} style={{ gap: Spacing.xs }}>
+								<PlaceCard name={place.name} detail={formatAddress(place.parts)} empty="Agregar lugar" onPress={() => setEditing(i + 1)} />
+								<TouchableOpacity onPress={() => setExtraPlaces((all) => all.filter((_, j) => j !== i))} hitSlop={8}>
+									<Text style={{ color: colors.error, fontSize: FontSize.sm, textAlign: "right" }}>Quitar lugar {i + 2}</Text>
+								</TouchableOpacity>
+							</View>
+						))}
+						{info.route === "multi" && pickup && places.length < info.maxStops - 1 && (
+							<TouchableOpacity style={[styles.option, { borderColor: colors.borderLight }]} onPress={() => setEditing(places.length + 1)}>
+								<Ionicons name="add-circle-outline" size={20} color={colors.clientBg} />
+								<Text style={{ flex: 1, color: colors.textPrimaryLight }}>Agregar otra parada</Text>
+								{info.extraStopFee > 0 && (
+									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>+{formatMoney(info.extraStopFee)}</Text>
+								)}
 							</TouchableOpacity>
-						</View>
-					))}
-					{info.route === "multi" && pickup && places.length < info.maxStops - 1 && (
-						<TouchableOpacity style={[styles.option, { borderColor: colors.borderLight }]} onPress={() => setEditing(places.length + 1)}>
-							<Ionicons name="add-circle-outline" size={20} color={colors.clientBg} />
-							<Text style={{ flex: 1, color: colors.textPrimaryLight }}>Agregar otra parada</Text>
-							{info.extraStopFee > 0 && (
-								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>+{formatMoney(info.extraStopFee)}</Text>
-							)}
-						</TouchableOpacity>
-					)}
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						{fromMe
-							? "El repartidor pasa contigo por el envío y la tarifa se le paga en ese momento."
-							: "Solo lo verán repartidores que trabajan en esta zona y en la de entrega."}
-					</Text>
-				</Block>
+						)}
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							{fromMe
+								? "El repartidor pasa contigo por el envío y la tarifa se le paga en ese momento."
+								: "Solo lo verán repartidores que trabajan en esta zona y en la de entrega."}
+						</Text>
+						<FieldError flush message={errorOf("pickup")} />
+					</Block>
+				</View>
 
 				{!fromMe && !roundTrip && (
-					<Block title="Se entrega en">
-						<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
-					</Block>
+					<View ref={form.field("address")} collapsable={false}>
+						<Block title="Se entrega en">
+							<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
+							<FieldError flush message={errorOf("address")} />
+						</Block>
+					</View>
 				)}
 
 				{type === "freight" && freightVehicles.length > 0 && (
 					<Block title="Vehículo mínimo">
-						<View style={styles.wrap}>
+						<View ref={form.field("vehicle")} collapsable={false} style={styles.wrap}>
 							{freightVehicles.map((v) => (
-								<Pill key={v.id} text={v.label} active={v.id === minVehicle} onPress={() => setVehicle(v.id)} />
+								<Chip key={v.id} label={v.label} active={v.id === minVehicle} onPress={() => setVehicle(v.id)} />
 							))}
 						</View>
+						<FieldError flush message={errorOf("vehicle")} />
 					</Block>
 				)}
 
@@ -271,7 +305,7 @@ export const ErrandScreen = () => {
 					<Block title="¿Cuánto puede esperar?">
 						<View style={styles.wrap}>
 							{waitOptions.map((m) => (
-								<Pill key={m} text={`${m} min`} active={m === waitMax} onPress={() => setWaitMax(m)} />
+								<Chip key={m} label={`${m} min`} active={m === waitMax} onPress={() => setWaitMax(m)} />
 							))}
 						</View>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
@@ -282,17 +316,21 @@ export const ErrandScreen = () => {
 
 				{type === "freight" && (
 					<Block title="La carga">
-						<InputField label="Qué es" containerStyle={styles.flush} value={cargo} onChangeText={setCargo} placeholder="Ej. refrigerador y una cama" maxLength={300} {...keys.next(1)} />
-						<InputField
+						<View ref={form.field("cargo")} collapsable={false}>
+							<InputField label="Qué es" containerStyle={styles.flush} value={cargo} onChangeText={setCargo} placeholder="Ej. refrigerador y una cama" maxLength={300} {...keys.next(1)} error={errorOf("cargo")} />
+						</View>
+						<View ref={form.field("pieces")} collapsable={false}>
+							<InputField
 							label="Cuántas piezas" containerStyle={styles.flush}
 							value={pieces}
 							onChangeText={(v) => setPieces(v.replace(/\D/g, ""))}
 							keyboardType="number-pad"
 							maxLength={3}
 							showLabel
-							{...keys.next(2)}
-						/>
-						<InputField
+							{...keys.next(2)} error={errorOf("pieces")} />
+						</View>
+						<View ref={form.field("floors")} collapsable={false}>
+							<InputField
 							label="Pisos por escaleras" containerStyle={styles.flush}
 							value={floors}
 							onChangeText={(v) => setFloors(v.replace(/\D/g, ""))}
@@ -300,13 +338,16 @@ export const ErrandScreen = () => {
 							placeholder="0"
 							maxLength={2}
 							showLabel
-							{...keys.next(3)}
-						/>
+							{...keys.next(3)} error={errorOf("floors")} />
+						</View>
 						<View style={styles.sumRow}>
 							<Text style={{ color: colors.textPrimaryLight }}>Necesito ayuda para cargar</Text>
-							<Switch value={helper} onValueChange={setHelper} />
+							<AppSwitch value={helper} onValueChange={setHelper} />
 						</View>
-						<PrimaryButton title={`Agregar foto (${photos.length}/3)`} disabled={photos.length >= 3} onPress={addPhoto} />
+						<View ref={form.field("photos")} collapsable={false}>
+							<PrimaryButton title={`Agregar foto (${photos.length}/3)`} disabled={photos.length >= 3} onPress={addPhoto} />
+							<FieldError flush message={errorOf("photos")} />
+						</View>
 						{photos.length > 0 && (
 							<View style={styles.wrap}>
 								{photos.map((uri) => (
@@ -326,40 +367,32 @@ export const ErrandScreen = () => {
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						Si hay que pagar algo (compras, trámites), indica cuánto. Máximo {formatMoney(maxAdvance)}.
 					</Text>
-					<View style={[styles.money, { backgroundColor: colors.inputBg }]}>
-						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>$</Text>
-						<TextInput
+					<View ref={form.field("advance")}>
+						<InputField
 							value={advanceText}
 							onChangeText={setAdvanceText}
 							keyboardType="decimal-pad"
 							placeholder="0"
-							placeholderTextColor={colors.textSecondaryLight}
-							style={{ flex: 1, color: colors.textPrimaryLight, fontSize: FontSize.lg }}
 							{...keys.last(4)}
+							flush
+							height={54}
+							left={<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>$</Text>}
+							style={{ fontSize: FontSize.lg }}
 						/>
 					</View>
+					<FieldError flush message={errorOf("advance")} />
 					{advance > 0 &&
 						(Object.keys(ERRAND_PAYMENT_LABELS) as ErrandPayment[]).map((p) => {
 							const on = p === payment;
 							return (
-								<TouchableOpacity
+								<OptionRow
 									key={p}
-									style={[styles.option, { borderColor: on ? colors.clientBg : colors.borderLight }]}
+									type="radio"
+									label={ERRAND_PAYMENT_LABELS[p].title}
+									hint={ERRAND_PAYMENT_LABELS[p].hint}
+									selected={on}
 									onPress={() => setPayment(p)}
-									activeOpacity={0.8}
-								>
-									<Ionicons
-										name={on ? "radio-button-on" : "radio-button-off"}
-										size={22}
-										color={on ? colors.clientBg : colors.textSecondaryLight}
-									/>
-									<View style={{ flex: 1 }}>
-										<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
-											{ERRAND_PAYMENT_LABELS[p].title}
-										</Text>
-										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{ERRAND_PAYMENT_LABELS[p].hint}</Text>
-									</View>
-								</TouchableOpacity>
+								/>
 							);
 						})}
 				</Block>
@@ -375,20 +408,20 @@ export const ErrandScreen = () => {
 								Por ahora el mandado se entrega sin PIN. Pronto quien recibe podrá validarlo con el repartidor.
 							</Text>
 						</View>
-						<Switch value={false} disabled />
+						<AppSwitch value={false} disabled />
 					</View>
 				</Block>
 
 				<Block title="Tarifa para el repartidor">
-					<View style={styles.feeRow}>
-						<TouchableOpacity onPress={() => setFeeDelta((d) => Math.max(0, d - FEE_STEP))} disabled={feeDelta === 0} hitSlop={8}>
-							<Ionicons name="remove-circle-outline" size={32} color={feeDelta === 0 ? colors.borderLight : colors.textPrimaryLight} />
-						</TouchableOpacity>
-						<Text style={[styles.fee, { color: colors.textPrimaryLight }]}>{formatMoney(fee)}</Text>
-						<TouchableOpacity onPress={() => setFeeDelta((d) => d + FEE_STEP)} hitSlop={8}>
-							<Ionicons name="add-circle-outline" size={32} color={colors.textPrimaryLight} />
-						</TouchableOpacity>
-					</View>
+					<Stepper
+						value={formatMoney(fee)}
+						onMinus={() => setFeeDelta((d) => Math.max(0, d - FEE_STEP))}
+						onPlus={() => setFeeDelta((d) => d + FEE_STEP)}
+						minusDisabled={feeDelta === 0}
+						minusLabel="Bajar la tarifa"
+						plusLabel="Subir la tarifa"
+						style={styles.feeRow}
+					/>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, textAlign: "center" }}>
 						Mínimo {formatMoney(minFee)}. Una tarifa más alta se toma más rápido; el repartidor puede proponerte otra.
 					</Text>
@@ -416,22 +449,13 @@ export const ErrandScreen = () => {
 				</FormColumns>
 			</ScrollView>
 
-			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
-				{problem && (
-					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-						{problem}
-						{!hasPhone && (
-							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
-								{" "}Agregar teléfono
-							</Text>
-						)}
-					</Text>
-				)}
-				<PrimaryButton title="Pedir mandado" style={styles.submit} disabled={!!problem} loading={submitting} onPress={submit} />
-			</View>
+			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+				<PrimaryButton title="Pedir mandado" style={styles.submit} loading={submitting} onPress={submit} />
+			</StickyFooter>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
 			<PickupSheet
 				visible={editing !== null}
+				pinnable={!editing}
 				title={fromMe ? "¿Dónde se entrega?" : type === "document" ? "¿Dónde se recoge?" : "¿Dónde se hace?"}
 				// La primera vez solo se copia la zona de la dirección predeterminada: calle, números y referencias son de esa casa.
 				initial={
@@ -466,8 +490,10 @@ const Block = ({ title, children }: { title: string; children: React.ReactNode }
 const PlaceCard = ({ name, detail, empty, onPress }: { name?: string; detail?: string; empty: string; onPress: () => void }) => {
 	const { colors } = useTheme();
 	return (
-		<TouchableOpacity style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]} onPress={onPress}>
-			<Ionicons name="location-outline" size={20} color={colors.clientBg} />
+		<SelectField
+			left={<Ionicons name="location-outline" size={20} color={colors.clientBg} />}
+			onPress={onPress}
+		>
 			<View style={{ flex: 1 }}>
 				{name ? (
 					<>
@@ -480,19 +506,7 @@ const PlaceCard = ({ name, detail, empty, onPress }: { name?: string; detail?: s
 					<Text style={{ color: colors.textSecondaryLight }}>{empty}</Text>
 				)}
 			</View>
-			<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>{name ? "Cambiar" : "Agregar"}</Text>
-		</TouchableOpacity>
-	);
-};
-
-const Pill = ({ text, active, onPress }: { text: string; active: boolean; onPress: () => void }) => {
-	const { colors } = useTheme();
-	return (
-		<TouchableOpacity onPress={onPress} style={[styles.pill, { backgroundColor: active ? colors.clientBg : colors.inputBg }]} activeOpacity={0.8}>
-			<Text style={{ color: active ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
-				{text}
-			</Text>
-		</TouchableOpacity>
+		</SelectField>
 	);
 };
 
@@ -501,12 +515,8 @@ const styles = StyleSheet.create({
 	flush: { margin: 0 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
 	wrap: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
-	picker: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
-	money: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, height: 54, borderRadius: BorderRadius.md },
 	option: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
-	feeRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.lg },
-	fee: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold, minWidth: 110, textAlign: "center" },
+	feeRow: { alignSelf: "center", gap: Spacing.lg },
 	sumRow: { flexDirection: "row", justifyContent: "space-between" },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	photo: { width: 72, height: 72, borderRadius: BorderRadius.sm },

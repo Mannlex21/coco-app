@@ -1,3 +1,4 @@
+import { Chip } from "@coco/shared/components/Chip";
 import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { useBusinessCardView } from "@coco/shared/hooks/useBusinessCardView";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
@@ -132,15 +133,13 @@ export const HomeScreen = () => {
 					{[null, ...categories].map((id) => {
 						const active = id === category;
 						return (
-							<TouchableOpacity
+							<Chip
 								key={id ?? "all"}
+								label={id ? categoryLabel(id) : "Todos"}
+								active={active}
+								activeColor={colors.textPrimaryLight}
 								onPress={() => setCategory(id)}
-								style={[styles.filter, { backgroundColor: active ? colors.textPrimaryLight : colors.inputBg }]}
-							>
-								<Text style={{ color: active ? colors.backgroundLight : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
-									{id ? categoryLabel(id) : "Todos"}
-								</Text>
-							</TouchableOpacity>
+							/>
 						);
 					})}
 				</ScrollView>
@@ -254,5 +253,4 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		paddingHorizontal: 3,
 	},
-	filter: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: BorderRadius.md },
 });

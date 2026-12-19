@@ -102,7 +102,7 @@ redirect: ${redirectTo}` : ""}`,
 		<TouchableOpacity
 			style={[
 				styles.googleButton,
-				{ backgroundColor: colors.inputBg, borderColor: colors.borderStrong },
+				{ backgroundColor: colors.surfaceLight, borderColor: colors.borderLight },
 			]}
 			onPress={handleGoogleLogin}
 			activeOpacity={0.9}

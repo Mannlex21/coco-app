@@ -161,9 +161,9 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 
 | Tecnología | Versión | Notas |
 |---|---|---|
-| Expo SDK | ~55.0.8 | Managed workflow |
-| React Native | 0.83.2 | Motor JS por defecto de Expo 55: **Hermes** |
-| React | 19.2.0 | |
+| Expo SDK | ~58.0.21 | Managed workflow; los APK se compilan en local |
+| React Native | 0.88.1 | Motor JS por defecto de Expo: **Hermes** |
+| React | 19.3.0 | |
 | TypeScript | ~5.9.2 | `strict: true` en apps y shared |
 | Node package manager | npm workspaces | |
 | Entry | `index.ts` → `registerRootComponent(App)` | No Expo Router |
@@ -522,6 +522,8 @@ SUPABASE_URL
 SUPABASE_ANON_KEY
 ```
 
+Mapa (opcionales; sin token las apps funcionan sin mapa): `EXPO_PUBLIC_MAPBOX_TOKEN` (solo el público `pk.`), `EXPO_PUBLIC_MAPBOX_STYLE_URL` y `EXPO_PUBLIC_MAPBOX_STYLE_URL_DARK`. Nunca escribir tokens en el código.
+
 `expo-constants` está instalado pero **no** es el canal de env vars.
 
 ### 6.2 Configuración Expo (`app.json`)
@@ -649,7 +651,21 @@ Al implementar auth nueva, no mezclar Firebase y Supabase en el mismo flujo de s
   - **Tablet (≥ 720) en dos columnas:** cada bloque va en `<FormBlock weight>` (peso aproximado de alto, 1 ≈ 100 px: campo 0.9, foto 1.2, descripción 1.5; los que crecen suman por elemento). `FormColumns` parte solo en columnas contiguas lo más parejas posible. Lo que crece (listas de productos, modificadores, sugerencias; horario) va con `side="right"` y los campos fijos a la izquierda. En teléfono no cambia el orden. Mismo método en el Inicio de business y driver (`shared/utils/splitColumns.ts`).
   - **Campos contra la base:** `maxLength` igual al `CHECK` de la columna (nombres 100, sección 60/200, producto descripción 500, valor de variante 30, etiqueta de archivo 60); dinero con `decimalInput` + `MONEY_INPUT_LENGTH` (`numeric(10,2)`: 8 enteros y 2 decimales), enteros con `replace(/\D/g, "")` y `number-pad`, paso de venta `decimalInput(t, 3, 3)` (máx. 100). Helpers en `shared/utils/numberInput.ts`. Texto recortado (`trim`) al guardar.
   - **Listas que pueden crecer** (etiquetas, etc.): campo-resumen que abre una hoja desde abajo con la lista (`MultiSelectField`), no chips sueltos en el formulario.
-- **Botones principales fijos abajo** (`FloatingSaveButton`, barra de acciones del pedido en business y driver): con fondo propio y borde superior, 8 px entre botones, arriba y abajo (más el margen del sistema). No aplica a la barra de pestañas ni a «Ver carrito / Ver agenda».
+- **Botones principales fijos abajo** (`FloatingSaveButton`, barra de acciones del pedido): con fondo propio y borde superior, 8 px entre botones, arriba y abajo (más el margen del sistema). No aplica a la barra de pestañas ni a «Ver carrito / Ver agenda».
+- **Barra de acciones (todas las apps, `shared/components/ActionBar.tsx`):** usarla en cualquier flujo con acciones abajo; no armar barras propias.
+  - `[ ⋯ ] [ Acción principal ]`: **un solo** botón con texto, el siguiente paso, en una línea (textos cortos). Lo demás va en «⋯», que abre una hoja inferior; las acciones negativas (cancelar, rechazar, soltar) al final. Sin siguiente paso: un botón blanco «Más opciones».
+  - **Montos y contador** van en el mismo recuadro, encima del botón (`amount`, `deadline`), no sueltos en otra parte de la barra.
+  - **Color:** principal en el color de la app; secundarios, «⋯» y opciones de la hoja en blanco con borde y texto normal. **El rojo solo** en la confirmación final de algo destructivo («Sí, cancelar pedido»).
+  - **Única excepción** a un solo botón: preguntas de sí/no («Rechazar» blanco y «Aceptar» en color), lado a lado y con la pregunta arriba.
+  - **Reportar** un problema va en la bandera (`flag-outline`) del encabezado, no en la barra.
+- **Campos vs. botones:** un campo es blanco con borde `borderStrong` (borde del color de la app al escribir, rojo con error); **gris solo si está desactivado**. Todo campo es `InputField` de `shared/components/InputField.tsx` (`left`/`right` para ícono, prefijo o botón; `secureTextEntry` para contraseña; `error` reserva su renglón; el buscador es `SearchInput`, hecho sobre él). No usar `TextInput` suelto en formularios ni poner fondo o borde propios. Los botones secundarios (incluido Google) son blancos con borde claro y texto centrado en negritas.
+- **Controles compartidos** (`shared/components`, no dibujar propios): `SelectField` (abre lista, calendario o mapa), `Stepper` (contador «− 1 +»), `Chip` (opción: blanca con borde y rellena al elegirla; etiqueta informativa: gris), `OptionRow` / `SelectionMark` (radio = una, casilla = varias), `AppSwitch` (interruptor, color de la app) y `SegmentedChoice` (2–3 opciones).
+- **Formularios y avisos (todas las apps, todos los flujos; 19-Dic):**
+  - **Error bajo el campo:** todo campo requerido o validable muestra en rojo, debajo, qué falta o qué está mal. Su renglón está **siempre reservado** (una línea) para que no haya saltos. Los errores salen al tocar el botón (no al abrir ni al escribir) y cada uno se quita al corregir su campo.
+  - **Botones siempre activos:** no se apagan porque falte algo; al tocarlos marcan los campos, muestran el aviso y llevan la pantalla al primer error. (Sí se apagan mientras guardan.)
+  - **Aviso flotante** (`shared/components/StickyFooter.tsx`): sale desde detrás de la barra fija de abajo y queda justo encima, separado, con bordes redondeados y el mismo ancho que la barra (en tablet, el de su contenido). **Una sola línea** con «…»; al tocarlo baja rápido y después abre una hoja inferior de **alto fijo** con el texto completo y scroll si no cabe. Desaparece solo a los ~4 s. **Sin barra fija** (login, tarjetas dentro de una pantalla): `BottomNotice`, el mismo aviso pegado al borde inferior de la pantalla (cierra el teclado), nunca encima de campos.
+  - **Color según el mensaje:** error rojo, éxito verde, advertencia ámbar, información neutro (tonos del tema).
+  - **Diálogos** solo para confirmar o decidir algo; un guardado o envío fallido va en el aviso flotante (sustituye «showDialog de error» de los formularios de catálogo).
 - **Modales y hojas** (`AnimatedModal`, visor de fotos, vista previa): llevan su propio `SafeAreaProvider` dentro del `Modal`, porque es otra ventana y en Android con tres botones el margen inferior de la pantalla no coincide.
 - **Tarjetas** (misma línea gráfica que `BusinessCard` del cliente): superficie (`surfaceLight`) con borde fino (`hairlineWidth`, `borderLight`), `BorderRadius.lg`, padding `Spacing.md`, 8 px entre tarjetas. Los catálogos de app-business usan `shared/components/CatalogCard` (`layout="list"`: foto de 88 px al lado; `"cover"`: foto 16:9 arriba, para cuadrículas; sin foto el icono de relleno, nunca hueco). Los títulos de sección y de grupo de sugerencias son una fila plana (nombre, descripción, «N productos», menú ⋮) **sin** tarjeta ni borde; solo los productos de abajo son tarjetas. Las cuadrículas llenan el alto del renglón para que las de una misma fila queden parejas.
 - **Inicio de business y driver:** todas las tarjetas con el diseño de arriba (nada de fondo gris `inputBg` ni bordes de 1 px: todos fino; solo «En línea» del driver usa borde verde de 1 px para marcar el estado). Si la tarjeta se toca, lleva «>» (`chevron-forward`); si cabe, con un texto corto como «Ver comentarios >»; en tarjetas pequeñas (Por aceptar / En curso) solo el «>» centrado a lo alto en el borde derecho. Los botones tipo chip (periodos) no son tarjetas y siguen en gris.

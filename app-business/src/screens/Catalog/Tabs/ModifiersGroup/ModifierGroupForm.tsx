@@ -1,3 +1,6 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useEffect, useRef, useState } from "react";
@@ -7,14 +10,11 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import {
 	ActivityIndicator,
 	StyleSheet,
-	TouchableOpacity,
 	View,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import {
 	FontSize,
@@ -26,7 +26,6 @@ import {
 	ScreenHeader,
 	InputField,
 	ToggleField,
-	ChipList,
 	PrimaryButton,
 	saveBarButtonStyle,
 } from "@coco/shared/components";
@@ -55,6 +54,7 @@ export const ModifierGroupForm = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showToast } = useToast();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const { user } = useAppStore();
 	const { saveModifierGroup, getModifierGroupById, loadings } =
@@ -106,11 +106,11 @@ export const ModifierGroupForm = () => {
 		const max = Number.parseInt(formData.maxSelectable) || 1;
 
 		const found: GroupErrors = {};
-		if (!formData.name.trim()) found.name = "El nombre visible para el cliente es obligatorio.";
-		if (!formData.internalName.trim()) found.internalName = "El nombre interno es obligatorio.";
-		if (min > max) found.range = "La selección mínima no puede ser mayor que la máxima.";
+		if (!formData.name.trim()) found.name = "Escribe el nombre visible";
+		if (!formData.internalName.trim()) found.internalName = "Escribe el nombre interno";
+		if (min > max) found.range = "El mínimo supera al máximo";
 		setErrors(found);
-		if (Object.keys(found).length > 0) return;
+		if (!validation.report(found)) return;
 
 		try {
 			const savedId = await saveModifierGroup(currentGroupId, {
@@ -127,12 +127,7 @@ export const ModifierGroupForm = () => {
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
-			showDialog({
-				title: "Error",
-				message:
-					"No pudimos guardar los modificadores en este momento.",
-				intent: "error",
-			});
+			validation.notice.show("error", "No pudimos guardar los modificadores en este momento.");
 		}
 	};
 
@@ -229,6 +224,7 @@ export const ModifierGroupForm = () => {
 			/>
 
 			<KeyboardAwareScrollView
+				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
@@ -238,41 +234,45 @@ export const ModifierGroupForm = () => {
 			>
 				<FormColumns>
 				<FormBlock weight={1.1}>
-				<InputField
-					label="Nombre visible para el cliente"
-					maxLength={100}
-					placeholder="Ej. Escoge tu refresco o Agrega extras"
-					value={formData.name}
-					onChangeText={(val) => {
-						setFormData({
-							...formData,
-							name: val,
-							internalName: internalEdited.current ? formData.internalName : val.trim().split(/\s+/).filter(Boolean).join("_"),
-						});
-						clearError("name");
-						if (!internalEdited.current) clearError("internalName");
-					}}
-					error={errors.name}
-					editable={!loadings.save}
-					{...keys.next(0)}
-				/>
+				<View ref={validation.field("name")} collapsable={false}>
+					<InputField
+						label="Nombre visible para el cliente"
+						maxLength={100}
+						placeholder="Ej. Escoge tu refresco o Agrega extras"
+						value={formData.name}
+						onChangeText={(val) => {
+							setFormData({
+								...formData,
+								name: val,
+								internalName: internalEdited.current ? formData.internalName : val.trim().split(/\s+/).filter(Boolean).join("_"),
+							});
+							clearError("name");
+							if (!internalEdited.current) clearError("internalName");
+						}}
+						error={errors.name}
+						editable={!loadings.save}
+						{...keys.next(0)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock weight={1.1}>
-				<InputField
-					label="Nombre interno"
-					maxLength={100}
-					placeholder="Ej. Modificadores_Alitas_combos"
-					value={formData.internalName}
-					onChangeText={(val) => {
-						internalEdited.current = true;
-						setFormData({ ...formData, internalName: val });
-						clearError("internalName");
-					}}
-					error={errors.internalName}
-					editable={!loadings.save}
-					{...keys.next(1)}
-				/>
+				<View ref={validation.field("internalName")} collapsable={false}>
+					<InputField
+						label="Nombre interno"
+						maxLength={100}
+						placeholder="Ej. Modificadores_Alitas_combos"
+						value={formData.internalName}
+						onChangeText={(val) => {
+							internalEdited.current = true;
+							setFormData({ ...formData, internalName: val });
+							clearError("internalName");
+						}}
+						error={errors.internalName}
+						editable={!loadings.save}
+						{...keys.next(1)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock side="right">
@@ -294,39 +294,41 @@ export const ModifierGroupForm = () => {
 				</FormBlock>
 
 				<FormBlock weight={1.2}>
-				<View style={styles.rowInputs}>
-					<View style={{ flex: 1 }}>
-						<InputField
-							label="Mín. permitidos"
-							placeholder="0"
-							value={formData.minSelectable}
-							onChangeText={(val) => {
-								setFormData({ ...formData, minSelectable: val.replace(/\D/g, "") });
-								clearError("range");
-							}}
-							maxLength={2}
-							error={errors.range}
-							keyboardType="number-pad"
-							editable={!loadings.save}
-							{...keys.next(2)}
-						/>
+				<View ref={validation.field("range")} collapsable={false}>
+					<View style={styles.rowInputs}>
+						<View style={{ flex: 1 }}>
+							<InputField
+								label="Mín. permitidos"
+								placeholder="0"
+								value={formData.minSelectable}
+								onChangeText={(val) => {
+									setFormData({ ...formData, minSelectable: val.replace(/\D/g, "") });
+									clearError("range");
+								}}
+								maxLength={2}
+															keyboardType="number-pad"
+								editable={!loadings.save}
+								{...keys.next(2)}
+							/>
+						</View>
+						<View style={{ width: 16 }} />
+						<View style={{ flex: 1 }}>
+							<InputField
+								label="Máx. permitidos"
+								placeholder="1"
+								value={formData.maxSelectable}
+								onChangeText={(val) => {
+									setFormData({ ...formData, maxSelectable: val.replace(/\D/g, "") });
+									clearError("range");
+								}}
+								maxLength={2}
+								keyboardType="number-pad"
+								editable={!loadings.save}
+								{...keys.last(3, handleSave, loadings.save)}
+							/>
+						</View>
 					</View>
-					<View style={{ width: 16 }} />
-					<View style={{ flex: 1 }}>
-						<InputField
-							label="Máx. permitidos"
-							placeholder="1"
-							value={formData.maxSelectable}
-							onChangeText={(val) => {
-								setFormData({ ...formData, maxSelectable: val.replace(/\D/g, "") });
-								clearError("range");
-							}}
-							maxLength={2}
-							keyboardType="number-pad"
-							editable={!loadings.save}
-							{...keys.last(3, handleSave, loadings.save)}
-						/>
-					</View>
+					<FieldError flush message={errors.range} />
 				</View>
 				</FormBlock>
 
@@ -348,7 +350,7 @@ export const ModifierGroupForm = () => {
 				</FormColumns>
 			</KeyboardAwareScrollView>
 
-			<View
+			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,
 					{
@@ -368,7 +370,7 @@ export const ModifierGroupForm = () => {
 						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
-			</View>
+			</StickyFooter>
 		</View>
 	);
 };
@@ -377,12 +379,6 @@ const styles = StyleSheet.create({
 	scrollContent: { paddingHorizontal: 16, paddingBottom: 20 },
 	centered: { flex: 1, justifyContent: "center", alignItems: "center" },
 	headerSub: { fontSize: FontSize.md, marginBottom: 20, marginTop: 4 },
-	label: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		marginBottom: 8,
-		marginTop: 15,
-	},
 	divider: { marginVertical: 10 },
 	rowInputs: { flexDirection: "row", alignItems: "center", marginBottom: 5 },
 	bottomContainer: { padding: 16, borderTopWidth: 1 },

@@ -1,3 +1,4 @@
+import { Stepper } from "@coco/shared/components/Stepper";
 import { useState } from "react";
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -87,15 +88,16 @@ export const ProductRow = ({ product: item, blocked, quantity = 0, onOpen, onAdd
 							<Text style={[styles.stepQty, { color: colors.textOnPrimary }]}>{quantity}</Text>
 						</TouchableOpacity>
 					) : quantity > 0 ? (
-						<View style={[styles.stepper, item.imageUrl ? styles.plusOnImage : null, controlShadow(colors), { backgroundColor: colors.clientBg }]}>
-							<TouchableOpacity onPress={onStepDown} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Quitar uno de ${item.name}`}>
-								<Ionicons name="remove" size={20} color={colors.textOnPrimary} />
-							</TouchableOpacity>
-							<Text style={[styles.stepQty, { color: colors.textOnPrimary }]}>{quantity}</Text>
-							<TouchableOpacity onPress={onStepUp} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Agregar otro ${item.name}`}>
-								<Ionicons name="add" size={20} color={colors.textOnPrimary} />
-							</TouchableOpacity>
-						</View>
+						<Stepper
+							small
+							solid
+							value={quantity}
+							onMinus={onStepDown}
+							onPlus={onStepUp}
+							minusLabel={`Quitar uno de ${item.name}`}
+							plusLabel={`Agregar otro ${item.name}`}
+							style={[item.imageUrl ? styles.plusOnImage : null, controlShadow(colors)]}
+						/>
 					) : (
 						<TouchableOpacity
 							onPress={onAdd}
@@ -143,7 +145,5 @@ const styles = StyleSheet.create({
 	// Mismas medidas que el «+» redondo de ProductTile.
 	plus: { width: 36, height: 36, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
 	plusOnImage: { position: "absolute", right: 5, bottom: 5 },
-	stepper: { flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, paddingHorizontal: Spacing.xs },
-	stepBtn: { width: 28, height: 36, alignItems: "center", justifyContent: "center" },
 	stepQty: { minWidth: 18, textAlign: "center", fontWeight: FontWeight.bold },
 });

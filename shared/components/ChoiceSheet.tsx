@@ -1,8 +1,11 @@
+import { OptionRow } from "@coco/shared/components/OptionRow";
+import { InputField } from "@coco/shared/components/InputField";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
-import { ScrollView, View, TouchableOpacity, StyleSheet } from "react-native";
+import { ScrollView, View, StyleSheet  } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
-import { multilineHeight } from "@coco/shared/components/InputField";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
@@ -45,10 +48,13 @@ export const ChoiceSheet = ({
 	const { colors } = useTheme();
 	const [choice, setChoice] = useState<string | null>(null);
 	const [note, setNote] = useState("");
+	const form = useFormErrors();
 
 	const needsNote = choice !== null && choice === noteRequiredFor;
-	const canConfirm =
-		choice !== null && (!needsNote || note.trim().length > 0);
+	const { errorOf, validate } = form.check({
+		choice: choice === null && "Elige una opción",
+		note: needsNote && !note.trim() && "Escribe los detalles",
+	});
 
 	const close = () => {
 		setChoice(null);
@@ -71,56 +77,29 @@ export const ChoiceSheet = ({
 				{choices.map((c) => {
 					const selected = c.id === choice;
 					return (
-						<TouchableOpacity
-							key={c.id}
-							onPress={() => setChoice(c.id)}
-							style={[
-								styles.option,
-								{
-									borderColor: selected
-										? colors.driverBg
-										: colors.borderLight,
-									backgroundColor: selected
-										? colors.warningLight
-										: colors.backgroundLight,
-								},
-							]}
-						>
-							<Text
-								style={{
-									color: colors.textPrimaryLight,
-									fontSize: FontSize.md,
-								}}
-							>
-								{c.label}
-							</Text>
-						</TouchableOpacity>
+						<OptionRow key={c.id} type="radio" label={c.label} selected={selected} onPress={() => setChoice(c.id)} />
 					);
 				})}
+				<FieldError flush message={errorOf("choice")} />
 				{notePlaceholder && choice !== null && (
-					<TextInput
+					<InputField
 						value={note}
 						onChangeText={setNote}
 						placeholder={notePlaceholder}
-						placeholderTextColor={colors.textSecondaryLight}
 						maxLength={200}
 						multiline
-						style={[
-							styles.input,
-							{
-								color: colors.textPrimaryLight,
-								borderColor: colors.borderLight,
-							},
-						]}
+						flush
+						lines={4}
 					/>
 				)}
+				{needsNote && <FieldError flush message={errorOf("note")} />}
 				</ScrollView>
-				<SheetActions
+				<SheetActions notice={form.notice}
 					onCancel={close}
 					confirmTitle={confirmLabel}
-					disabled={!canConfirm}
 					danger={destructive}
 					onConfirm={() => {
+						if (!validate()) return;
 						const result = [choice as string, note.trim()] as const;
 						setChoice(null);
 						setNote("");
@@ -146,17 +125,5 @@ const styles = StyleSheet.create({
 		fontSize: FontSize.lg,
 		fontWeight: FontWeight.bold,
 		marginBottom: Spacing.xs,
-	},
-	option: {
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-		padding: Spacing.md,
-	},
-	input: {
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-		padding: Spacing.sm,
-		minHeight: multilineHeight(4),
-		textAlignVertical: "top",
 	},
 });

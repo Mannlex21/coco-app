@@ -1,3 +1,6 @@
+import { Stepper } from "@coco/shared/components/Stepper";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import {
 	ActivityIndicator,
@@ -28,6 +31,7 @@ export const CartScreen = () => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const notice = useNotice();
 	// Dos listas: productos («Ver carrito») y servicios («Agendar»). Sin indicar cuál, la que tenga algo.
 	const routeKind = (useRoute<any>().params as { kind?: "product" | "service" } | undefined)?.kind;
 	const hasProducts = useAppStore((s) => s.cart.length > 0);
@@ -121,7 +125,7 @@ export const CartScreen = () => {
 							/>
 						}
 					/>
-					<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+					<StickyFooter notice={notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 						<View style={styles.totalRow}>
 							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
 							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
@@ -143,10 +147,14 @@ export const CartScreen = () => {
 						)}
 						<PrimaryButton
 							title="Continuar"
-							disabled={!business || belowMinimum}
-							onPress={() => navigation.navigate("Checkout", { kind: isService ? "service" : "product" })}
+							disabled={!business}
+							onPress={() =>
+								belowMinimum
+									? notice.show("error", `El pedido mínimo es ${formatMoney(business!.minOrder)}`)
+									: navigation.navigate("Checkout", { kind: isService ? "service" : "product" })
+							}
 						/>
-					</View>
+					</StickyFooter>
 				</>
 			)}
 		</SoftKeyboardAvoidingView>
@@ -218,19 +226,15 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 							<Text onPress={onOpen} accessibilityRole="button" style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Cambiar</Text>
 						</>
 					) : (
-						<>
-					<TouchableOpacity onPress={() => decrementItem(item.lineId)} hitSlop={8}>
-						<Ionicons
-							name={item.quantity <= 1 ? "trash-outline" : "remove-circle-outline"}
-							size={26}
-							color={item.quantity <= 1 ? colors.error : colors.textPrimaryLight}
+						<Stepper
+							small
+							value={item.quantity}
+							trash={item.quantity <= 1}
+							onMinus={() => decrementItem(item.lineId)}
+							onPlus={() => incrementItem(item.lineId)}
+							plusDisabled={atMax}
+							minusLabel={item.quantity <= 1 ? `Quitar ${item.productName}` : "Quitar uno"}
 						/>
-					</TouchableOpacity>
-					<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{item.quantity}</Text>
-					<TouchableOpacity onPress={() => incrementItem(item.lineId)} disabled={atMax} hitSlop={8}>
-						<Ionicons name="add-circle-outline" size={26} color={atMax ? colors.borderLight : colors.textPrimaryLight} />
-					</TouchableOpacity>
-						</>
 					)}
 				</View>
 			</View>

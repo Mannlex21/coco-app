@@ -1342,3 +1342,24 @@ Nota: sin fecha de apertura (o con la apertura pausada) se cobra todo desde la m
 - [ ] Botones fijos abajo (guardar, acciones del pedido) con fondo y borde superior; hojas y visores con el margen correcto en Android con tres botones.
 - [ ] Pedido (business y driver): efectivo bajo «Repartidor independiente», «Recibí el efectivo» / «Ya entregué el efectivo» en la barra fija, «Reportar un problema» en la bandera del encabezado; Llamar y WhatsApp como en Cliente.
 - [ ] Selector Productos | Servicios del cliente con aire inferior y que rebota al llegar al tope.
+
+---
+
+## Pruebas pendientes en dispositivo: mapa, formularios y controles (19-Dic-2026)
+
+Mapa (requiere build):
+- [ ] Guardar dirección con pin: el botón se activa con el mapa cargado; la zona elegida no cambia al mover el pin.
+- [ ] El repartidor aparece en cliente y negocio solo con el pedido en camino; el mapa se puede maximizar.
+- [ ] Con la app del repartidor en segundo plano sigue llegando la ubicación; sin parpadeos ni botones bloqueados.
+- [ ] GPS apagado durante un pedido: aviso al repartidor y el pedido queda marcado para revisión.
+- [ ] Admin apaga el mapa: ninguna app carga mapa, buscador ni ubicación.
+
+Formularios y avisos (las 4 apps):
+- [ ] Error bajo cada campo obligatorio sin que el formulario salte; botones siempre activos.
+- [ ] Aviso de una línea detrás de la barra inferior; en pantallas sin barra, en el borde inferior. Al tocarlo baja y sube la hoja; al cerrar, la hoja se desliza hacia abajo.
+- [ ] Barra de acciones: «⋯» + botón principal; montos y contador en la misma caja; secundarios sin rojo.
+
+Controles compartidos:
+- [ ] Campos blancos con borde; verde/color de la app al escribir, rojo con error, gris solo desactivados.
+- [ ] Buscadores (inicio, dentro de un negocio, selector de productos), monto a adelantar, horarios y páginas de un PDF.
+- [ ] Selectores (listas, fecha, dirección, ícono en admin), contadores (producto, carrito, tarifa), píldoras, opciones de radio/casilla e interruptores, en tema claro y oscuro.

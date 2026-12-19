@@ -1,3 +1,4 @@
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -48,6 +49,7 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 	const [slots, setSlots] = useState<Date[] | null>(null);
 	const [slot, setSlot] = useState<Date | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const notice = useNotice();
 
 	useEffect(() => {
 		if (!day) return;
@@ -118,11 +120,11 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 				)}
 			</ScrollView>
 			<SheetActions
+				notice={notice}
 				onCancel={onClose}
 				confirmTitle={confirmLabel ?? "Confirmar"}
-				disabled={!slot}
 				loading={loading}
-				onConfirm={() => slot && onPick(slot)}
+				onConfirm={() => (slot ? onPick(slot) : notice.show("error", day ? "Elige la hora" : "Elige el día y la hora"))}
 			/>
 		</View>
 	);

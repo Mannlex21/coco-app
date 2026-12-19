@@ -1,3 +1,4 @@
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,6 +27,7 @@ export const CoverageScreen = () => {
 	const insets = useSafeAreaInsets();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
+	const notice = useNotice();
 	const userId = useAppStore((s) => s.user?.id);
 	const homeKey = useAddressStore(selectScopeKey);
 	const [keys, setKeys] = useState<string[]>([]);
@@ -54,23 +56,17 @@ export const CoverageScreen = () => {
 	}, [load]);
 
 	/** Agrega las zonas elegidas en la hoja; true si salió bien (la hoja se cierra). */
-	const add = async (picked: string[]): Promise<boolean> => {
-		if (picked.length === 0 || !userId) return false;
+	const add = async (picked: string[]): Promise<true | string> => {
+		if (picked.length === 0 || !userId) return "Elige al menos una zona";
 		// Las que ya tiene se omiten: elegir «Todas» no obliga a quitar antes las que ya tiene.
 		const fresh = picked.filter((key) => !keys.includes(key));
-		if (fresh.length === 0) {
-			return showDialog({
-				title: "Ya están en tu lista",
-				message: picked.length === 1 ? `${zoneLabel(picked[0])} ya está en tu lista.` : "Esas zonas ya están en tu lista.",
-				intent: "info",
-			}), false;
-		}
+		if (fresh.length === 0) return "Esas zonas ya están en tu lista";
 		setSaving(true);
 		const { error } = await supabase
 			.from("driver_coverage")
 			.insert(fresh.map((key) => ({ driver_id: userId, municipality_key: key })));
 		setSaving(false);
-		if (error) return showDialog({ title: "No se pudo agregar", message: error.message, intent: "error" }), false;
+		if (error) return error.message;
 		setKeys((k) => [...k, ...fresh]);
 		return true;
 	};
@@ -91,7 +87,7 @@ export const CoverageScreen = () => {
 					.delete()
 					.eq("driver_id", userId!)
 					.eq("municipality_key", key);
-				if (error) return showDialog({ title: "No se pudo quitar", message: error.message, intent: "error" });
+				if (error) return notice.show("error", error.message);
 				setKeys((k) => k.filter((x) => x !== key));
 			},
 		});
@@ -139,7 +135,7 @@ export const CoverageScreen = () => {
 
 				</ScrollView>
 			)}
-			{!loading && <FloatingSaveButton title="Agregar zonas" onPress={() => setAdding(true)} />}
+			{!loading && <FloatingSaveButton notice={notice} title="Agregar zonas" onPress={() => setAdding(true)} />}
 			<AddZonesSheet
 				visible={adding}
 				onClose={() => setAdding(false)}

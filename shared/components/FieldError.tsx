@@ -3,17 +3,21 @@ import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize } from "@coco/shared/config/theme";
 
-/** Mensaje de validación bajo un campo (para campos que no son InputField, como los de inicio de sesión). */
-export const FieldError = ({ message }: { message?: string | null }) => {
+/**
+ * Mensaje de validación bajo un campo (§7.5). Su renglón queda reservado aunque no haya error.
+ * Por defecto se sube hacia un campo con margen inferior (inicio de sesión); `flush` para el resto.
+ */
+export const FieldError = ({ message, flush }: { message?: string | null; flush?: boolean }) => {
 	const { colors } = useTheme();
-	if (!message) return null;
 	return (
-		<Text style={[styles.text, { color: colors.error }]} accessibilityLiveRegion="polite">
-			{message}
+		<Text style={[styles.text, flush ? styles.flush : styles.pulled, { color: colors.error }]} accessibilityLiveRegion="polite">
+			{message || " "}
 		</Text>
 	);
 };
 
 const styles = StyleSheet.create({
-	text: { fontSize: FontSize.sm, marginTop: -6, marginBottom: 8, marginLeft: 4, lineHeight: FontSize.sm + 5 },
+	text: { fontSize: FontSize.sm, marginLeft: 4, lineHeight: FontSize.sm + 5, minHeight: FontSize.sm + 5 },
+	pulled: { marginTop: -6, marginBottom: 8 },
+	flush: { marginTop: 4 },
 });

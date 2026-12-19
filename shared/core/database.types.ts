@@ -907,6 +907,28 @@ export type Database = {
           },
         ]
       }
+      driver_current_location: {
+        Row: {
+          driver_id: string
+          lat: number
+          lng: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          driver_id: string
+          lat: number
+          lng: number
+          updated_at?: string
+        }
+        Update: {
+          driver_id?: string
+          lat?: number
+          lng?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       driver_ledger: {
         Row: {
           amount: number
@@ -1738,6 +1760,8 @@ export type Database = {
       }
       mx_zones: {
         Row: {
+          center_lat: number | null
+          center_lng: number | null
           distance_km: number | null
           inegi_code: string | null
           key: string | null
@@ -1747,6 +1771,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          center_lat?: number | null
+          center_lng?: number | null
           distance_km?: number | null
           inegi_code?: string | null
           key?: never
@@ -1755,6 +1781,8 @@ export type Database = {
           population?: number | null
         }
         Update: {
+          center_lat?: number | null
+          center_lng?: number | null
           distance_km?: number | null
           inegi_code?: string | null
           key?: never
@@ -1998,6 +2026,31 @@ export type Database = {
           },
         ]
       }
+      order_location_crumbs: {
+        Row: {
+          created_at: string
+          id: number
+          lat: number
+          lng: number
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          lat: number
+          lng: number
+          order_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          lat?: number
+          lng?: number
+          order_id?: string
+        }
+        Relationships: []
+      }
       order_offers: {
         Row: {
           closed_at: string | null
@@ -2180,10 +2233,12 @@ export type Database = {
           client_says_received_at: string | null
           created_at: string | null
           delivered_at: string | null
+          delivered_location: Json | null
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
           delivery_municipality_key: string | null
+          delivery_reference: string | null
           deposit_amount: number
           deposit_due_at: string | null
           deposit_paid_at: string | null
@@ -2209,6 +2264,7 @@ export type Database = {
           in_transit_at: string | null
           kind: string
           min_vehicle: string | null
+          needs_review: boolean
           no_show: boolean
           notes: string | null
           offer_until: string | null
@@ -2259,10 +2315,12 @@ export type Database = {
           client_says_received_at?: string | null
           created_at?: string | null
           delivered_at?: string | null
+          delivered_location?: Json | null
           delivery_address_text: string
           delivery_cost: number
           delivery_location: NonNullable<Json>
           delivery_municipality_key?: string | null
+          delivery_reference?: string | null
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
@@ -2288,6 +2346,7 @@ export type Database = {
           in_transit_at?: string | null
           kind?: string
           min_vehicle?: string | null
+          needs_review?: boolean
           no_show?: boolean
           notes?: string | null
           offer_until?: string | null
@@ -2337,10 +2396,12 @@ export type Database = {
           client_says_received_at?: string | null
           created_at?: string | null
           delivered_at?: string | null
+          delivered_location?: Json | null
           delivery_address_text?: string
           delivery_cost?: number
           delivery_location?: NonNullable<Json>
           delivery_municipality_key?: string | null
+          delivery_reference?: string | null
           deposit_amount?: number
           deposit_due_at?: string | null
           deposit_paid_at?: string | null
@@ -2366,6 +2427,7 @@ export type Database = {
           in_transit_at?: string | null
           kind?: string
           min_vehicle?: string | null
+          needs_review?: boolean
           no_show?: boolean
           notes?: string | null
           offer_until?: string | null
@@ -3683,6 +3745,8 @@ export type Database = {
           platform_fee: number
           status: string
           total: number
+          needs_review: boolean
+          review_distance_m: number
         }[]
       }
       app_admin_payment_receipts: {
@@ -4406,6 +4470,10 @@ export type Database = {
       driver_report_load: {
         Args: { p_note: string; p_order: string; p_photo: string }
         Returns: undefined
+      }
+      driver_report_location: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: boolean
       }
       driver_report_problem: {
         Args: { p_kind: string; p_note?: string; p_order_id: string }

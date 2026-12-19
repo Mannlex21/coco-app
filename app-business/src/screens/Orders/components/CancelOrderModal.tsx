@@ -1,9 +1,10 @@
+import { Chip } from "@coco/shared/components/Chip";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import {
 	ScrollView,
 	View,
 	StyleSheet,
-	TouchableOpacity,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -50,6 +51,8 @@ const CancelSheet = ({
 }: Omit<CancelOrderModalProps, "visible">) => {
 	const { colors } = useTheme();
 	const [reason, setReason] = useState("");
+	const form = useFormErrors();
+	const { errorOf, validate } = form.check({ reason: !reason.trim() && "Elige o escribe el motivo" });
 
 	return (
 		<>
@@ -73,30 +76,7 @@ const CancelSheet = ({
 					{CANCEL_REASONS.map((item) => {
 						const selected = reason === item;
 						return (
-							<TouchableOpacity
-								key={item}
-								onPress={() => setReason(item)}
-								activeOpacity={0.8}
-								style={[
-									styles.chip,
-									{
-										backgroundColor: selected
-											? colors.businessBg
-											: colors.inputBg,
-									},
-								]}
-							>
-								<Text
-									style={{
-										fontSize: FontSize.sm,
-										color: selected
-											? colors.textOnPrimary
-											: colors.textPrimaryLight,
-									}}
-								>
-									{item}
-								</Text>
-							</TouchableOpacity>
+							<Chip key={item} label={item} active={selected} onPress={() => setReason(item)} />
 						);
 					})}
 				</View>
@@ -110,16 +90,16 @@ const CancelSheet = ({
 					maxLength={200}
 					multiline
 					lines={4}
+					error={errorOf("reason")}
 				/>
 				</ScrollView>
 
-				<SheetActions
+				<SheetActions notice={form.notice}
 					cancelTitle="Volver"
 					onCancel={onClose}
 					confirmTitle="Confirmar cancelación"
-					onConfirm={() => onConfirm(reason)}
+					onConfirm={() => validate() && onConfirm(reason)}
 					loading={loading}
-					disabled={reason.trim().length === 0}
 					danger
 				/>
 			</View>
@@ -138,11 +118,6 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	hint: { fontSize: FontSize.sm },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	chip: {
-		paddingHorizontal: Spacing.md - 2,
-		paddingVertical: Spacing.sm,
-		borderRadius: BorderRadius.md,
-	},
 	body: { flexGrow: 0, flexShrink: 1 },
 	bodyContent: { gap: Spacing.sm + 2 },
 });

@@ -1,10 +1,11 @@
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDialog } from "@coco/shared/providers";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton } from "@coco/shared/components";
 import type { VehicleForm } from "@/hooks/useVehicles";
@@ -25,20 +26,16 @@ interface Props {
 export const VehicleOnboardingScreen = ({ save, onSkip }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
 	const [form, setForm] = useState<VehicleForm>(EMPTY_VEHICLE);
 	const [busy, setBusy] = useState(false);
+	const notice = useNotice();
 
 	const handleSave = async () => {
 		setBusy(true);
 		try {
 			await save(null, form);
 		} catch (error: any) {
-			showDialog({
-				title: "No se pudo guardar",
-				message: error?.message ?? "Inténtalo de nuevo.",
-				intent: "error",
-			});
+			notice.show("error", error?.message ?? "No se pudo guardar. Inténtalo de nuevo.");
 			setBusy(false);
 		}
 	};
@@ -65,6 +62,7 @@ export const VehicleOnboardingScreen = ({ save, onSkip }: Props) => {
 					→ Mis vehículos.
 				</Text>
 				<VehicleFormFields form={form} setForm={setForm} busy={busy} />
+				<BottomNotice notice={notice} />
 				<PrimaryButton
 					title="Guardar y continuar"
 					loading={busy}

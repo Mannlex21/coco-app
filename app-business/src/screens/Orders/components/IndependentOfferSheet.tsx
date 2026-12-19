@@ -1,3 +1,4 @@
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
@@ -33,6 +34,7 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 	const keys = useFormKeys();
 	const [text, setText] = useState(defaultPrice > 0 ? String(defaultPrice) : "");
 	const [error, setError] = useState<string | null>(null);
+	const form = useFormErrors();
 	const price = Number(text.replace(",", "."));
 	const min = Math.max(agreedPrice, 0.01);
 	const valid = text.trim() !== "" && Number.isFinite(price) && price >= min && price <= 99000;
@@ -68,14 +70,17 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 					</Text>
 				</View>
 			)}
-			<SheetActions
+			<SheetActions notice={form.notice}
 				cancelTitle="Cancelar"
 				confirmTitle="Ofrecer"
 				loading={loading}
-				disabled={!valid}
 				onCancel={onClose}
 				onConfirm={() => {
-					if (!valid) return setError(`Escribe un monto entre ${formatMoney(min)} y $99,000.`);
+					if (!valid) {
+						const message = `Escribe de ${formatMoney(min)} a $99,000`;
+						setError(message);
+						return form.notice.show("error", message);
+					}
 					onOffer(Math.round(price * 100) / 100);
 				}}
 			/>

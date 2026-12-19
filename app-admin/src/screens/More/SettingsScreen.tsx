@@ -1,5 +1,6 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import React, { useState } from "react";
-import { StyleSheet, Switch } from "react-native";
+import { StyleSheet, View  } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -8,9 +9,19 @@ import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { Body, Card, ErrorState, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { money } from "@/utils/format";
 import { SETTING_GROUPS } from "@/utils/labels";
 import { countOf } from "@coco/shared/utils/plural";
+
+/** Ajustes numéricos que se eligen entre opciones fijas en vez de escribirse. */
+const CHOICES: Record<string, { value: string; label: string }[]> = {
+	tracking_accuracy: [
+		{ value: "1", label: "Baja" },
+		{ value: "2", label: "Media" },
+		{ value: "3", label: "Alta" },
+	],
+};
 
 /** Muestra el valor con su unidad según el tipo y la clave. */
 const formatValue = ({ key, kind, value }: PlatformSetting) => {
@@ -65,28 +76,37 @@ export const SettingsScreen = ({ navigation }: any) => {
 							<SectionTitle>{g.title}</SectionTitle>
 							<Card style={styles.flush}>
 								{g.items.map((s, i) => (
+									<React.Fragment key={s.key}>
 									<Row
-										key={s.key}
-										last={i === g.items.length - 1}
+										last={i === g.items.length - 1 || !!CHOICES[s.key]}
 										title={s.label}
 										subtitle={s.key}
 										meta={s.description}
-										onPress={s.kind === "bool" ? undefined : () => setEditing(s)}
+										onPress={s.kind === "bool" || CHOICES[s.key] ? undefined : () => setEditing(s)}
 										right={
-											s.kind === "bool" ? (
-												<Switch
+											CHOICES[s.key] ? undefined : s.kind === "bool" ? (
+												<AppSwitch
 													accessibilityLabel={s.label}
 													value={s.value === 1}
 													disabled={busy}
 													onValueChange={(on) => save(s.key, on ? 1 : 0)}
-													trackColor={{ false: colors.borderLight, true: colors.adminBg }}
-													thumbColor={colors.textOnPrimary}
 												/>
 											) : (
 												<Text style={[styles.value, { color: colors.textPrimaryLight }]}>{formatValue(s)}</Text>
 											)
 										}
 									/>
+									{CHOICES[s.key] && (
+										<View style={styles.choice}>
+											<SegmentedChoice
+												value={String(s.value)}
+												options={CHOICES[s.key]}
+												disabled={busy}
+												onChange={(v) => Number(v) !== s.value && save(s.key, Number(v))}
+											/>
+										</View>
+									)}
+									</React.Fragment>
 								))}
 							</Card>
 						</React.Fragment>
@@ -125,5 +145,6 @@ export const SettingsScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
 	intro: { fontSize: FontSize.md },
 	flush: { paddingVertical: 0, gap: 0 },
+	choice: { paddingBottom: 12 },
 	value: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

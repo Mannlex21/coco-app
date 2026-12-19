@@ -1,3 +1,4 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
 import { countOf } from "@coco/shared/utils/plural";
 import { useState, useEffect } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -17,7 +18,6 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { Ionicons } from "@expo/vector-icons";
 import { ScreenHeader, PrimaryButton, saveBarButtonStyle } from "@coco/shared/components";
 import { useModifiersGroup } from "@coco/shared/hooks/supabase"; // Usamos tu hook
 
@@ -129,19 +129,7 @@ export const ModifierGroupPicker = () => {
 									</View>
 
 									<View style={styles.checkboxContainer}>
-										<Ionicons
-											name={
-												isSelected
-													? "checkbox"
-													: "square-outline"
-											}
-											size={28}
-											color={
-												isSelected
-													? colors.businessBg
-													: subTextColor
-											}
-										/>
+										<SelectionMark type="check" selected={isSelected} size={28} />
 									</View>
 								</TouchableOpacity>
 							);

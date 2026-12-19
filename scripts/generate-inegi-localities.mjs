@@ -13,6 +13,7 @@
 //   npm i --no-save mx-codigos-postales      # solo para leer las claves de SEPOMEX
 //   node scripts/generate-inegi-localities.mjs --only "Nayarit|Tuxpan"     # un municipio: muestra qué sale como foránea
 //   node scripts/generate-inegi-localities.mjs --write --sql supabase/migrations/<archivo>.sql [--min-pop 100] [--min-km 4]
+//   node scripts/generate-inegi-localities.mjs --coords supabase/migrations/<archivo>.sql   # centro de cada zona (mapa)
 //
 // --write genera dos archivos: shared/data/mexicoZones.json (Estado|Municipio → nombres de localidades foráneas, para
 // las apps) y la migración --sql (tabla public.mx_zones con la zona base de cada municipio y sus foráneas).
@@ -29,10 +30,11 @@ const opt = (name) => {
 };
 const only = opt("--only");
 const write = args.includes("--write");
+const coordsOut = opt("--coords");
 const sqlOut = opt("--sql");
 const minPop = Number(opt("--min-pop") ?? 100);
 const minKm = Number(opt("--min-km") ?? 4);
-if (!only && !(write && sqlOut)) throw new Error('Indica --only "Estado|Municipio" o --write --sql <migración.sql>');
+if (!only && !coordsOut && !(write && sqlOut)) throw new Error('Indica --only "Estado|Municipio" o --write --sql <migración.sql>');
 
 const es = new Intl.Collator("es");
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -141,6 +143,8 @@ const geoMuns = new Map(geo.map(([s, ms]) => [s, new Set(ms)]));
 
 const zones = {}; // "Estado|Municipio" → nombres
 const rowsSql = [];
+const baseCoords = []; // zona base: coordenadas de la cabecera
+const farCoords = []; // zonas foráneas: por clave INEGI
 let unmatched = 0;
 let noCoords = 0;
 jobs.forEach(({ state, mun }, i) => {
@@ -153,11 +157,38 @@ jobs.forEach(({ state, mun }, i) => {
 		unmatched++;
 		return;
 	}
-	if (!far.length) return;
 	const key = `${stateName}|${munName}`;
+	const at = (l) => `${l.lat.toFixed(6)}, ${l.lng.toFixed(6)}`;
+	const cab = analyzed[i].find((l) => l.isCab);
+	if (cab) baseCoords.push([key, at(cab)]);
+	// Mismo umbral que las zonas (usa los mismos --min-pop y --min-km con que se generó mx_zones).
+	for (const l of far) farCoords.push([state.cve + mun.cve_mun + l.code, at(l)]);
+	if (!far.length) return;
 	zones[key] = far.map((l) => l.name).sort(es.compare);
 	for (const l of far) rowsSql.push([key, l.name, state.cve + mun.cve_mun + l.code, l.km.toFixed(1), l.pop]);
 });
+if (coordsOut) {
+	const values = (rows) => rows.map(([k, pos]) => `('${k.replace(/'/g, "''")}', ${pos})`).join(",\n");
+	writeFileSync(
+		coordsOut,
+		`-- Centro de cada zona para el mapa. Generado por scripts/generate-inegi-localities.mjs --coords (INEGI).
+UPDATE public.mx_zones z SET center_lat = v.lat, center_lng = v.lng
+FROM (VALUES
+${values(baseCoords)}
+) AS v(key, lat, lng)
+WHERE z.locality IS NULL AND z.municipality_key = v.key;
+
+UPDATE public.mx_zones z SET center_lat = v.lat, center_lng = v.lng
+FROM (VALUES
+${values(farCoords)}
+) AS v(code, lat, lng)
+WHERE z.inegi_code = v.code;
+`,
+	);
+	console.log(`Centros: ${baseCoords.length} cabeceras y ${farCoords.length} localidades → ${coordsOut}`);
+	if (!write) process.exit(0);
+}
+
 rowsSql.sort((a, b) => es.compare(a[0], b[0]) || es.compare(a[1], b[1]));
 
 writeFileSync(

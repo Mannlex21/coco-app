@@ -1,3 +1,5 @@
+import { OptionRow } from "@coco/shared/components/OptionRow";
+import { SelectField } from "@coco/shared/components/SelectField";
 import React, { useMemo, useState } from "react";
 import { FlatList, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -55,37 +57,13 @@ export const MultiDropdown = ({ placeholder = "Selecciona una o varias", options
 		setQuery("");
 	};
 
-	const row = (label: string, checked: boolean, onPress: () => void, bold = false, key?: string) => (
-		<TouchableOpacity
-			key={key}
-			style={[styles.optionItem, checked && { backgroundColor: colors.inputBg }]}
-			onPress={onPress}
-			accessibilityRole="checkbox"
-			accessibilityState={{ checked }}
-		>
-			<MaterialIcons
-				name={checked ? "check-box" : "check-box-outline-blank"}
-				size={22}
-				color={checked ? accent : colors.textSecondaryLight}
-			/>
-			<Text style={[styles.optionText, { color: colors.textPrimaryLight, fontWeight: bold || checked ? FontWeight.semibold : FontWeight.regular }]}>
-				{label}
-			</Text>
-		</TouchableOpacity>
+	const row = (label: string, checked: boolean, onPress: () => void, key?: string) => (
+		<OptionRow key={key} plain type="check" label={label} selected={checked} onPress={onPress} />
 	);
 
 	return (
 		<View style={styles.container}>
-			<TouchableOpacity
-				style={[styles.button, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-				onPress={() => setIsOpen(true)}
-				activeOpacity={0.7}
-			>
-				<Text style={[styles.selectedText, { color: summary ? colors.textPrimaryLight : colors.textSecondaryLight }]} numberOfLines={1}>
-					{summary ?? placeholder}
-				</Text>
-				<MaterialIcons name="arrow-drop-down" size={24} color={colors.textSecondaryLight} />
-			</TouchableOpacity>
+			<SelectField value={summary} placeholder={placeholder} onPress={() => setIsOpen(true)} />
 
 			<AnimatedModal visible={isOpen} onRequestClose={close} variant="center" backdropOpacity={0.6}>
 				<View style={[styles.modalContent, { maxHeight: windowHeight * 0.7, backgroundColor: colors.surfaceLight }, Shadow.md]}>
@@ -100,7 +78,7 @@ export const MultiDropdown = ({ placeholder = "Selecciona una o varias", options
 							<SearchInput placeholder="Buscar..." value={query} onChangeText={setQuery} colors={colors} />
 						</View>
 					)}
-					{options.length > 1 && !query.trim() && row(`${allLabel} (${options.length})`, allSelected, toggleAll, true)}
+					{options.length > 1 && !query.trim() && row(`${allLabel} (${options.length})`, allSelected, toggleAll)}
 					<FlatList
 						data={filtered}
 						keyExtractor={(o) => o.value}
@@ -126,17 +104,6 @@ export const MultiDropdown = ({ placeholder = "Selecciona una o varias", options
 
 const styles = StyleSheet.create({
 	container: { width: "100%" },
-	button: {
-		height: 48,
-		borderWidth: 1,
-		borderRadius: BorderRadius.sm,
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingLeft: Spacing.md,
-		paddingRight: Spacing.sm,
-	},
-	selectedText: { fontSize: FontSize.md, flex: 1 },
 	modalContent: { width: "100%", borderRadius: BorderRadius.md, overflow: "hidden" },
 	header: {
 		flexDirection: "row",
@@ -148,8 +115,6 @@ const styles = StyleSheet.create({
 	headerTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold },
 	searchWrapper: { padding: Spacing.md },
 	list: { flexGrow: 0 },
-	optionItem: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.md, paddingHorizontal: Spacing.md },
-	optionText: { fontSize: FontSize.md, flex: 1 },
 	empty: { padding: Spacing.lg, alignItems: "center" },
 	done: { margin: Spacing.md, height: 48, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 });

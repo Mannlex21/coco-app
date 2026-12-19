@@ -1,3 +1,6 @@
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import { View, Image, TouchableOpacity, StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -35,6 +38,7 @@ export const ClientReportCard = ({ order, loading, onReport }: Props) => {
 	const [uris, setUris] = useState<string[]>([]);
 	const [errors, setErrors] = useState<{ reason?: string; evidence?: string }>({});
 	const [busy, setBusy] = useState(false);
+	const form = useFormErrors();
 
 	useEffect(() => {
 		supabase
@@ -61,16 +65,16 @@ export const ClientReportCard = ({ order, loading, onReport }: Props) => {
 
 	const submit = async () => {
 		const found: typeof errors = {};
-		if (reason.trim().length < MIN_REASON) found.reason = `Cuenta qué pasó (mínimo ${MIN_REASON} caracteres).`;
-		if (uris.length === 0) found.evidence = "Adjunta al menos una captura (por ejemplo, tu chat con el cliente).";
+		if (reason.trim().length < MIN_REASON) found.reason = `Cuenta qué pasó (mínimo ${MIN_REASON} letras)`;
+		if (uris.length === 0) found.evidence = "Adjunta al menos una captura";
 		setErrors(found);
-		if (Object.keys(found).length > 0) return;
+		if (!form.report(found)) return;
 		setBusy(true);
 		try {
 			await onReport(reason, uris);
 			setStatus("open");
 		} catch (err: any) {
-			setErrors({ evidence: err?.message ?? "No se pudo enviar el reporte. Inténtalo de nuevo." });
+			form.notice.show("error", err?.message ?? "No se pudo enviar el reporte. Inténtalo de nuevo.");
 		} finally {
 			setBusy(false);
 		}
@@ -132,7 +136,8 @@ export const ClientReportCard = ({ order, loading, onReport }: Props) => {
 							</TouchableOpacity>
 						)}
 					</View>
-					{!!errors.evidence && <Text style={{ color: colors.error, fontSize: FontSize.sm }}>{errors.evidence}</Text>}
+					<FieldError flush message={errors.evidence} />
+					<BottomNotice notice={form.notice} />
 					<PrimaryButton title="Enviar reporte" loading={busy || loading} onPress={submit} />
 				</>
 			)}

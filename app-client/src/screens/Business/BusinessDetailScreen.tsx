@@ -1,3 +1,4 @@
+import { SearchInput } from "@coco/shared/components/SearchInput";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
 	PINNED_ROW_HEIGHT,
@@ -22,7 +23,7 @@ import {
 } from "react-native";
 import Reanimated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Ionicons } from "@expo/vector-icons";
@@ -357,33 +358,16 @@ const Detail = ({ business }: { business: Business }) => {
 							color={colors.textPrimaryLight}
 						/>
 					</TouchableOpacity>
-					<TextInput
-						autoFocus
-						value={query}
-						onChangeText={setQuery}
-						placeholder={`Buscar en ${business.name}`}
-						placeholderTextColor={colors.textSecondaryLight}
-						style={[
-							styles.searchInput,
-							{
-								color: colors.textPrimaryLight,
-								backgroundColor: colors.inputBg,
-							},
-						]}
-						returnKeyType="search"
-					/>
-					{!!query && (
-						<TouchableOpacity
-							onPress={() => setQuery("")}
-							hitSlop={10}
-						>
-							<Ionicons
-								name="close-circle"
-								size={20}
-								color={colors.textSecondaryLight}
+						<View style={{ flex: 1 }}>
+							<SearchInput
+								autoFocus
+								value={query}
+								onChangeText={setQuery}
+								onClear={() => setQuery("")}
+								placeholder={`Buscar en ${business.name}`}
+								colors={colors}
 							/>
-						</TouchableOpacity>
-					)}
+						</View>
 				</View>
 			)}
 			{!searching && (
@@ -530,13 +514,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		paddingVertical: Spacing.sm,
 		borderBottomWidth: StyleSheet.hairlineWidth,
-	},
-	searchInput: {
-		flex: 1,
-		height: 40,
-		borderRadius: BorderRadius.md,
-		paddingHorizontal: Spacing.md,
-		fontSize: FontSize.md,
 	},
 	kindSpace: { height: PINNED_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
 	// Por debajo de la barra fija (zIndex 10), que le deja el hueco.

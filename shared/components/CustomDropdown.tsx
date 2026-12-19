@@ -1,3 +1,4 @@
+import { SelectField } from "@coco/shared/components/SelectField";
 import React, { useState, useMemo } from "react";
 import {
 	FlatList,
@@ -70,61 +71,21 @@ export const CustomDropdown = ({
 	}, [searchQuery, options]);
 
 	return (
-		<View style={[styles.container, disabled && { opacity: 0.5 }]} pointerEvents={disabled ? "none" : "auto"}>
+		<View style={styles.container}>
 			{/* Botón principal */}
-			<View
-				style={[
-					styles.dropdownButton,
-					{
-						backgroundColor: colors.surfaceLight,
-						borderColor: colors.borderLight,
-					},
-				]}
-			>
-				<TouchableOpacity
-					style={styles.dropdownButtonText}
-					onPress={() => setIsOpen(true)}
-					activeOpacity={0.7}
-				>
-					<Text
-						style={[
-							styles.selectedText,
-							{
-								color: selectedOption
-									? colors.textPrimaryLight
-									: colors.textSecondaryLight,
-							},
-						]}
-						numberOfLines={1}
-					>
-						{selectedOption ? selectedOption.label : placeholder}
-					</Text>
-				</TouchableOpacity>
-
-				{selectedOption && clearable ? (
-					<TouchableOpacity
-						onPress={handleClearSelection}
-						style={styles.actionIcon}
-					>
-						<MaterialIcons
-							name="close"
-							size={20}
-							color={colors.textSecondaryLight}
-						/>
-					</TouchableOpacity>
-				) : (
-					<TouchableOpacity
-						onPress={() => setIsOpen(true)}
-						style={styles.actionIcon}
-					>
-						<MaterialIcons
-							name={isOpen ? "arrow-drop-up" : "arrow-drop-down"}
-							size={24}
-							color={colors.textSecondaryLight}
-						/>
-					</TouchableOpacity>
-				)}
-			</View>
+			<SelectField
+				value={selectedOption?.label}
+				placeholder={placeholder}
+				disabled={disabled}
+				onPress={() => setIsOpen(true)}
+				right={
+					selectedOption && clearable ? (
+						<TouchableOpacity onPress={handleClearSelection} style={styles.actionIcon} accessibilityLabel="Quitar selección">
+							<MaterialIcons name="close" size={20} color={colors.textSecondaryLight} />
+						</TouchableOpacity>
+					) : undefined
+				}
+			/>
 
 			{/* Modal para mostrar las opciones */}
 			<AnimatedModal
@@ -250,28 +211,7 @@ const styles = StyleSheet.create({
 	container: {
 		width: "100%",
 	},
-	dropdownButton: {
-		height: 48,
-		borderWidth: 1,
-		borderRadius: BorderRadius.sm,
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-	},
-	dropdownButtonText: {
-		flex: 1,
-		height: "100%",
-		justifyContent: "center",
-		paddingHorizontal: Spacing.md,
-	},
-	actionIcon: {
-		height: "100%",
-		justifyContent: "center",
-		paddingHorizontal: Spacing.md,
-	},
-	selectedText: {
-		fontSize: FontSize.md,
-	},
+	actionIcon: { alignSelf: "stretch", justifyContent: "center", paddingHorizontal: Spacing.md },
 	modalContent: {
 		width: "100%",
 		borderRadius: BorderRadius.md,

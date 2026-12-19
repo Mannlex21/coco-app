@@ -1,7 +1,8 @@
+import { InputField } from "@coco/shared/components/InputField";
 import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { SheetActions } from "@coco/shared/components/SheetActions";
@@ -85,15 +86,14 @@ const NoteSheet = ({
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title}</Text>
 			{onChange ? (
 				<>
-					<TextInput
-						style={[styles.input, { backgroundColor: colors.inputBg, color: colors.textPrimaryLight }]}
+					<InputField
 						placeholder={placeholder}
-						placeholderTextColor={colors.textSecondaryLight}
 						value={draft}
 						onChangeText={setDraft}
 						maxLength={maxLength}
 						multiline
 						autoFocus
+						flush
 					/>
 					{!!hint && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{hint}</Text>}
 					<SheetActions
@@ -122,5 +122,4 @@ const styles = StyleSheet.create({
 	text: { flex: 1, fontSize: FontSize.md },
 	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	input: { minHeight: 100, padding: Spacing.md, borderRadius: BorderRadius.md, textAlignVertical: "top", fontSize: FontSize.md },
 });

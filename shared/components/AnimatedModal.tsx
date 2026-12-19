@@ -8,6 +8,7 @@ import {
 	Pressable,
 	StyleSheet,
 	View,
+	useWindowDimensions,
 } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaProvider, type EdgeInsets } from "react-native-safe-area-context";
 import { Spacing } from "../config/theme";
@@ -16,7 +17,7 @@ import { useTheme } from "../hooks/useTheme";
 interface AnimatedModalProps {
 	visible: boolean;
 	onRequestClose: () => void;
-	/** center: tarjeta al centro (aparece con fundido y un leve zoom). sheet: hoja inferior (sube con fundido). */
+	/** center: tarjeta al centro (aparece con fundido y un leve zoom). sheet: hoja inferior (desliza desde abajo). */
 	variant?: "center" | "sheet";
 	backdropOpacity?: number;
 	/** Si es false, tocar el fondo no cierra. */
@@ -26,9 +27,9 @@ interface AnimatedModalProps {
 
 /** Una hoja de formulario no debe ocupar toda una tablet. */
 const MAX_SHEET_WIDTH = 640;
-const ENTER_MS = 200;
+const ENTER_MS = 260;
 const ZERO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
-const EXIT_MS = 140;
+const EXIT_MS = 220;
 
 /**
  * Modal con animación mínima de entrada y salida. Los hijos se montan al abrir y se
@@ -73,17 +74,28 @@ export const AnimatedModal = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	const [mounted, setMounted] = useState(visible);
+	// Al cerrar, muchas pantallas ya vaciaron lo que se muestra: se conserva lo último visto para que baje completo.
+	const shown = useRef(children);
+	if (visible) shown.current = children;
 	const progress = useRef(new Animated.Value(0)).current;
+
+	const { height } = useWindowDimensions();
+
+	// La entrada empieza cuando la ventana del modal ya se ve (`onShow`): antes se animaba sin estar en pantalla
+	// y aparecía de golpe.
+	const enter = () =>
+		Animated.timing(progress, {
+			toValue: 1,
+			duration: ENTER_MS,
+			easing: Easing.out(Easing.cubic),
+			useNativeDriver: true,
+		}).start();
 
 	useEffect(() => {
 		if (visible) {
-			setMounted(true);
-			Animated.timing(progress, {
-				toValue: 1,
-				duration: ENTER_MS,
-				easing: Easing.out(Easing.cubic),
-				useNativeDriver: true,
-			}).start();
+			// Reabierto antes de terminar de cerrar: la ventana sigue ahí y `onShow` no se repite.
+			if (mounted) enter();
+			else setMounted(true);
 		} else {
 			Animated.timing(progress, {
 				toValue: 0,
@@ -94,17 +106,18 @@ export const AnimatedModal = ({
 				if (finished) setMounted(false);
 			});
 		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [visible, progress]);
 
 	const contentStyle =
 		variant === "sheet"
 			? {
-					opacity: progress,
+					// Desliza desde fuera de la pantalla, sin fundido.
 					transform: [
 						{
 							translateY: progress.interpolate({
 								inputRange: [0, 1],
-								outputRange: [90, 0],
+								outputRange: [height, 0],
 							}),
 						},
 					],
@@ -157,7 +170,7 @@ export const AnimatedModal = ({
 						contentStyle,
 					]}
 				>
-					{children}
+					{visible ? children : shown.current}
 					{/* La hoja llega al borde de la pantalla: este relleno (mismo color) deja libre la barra del sistema. */}
 					{variant === "sheet" && !keyboardOpen && (
 						<View style={{ height: insets.bottom + 2, marginTop: -2, backgroundColor: colors.surfaceLight }} />
@@ -173,6 +186,7 @@ export const AnimatedModal = ({
 			visible={mounted}
 			transparent
 			animationType="none"
+			onShow={enter}
 			onRequestClose={onRequestClose}
 			statusBarTranslucent
 			navigationBarTranslucent

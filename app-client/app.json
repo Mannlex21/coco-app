@@ -41,7 +41,8 @@
       ],
       "expo-status-bar",
       "expo-notifications",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@rnmapbox/maps"
     ],
     "owner": "mannlex21",
     "extra": {

@@ -173,6 +173,8 @@ export interface NewBookingInput {
 	address: string;
 	notes: string;
 	requestId?: string;
+	/** Punto de la dirección del cliente (citas a domicilio). */
+	location?: { lat: number; lng: number } | null;
 }
 
 const NO_LOCATION = { lat: 0, lng: 0 };
@@ -348,7 +350,7 @@ export const useClientActions = () => {
 	};
 
 	// Las citas se crean solo con book_service: la base calcula precio y duración desde los servicios.
-	const bookService = async ({ business, cart, at, place, address, notes, requestId }: NewBookingInput) => {
+	const bookService = async ({ business, cart, at, place, address, notes, requestId, location }: NewBookingInput) => {
 		await assertCartIsCurrent(cart, business.id, "service");
 		const { data, error } = await supabase.rpc("book_service", {
 			p_business: business.id,
@@ -356,7 +358,7 @@ export const useClientActions = () => {
 			p_scheduled_for: at.toISOString(),
 			p_place: place,
 			p_address: place === "at_client" ? address.trim() : business.address,
-			p_location: NO_LOCATION,
+			p_location: (place === "at_client" && location) || NO_LOCATION,
 			p_notes: notes.trim() || undefined,
 			p_request_id: requestId,
 		});
@@ -429,6 +431,9 @@ export const useClientActions = () => {
 		/** Clave de zona ("Estado|Municipio" o "Estado|Municipio|Localidad") donde se hace (la base ofrece el mandado solo a quien cubre origen y entrega). */
 		pickupMunicipality: string;
 		deliveryAddress: string;
+		/** Puntos marcados en el mapa, si los hay. */
+		pickupLocation?: { lat: number; lng: number } | null;
+		deliveryLocation?: { lat: number; lng: number } | null;
 		/** Dirección guardada donde se entrega (la base exige que tenga municipio). */
 		deliveryAddressId: string;
 		payment: ErrandPayment;
@@ -451,9 +456,9 @@ export const useClientActions = () => {
 			p_type: e.type,
 			p_description: e.description.trim(),
 			p_pickup_address: e.pickupAddress.trim(),
-			p_pickup_location: NO_LOCATION,
+			p_pickup_location: e.pickupLocation ?? NO_LOCATION,
 			p_delivery_address: e.deliveryAddress.trim(),
-			p_delivery_location: NO_LOCATION,
+			p_delivery_location: e.deliveryLocation ?? NO_LOCATION,
 			p_payment: e.payment,
 			p_advance: e.advance,
 			p_fee: e.fee,

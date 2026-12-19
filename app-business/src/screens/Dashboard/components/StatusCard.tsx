@@ -1,9 +1,9 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import React from "react";
 import {
 	View,
 	TouchableOpacity,
-	Switch,
 	StyleSheet,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -166,15 +166,9 @@ export const StatusCard = () => {
 				</View>
 			</View>
 
-			<Switch
+			<AppSwitch
 				value={activeBusiness.isOpen}
 				onValueChange={handleToggle}
-				trackColor={{
-					false: colors.borderStrong,
-					true: colors.businessBg,
-				}}
-				thumbColor={colors.surfaceLight}
-				ios_backgroundColor={colors.borderStrong}
 				disabled={loadings.toggle || !canToggle} // Mantengo este disable por seguridad al hacer el switch
 			/>
 		</View>

@@ -1,3 +1,6 @@
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
+import { ActionBar } from "@coco/shared/components/ActionBar";
 import { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -35,6 +38,7 @@ export const StaffDetailScreen = () => {
 	const [schedule, setSchedule] = useState<WeeklySchedule | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loaded, setLoaded] = useState(false);
+	const validation = useFormErrors();
 
 	useEffect(() => {
 		fetchStaff();
@@ -74,14 +78,16 @@ export const StaffDetailScreen = () => {
 			return next;
 		});
 
+	const { errorOf, validate } = validation.check({ schedule: !isScheduleValid(schedule) && "Revisa días y horas (formato 24 h)" });
+
 	const handleSave = async () => {
-		if (!member) return;
+		if (!member || !validate()) return;
 		setSaving(true);
 		try {
 			await saveAccess(member.id, perms, notify, schedule ? { ...schedule, days: [...schedule.days].sort() } : null);
 			navigation.goBack();
 		} catch (err: any) {
-			showDialog({ title: "Error", message: err?.message || "No se pudieron guardar los cambios.", intent: "error" });
+			validation.notice.show("error", err?.message || "No se pudieron guardar los cambios.");
 		} finally {
 			setSaving(false);
 		}
@@ -129,6 +135,7 @@ export const StaffDetailScreen = () => {
 					activeDescription="Solo puede entrar con su cuenta de empleado dentro de este horario (zona horaria del negocio). Fuera de él no ve ni hace nada ni recibe avisos."
 					inactiveDescription="Sin horario fijo: puede entrar a cualquier hora."
 				/>
+				<FieldError flush message={errorOf("schedule")} />
 
 				{PERMISSION_GROUPS.map((group) => (
 					<View key={group.title} style={styles.group}>
@@ -163,11 +170,12 @@ export const StaffDetailScreen = () => {
 					))}
 				</View>
 
-				<View style={styles.buttons}>
-					<SecondaryButton title="Quitar" onPress={handleRemove} disabled={!member} style={styles.buttonItem} />
-					<PrimaryButton title="Guardar" onPress={handleSave} loading={saving} disabled={!member || !isScheduleValid(schedule)} style={styles.buttonItem} />
-				</View>
 			</ScrollView>
+			<ActionBar
+				notice={validation.notice}
+				primary={{ title: "Guardar", onPress: handleSave, loading: saving, disabled: !member }}
+				actions={[!!member && { label: "Quitar trabajador", negative: true, onPress: handleRemove }]}
+			/>
 		</View>
 	);
 };
@@ -178,5 +186,4 @@ const styles = StyleSheet.create({
 	group: { marginTop: Spacing.md, gap: Spacing.xs },
 	groupTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm, marginTop: Spacing.lg },
-	buttonItem: { flex: 1 },
 });

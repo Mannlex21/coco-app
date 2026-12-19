@@ -1,3 +1,6 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
@@ -84,6 +87,7 @@ export const ProductForm = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showToast } = useToast();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const { saveProduct, getProductById, loadings } = useProduct();
 	const { modifierGroups, refetch: fetchModifierGroups } =
@@ -251,18 +255,18 @@ export const ProductForm = () => {
 			? Number.parseFloat(formData.compareAtPrice)
 			: null;
 		const found: ProductErrors = {};
-		if (!formData.name.trim()) found.name = "El nombre del producto es obligatorio.";
+		if (!formData.name.trim()) found.name = "Escribe el nombre del producto";
 		if (isService && !(duration >= 5 && duration <= 1440)) {
-			found.duration = "Indica el tiempo máximo de ejecución del servicio (entre 5 y 1440 minutos).";
+			found.duration = "Indica la duración (5 a 1440 min)";
 		}
-		if (price < 0) found.price = "El precio no puede ser negativo.";
+		if (price < 0) found.price = "El precio no puede ser negativo";
 		if (compareAtPrice !== null && !(compareAtPrice > price)) {
-			found.compareAt = "El precio anterior debe ser mayor que el precio actual.";
+			found.compareAt = "Debe ser mayor que el precio actual";
 		}
 		const problem = isService ? null : optionsProblem(options, price);
 		if (problem) found.options = problem;
 		setErrors(found);
-		if (Object.keys(found).length > 0) return;
+		if (!validation.report(found)) return;
 
 		try {
 			const saved = await saveProduct(currentProductId, {
@@ -299,11 +303,7 @@ export const ProductForm = () => {
 			console.error(error);
 			// La foto no subió: el producto no se guardó y el formulario conserva lo escrito para reintentar.
 			const imageError = error instanceof ImageUploadError;
-			showDialog({
-				title: imageError ? "No se pudo subir la foto" : "Error",
-				message: imageError ? error.message : "No pudimos guardar el producto en este momento.",
-				intent: "error",
-			});
+			validation.notice.show("error", imageError ? `No se pudo subir la foto: ${error.message}` : "No pudimos guardar el producto en este momento.");
 		}
 	};
 
@@ -324,6 +324,7 @@ export const ProductForm = () => {
 			/>
 
 			<KeyboardAwareScrollView
+				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
@@ -333,19 +334,21 @@ export const ProductForm = () => {
 			>
 				<FormColumns>
 				<FormBlock weight={0.9}>
-				<InputField
-					label="Nombre del artículo"
-					maxLength={100}
-					placeholder="Ej. Hamburguesa Doble Queso"
-					value={formData.name}
-					onChangeText={(val) => {
-						setFormData({ ...formData, name: val });
-						clearError("name");
-					}}
-					error={errors.name}
-					editable={!loadings.save}
-					{...keys.next(0)}
-				/>
+				<View ref={validation.field("name")} collapsable={false}>
+					<InputField
+						label="Nombre del artículo"
+						maxLength={100}
+						placeholder="Ej. Hamburguesa Doble Queso"
+						value={formData.name}
+						onChangeText={(val) => {
+							setFormData({ ...formData, name: val });
+							clearError("name");
+						}}
+						error={errors.name}
+						editable={!loadings.save}
+						{...keys.next(0)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock weight={formData.showImage ? 3.9 : 1}>
@@ -414,61 +417,67 @@ export const ProductForm = () => {
 					</Text>
 				)}
 
-				<InputField
-					label={
-						formData.priceType === "estimated"
-							? "Precio aproximado (MXN)"
-							: options.saleUnit !== "piece" && formData.kind === "product"
-								? `Precio por ${amountLabel(options.saleUnit, Number(options.unitStep) || 0)} (MXN)`
-								: "Precio (MXN)"
-					}
-					placeholder="0.00"
-					value={formData.price}
-					onChangeText={(val) => {
-						setFormData({ ...formData, price: decimalInput(val) });
-						clearError("price");
-					}}
-					maxLength={MONEY_INPUT_LENGTH}
-					error={errors.price}
-					keyboardType="numeric"
-					editable={!loadings.save && canEditPrices}
-					{...keys.next(1)}
-				/>
+				<View ref={validation.field("price")} collapsable={false}>
+					<InputField
+						label={
+							formData.priceType === "estimated"
+								? "Precio aproximado (MXN)"
+								: options.saleUnit !== "piece" && formData.kind === "product"
+									? `Precio por ${amountLabel(options.saleUnit, Number(options.unitStep) || 0)} (MXN)`
+									: "Precio (MXN)"
+						}
+						placeholder="0.00"
+						value={formData.price}
+						onChangeText={(val) => {
+							setFormData({ ...formData, price: decimalInput(val) });
+							clearError("price");
+						}}
+						maxLength={MONEY_INPUT_LENGTH}
+						error={errors.price}
+						keyboardType="numeric"
+						editable={!loadings.save && canEditPrices}
+						{...keys.next(1)}
+					/>
+				</View>
 
 				{formData.kind === "service" && (
-					<InputField
-						label="Tiempo máximo de ejecución (minutos)"
-						placeholder="Ej. 60"
-						value={formData.durationMinutes}
-						onChangeText={(val) => {
-							setFormData({
-								...formData,
-								durationMinutes: val.replace(/\D/g, ""),
-							});
-							clearError("duration");
-						}}
-						maxLength={4}
-						error={errors.duration}
-						keyboardType="number-pad"
-						editable={!loadings.save}
-						{...keys.next(2)}
-					/>
+					<View ref={validation.field("duration")} collapsable={false}>
+						<InputField
+							label="Tiempo máximo de ejecución (minutos)"
+							placeholder="Ej. 60"
+							value={formData.durationMinutes}
+							onChangeText={(val) => {
+								setFormData({
+									...formData,
+									durationMinutes: val.replace(/\D/g, ""),
+								});
+								clearError("duration");
+							}}
+							maxLength={4}
+							error={errors.duration}
+							keyboardType="number-pad"
+							editable={!loadings.save}
+							{...keys.next(2)}
+						/>
+					</View>
 				)}
 
-				<InputField
-					label="Precio anterior (opcional)"
-					placeholder="Para mostrar el precio actual como oferta"
-					value={formData.compareAtPrice}
-					onChangeText={(val) => {
-						setFormData({ ...formData, compareAtPrice: decimalInput(val) });
-						clearError("compareAt");
-					}}
-					maxLength={MONEY_INPUT_LENGTH}
-					error={errors.compareAt}
-					keyboardType="numeric"
-					editable={!loadings.save}
-					{...keys.next(3)}
-				/>
+				<View ref={validation.field("compareAt")} collapsable={false}>
+					<InputField
+						label="Precio anterior (opcional)"
+						placeholder="Para mostrar el precio actual como oferta"
+						value={formData.compareAtPrice}
+						onChangeText={(val) => {
+							setFormData({ ...formData, compareAtPrice: decimalInput(val) });
+							clearError("compareAt");
+						}}
+						maxLength={MONEY_INPUT_LENGTH}
+						error={errors.compareAt}
+						keyboardType="numeric"
+						editable={!loadings.save}
+						{...keys.next(3)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock weight={1.5}>
@@ -512,7 +521,9 @@ export const ProductForm = () => {
 							disabled={loadings.save}
 							canEditPrices={canEditPrices}
 						/>
-						{!!errors.options && <Text style={{ color: colors.error, marginHorizontal: 5 }}>{errors.options}</Text>}
+						<View ref={validation.field("options")} collapsable={false}>
+							<FieldError flush message={errors.options} />
+						</View>
 					</>
 				)}
 				</FormBlock>
@@ -619,7 +630,7 @@ export const ProductForm = () => {
 				</FormColumns>
 			</KeyboardAwareScrollView>
 
-			<View
+			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,
 					{ borderTopColor: borderColor, backgroundColor: bgApp },
@@ -635,7 +646,7 @@ export const ProductForm = () => {
 						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
-			</View>
+			</StickyFooter>
 		</View>
 	);
 };

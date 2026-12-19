@@ -45,6 +45,13 @@
 				}
 			],
 			"expo-secure-store",
+			[
+				"expo-location",
+				{
+					"locationWhenInUsePermission": "Coco usa tu ubicación para marcar en el mapa dónde está tu negocio."
+				}
+			],
+			"@rnmapbox/maps",
 			"expo-status-bar"
 		],
 		"extra": {

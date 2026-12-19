@@ -1,3 +1,4 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -56,11 +57,7 @@ export const ToneScreen = ({ navigation, role, sounds }: { navigation: any; role
 							title={tone.label}
 							last={i === TONES[role].length - 1}
 							leading={
-								<Ionicons
-									name={selected === tone.id ? "radio-button-on" : "radio-button-off"}
-									size={22}
-									color={selected === tone.id ? colors.success : colors.textSecondaryLight}
-								/>
+								<SelectionMark type="radio" selected={selected === tone.id} />
 							}
 							onPress={() => choose(tone.id)}
 							right={

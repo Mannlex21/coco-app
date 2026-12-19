@@ -1,11 +1,6 @@
-import {
-	StyleSheet,
-	TouchableOpacity,
-	View,
-} from "react-native";
-import { TextInput } from "@coco/shared/components/Typography";
+import { TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { BorderRadius, FontSize, Spacing } from "@coco/shared/config/theme";
+import { InputField } from "@coco/shared/components/InputField";
 
 interface SearchInputProps {
 	value: string;
@@ -14,6 +9,7 @@ interface SearchInputProps {
 	onClear?: () => void;
 	colors: any;
 	placeholder?: string;
+	autoFocus?: boolean;
 }
 
 export const SearchInput = ({
@@ -23,67 +19,24 @@ export const SearchInput = ({
 	onClear,
 	colors,
 	placeholder = "Buscar...",
-}: SearchInputProps) => {
-	return (
-		<View style={[styles.searchContainer]}>
-			<View
-				style={[
-					styles.searchInputWrapper,
-					{ backgroundColor: colors.inputBg },
-				]}
-			>
-				<Ionicons
-					name="search"
-					size={16}
-					color={colors.textSecondaryLight}
-					style={styles.searchIcon}
-				/>
-				<TextInput
-					style={[
-						styles.searchInput,
-						{ color: colors.textPrimaryLight },
-					]}
-					placeholder={placeholder}
-					placeholderTextColor={colors.textSecondaryLight}
-					value={value}
-					onChangeText={onChangeText}
-					returnKeyType="search"
-					onSubmitEditing={onSearch}
-					clearButtonMode="while-editing"
-				/>
-				{value.length > 0 && onClear && (
-					<TouchableOpacity onPress={onClear}>
-						<Ionicons
-							name="close-circle"
-							size={20}
-							color={colors.textSecondaryLight}
-						/>
-					</TouchableOpacity>
-				)}
-			</View>
-		</View>
-	);
-};
-
-const styles = StyleSheet.create({
-	searchContainer: {
-		flexDirection: "row",
-		alignItems: "center",
-	},
-	searchInputWrapper: {
-		flex: 1,
-		flexDirection: "row",
-		alignItems: "center",
-		height: 40,
-		borderRadius: BorderRadius.md,
-		paddingHorizontal: Spacing.sm,
-	},
-	searchIcon: {
-		marginRight: Spacing.xs,
-	},
-	searchInput: {
-		flex: 1,
-		fontSize: FontSize.sm,
-		height: "100%",
-	},
-});
+	autoFocus,
+}: SearchInputProps) => (
+	<InputField
+		flush
+		height={40}
+		value={value}
+		onChangeText={onChangeText}
+		placeholder={placeholder}
+		autoFocus={autoFocus}
+		returnKeyType="search"
+		onSubmitEditing={onSearch}
+		left={<Ionicons name="search" size={16} color={colors.textSecondaryLight} />}
+		right={
+			value.length > 0 && onClear ? (
+				<TouchableOpacity onPress={onClear} hitSlop={8} style={{ paddingRight: 10 }} accessibilityLabel="Borrar búsqueda">
+					<Ionicons name="close-circle" size={20} color={colors.textSecondaryLight} />
+				</TouchableOpacity>
+			) : null
+		}
+	/>
+);

@@ -190,6 +190,10 @@ export interface AdminOrder {
 	platform_fee: number;
 	payment_status: string;
 	created_at: string | null;
+	/** La entrega conviene revisarla: lejos del punto o sin ubicación. */
+	needs_review: boolean;
+	/** Metros entre el punto marcado y donde se entregó; null si no se pudo medir. */
+	review_distance_m: number | null;
 }
 
 export interface Revenue {

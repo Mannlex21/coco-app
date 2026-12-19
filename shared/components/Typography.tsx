@@ -53,6 +53,7 @@ export const Text = ({ style, ...props }: React.ComponentProps<typeof RNText>) =
 };
 
 export type TextInput = RNTextInput;
+/** Solo tipografía. Para un campo de formulario se usa `InputField`. */
 export const TextInput = ({
 	style,
 	...props

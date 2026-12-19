@@ -1,5 +1,8 @@
+import { OptionRow } from "@coco/shared/components/OptionRow";
+import { Chip } from "@coco/shared/components/Chip";
+import { FieldError } from "@coco/shared/components/FieldError";
 import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useRef, useState, type ComponentRef, type ReactNode, useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
@@ -49,6 +52,8 @@ interface Props {
 	footer?: ReactNode;
 	/** Selector de archivos del producto (app-clientes). Sin él solo se avisa qué pide. */
 	attachmentSlot?: ReactNode;
+	/** Momento del último intento fallido: marca lo que falta y sube al primer obligatorio pendiente. */
+	errorAt?: number;
 }
 
 /**
@@ -70,6 +75,7 @@ export const ProductDetailView = ({
 	added = [],
 	footer,
 	attachmentSlot,
+	errorAt,
 }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
@@ -95,6 +101,11 @@ export const ProductDetailView = ({
 	const [stuck, setStuck] = useState(false);
 	// Grupo tocado: queda marcado hasta que el usuario vuelva a arrastrar.
 	const pinned = useRef(false);
+
+	const jumpToPending = useRef<() => void>(undefined);
+	useEffect(() => {
+		if (errorAt) jumpToPending.current?.();
+	}, [errorAt]);
 
 	if (loading || !product) {
 		return (
@@ -159,6 +170,11 @@ export const ProductDetailView = ({
 		pinned.current = true;
 		setActiveIndex(i);
 		scrollRef.current?.scrollTo({ y: Math.max(0, topOf(i) - barTotal), animated: true });
+	};
+
+	jumpToPending.current = () => {
+		const first = pending.indexOf(true);
+		if (first >= 0) scrollRef.current?.scrollTo({ y: Math.max(0, topOf(first) - barTotal), animated: true });
 	};
 
 	const page = photo.first === images[0] ? photo.index : 0;
@@ -268,18 +284,10 @@ export const ProductDetailView = ({
 					)}
 					<View style={styles.chips}>
 						{product.tags.map((tag) => (
-							<View key={tag} style={[styles.chip, { backgroundColor: colors.inputBg }]}>
-								<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>
-									{PRODUCT_TAGS.find((t) => t.value === tag)?.label ?? tag}
-								</Text>
-							</View>
+							<Chip key={tag} label={PRODUCT_TAGS.find((t) => t.value === tag)?.label ?? tag} />
 						))}
 						{product.calories != null && (
-							<View style={[styles.chip, { backgroundColor: colors.inputBg }]}>
-								<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>
-									{product.calories} cal
-								</Text>
-							</View>
+							<Chip label={`${product.calories} cal`} />
 						)}
 					</View>
 					{!!blocked && (
@@ -304,6 +312,7 @@ export const ProductDetailView = ({
 						return (
 							<View key={name} onLayout={onBlockLayout(index)} style={[styles.block, { borderTopColor: colors.borderLight }]}>
 								<Text style={[styles.blockTitle, { color: colors.textPrimaryLight }]}>{name}</Text>
+								<FieldError flush message={errorAt && pending[index] ? `Elige ${name.toLowerCase()}` : null} />
 								<View style={styles.chips}>
 									{options.map((option) => {
 										const on = selection.values[index] === option;
@@ -349,26 +358,24 @@ export const ProductDetailView = ({
 								{g.maxSelectable > 1 ? ` · hasta ${g.maxSelectable}` : ""}
 							</Text>
 						</Text>
+						{g.minSelectable > 0 && (
+							<FieldError
+								flush
+								message={errorAt && pending[attributes.length + i] ? `Elige ${g.minSelectable > 1 ? `${g.minSelectable} opciones` : "una opción"}` : null}
+							/>
+						)}
 						{g.choices.map((c) => {
 							const on = (selection.picked[g.id] ?? []).includes(c.id);
 							return (
-								<TouchableOpacity
+								<OptionRow
 									key={c.id}
-									style={[styles.option, { backgroundColor: colors.surfaceLight, borderColor: on ? colors.clientBg : colors.borderLight }]}
+									type={g.maxSelectable === 1 ? "radio" : "check"}
+									label={c.name}
+									media={c.imageUrl ? <ProductImage uri={c.imageUrl} style={styles.optionImage} iconSize={24} /> : null}
+									trailing={c.extraPrice ? `+${formatMoney(c.extraPrice)}` : undefined}
+									selected={on}
 									onPress={() => selection.toggle(g.id, c.id, g.maxSelectable)}
-									activeOpacity={0.7}
-								>
-									<Ionicons
-										name={on ? "checkmark-circle" : "ellipse-outline"}
-										size={22}
-										color={on ? colors.clientBg : colors.textSecondaryLight}
-									/>
-									{!!c.imageUrl && <ProductImage uri={c.imageUrl} style={styles.optionImage} iconSize={24} />}
-									<Text style={[styles.optionName, { color: colors.textPrimaryLight }]}>{c.name}</Text>
-									{!!c.extraPrice && (
-										<Text style={{ color: colors.textSecondaryLight }}>+{formatMoney(c.extraPrice)}</Text>
-									)}
-								</TouchableOpacity>
+								/>
 							);
 						})}
 					</View>
@@ -529,17 +536,8 @@ const styles = StyleSheet.create({
 	priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: Spacing.sm },
 	price: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
-	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: BorderRadius.sm },
 	block: { padding: Spacing.md, gap: Spacing.sm, borderTopWidth: 2 },
 	blockTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	option: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: Spacing.sm,
-		padding: Spacing.sm,
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-	},
 	optionName: { flex: 1, fontSize: FontSize.md },
 	optionImage: { width: 48, height: 48, borderRadius: BorderRadius.sm },
 	value: { minWidth: 48, alignItems: "center", paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderWidth: 1, borderRadius: BorderRadius.md },

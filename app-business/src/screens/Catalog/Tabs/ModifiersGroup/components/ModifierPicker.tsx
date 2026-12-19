@@ -1,3 +1,4 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -11,7 +12,6 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { Ionicons } from "@expo/vector-icons";
 import { ScreenHeader, PrimaryButton, saveBarButtonStyle } from "@coco/shared/components";
 import { Modifier } from "@coco/shared/core/entities/Modifier";
 import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
@@ -91,11 +91,7 @@ export const ModifierPicker = () => {
 										{item.isAvailable ? "" : " · Pausado"}
 									</Text>
 								</View>
-								<Ionicons
-									name={on ? "checkbox" : "square-outline"}
-									size={26}
-									color={on ? colors.businessBg : colors.textSecondaryLight}
-								/>
+								<SelectionMark type="check" selected={on} size={26} />
 							</TouchableOpacity>
 						);
 					}}

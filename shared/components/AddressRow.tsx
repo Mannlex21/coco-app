@@ -1,3 +1,4 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
@@ -28,11 +29,7 @@ export const AddressRow = ({ address, onPress, onEdit, onRemove }: Props) => {
 			activeOpacity={0.8}
 			accessibilityLabel={active ? `${address.name}, predeterminada` : `Usar ${address.name} como predeterminada`}
 		>
-			<Ionicons
-				name={active ? "radio-button-on" : "radio-button-off"}
-				size={22}
-				color={active ? accent : colors.textSecondaryLight}
-			/>
+			<SelectionMark type="radio" selected={active} />
 			<View style={{ flex: 1 }}>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
 					{address.name}

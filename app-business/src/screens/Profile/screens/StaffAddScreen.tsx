@@ -1,3 +1,5 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -24,12 +26,15 @@ export const StaffAddScreen = () => {
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const keys = useFormKeys();
+	const validation = useFormErrors();
 	const { inviteByCode } = useBusinessStaff();
 	const [code, setCode] = useState("");
 	const [sending, setSending] = useState(false);
 	const isComplete = code.replace("-", "").length === CODE_LENGTH;
+	const { errorOf, validate } = validation.check({ code: !isComplete && "El código tiene 8 caracteres" });
 
 	const handleSend = async () => {
+		if (!validate()) return;
 		setSending(true);
 		try {
 			await inviteByCode(code);
@@ -40,7 +45,7 @@ export const StaffAddScreen = () => {
 				intent: "success",
 			});
 		} catch (err: any) {
-			showDialog({ title: "No se pudo agregar", message: err?.message || "Inténtalo de nuevo.", intent: "error" });
+			validation.notice.show("error", err?.message || "No se pudo agregar. Inténtalo de nuevo.");
 		} finally {
 			setSending(false);
 		}
@@ -67,10 +72,13 @@ export const StaffAddScreen = () => {
 					autoCapitalize="characters"
 					autoCorrect={false}
 					maxLength={9}
+					error={errorOf("code")}
 					{...keys.last(0)}
 				/>
-				<PrimaryButton title="Enviar invitación" onPress={handleSend} loading={sending} disabled={!isComplete} />
 			</ScrollView>
+			<StickyFooter notice={validation.notice} bar>
+				<PrimaryButton title="Enviar invitación" onPress={handleSend} loading={sending} />
+			</StickyFooter>
 		</View>
 	);
 };

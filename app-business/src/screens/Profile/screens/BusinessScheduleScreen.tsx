@@ -1,3 +1,6 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import React, { useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import {
@@ -5,10 +8,9 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { useDialog } from "@coco/shared/providers/DialogContext";
+import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useIsOwner } from "@coco/shared/hooks/useStaffAccess";
@@ -29,8 +31,8 @@ import {
 
 export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};
-	const { showDialog } = useDialog();
 	const keys = useFormKeys();
+	const validation = useFormErrors();
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
@@ -75,7 +77,10 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	// Último día abierto: su campo de salida cierra el teclado.
 	const lastOpenDay = hours.reduce((max, h) => (h.isClosed ? max : Math.max(max, h.day)), -1);
 
+	const { errorOf, validate } = validation.check({ hours: !isValid && "Revisa las horas de los días abiertos" });
+
 	const handleSave = async () => {
+		if (!validate()) return;
 		setLoading(true);
 		try {
 			// La zona horaria es dato del negocio (solo el dueño); el horario lo puede guardar un trabajador con permiso.
@@ -90,21 +95,11 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 			}
 			navigation.goBack();
 		} catch {
-			showDialog({
-				title: "Error",
-				message: "No se pudo guardar el horario.",
-				intent: "error",
-			});
+			validation.notice.show("error", "No se pudo guardar el horario.");
 		} finally {
 			setLoading(false);
 		}
 	};
-
-	const timeStyle = (value: string) => ({
-		color: colors.textPrimaryLight,
-		backgroundColor: colors.inputBg,
-		borderColor: isValidTime(value) ? colors.borderLight : colors.error,
-	});
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
@@ -218,7 +213,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 
 								{!dayItem.isClosed && (
 									<View style={styles.times}>
-										<TextInput
+										<InputField
 											value={dayItem.open}
 											onChangeText={(t) =>
 												setTime(dayItem.day, "open", t)
@@ -226,10 +221,11 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 											keyboardType="number-pad"
 											maxLength={5}
 											{...keys.next(dayItem.day * 2)}
-											style={[
-												styles.timeInput,
-												timeStyle(dayItem.open),
-											]}
+											flush
+											height={32}
+											boxStyle={styles.timeBox}
+											style={styles.timeText}
+											invalid={!isValidTime(dayItem.open)}
 										/>
 										<Text
 											style={{
@@ -238,18 +234,19 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 										>
 											-
 										</Text>
-										<TextInput
+										<InputField
 											value={dayItem.close}
 											onChangeText={(t) =>
 												setTime(dayItem.day, "close", t)
 											}
 											keyboardType="number-pad"
 											maxLength={5}
-											{...(dayItem.day === lastOpenDay ? keys.last(dayItem.day * 2 + 1, handleSave, loading || !isValid) : keys.next(dayItem.day * 2 + 1))}
-											style={[
-												styles.timeInput,
-												timeStyle(dayItem.close),
-											]}
+											{...(dayItem.day === lastOpenDay ? keys.last(dayItem.day * 2 + 1, handleSave, loading) : keys.next(dayItem.day * 2 + 1))}
+											flush
+											height={32}
+											boxStyle={styles.timeBox}
+											style={styles.timeText}
+											invalid={!isValidTime(dayItem.close)}
 										/>
 									</View>
 								)}
@@ -257,8 +254,9 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 						);
 					})}
 				</View>
+				<FieldError flush message={errorOf("hours")} />
 			</KeyboardAwareScrollView>
-			<View
+			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,
 					{
@@ -271,10 +269,9 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 					title="Guardar Cambios"
 					onPress={handleSave}
 					loading={loading}
-					disabled={!isValid}
 					marginBottom={Math.max(insets.bottom, 12)}
 				/>
-			</View>
+			</StickyFooter>
 		</View>
 	);
 };
@@ -315,14 +312,8 @@ const styles = StyleSheet.create({
 	},
 	tzHint: { fontSize: FontSize.sm, marginTop: 6, marginBottom: 15 },
 	times: { flexDirection: "row", alignItems: "center", gap: 6 },
-	timeInput: {
-		width: 62,
-		textAlign: "center",
-		borderWidth: 1,
-		borderRadius: 6,
-		paddingVertical: 4,
-		fontSize: 13,
-	},
+	timeBox: { width: 62 },
+	timeText: { textAlign: "center", paddingHorizontal: 0, fontSize: 13 },
 	hoursContainer: {
 		borderWidth: 1,
 		borderRadius: 8,

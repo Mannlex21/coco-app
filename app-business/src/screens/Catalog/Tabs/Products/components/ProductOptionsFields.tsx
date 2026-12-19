@@ -1,3 +1,4 @@
+import { Chip } from "@coco/shared/components/Chip";
 import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -36,14 +37,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 	const photoValues = [...new Set(variants.map(photoKey))];
 
 	const chip = (label: string, active: boolean, onPress: () => void) => (
-		<TouchableOpacity
-			key={label}
-			onPress={onPress}
-			disabled={disabled}
-			style={[styles.chip, { borderColor: active ? colors.businessBg : colors.borderLight, backgroundColor: active ? colors.businessBg : colors.surfaceLight }]}
-		>
-			<Text style={{ color: active ? colors.textOnPrimary : colors.textSecondaryLight }}>{label}</Text>
-		</TouchableOpacity>
+		<Chip key={label} label={label} active={active} onPress={onPress} disabled={disabled} />
 	);
 	const title = (text: string) => <Text style={[styles.title, { color: colors.textSecondaryLight }]}>{text}</Text>;
 	const hint = (text: string) => <Text style={[styles.hint, { color: colors.textSecondaryLight }]}>{text}</Text>;
@@ -266,7 +260,6 @@ const styles = StyleSheet.create({
 	line: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	flex: { flex: 1 },
 	name: { width: 110 },
-	chip: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, borderRadius: BorderRadius.md, borderWidth: 1 },
 	variant: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.sm, marginBottom: Spacing.sm },
 	variantHead: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	add: { width: 72, height: 72, borderRadius: BorderRadius.md, borderWidth: 1, borderStyle: "dashed", alignItems: "center", justifyContent: "center" },

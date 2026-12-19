@@ -1,3 +1,4 @@
+import { Chip } from "@coco/shared/components/Chip";
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -100,24 +101,24 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 				)}
 				<View style={styles.chips}>
 					<Chip
-						text={business.isOpen ? "Abierto" : "Cerrado"}
+						label={business.isOpen ? "Abierto" : "Cerrado"}
 						fg={business.isOpen ? colors.success : colors.error}
 						bg={business.isOpen ? colors.successLight : colors.errorLight}
 					/>
 					{modes.map((m) => (
-						<Chip key={m} text={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
+						<Chip key={m} label={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
 					))}
 					{modes.includes("delivery") && (
-						<Chip text={shippingSummary(business, feeHints[business.id], deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip label={shippingSummary(business, feeHints[business.id], deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
 					{sellsProducts && business.minOrder > 0 && (
-						<Chip text={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip label={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
 					{sellsProducts && (
-						<Chip text={`${business.prepTimeMinutes} min de preparación`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip label={`${business.prepTimeMinutes} min de preparación`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
 					{sellsServices && business.depositRequired && business.depositAmount > 0 && (
-						<Chip text={`Apartado hasta ${formatMoney(business.depositAmount)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip label={`Apartado hasta ${formatMoney(business.depositAmount)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
 					)}
 				</View>
 				{!business.isOpen && sellsProducts && (
@@ -157,12 +158,6 @@ export const StorefrontRoundButton = ({
 	);
 };
 
-const Chip = ({ text, fg, bg }: { text: string; fg: string; bg: string }) => (
-	<View style={[styles.chip, { backgroundColor: bg }]}>
-		<Text style={{ color: fg, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>{text}</Text>
-	</View>
-);
-
 const styles = StyleSheet.create({
 	cover: { height: 140, justifyContent: "flex-start", overflow: "hidden" },
 	coverBar: { flexDirection: "row", justifyContent: "space-between", padding: Spacing.md },
@@ -193,5 +188,4 @@ const styles = StyleSheet.create({
 	identityText: { flex: 1, gap: 2 },
 	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
-	chip: { paddingHorizontal: Spacing.sm, paddingVertical: 3, borderRadius: BorderRadius.md },
 });

@@ -1,3 +1,5 @@
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -28,6 +30,7 @@ const ROLE_OPTIONS = [
 export const PushScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const form = useFormErrors();
 	const { busy, run } = useRunAction();
 	const keys = useFormKeys();
 	const [audience, setAudience] = useState<PushAudience>("all");
@@ -59,6 +62,7 @@ export const PushScreen = ({ navigation }: any) => {
 						: undefined,
 		};
 		setErrors(next);
+		form.report(next);
 		if (next.title || next.body || next.target) return;
 		const who =
 			audience === "all"
@@ -143,6 +147,7 @@ export const PushScreen = ({ navigation }: any) => {
 				<InputField label="Título" value={title} onChangeText={setTitle} maxLength={60} error={errors.title} placeholder="Ej. Mantenimiento programado" {...keys.next(0)} />
 				<InputField label="Mensaje" value={body} onChangeText={setBody} maxLength={240} {...keys.field(1)} multiline lines={4} error={errors.body} placeholder="Ej. Hoy a las 11 pm la plataforma estará en mantenimiento." />
 
+				<BottomNotice notice={form.notice} />
 				<PrimaryButton title="Enviar aviso" loading={busy} onPress={submit} />
 			</Body>
 		</StackScreen>

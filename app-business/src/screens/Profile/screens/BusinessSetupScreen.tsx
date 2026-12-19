@@ -1,3 +1,8 @@
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
+import { ActionBar } from "@coco/shared/components/ActionBar";
+import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
+import { isValidGeo } from "@coco/shared/utils/maps";
 import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 import { useMemo, useState } from "react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -87,6 +92,9 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	});
 	// Dirección por campos (país → estado → municipio → calle). Un negocio anterior solo tiene el texto libre.
 	const [addressParts, setAddressParts] = useState<AddressParts>(() => parseAddressParts(business?.addressParts));
+	const PinField = useAddressMap();
+	/** Punto del local en el mapa. */
+	const [pin, setPin] = useState(isValidGeo(business?.location) ? business.location : null);
 	// Quién reparte y envío gratis. Con repartidor independiente la tarifa la fija Coco.
 	const [ownPricing, setOwnPricing] = useState(business?.ownDeliveryPricing ?? false);
 
@@ -144,6 +152,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const isInactive = business?.status === "inactive";
 	const [errors, setErrors] = useState<FormErrors>({});
 	const [addressErrors, setAddressErrors] = useState<Partial<Record<AddressField, string>>>({});
+	const validation = useFormErrors();
 	const clearError = (key: keyof FormErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 
 	const pickImage = async (
@@ -229,26 +238,26 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		const phoneDigits = form.phone.replace(/\D/g, "");
 		const prepTime = Number(form.prepTimeMinutes);
 		const found: FormErrors = {};
-		if (!form.name.trim()) found.name = "Escribe el nombre de tu negocio.";
-		if (!form.category) found.category = "Elige la categoría de tu negocio.";
-		if (!form.phone.trim()) found.phone = "Escribe el WhatsApp de tu negocio.";
-		else if (phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos, sin lada del país.";
+		if (!form.name.trim()) found.name = "Escribe el nombre de tu negocio";
+		if (!form.category) found.category = "Elige la categoría";
+		if (!form.phone.trim()) found.phone = "Escribe el WhatsApp del negocio";
+		else if (phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos";
 		const addressProblems = validateAddressFields(addressParts);
 		setAddressErrors(addressProblems);
 		// Pedido mínimo y tiempo de preparación solo aplican a quien vende productos.
-		if (hasProducts && (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180)) found.prep = "Escribe un número de minutos entre 5 y 180.";
-		if (hasProducts && (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0)) found.minOrder = "El pedido mínimo debe ser 0 o mayor.";
-		if (modes.length === 0) found.modes = "Elige al menos una forma de entregar tus productos.";
-		if (hasService && places.length === 0) found.places = "Indica dónde atiendes: en tu negocio o con visita a domicilio.";
+		if (hasProducts && (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180)) found.prep = "Entre 5 y 180 minutos";
+		if (hasProducts && (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0)) found.minOrder = "El mínimo debe ser 0 o mayor";
+		if (modes.length === 0) found.modes = "Elige una forma de entrega";
+		if (hasService && places.length === 0) found.places = "Indica dónde atiendes";
 		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
 			found.free = "Escribe desde qué monto el envío es gratis (0 = siempre gratis).";
 		}
-		if (hasDelivery && vehicles.length === 0) found.vehicles = "Elige al menos un tipo de vehículo para tus entregas.";
+		if (hasDelivery && vehicles.length === 0) found.vehicles = "Elige al menos un vehículo";
 		if (hasDelivery && ownPricing && (Number.isNaN(Number(form.deliveryCost)) || Number(form.deliveryCost) < 0)) {
-			found.deliveryCost = "El costo de envío debe ser un número válido.";
+			found.deliveryCost = "Escribe un costo válido";
 		}
 		setErrors(found);
-		if (Object.keys(found).length > 0 || Object.keys(addressProblems).length > 0) return;
+		if (!validation.report({ ...found, ...addressProblems })) return;
 
 		try {
 			setLoading(true);
@@ -259,11 +268,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				const problem = uri ? await storage.checkImage(uri) : null;
 				if (problem) {
 					await endLoading();
-					return showDialog({
-						title: `No se pudo usar ${label}`,
-						message: problem,
-						intent: "error",
-					});
+					return validation.notice.show("error", `No se pudo usar ${label}: ${problem}`);
 				}
 			}
 
@@ -279,6 +284,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					description: form.description.trim(),
 					address: formatAddress(addressParts),
 					address_parts: addressParts,
+					location: pin ?? { lat: 0, lng: 0 },
 					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost) || 0,
 					own_delivery_pricing: ownPricing,
@@ -300,6 +306,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					description: form.description.trim(),
 					address: formatAddress(addressParts),
 					address_parts: addressParts,
+					location: pin ?? { lat: 0, lng: 0 },
 					phone: phoneDigits,
 					deliveryCost: Number(form.deliveryCost) || 0,
 					own_delivery_pricing: ownPricing,
@@ -356,14 +363,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					// No se presenta como éxito ni se sale: el formulario conserva todo y «Guardar» reintenta.
 					console.error("Error al subir imágenes:", imgError);
 					await endLoading();
-					return showDialog({
-						title: "No se pudo subir la imagen",
-						message:
-							imgError instanceof ImageUploadError
-								? `${imgError.message} Los demás datos sí se guardaron; vuelve a tocar «Guardar» para reintentar.`
-								: "No pudimos guardar las imágenes. Los demás datos sí se guardaron; vuelve a tocar «Guardar» para reintentar.",
-						intent: "error",
-					});
+					return validation.notice.show("error", imgError instanceof ImageUploadError ? `${imgError.message} Lo demás sí se guardó.` : "No se guardaron las imágenes; lo demás sí.");
 				}
 			}
 
@@ -380,11 +380,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		} catch (error: any) {
 			console.error("Error al guardar negocio:", error);
 			await endLoading();
-			showDialog({
-				title: "Error",
-				message: "No pudimos guardar los cambios. Inténtalo de nuevo.",
-				intent: "error",
-			});
+			validation.notice.show("error", "No pudimos guardar los cambios. Inténtalo de nuevo.");
 		} finally {
 			setLoading(false);
 		}
@@ -575,6 +571,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				<AddressFields
 					value={addressParts}
 					onChange={(v) => {
+						// Otra dirección (cambiar las referencias no cuenta): el punto marcado ya no vale.
+						if (formatAddress({ ...v, notes: "" }) !== formatAddress({ ...addressParts, notes: "" })) setPin(null);
 						setAddressParts(v);
 						setAddressErrors({});
 					}}
@@ -582,6 +580,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					singleColumn
 				/>
+				{PinField && <PinField value={pin} parts={addressParts} onChange={setPin} />}
 				</View>
 
 				<ColumnBreak />
@@ -621,7 +620,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							}
 						}}
 					/>
-					{!!errors.category && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.category}</Text>}
+					<FieldError flush message={errors.category} />
 				</View>
 
 				<View style={[styles.section, { borderColor, gap: 0 }]}>
@@ -652,7 +651,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									}),
 								)}
 							</View>
-							{!!errors.modes && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.modes}</Text>}
+							<FieldError flush message={errors.modes} />
 						</>
 					)}
 					{hasService && (
@@ -681,7 +680,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									),
 								)}
 							</View>
-							{!!errors.places && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.places}</Text>}
+							<FieldError flush message={errors.places} />
 							<Text style={[styles.label, { color: subTextColor, marginTop: 22 }]}>
 								Cada cuánto puede empezar una cita
 							</Text>
@@ -730,7 +729,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									clearError("vehicles");
 								}}
 							/>
-							{!!errors.vehicles && <Text style={[styles.inlineError, { color: colors.error }]}>{errors.vehicles}</Text>}
+							<FieldError flush message={errors.vehicles} />
 							<Text style={[styles.hint, { color: subTextColor }]}>
 								Solo repartidores con alguno de estos vehículos activos reciben tus pedidos.
 							</Text>
@@ -876,55 +875,18 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 				</FormColumns>
 			</KeyboardAwareScrollView>
-			<View
-				style={[
-					styles.bottomContainer,
-					{
-						borderTopColor: borderColor,
-						backgroundColor: colors.backgroundLight,
+			<ActionBar
+				notice={validation.notice}
+				primary={{ title: "Guardar Cambios", onPress: handleSave, loading }}
+				actions={[
+					isEditing && business.status !== "suspended" && {
+						label: isInactive ? "Reactivar negocio" : "Desactivar negocio",
+						negative: !isInactive,
+						disabled: loading,
+						onPress: handleToggleActive,
 					},
 				]}
-			>
-				{(Object.values(errors).some(Boolean) || Object.keys(addressErrors).length > 0) && (
-					<Text style={[styles.inlineError, { color: colors.error, marginBottom: 8 }]}>
-						Revisa los campos marcados en rojo para continuar.
-					</Text>
-				)}
-				<View style={[styles.actions, { marginBottom: Math.max(insets.bottom, 12) }]}>
-					{isEditing && business.status !== "suspended" && (
-						<TouchableOpacity
-							style={[
-								styles.deactivate,
-								isTablet ? styles.deactivateWide : styles.deactivateIcon,
-								{ borderColor: isInactive ? colors.businessBg : colors.error, backgroundColor: colors.surfaceLight },
-							]}
-							onPress={handleToggleActive}
-							disabled={loading}
-							activeOpacity={0.8}
-							accessibilityRole="button"
-							accessibilityLabel={isInactive ? "Reactivar negocio" : "Desactivar negocio"}
-						>
-							{isTablet ? (
-								<Text style={{ color: isInactive ? colors.businessBg : colors.error, fontWeight: FontWeight.semibold }}>
-									{isInactive ? "Reactivar negocio" : "Desactivar negocio"}
-								</Text>
-							) : (
-								<Ionicons
-									name={isInactive ? "play-circle-outline" : "pause-circle-outline"}
-									size={24}
-									color={isInactive ? colors.businessBg : colors.error}
-								/>
-							)}
-						</TouchableOpacity>
-					)}
-					<PrimaryButton
-						title="Guardar Cambios"
-						onPress={handleSave}
-						loading={loading}
-						style={styles.save}
-					/>
-				</View>
-			</View>
+			/>
 			<CocoLoader overlay visible={loading} color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />
 		</View>
 	);
@@ -950,15 +912,6 @@ const styles = StyleSheet.create({
 	sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	// Ayuda de un campo: pegada a él, más chica y con aire.
 	hint: { fontSize: FontSize.sm, lineHeight: 19, marginTop: 6 },
-	actions: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
-	deactivate: { borderWidth: 1, borderRadius: BorderRadius.md, minHeight: 48, alignItems: "center", justifyContent: "center" },
-	deactivateWide: { paddingHorizontal: Spacing.lg },
-	deactivateIcon: { width: 48 },
-	save: { flex: 1, width: "auto", maxWidth: 420 },
-	bottomContainer: {
-		padding: 16,
-		borderTopWidth: 1,
-	},
 
 	chipWrapper: {
 		flexDirection: "row",

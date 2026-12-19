@@ -40,6 +40,7 @@ export const ErrandExtras = ({ orderId, status }: { orderId: string; status: str
 	const [, setTick] = useState(0);
 	const [busy, setBusy] = useState(false);
 	const [note, setNote] = useState("");
+	const [noteError, setNoteError] = useState<string | null>(null);
 	const keys = useFormKeys();
 
 	const load = useCallback(async () => {
@@ -107,7 +108,7 @@ export const ErrandExtras = ({ orderId, status }: { orderId: string; status: str
 
 	const reportLoad = async () => {
 		if (note.trim().length < 5) {
-			return showDialog({ title: "Falta el motivo", message: "Explica qué no coincide.", intent: "error" });
+			return setNoteError("Explica qué no coincide");
 		}
 		const photo = await takePhoto();
 		if (photo) act(() => supabase.rpc("driver_report_load", { p_order: orderId, p_photo: photo, p_note: note }));
@@ -141,7 +142,11 @@ export const ErrandExtras = ({ orderId, status }: { orderId: string; status: str
 								label="¿La carga no coincide?"
 								placeholder="Qué es distinto"
 								value={note}
-								onChangeText={setNote}
+								onChangeText={(v) => {
+									setNote(v);
+									setNoteError(null);
+								}}
+								error={noteError}
 								maxLength={300}
 								showLabel
 								{...keys.last(0)}

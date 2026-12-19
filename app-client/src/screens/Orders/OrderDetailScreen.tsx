@@ -1,3 +1,5 @@
+import { ActionBar } from "@coco/shared/components/ActionBar";
+import { OrderTrackingMap } from "@coco/shared/components/OrderTrackingMap";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { useEffect, useState } from "react";
 import {
@@ -55,7 +57,8 @@ export const OrderDetailScreen = () => {
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
-			<ScreenHeader title={order ? `Pedido #${shortOrderId(order.id)}` : "Pedido"} onBack={() => navigation.goBack()} />
+			{/* Con el pedido cargado, el encabezado lo dibuja Body: ahí vive la bandera de reporte. */}
+			{!order && <ScreenHeader title="Pedido" onBack={() => navigation.goBack()} />}
 			{order ? (
 				<Body order={order} bizName={biz?.name} bizPhone={biz?.phone} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
 			) : (
@@ -77,6 +80,7 @@ interface BodyProps {
 const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyProps) => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
 	const { cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, cancelErrand, cancelOrder, reportErrand, respondCounteroffer } = useClientActions();
@@ -248,10 +252,30 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const whatsapp = (phone?: string) => phone && Linking.openURL(`https://wa.me/52${phone.replace(/\D/g, "").slice(-10)}`);
 
 	const canRate = order.status === "delivered" && !rated && (!isErrand || !!order.driverId);
-	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService || canReport || canReportErrand;
+	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService;
+	// Reportar va en la bandera del encabezado (como en negocio y repartidor), no en la barra de abajo.
+	const reportModal = canReportErrand ? "errandReport" : canReport ? "report" : null;
 
 	return (
 		<View style={styles.flex}>
+		<ScreenHeader
+			title={`Pedido #${shortOrderId(order.id)}`}
+			onBack={() => navigation.goBack()}
+			rightActions={
+				reportModal ? (
+					<TouchableOpacity
+						style={[styles.headerButton, { backgroundColor: colors.inputBg }]}
+						disabled={busy}
+						onPress={() => setModal(reportModal)}
+						accessibilityRole="button"
+						accessibilityLabel="Reportar un problema"
+						hitSlop={8}
+					>
+						<Ionicons name="flag-outline" size={20} color={colors.textPrimaryLight} />
+					</TouchableOpacity>
+				) : undefined
+			}
+		/>
 		<ScrollView
 			style={styles.flex}
 			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.xl * 2 }}
@@ -281,6 +305,12 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			)}
 			{order.status === "cancelled" && (order.cancelledBy === "business" || order.cancelledBy === "driver") && (
 				<ReceivedPrompt orderId={order.id} />
+			)}
+
+			{reportModal && (
+				<Note icon="flag-outline" color={colors.textSecondaryLight}>
+					{canReportErrand ? "¿No te llegó? Toca la bandera de arriba." : "¿Problema con tu apartado? Toca la bandera de arriba."}
+				</Note>
 			)}
 
 			{isErrand && <ErrandExtras orderId={order.id} status={order.status} />}
@@ -314,6 +344,10 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					)}
 					{trip.reported && <Text style={{ color: colors.warning, fontSize: FontSize.sm }}>Reporte enviado a soporte.</Text>}
 				</Section>
+			)}
+
+			{order.status === "in_transit" && !!order.driverId && (isErrand || order.fulfillment === "delivery") && (
+				<OrderTrackingMap driverId={order.driverId} pickup={order.pickupLocation} destination={order.deliveryLocation} />
 			)}
 
 			{searching && (
@@ -559,22 +593,16 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 
 		</ScrollView>
 		{hasFooter && (
-			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
-			<View style={styles.buttonRow}>
-				{canCancelErrand && (
-					<PrimaryButton title="Cancelar mandado" onPress={locked ? openLockedCancel : confirmCancelErrand} style={{ flex: 1, backgroundColor: colors.error }} />
-				)}
-				{canCancelOrder && (
-					<PrimaryButton title="Cancelar pedido" onPress={() => setModal(order.status === "pending" ? "cancelErrand" : "cancelLocked")} style={{ flex: 1, backgroundColor: colors.error }} />
-				)}
-				{canReportErrand && <PrimaryButton title="Nunca me llegó" onPress={() => setModal("errandReport")} style={{ flex: 1, backgroundColor: colors.error }} />}
-				{canRate && (
-					<PrimaryButton title={isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido"} onPress={() => setModal("rate")} style={styles.flex} />
-				)}
-				{canCancelService && <PrimaryButton title="Cancelar cita" onPress={() => setModal("cancel")} style={{ flex: 1, backgroundColor: colors.error }} />}
-				{canReport && <PrimaryButton title="Reportar problema" onPress={() => setModal("report")} style={styles.flex} />}
-			</View>
-			</View>
+			<ActionBar
+				amount={{ label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }}
+				deadline={order.status === "pending" ? order.expiresAt : undefined}
+				primary={canRate ? { title: isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido", onPress: () => setModal("rate") } : undefined}
+				actions={[
+					canCancelErrand && { label: "Cancelar mandado", negative: true, onPress: locked ? openLockedCancel : confirmCancelErrand },
+					canCancelOrder && { label: "Cancelar pedido", negative: true, onPress: () => setModal(order.status === "pending" ? "cancelErrand" : "cancelLocked") },
+					canCancelService && { label: "Cancelar cita", negative: true, onPress: () => setModal("cancel") },
+				]}
+			/>
 		)}
 			<ReasonModal
 				visible={modal === "cancel"}
@@ -676,8 +704,8 @@ const Note = ({ icon, color, children }: { icon: keyof typeof Ionicons.glyphMap;
 
 const styles = StyleSheet.create({
 	buttonRow: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
+	headerButton: { width: 40, height: 40, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	flex: { flex: 1 },
-	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: 1 },
 	container: { flex: 1 },
 	proofBox: { gap: Spacing.sm, marginTop: Spacing.xs },
 	proof: { width: "100%", height: 180, borderRadius: BorderRadius.md },

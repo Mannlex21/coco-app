@@ -36,7 +36,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente, y para llenar tu dirección."
+          "locationWhenInUsePermission": "Coco usa tu ubicación para mostrarte qué tan lejos estás del negocio y del cliente, para llenar tu dirección y para que el cliente vea por dónde va su pedido.",
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
@@ -51,6 +52,7 @@
         }
       ],
       "expo-secure-store",
+      "@rnmapbox/maps",
       "expo-status-bar"
     ],
     "owner": "mannlex21",

@@ -18,6 +18,8 @@ export type AddressParts = {
 	postalCode: string;
 	/** Referencias para llegar ("portón azul", "frente a la tienda"). */
 	notes: string;
+	/** Tipo de lugar (house, apartment, office, other) o "" en direcciones sin elegirlo. */
+	placeType: string;
 };
 
 export const COUNTRY = "México";
@@ -33,6 +35,7 @@ export const emptyAddress = (): AddressParts => ({
 	intNumber: "",
 	postalCode: "",
 	notes: "",
+	placeType: "",
 });
 
 /** Lee lo guardado en la base (jsonb) sin fiarse de su forma: cualquier campo ausente queda vacío. */
@@ -216,6 +219,8 @@ export const mergeDetected = (current: AddressParts, detected: Partial<AddressPa
 	for (const [key, value] of Object.entries(detected) as [keyof AddressParts, string][]) {
 		if (!value || next[key]) continue;
 		if (geo.includes(key) && !sameZone) continue;
+		// Con municipio ya elegido, la ubicación del teléfono no cambia la zona (de ella sale el precio del envío).
+		if (key === "zone" && current.municipality) continue;
 		next[key] = value;
 	}
 	return next;

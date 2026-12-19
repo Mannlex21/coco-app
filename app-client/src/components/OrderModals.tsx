@@ -1,3 +1,5 @@
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -50,21 +52,24 @@ export const ReasonModal = (props: ReasonProps) => (
 const ReasonSheet = ({ title, label, message, confirmLabel, minLength = 0, loading, onClose, onConfirm }: ReasonProps) => {
 	const { colors } = useTheme();
 	const [text, setText] = useState("");
+	const form = useFormErrors();
+	const { errorOf, validate } = form.check({
+		text: text.trim().length < minLength && (minLength > 1 ? `Escribe al menos ${minLength} letras` : "Escribe el motivo"),
+	});
 	return (
 		<Sheet
 			title={title}
 			actions={
-				<SheetActions
+				<SheetActions notice={form.notice}
 					onCancel={onClose}
 					confirmTitle={confirmLabel}
-					disabled={text.trim().length < minLength}
-					loading={loading}
-					onConfirm={() => onConfirm(text.trim())}
+										loading={loading}
+					onConfirm={() => validate() && onConfirm(text.trim())}
 				/>
 			}
 		>
 			{!!message && <Text style={[styles.message, { color: colors.textSecondaryLight }]}>{message}</Text>}
-			<InputField label={label} value={text} onChangeText={setText} multiline lines={4} maxLength={200} />
+			<InputField label={label} value={text} onChangeText={setText} multiline lines={4} maxLength={200} error={errorOf("text")} />
 		</Sheet>
 	);
 };
@@ -114,18 +119,21 @@ const RatingSheet = ({ withDriver, withBusiness = true, loading, onClose, onSubm
 	const [title, setTitle] = useState("");
 	const [comment, setComment] = useState("");
 	const keys = useFormKeys();
-	const ready = (!withBusiness || business > 0) && (!withDriver || driver > 0);
+	const form = useFormErrors();
+	const { errorOf, validate } = form.check({
+		business: withBusiness && !business && "Califica al negocio",
+		driver: withDriver && !driver && "Califica al repartidor",
+	});
 	return (
 		<Sheet
 			title={withBusiness ? "Califica tu pedido" : "Califica a tu repartidor"}
 			actions={
-				<SheetActions
+				<SheetActions notice={form.notice}
 					cancelTitle="Ahora no"
 					onCancel={onClose}
 					confirmTitle="Enviar"
-					disabled={!ready}
-					loading={loading}
-					onConfirm={() => onSubmit(business, withDriver ? driver : null, title, comment)}
+										loading={loading}
+					onConfirm={() => validate() && onSubmit(business, withDriver ? driver : null, title, comment)}
 				/>
 			}
 		>
@@ -133,12 +141,14 @@ const RatingSheet = ({ withDriver, withBusiness = true, loading, onClose, onSubm
 				<>
 					<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Negocio</Text>
 					<Stars value={business} onChange={setBusiness} testID="stars-negocio" />
+					<FieldError flush message={errorOf("business")} />
 				</>
 			)}
 			{withDriver && (
 				<>
 					<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Repartidor</Text>
 					<Stars value={driver} onChange={setDriver} testID="stars-repartidor" />
+					<FieldError flush message={errorOf("driver")} />
 				</>
 			)}
 			<InputField label="Título (opcional)" value={title} onChangeText={setTitle} placeholder="Ej. Muy buen servicio" maxLength={80} {...keys.next(0)} />

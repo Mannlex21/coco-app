@@ -1,3 +1,4 @@
+import { OptionRow } from "@coco/shared/components/OptionRow";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
 	View,
@@ -76,32 +77,18 @@ export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 						{options.map((t) => {
 							const active = form.type === t.id;
 							return (
-								<TouchableOpacity
+								<OptionRow
 									key={t.id}
-									style={[
-										styles.option,
-										{ borderColor: colors.borderLight, backgroundColor: colors.surfaceLight },
-										active && { borderColor: colors.driverBg, backgroundColor: colors.infoLight },
-									]}
+									type="radio"
+									label={t.label}
+									hint={t.description}
+									media={<Ionicons name={vehicleIcon(t.icon)} size={26} color={active ? colors.driverBg : colors.textSecondaryLight} />}
+									selected={active}
 									onPress={() => {
 										setForm((f) => ({ ...f, type: t.id }));
 										setPickerOpen(false);
 									}}
-									activeOpacity={0.8}
-								>
-									<Ionicons
-										name={vehicleIcon(t.icon)}
-										size={26}
-										color={active ? colors.driverBg : colors.textSecondaryLight}
-									/>
-									<View style={{ flex: 1 }}>
-										<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{t.label}</Text>
-										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-											{t.description}
-										</Text>
-									</View>
-									{active && <Ionicons name="checkmark-circle" size={22} color={colors.driverBg} />}
-								</TouchableOpacity>
+								/>
 							);
 						})}
 					</ScrollView>

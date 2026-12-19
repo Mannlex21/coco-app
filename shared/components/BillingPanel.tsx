@@ -1,3 +1,5 @@
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import React, { useCallback, useEffect, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -32,6 +34,8 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 	const [sending, setSending] = useState(false);
 	const [paying, setPaying] = useState(false);
 	const keys = useFormKeys();
+	const notice = useNotice();
+	const [amountError, setAmountError] = useState<string | null>(null);
 
 	const load = useCallback(async () => {
 		const { data: row, error } = await supabase.rpc("billing_summary", businessId ? { p_business: businessId } : {});
@@ -56,7 +60,7 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 			}
 			await Linking.openURL(res.url);
 		} catch (error: any) {
-			showDialog({ title: "No se pudo abrir el pago", message: error?.message, intent: "error" });
+			notice.show("error", error?.message ?? "No se pudo abrir el pago.");
 		} finally {
 			setPaying(false);
 		}
@@ -65,7 +69,8 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 	const send = async () => {
 		const value = Number(amount.replace(",", "."));
 		if (!(value > 0)) {
-			return showDialog({ title: "Falta el monto", message: "Escribe cuánto transferiste.", intent: "error" });
+			setAmountError("Escribe cuánto transferiste");
+			return notice.show("error", "Escribe cuánto transferiste");
 		}
 		const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
 		if (picked.canceled) return;
@@ -90,7 +95,7 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 			await load();
 			showDialog({ title: "Comprobante enviado", message: "Lo revisaremos y te avisamos.", intent: "success" });
 		} catch (error: any) {
-			showDialog({ title: "No se pudo enviar", message: error?.message ?? "Inténtalo de nuevo.", intent: "error" });
+			notice.show("error", error?.message ?? "No se pudo enviar. Inténtalo de nuevo.");
 		} finally {
 			setSending(false);
 		}
@@ -154,11 +159,16 @@ export const BillingPanel = ({ businessId }: { businessId?: string }) => {
 						value={amount}
 						keyboardType="numeric"
 						maxLength={9}
-						onChangeText={(v) => setAmount(v.replace(/[^0-9.,]/g, ""))}
+						onChangeText={(v) => {
+							setAmount(v.replace(/[^0-9.,]/g, ""));
+							setAmountError(null);
+						}}
+						error={amountError}
 						editable={!sending}
 						showLabel
 						{...keys.last(0)}
 					/>
+					<BottomNotice notice={notice} />
 					<View style={styles.actions}>
 						<PrimaryButton title="Subir comprobante" loading={sending} disabled={paying} onPress={send} style={styles.action} />
 						<PrimaryButton title="Pagar en línea" loading={paying} disabled={sending} onPress={payOnline} style={styles.action} />

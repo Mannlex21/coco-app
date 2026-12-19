@@ -1,3 +1,4 @@
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import {
 	View,
@@ -18,6 +19,7 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 export const ChangePasswordScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
+	const validation = useFormErrors();
 	const { changePassword } = useUser();
 	const hasPassword = useHasPassword();
 	const keys = useFormKeys();
@@ -33,11 +35,11 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 
 	const handleSave = async () => {
 		const found: typeof errors = {};
-		if (!current) found.current = "Escribe tu contraseña actual para confirmar el cambio.";
-		if (password.length < 6) found.password = "Debe tener al menos 6 caracteres.";
-		if (password !== confirm) found.confirm = "Las dos contraseñas deben ser iguales.";
+		if (!current) found.current = "Escribe tu contraseña actual";
+		if (password.length < 6) found.password = "Mínimo 6 caracteres";
+		if (password !== confirm) found.confirm = "Las contraseñas no coinciden";
 		setErrors(found);
-		if (Object.keys(found).length > 0) return;
+		if (!validation.report(found)) return;
 		setLoading(true);
 		try {
 			await changePassword(current, password);
@@ -48,11 +50,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				onConfirm: () => navigation.goBack(),
 			});
 		} catch (error: any) {
-			showDialog({
-				title: "No se pudo cambiar",
-				message: error?.message ?? "Inténtalo de nuevo.",
-				intent: "error",
-			});
+			validation.notice.show("error", error?.message ?? "No se pudo cambiar. Inténtalo de nuevo.");
 		} finally {
 			setLoading(false);
 		}
@@ -113,7 +111,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				)}
 			</View>
 			{hasPassword !== false && (
-				<FloatingSaveButton title="Guardar contraseña" onPress={handleSave} loading={loading} />
+				<FloatingSaveButton notice={validation.notice} title="Guardar contraseña" onPress={handleSave} loading={loading} />
 			)}
 		</View>
 	);

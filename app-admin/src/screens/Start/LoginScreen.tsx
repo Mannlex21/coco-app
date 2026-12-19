@@ -1,3 +1,6 @@
+import { InputField } from "@coco/shared/components/InputField";
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import {
 	StyleSheet,
@@ -7,19 +10,9 @@ import {
 	Platform,
 	ScrollView,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
+import { CocoWordmark, GoogleButton, PrimaryButton, BiometricLoginCard, FadeSlide, useQuickLogin } from "@coco/shared/components";
 import {
-	CocoWordmark,
-	FieldError,
-	GoogleButton,
-	PrimaryButton,
-	PasswordInput,
-	BiometricLoginCard,
-	FadeSlide,
-	useQuickLogin,
-} from "@coco/shared/components";
-import {
-	BorderRadius,
 	FontSize,
 	FontWeight,
 	Spacing,
@@ -42,11 +35,8 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 	const [password, setPassword] = useState("");
 	const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 	const { colors, isDark } = useTheme();
-	const fieldColors = {
-		backgroundColor: colors.inputBg,
-		color: colors.textPrimaryLight,
-	};
 	const { showDialog } = useDialog();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const [loading, setLoading] = useState(false);
 	const { quickLogin, otherAccount, setOtherAccount } = useQuickLogin();
@@ -74,6 +64,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) found.email = "Revisa el formato del correo (ej. nombre@correo.com).";
 		if (password === "") found.password = "Escribe tu contraseña.";
 		setErrors(found);
+		validation.report(found);
 		if (found.email || found.password) {
 			setLoading(false);
 			return;
@@ -111,11 +102,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 				return;
 			}
 
-			showDialog({
-				title: "Error",
-				message: errorMessage,
-				intent: "error",
-			});
+			validation.notice.show("error", errorMessage);
 		} finally {
 			setLoading(false);
 		}
@@ -141,10 +128,8 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 					</View>
 				) : (
 				<FadeSlide animate={otherAccount} style={styles.inputContainer}>
-					<TextInput
-						style={[styles.input, fieldColors]}
+					<InputField
 						placeholder="Correo electrónico"
-						placeholderTextColor={colors.textSecondaryLight}
 						value={email}
 						onChangeText={(v) => {
 							setEmail(v);
@@ -154,12 +139,12 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 						keyboardType="email-address"
 						maxLength={254}
 						{...keys.next(0)}
+						flush
+						containerStyle={{ marginBottom: Spacing.sm }}
+						error={errors.email}
 					/>
-					<FieldError message={errors.email} />
-					<PasswordInput
-						style={[styles.input, fieldColors]}
+					<InputField
 						placeholder="Contraseña"
-						placeholderTextColor={colors.textSecondaryLight}
 						value={password}
 						onChangeText={(v) => {
 							setPassword(v);
@@ -167,8 +152,11 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 						}}
 						maxLength={72}
 						{...keys.last(1, handleLogin, loading)}
+						flush
+						containerStyle={{ marginBottom: Spacing.sm }}
+						secureTextEntry
+						error={errors.password}
 					/>
-					<FieldError message={errors.password} />
 
 					<TouchableOpacity
 						style={styles.forgotBtn}
@@ -184,6 +172,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 						</Text>
 					</TouchableOpacity>
 
+					<BottomNotice notice={validation.notice} />
 					<PrimaryButton
 						title="Iniciar sesión"
 						onPress={handleLogin}
@@ -222,13 +211,6 @@ const styles = StyleSheet.create({
 		padding: Spacing.lg,
 	},
 	inputContainer: { width: "100%", maxWidth: 420 },
-	input: {
-		borderRadius: BorderRadius.md,
-		height: 48,
-		paddingHorizontal: Spacing.md,
-		marginBottom: Spacing.sm,
-		fontSize: FontSize.md,
-	},
 	dividerContainer: {
 		flexDirection: "row",
 		alignItems: "center",

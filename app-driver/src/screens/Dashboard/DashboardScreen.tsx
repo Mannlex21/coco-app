@@ -1,7 +1,13 @@
+import * as Battery from "expo-battery";
+import { locationProblem } from "@/services/locationTask";
+import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
-import { useCallback, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useCallback, useMemo, useState, type ReactElement } from "react";
 import {
+	Linking,
+	Platform,
+	AppState,
 	View,
 	ScrollView,
 	StyleSheet,
@@ -59,6 +65,8 @@ export const DashboardScreen = () => {
 	const { showDialog } = useDialog();
 	const user = useAppStore((state) => state.user);
 	const { setOnline, setIndependentMode } = useDriverActions();
+	// Con el mapa activado, estar En línea exige ubicación: el cliente sigue al repartidor.
+	const needsLocation = usePlatformSettings("map_")?.map_enabled === 1;
 
 	const orders = useDriverStore((state) => state.orders);
 	const links = useDriverStore((state) => state.links);
@@ -114,6 +122,44 @@ export const DashboardScreen = () => {
 		}
 	};
 
+	const goOnline = async (value: boolean) => {
+		const problem = value && needsLocation ? await locationProblem(true) : null;
+		if (problem) throw new Error(problem);
+		await setOnline(value);
+		if (value && needsLocation) await suggestUnrestrictedBattery();
+	};
+
+	// Con ahorro de batería, muchos teléfonos cierran Coco y el cliente deja de verlo. No bloquea: solo lo sugiere.
+	const suggestUnrestrictedBattery = async () => {
+		if (Platform.OS !== "android" || !(await Battery.isBatteryOptimizationEnabledAsync().catch(() => false))) return;
+		showDialog({
+			title: "Quita el ahorro de batería",
+			message:
+				"Para que el cliente siga viendo tu ubicación, en la siguiente pantalla entra a Batería y elige «Sin restricciones».",
+			intent: "info",
+			type: "options",
+			onConfirm: () => void Linking.openSettings(),
+		});
+	};
+
+	// Si quitó el permiso o apagó el GPS estando En línea, pasa a Fuera de línea (al abrir o volver a la app).
+	useEffect(() => {
+		if (!isOnline || !needsLocation) return;
+		const check = async () => {
+			const problem = await locationProblem(false);
+			if (!problem) return;
+			await setOnline(false);
+			showDialog({ title: "Quedaste fuera de línea", message: problem, intent: "error" });
+		};
+		const run = () => void check().catch((err) => console.error("No se pudo revisar la ubicación:", err));
+		run();
+		const sub = AppState.addEventListener("change", (state) => {
+			if (state === "active") run();
+		});
+		return () => sub.remove();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isOnline, needsLocation]);
+
 	const onRefresh = async () => {
 		if (!user) return;
 		setRefreshing(true);
@@ -165,7 +211,7 @@ export const DashboardScreen = () => {
 				inactiveDescription="Conéctate para que te asignen pedidos y recibir ofertas."
 				value={isOnline}
 				disabled={saving || (!isOnline && !!blockedReason)}
-				onValueChange={(v) => toggle(() => setOnline(v))}
+				onValueChange={(v) => toggle(() => goOnline(v))}
 			/>
 			{!!blockedReason && (
 				<Text style={[styles.hint, { color: colors.warning, fontWeight: FontWeight.semibold }]}>

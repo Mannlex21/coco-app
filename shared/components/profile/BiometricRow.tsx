@@ -1,9 +1,10 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
+import { InputField } from "@coco/shared/components/InputField";
 import { useState } from "react";
-import { ActivityIndicator, Modal, StyleSheet, Switch, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Modal, StyleSheet, TouchableOpacity, View  } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { MenuRow } from "@coco/shared/components/MenuKit";
-import { PasswordInput } from "@coco/shared/components/PasswordInput";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useHasPassword } from "@coco/shared/hooks/useHasPassword";
@@ -75,11 +76,9 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 				title="Entrar con huella"
 				leading={<Ionicons name="finger-print" size={22} color={colors.textSecondaryLight} />}
 				right={
-					<Switch
+					<AppSwitch
 						value={enabled}
 						onValueChange={onToggle}
-						trackColor={{ false: colors.borderLight, true: accent }}
-						thumbColor={colors.textOnPrimary}
 					/>
 				}
 				last={last}
@@ -91,14 +90,14 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 							{enabled ? "Desactivar huella" : "Activar huella"}
 						</Text>
 						<Text style={{ color: colors.textSecondaryLight }}>Escribe tu contraseña para confirmar.</Text>
-						<PasswordInput
+						<InputField
 							value={password}
 							onChangeText={setPassword}
 							placeholder="Contraseña"
-							placeholderTextColor={colors.textSecondaryLight}
 							autoFocus
 							onSubmitEditing={confirm}
-							style={[styles.input, { backgroundColor: colors.inputBg, color: colors.textPrimaryLight }]}
+							flush
+							secureTextEntry
 						/>
 						<View style={styles.actions}>
 							<TouchableOpacity onPress={() => setAsking(false)} disabled={busy} style={styles.action}>
@@ -123,7 +122,6 @@ const styles = StyleSheet.create({
 	backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: Spacing.lg },
 	card: { alignSelf: "stretch", borderRadius: BorderRadius.xl, padding: Spacing.lg, gap: Spacing.sm },
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
-	input: { height: 48, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
 	actions: { flexDirection: "row", justifyContent: "flex-end", gap: Spacing.lg, marginTop: Spacing.sm },
 	action: { minWidth: 72, height: 40, alignItems: "center", justifyContent: "center" },
 });

@@ -1,9 +1,11 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
 import {
 	View,
 	StyleSheet,
 	ScrollView,
-	Switch,
 	TouchableOpacity,
 	ActivityIndicator,
 } from "react-native";
@@ -44,6 +46,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 	const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
 	const [form, setForm] = useState<VehicleForm>(EMPTY_VEHICLE);
 	const [busy, setBusy] = useState(false);
+	const notice = useNotice();
 	const activeCount = vehicles.filter((v) => v.isActive).length;
 
 	const run = async (action: () => Promise<void>) => {
@@ -51,11 +54,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 		try {
 			await action();
 		} catch (error: any) {
-			showDialog({
-				title: "No se pudo completar",
-				message: error?.message ?? "Inténtalo de nuevo.",
-				intent: "error",
-			});
+			notice.show("error", error?.message ?? "No se pudo completar. Inténtalo de nuevo.");
 		} finally {
 			setBusy(false);
 		}
@@ -112,8 +111,10 @@ export const VehiclesScreen = ({ navigation }: any) => {
 					contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
 				>
 					<VehicleFormFields form={form} setForm={setForm} busy={busy} />
-					<PrimaryButton title="Guardar vehículo" loading={busy} onPress={handleSave} />
 				</KeyboardAwareScrollView>
+			<StickyFooter notice={notice} bar>
+				<PrimaryButton title="Guardar vehículo" loading={busy} onPress={handleSave} />
+			</StickyFooter>
 			</View>
 		);
 	}
@@ -161,11 +162,10 @@ export const VehiclesScreen = ({ navigation }: any) => {
 								</Text>
 								{vehicles.length > 1 && (
 									<View style={styles.activeRow}>
-										<Switch
+										<AppSwitch
 											value={v.isActive}
 											disabled={busy || (v.isActive && activeCount === 1)}
 											onValueChange={(on) => run(() => setActive(v.id, on))}
-											trackColor={{ false: colors.borderLight, true: colors.driverBg }}
 										/>
 										<Text style={{ color: v.isActive ? colors.driverBg : colors.textSecondaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
 											{v.isActive ? "Activo" : "Inactivo"}
@@ -190,9 +190,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.md },
-	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-	chip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: BorderRadius.md, borderWidth: 1 },
 	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md },
 	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold },

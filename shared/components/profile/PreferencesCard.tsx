@@ -1,4 +1,5 @@
-import { Switch, View, StyleSheet } from "react-native";
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
+import { View, StyleSheet  } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -14,7 +15,6 @@ interface Props {
 
 export const PreferencesCard = ({ addressesRoute }: Props) => {
 	const { colors, isDark, toggleTheme } = useTheme();
-	const accent = useRoleColor();
 	const navigation = useNavigation<any>();
 	const icon = (name: any) => <Ionicons name={name} size={22} color={colors.textSecondaryLight} />;
 
@@ -26,11 +26,9 @@ export const PreferencesCard = ({ addressesRoute }: Props) => {
 					title="Modo oscuro"
 					leading={icon(isDark ? "moon" : "sunny")}
 					right={
-						<Switch
+						<AppSwitch
 							value={isDark}
 							onValueChange={toggleTheme}
-							trackColor={{ false: colors.borderLight, true: accent }}
-							thumbColor={colors.textOnPrimary}
 						/>
 					}
 				/>

@@ -1,3 +1,4 @@
+import { NoticeHost } from "@coco/shared/components/StickyFooter";
 import React, { createContext, useState, useContext, ReactNode } from "react";
 import { AppDialog } from "@coco/shared/components/AppDialog";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
@@ -38,7 +39,7 @@ export const DialogProvider = ({ children }: { children: ReactNode }) => {
 
 	return (
 		<DialogContext.Provider value={{ showDialog, hideDialog }}>
-			{children}
+			<NoticeHost>{children}</NoticeHost>
 
 			<AppDialog
 				visible={visible}

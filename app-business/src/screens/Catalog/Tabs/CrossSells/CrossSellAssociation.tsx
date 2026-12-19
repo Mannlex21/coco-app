@@ -1,3 +1,6 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import React, { useEffect, useState } from "react";
 import {
@@ -54,6 +57,7 @@ export const CrossSellAssociation = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showToast } = useToast();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const { user } = useAppStore();
 	const [errors, setErrors] = useState<{ name?: string; products?: string }>({});
@@ -119,18 +123,14 @@ export const CrossSellAssociation = () => {
 
 	const handleSave = async () => {
 		if (!originProductId) {
-			return showDialog({
-				title: "Error",
-				message: "Falta el identificador del producto base.",
-				intent: "error",
-			});
+			return validation.notice.show("error", "Falta el identificador del producto base.");
 		}
 
 		const found: { name?: string; products?: string } = {};
-		if (!formData.name.trim()) found.name = "El nombre del grupo de sugerencias es obligatorio.";
-		if (formData.selectedCrossSellProducts.length === 0) found.products = "Debes vincular al menos un producto con el selector.";
+		if (!formData.name.trim()) found.name = "Escribe el nombre del grupo";
+		if (formData.selectedCrossSellProducts.length === 0) found.products = "Agrega al menos un producto";
 		setErrors(found);
-		if (found.name || found.products) return;
+		if (!validation.report(found)) return;
 
 		try {
 			const itemsToSave = formData.selectedCrossSellProducts.map(
@@ -153,12 +153,7 @@ export const CrossSellAssociation = () => {
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
-			showDialog({
-				title: "Error",
-				message:
-					"No pudimos guardar las ventas cruzadas en este momento.",
-				intent: "error",
-			});
+			validation.notice.show("error", "No pudimos guardar las ventas cruzadas en este momento.");
 		}
 	};
 
@@ -205,6 +200,7 @@ export const CrossSellAssociation = () => {
 			/>
 
 			<KeyboardAwareScrollView
+				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
@@ -214,19 +210,21 @@ export const CrossSellAssociation = () => {
 			>
 				<FormColumns>
 				<FormBlock>
-				<InputField
-					label="Nombre del grupo de sugerencias"
-					placeholder="Ej. Sugerencias del Chef o Completa tu orden"
-					value={formData.name}
-					onChangeText={(val) => {
-						handleInputChange("name", val);
-						if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
-					}}
-					maxLength={100}
-					error={errors.name}
-					editable={!isSaving}
-					{...keys.last(0, handleSave, isSaving)}
-				/>
+				<View ref={validation.field("name")} collapsable={false}>
+					<InputField
+						label="Nombre del grupo de sugerencias"
+						placeholder="Ej. Sugerencias del Chef o Completa tu orden"
+						value={formData.name}
+						onChangeText={(val) => {
+							handleInputChange("name", val);
+							if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+						}}
+						maxLength={100}
+						error={errors.name}
+						editable={!isSaving}
+						{...keys.last(0, handleSave, isSaving)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock side="right">
@@ -276,9 +274,9 @@ export const CrossSellAssociation = () => {
 						if (!isSaving) handleRemoveProduct(id);
 					}}
 				/>
-				{!!errors.products && formData.selectedCrossSellProducts.length === 0 && (
-					<Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.products}</Text>
-				)}
+				<View ref={validation.field("products")} collapsable={false}>
+					<FieldError flush message={formData.selectedCrossSellProducts.length === 0 ? errors.products : null} />
+				</View>
 				</FormBlock>
 
 				<FormBlock>
@@ -338,7 +336,7 @@ export const CrossSellAssociation = () => {
 				</FormColumns>
 			</KeyboardAwareScrollView>
 
-			<View
+			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,
 					{
@@ -358,7 +356,7 @@ export const CrossSellAssociation = () => {
 						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
-			</View>
+			</StickyFooter>
 		</View>
 	);
 };

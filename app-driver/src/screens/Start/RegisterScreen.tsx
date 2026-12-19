@@ -1,3 +1,6 @@
+import { InputField } from "@coco/shared/components/InputField";
+import { BottomNotice } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import {
 	StyleSheet,
@@ -7,15 +10,9 @@ import {
 	KeyboardAvoidingView,
 	Platform,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
+import { CocoWordmark, PrimaryButton } from "@coco/shared/components";
 import {
-	CocoWordmark,
-	FieldError,
-	PrimaryButton,
-	PasswordInput,
-} from "@coco/shared/components";
-import {
-	BorderRadius,
 	FontSize,
 	FontWeight,
 	Spacing,
@@ -38,11 +35,8 @@ export const RegisterScreen = ({
 	const [loading, setLoading] = useState(false);
 	const supabase = useSupabaseContext();
 	const { colors, isDark } = useTheme();
-	const fieldColors = {
-		backgroundColor: colors.inputBg,
-		color: colors.textPrimaryLight,
-	};
 	const { showDialog } = useDialog();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 
 	const handleRegister = async () => {
@@ -54,6 +48,7 @@ export const RegisterScreen = ({
 		if (password === "") found.password = "Escribe una contraseña.";
 		else if (password.length < 6) found.password = "La contraseña debe tener al menos 6 caracteres.";
 		setErrors(found);
+		validation.report(found);
 		if (found.email || found.password) {
 			setLoading(false);
 			return;
@@ -108,11 +103,7 @@ export const RegisterScreen = ({
 					"Demasiados intentos. Por favor intenta más tarde.";
 			}
 
-			showDialog({
-				title: "Error",
-				message: errorMessage,
-				intent: "error",
-			});
+			validation.notice.show("error", errorMessage);
 		} finally {
 			setLoading(false);
 		}
@@ -137,10 +128,8 @@ export const RegisterScreen = ({
 				</Text>
 
 				<View style={styles.inputContainer}>
-					<TextInput
-						style={[styles.input, fieldColors]}
+					<InputField
 						placeholder="Correo electrónico"
-						placeholderTextColor={colors.textSecondaryLight}
 						value={email}
 						onChangeText={(v) => {
 							setEmail(v);
@@ -150,12 +139,12 @@ export const RegisterScreen = ({
 						keyboardType="email-address"
 						maxLength={254}
 						{...keys.next(0)}
+						flush
+						containerStyle={{ marginBottom: Spacing.sm }}
+						error={errors.email}
 					/>
-					<FieldError message={errors.email} />
-					<PasswordInput
-						style={[styles.input, fieldColors]}
+					<InputField
 						placeholder="Contraseña (6+ caracteres)"
-						placeholderTextColor={colors.textSecondaryLight}
 						value={password}
 						onChangeText={(v) => {
 							setPassword(v);
@@ -163,9 +152,13 @@ export const RegisterScreen = ({
 						}}
 						maxLength={72}
 						{...keys.last(1, handleRegister, loading)}
+						flush
+						containerStyle={{ marginBottom: Spacing.sm }}
+						secureTextEntry
+						error={errors.password}
 					/>
-					<FieldError message={errors.password} />
 
+					<BottomNotice notice={validation.notice} />
 					<PrimaryButton
 						title="Crear cuenta"
 						onPress={handleRegister}
@@ -203,13 +196,6 @@ const styles = StyleSheet.create({
 		marginBottom: Spacing.lg,
 	},
 	inputContainer: { width: "100%", maxWidth: 420 },
-	input: {
-		borderRadius: BorderRadius.md,
-		height: 48,
-		paddingHorizontal: Spacing.md,
-		marginBottom: Spacing.sm,
-		fontSize: FontSize.md,
-	},
 	backBtn: { marginTop: Spacing.xl, alignItems: "center" },
 	backText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 });

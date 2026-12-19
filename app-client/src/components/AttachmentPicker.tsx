@@ -1,9 +1,10 @@
+import { InputField } from "@coco/shared/components/InputField";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { attachmentUnits, MAX_ATTACHMENTS, MAX_COUNTED_ATTACHMENTS, type CartAttachment } from "@coco/shared/hooks/useAppStore";
 import type { AttachmentCount } from "@coco/shared/core/entities/Product";
@@ -97,14 +98,15 @@ export const AttachmentPicker = ({ title, required, countBy, files, onChange, re
 						<View style={styles.fileTop}>
 							{countBy === "page" &&
 								(f.pdf && !f.pages ? (
-									<TextInput
+									<InputField
 										onEndEditing={(e) => patch(f.id, { pages: Number(e.nativeEvent.text.replace(/\D/g, "")) || undefined })}
 										placeholder="¿Cuántas páginas?"
-										placeholderTextColor={colors.warning}
 										keyboardType="number-pad"
 										maxLength={3}
-										style={[styles.pages, { color: colors.textPrimaryLight, borderColor: colors.warning }]}
 										accessibilityLabel={`Páginas de ${f.name}`}
+										flush
+										height={34}
+										boxStyle={[styles.pages, { borderColor: colors.warning }]}
 									/>
 								) : (
 									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>

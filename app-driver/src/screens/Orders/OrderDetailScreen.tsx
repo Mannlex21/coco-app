@@ -1,4 +1,6 @@
-import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
+import { InputField } from "@coco/shared/components/InputField";
+import { useNotice } from "@coco/shared/components/StickyFooter";
+import { ActionBar } from "@coco/shared/components/ActionBar";
 import type { ProblemKind } from "@/hooks/useDriverActions";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { formatScheduled } from "@coco/shared/utils/scheduleSlots";
@@ -10,7 +12,7 @@ import {
 	TouchableOpacity,
 	Linking,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -40,8 +42,6 @@ import { ErrandStops } from "@coco/shared/components/ErrandStops";
 import { useErrandTrip } from "@coco/shared/hooks/useErrandTrip";
 import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { useMyLocation } from "@/hooks/useMyLocation";
-import { useCountdown } from "@/hooks/useCountdown";
-import { formatCountdown } from "@/utils/countdown";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { LinkRow } from "@coco/shared/components/LinkRow";
 import { ContactButtons } from "@coco/shared/components/ContactButtons";
@@ -136,12 +136,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	}, [locate]);
 	const [busy, setBusy] = useState(false);
 	const [footerHeight, setFooterHeight] = useState(0);
-	const remaining = useCountdown(order?.offerExpiresAt);
 	const [releasing, setReleasing] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const [reportingCash, setReportingCash] = useState(false);
 	const [paid, setPaid] = useState("");
 	const [pin, setPin] = useState("");
+	const notice = useNotice();
+	const [pinMissing, setPinMissing] = useState(false);
 	const [countering, setCountering] = useState(false);
 	const [routeTo, setRouteTo] = useState<MapTarget | null>(null);
 	const { label: errandLabel } = useErrandTypes();
@@ -292,7 +293,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							hitSlop={8}
 						>
 							<Ionicons
-								name="alert-circle-outline"
+								name="flag-outline"
 								size={20}
 								color={colors.textPrimaryLight}
 							/>
@@ -754,20 +755,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							>
 								CALCULADORA DE CAMBIO
 							</Text>
-							<TextInput
+							<InputField
 								value={paid}
 								onChangeText={setPaid}
 								placeholder="¿Con cuánto paga el cliente?"
-								placeholderTextColor={colors.textSecondaryLight}
 								keyboardType="decimal-pad"
 								{...keys.next(0)}
-								style={[
-									styles.input,
-									{
-										color: colors.textPrimaryLight,
-										borderColor: colors.borderLight,
-									},
-								]}
+								flush
 							/>
 							{paid.trim() !== "" && (
 								<Text
@@ -796,23 +790,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								>
 									PIN DE ENTREGA
 								</Text>
-								<TextInput
+								<InputField
 									value={pin}
 									onChangeText={(t) =>
 										setPin(t.replace(/\D/g, "").slice(0, 4))
 									}
 									placeholder="Pídeselo al cliente (4 dígitos)"
-									placeholderTextColor={colors.textSecondaryLight}
 									keyboardType="number-pad"
 									maxLength={4}
 									{...keys.last(1)}
-									style={[
-										styles.input,
-										{
-											color: colors.textPrimaryLight,
-											borderColor: colors.borderLight,
-										},
-									]}
+									flush
+									error={pinMissing && pin.length < 4 ? "Escribe el PIN de 4 dígitos" : null}
 								/>
 								{!errand && order.businessPhone ? (
 									<>
@@ -851,195 +839,125 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			</ScrollView>
 
 			{/* Los botones de acción quedan flotando abajo; el scroll termina justo encima. */}
-			{hasFooter && (
-				<View
-					style={[
-						styles.footer,
-						// Fondo propio: los botones principales no flotan sobre el contenido que pasa por debajo.
-						{ backgroundColor: colors.backgroundLight, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight },
-						{ paddingBottom: insets.bottom + Spacing.sm },
-					]}
-					onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
-				>
-					{order.status === "assigned" && (
-						<>
-							{needsAdvance && !advanceDone && (
-								<PrimaryButton
-									title={`Ya recogí el dinero (${formatMoney(order.subtotal)})`}
-									loading={busy}
-									onPress={() =>
-										confirm(
-											"Recoger el dinero",
-											`Pasa con el cliente y recibe ${formatMoney(order.subtotal)} en efectivo para el mandado. Confirma cuando lo tengas.`,
-											() => collectAdvance(order.id),
-										)
-									}
-								/>
-							)}
-							{needsAdvance && advanceDone && (
-								<Text
-									style={{
-										color: colors.success,
-										textAlign: "center",
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									Dinero recogido ✓
-								</Text>
-							)}
-							{/* Mandado «pasa por el dinero»: no se suelta ni antes de recoger el adelanto ni después
-							    (driver_release_order lo rechaza); un problema se reporta. */}
-							<View style={styles.buttonRow}>
-								{!needsAdvance && !advanceDone && (
-									<TouchableOpacity
-										style={[
-										styles.outlined,
-										isTablet && styles.outlinedWide,
-										{
-											borderColor: colors.error,
-											backgroundColor: colors.surfaceLight,
-										},
-									]}
-										disabled={busy}
-										onPress={() => setReleasing(true)}
-										accessibilityRole="button"
-										accessibilityLabel="Soltar pedido"
-									>
-										{isTablet ? (
-										<Text
-											style={{
-												color: colors.error,
-												fontWeight: FontWeight.semibold,
-											}}
-										>
-											Soltar pedido
-										</Text>
-									) : (
-										<Ionicons name="close" size={24} color={colors.error} />
-									)}
-									</TouchableOpacity>
-								)}
-								<PrimaryButton
-									style={styles.rowButton}
-									title={errand ? errandStep.title : "Confirmar recolección"}
-									loading={busy}
-									disabled={errand ? errandStep.disabled : needsAdvance && !advanceDone}
-									onPress={() =>
-										errand
-											? confirm(errandStep.title, errandStep.message, async () => {
-													await errandStep.action();
-													await reloadTrip();
-												})
-											: confirm(
-													"Salir a entregar",
-													"El negocio y el cliente verán que el pedido va en camino.",
-													() => startDelivery(order.id),
-												)
-									}
-								/>
-							</View>
-						</>
-					)}
-					{order.status === "in_transit" && (
-						<PrimaryButton
-							title="Confirmar entrega"
-							loading={busy}
-							onPress={() =>
-								confirm(
-									"Confirmar entrega",
-									`¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
-									async () => {
-										const ok = await confirmDelivery(
-											order.id,
-											pinNeeded ? pin : undefined,
-										);
-										if (!ok) {
-											throw new Error(
-												errand
-														? "El PIN no es correcto. Pídeselo de nuevo al cliente."
-														: "El PIN no es correcto. Pídeselo de nuevo al cliente o llama al negocio para que lo libere.",
-											);
-										}
-									},
-								)
+			{hasFooter && (() => {
+				const assigned = order.status === "assigned";
+				const pendingAdvance = assigned && needsAdvance && !advanceDone;
+				const runStep = () =>
+					errand
+						? confirm(errandStep.title, errandStep.message, async () => {
+								await errandStep.action();
+								await reloadTrip();
+							})
+						: confirm("Salir a entregar", "El negocio y el cliente verán que el pedido va en camino.", () => startDelivery(order.id));
+				const stepDisabled = errand ? errandStep.disabled : pendingAdvance;
+				const stepTitle = errand ? errandStep.title : "Confirmar recolección";
+				const collect = () =>
+					confirm(
+						"Recoger el dinero",
+						`Pasa con el cliente y recibe ${formatMoney(order.subtotal)} en efectivo para el mandado. Confirma cuando lo tengas.`,
+						() => collectAdvance(order.id),
+					);
+				// Antes de iniciar, el siguiente paso es iniciar; ya en marcha, cobrar el dinero si falta.
+				const collectFirst = pendingAdvance && (!errand || !!trip?.started_at);
+				const handOver = !!cashDue && !order.cashHandedAt && !order.cashReportOpenAt;
+
+				const deliver = () =>
+					confirm(
+						"Confirmar entrega",
+						`¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
+						async () => {
+							const ok = await confirmDelivery(order.id, pinNeeded ? pin : undefined);
+							if (!ok) {
+								throw new Error(
+									errand
+										? "El PIN no es correcto. Pídeselo de nuevo al cliente."
+										: "El PIN no es correcto. Pídeselo de nuevo al cliente o llama al negocio para que lo libere.",
+								);
 							}
-						/>
-					)}
-					{cashDue && !order.cashHandedAt && !order.cashReportOpenAt && (
-						<PrimaryButton
-							title="Ya entregué el efectivo"
-							loading={busy}
-							onPress={() =>
-								confirm(
-									"Entregar el efectivo",
-									`¿Le entregaste ${formatMoney(cashToBusiness(order))} en efectivo a ${order.businessName}? El negocio deberá confirmarlo.`,
-									() => handCash([order.id]),
-								)
-							}
-						/>
-					)}
-					{offer && (
-						<>
-							{/* Cuánto ganas y cuánto queda para decidir, encima de los botones. */}
-							<View style={styles.offerSummary}>
-								<View style={{ flex: 1 }}>
-									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-										{errand ? "Tarifa" : "Tu parte"}
-									</Text>
-									<Text style={[styles.offerAmount, { color: colors.textPrimaryLight }]}>
-										{formatMoney(errand ? order.deliveryCost : driverShare(order))}
-									</Text>
-								</View>
-								{remaining !== null && (
-									<View style={[styles.offerTimer, { backgroundColor: colors.warningLight }]}>
-										<Ionicons name="timer-outline" size={18} color={colors.warning} />
-										<Text style={[styles.strong, { color: colors.textPrimaryLight, fontVariant: ["tabular-nums"] }]}>{formatCountdown(remaining)}</Text>
-									</View>
-								)}
-							</View>
-							{errand && order.myCounteroffer !== undefined && (
-								<Text style={{ color: colors.textSecondaryLight, textAlign: "center", fontSize: FontSize.sm }}>
-									Tu propuesta de {formatMoney(order.myCounteroffer)} espera la respuesta del cliente.
-								</Text>
-							)}
-							<View style={styles.buttonRow}>
-								{errand && (
-									<SecondaryButton
-										style={styles.rowButton}
-										title={order.myCounteroffer !== undefined ? "Retirar propuesta" : "Contraofertar"}
-										disabled={busy || (order.myCounteroffer === undefined && !trip)}
-										onPress={() =>
-											order.myCounteroffer !== undefined
-												? run(() => withdrawCounterOffer(order.id))
-												: setCountering(true)
-										}
-									/>
-								)}
-								<PrimaryButton
-									style={styles.rowButton}
-									title={errand ? "Aceptar mandado" : "Aceptar pedido"}
-									loading={busy}
-								onPress={() =>
-									confirm(
-										errand ? "Aceptar mandado" : "Aceptar pedido",
-										errand
-											? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
-													order.subtotal > 0
-														? order.errandPayment === "driver_picks_up"
-															? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
-															: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
-														: ""
-												}.`
-											: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
-										() => acceptOffer(order.id),
-									)
-								}
-								/>
-							</View>
-						</>
-					)}
-				</View>
-			)}
+						},
+					);
+				const tryDeliver = () => {
+					if (pinNeeded && pin.length < 4) {
+						setPinMissing(true);
+						return notice.show("error", "Escribe el PIN de 4 dígitos");
+					}
+					deliver();
+				};
+				const accept = () =>
+					confirm(
+						errand ? "Aceptar mandado" : "Aceptar pedido",
+						errand
+							? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
+									order.subtotal > 0
+										? order.errandPayment === "driver_picks_up"
+											? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
+											: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
+										: ""
+								}.`
+							: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
+						() => acceptOffer(order.id),
+					);
+
+				return (
+					<ActionBar
+						notice={notice}
+						onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+						deadline={offer ? order.offerExpiresAt : undefined}
+						amount={
+							offer
+								? { label: errand ? "Tarifa" : "Tu parte", value: formatMoney(errand ? order.deliveryCost : driverShare(order)) }
+								: assigned || order.status === "in_transit"
+									? { label: "Por cobrar", value: formatMoney(toCollect) }
+									: handOver
+										? { label: "Por entregar al negocio", value: formatMoney(cashToBusiness(order)) }
+										: undefined
+						}
+						primary={
+							offer
+								? { title: errand ? "Aceptar mandado" : "Aceptar pedido", loading: busy, onPress: accept }
+								: assigned
+									? collectFirst
+										? { title: `Cobré ${formatMoney(order.subtotal)}`, loading: busy, onPress: collect }
+										: { title: stepTitle, loading: busy, disabled: stepDisabled, onPress: runStep }
+									: order.status === "in_transit"
+										? { title: "Confirmar entrega", loading: busy, onPress: tryDeliver }
+										: handOver
+											? {
+													title: "Entregué el efectivo",
+													loading: busy,
+													onPress: () =>
+														confirm(
+															"Entregar el efectivo",
+															`¿Le entregaste ${formatMoney(cashToBusiness(order))} en efectivo a ${order.businessName}? El negocio deberá confirmarlo.`,
+															() => handCash([order.id]),
+														),
+												}
+											: undefined
+						}
+						actions={[
+							offer &&
+								errand && {
+									label: order.myCounteroffer !== undefined ? "Retirar propuesta" : "Contraofertar",
+									disabled: busy || (order.myCounteroffer === undefined && !trip),
+									onPress: () => (order.myCounteroffer !== undefined ? run(() => withdrawCounterOffer(order.id)) : setCountering(true)),
+								},
+							pendingAdvance && collectFirst && !stepDisabled && { label: stepTitle, onPress: runStep },
+							pendingAdvance && !collectFirst && { label: `Cobré ${formatMoney(order.subtotal)}`, onPress: collect },
+							// Mandado «pasa por el dinero»: no se suelta (driver_release_order lo rechaza); un problema se reporta.
+							assigned && !needsAdvance && !advanceDone && { label: "Soltar pedido", negative: true, onPress: () => setReleasing(true) },
+						]}
+					>
+						{assigned && needsAdvance && advanceDone && (
+							<Text style={{ color: colors.success, textAlign: "center", fontWeight: FontWeight.semibold }}>Dinero recogido ✓</Text>
+						)}
+						{offer && errand && order.myCounteroffer !== undefined && (
+							<Text style={{ color: colors.textSecondaryLight, textAlign: "center", fontSize: FontSize.sm }}>
+								Tu propuesta de {formatMoney(order.myCounteroffer)} espera la respuesta del cliente.
+							</Text>
+						)}
+					</ActionBar>
+				);
+			})()}
 
 			<MapPickerSheet
 				target={routeTo}
@@ -1231,7 +1149,6 @@ const styles = StyleSheet.create({
 		gap: 8,
 	},
 	headerButtonWide: { width: "auto", paddingHorizontal: Spacing.md },
-	outlinedWide: { width: "auto", paddingHorizontal: Spacing.md },
 	buttonRow: {
 		flexDirection: "row", justifyContent: "center", alignSelf: "center",
 		gap: Spacing.sm,
@@ -1239,33 +1156,5 @@ const styles = StyleSheet.create({
 		maxWidth: 420,
 	},
 	rowButton: { flex: 1, width: "auto" },
-	offerSummary: { flexDirection: "row", alignItems: "center", alignSelf: "center", width: "100%", maxWidth: 420, gap: Spacing.sm },
-	offerAmount: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
-	offerTimer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 104, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
-	outlined: {
-		width: 48,
-		alignItems: "center",
-		justifyContent: "center",
-		minHeight: 48,
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-	},
 	// Botones flotando sobre el contenido, centrados abajo.
-	footer: {
-		position: "absolute",
-		left: 0,
-		right: 0,
-		bottom: 0,
-		alignItems: "center",
-		// Mismo aire (8) entre botones, arriba y abajo.
-		paddingHorizontal: Spacing.md,
-		paddingTop: Spacing.sm,
-		gap: Spacing.sm,
-	},
-	input: {
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-		padding: Spacing.sm,
-		fontSize: FontSize.md,
-	},
 });

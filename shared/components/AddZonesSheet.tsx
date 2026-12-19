@@ -1,3 +1,5 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,8 +13,8 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 interface Props {
 	visible: boolean;
 	onClose: () => void;
-	/** Agrega las zonas elegidas. Devuelve true si salió bien (la hoja se cierra) o false para dejarla abierta. */
-	onAdd: (keys: string[]) => Promise<boolean>;
+	/** Agrega las zonas elegidas. Devuelve true si salió bien (la hoja se cierra) o el mensaje de por qué no. */
+	onAdd: (keys: string[]) => Promise<true | string>;
 	saving?: boolean;
 	/** Zonas marcadas al abrir (p. ej. la de la dirección del usuario). */
 	initial?: string[];
@@ -35,6 +37,7 @@ export const AddZonesSheet = ({ visible, onClose, onAdd, saving, initial, existi
 const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra }: Omit<Props, "visible">) => {
 	const { colors } = useTheme();
 	const [picked, setPicked] = useState<string[]>(initial ?? []);
+	const notice = useNotice();
 	// Lo ya agregado (p. ej. la zona sugerida) no cuenta como nuevo.
 	const fresh = picked.filter((k) => !existing?.includes(k));
 
@@ -51,14 +54,18 @@ const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra }: Omit<
 				<ZoneMultiPicker values={picked} onChange={setPicked} existing={existing} />
 				{renderExtra?.(picked)}
 			</ScrollView>
-			<PrimaryButton
-				title={fresh.length > 1 ? `Agregar ${fresh.length} zonas` : "Agregar"}
-				loading={saving}
-				disabled={fresh.length === 0}
-				onPress={async () => {
-					if (await onAdd(picked)) onClose();
-				}}
-			/>
+			<StickyFooter notice={notice} inset={0} style={{ backgroundColor: colors.surfaceLight }}>
+				<PrimaryButton
+					title={fresh.length > 1 ? `Agregar ${fresh.length} zonas` : "Agregar"}
+					loading={saving}
+					onPress={async () => {
+						if (fresh.length === 0) return notice.show("error", "Elige al menos una zona nueva");
+						const result = await onAdd(picked);
+						if (result === true) onClose();
+						else notice.show("error", result);
+					}}
+				/>
+			</StickyFooter>
 		</View>
 	);
 };

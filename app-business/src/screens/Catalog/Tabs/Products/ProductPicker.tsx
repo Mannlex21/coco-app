@@ -1,3 +1,5 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
+import { SearchInput } from "@coco/shared/components/SearchInput";
 import { useState, useEffect } from "react";
 import {
 	View,
@@ -6,16 +8,14 @@ import {
 	TouchableOpacity,
 	ActivityIndicator,
 } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useProduct } from "@coco/shared/hooks/supabase";
-import { Ionicons } from "@expo/vector-icons";
 import { Product } from "@coco/shared/core/entities/";
 import {
 	FontSize,
 	FontWeight,
-	BorderRadius,
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -40,7 +40,6 @@ export const ProductPicker = () => {
 	const subTextColor = colors.textSecondaryLight;
 	const borderColor = colors.borderLight;
 	const bgApp = colors.backgroundLight;
-	const bgSearchInput = colors.inputBg;
 
 	useEffect(() => {
 		fetchProducts(searchTerm);
@@ -83,11 +82,7 @@ export const ProductPicker = () => {
 					</Text>
 				</View>
 
-				<Ionicons
-					name={isSelected ? "checkbox" : "square-outline"}
-					size={24}
-					color={isSelected ? colors.businessBg : subTextColor}
-				/>
+				<SelectionMark type="check" selected={isSelected} size={24} />
 			</TouchableOpacity>
 		);
 	};
@@ -100,36 +95,14 @@ export const ProductPicker = () => {
 				fontSizeTitle={FontSize.xl}
 			/>
 
-			<View
-				style={[
-					styles.searchContainer,
-					{
-						backgroundColor: bgSearchInput,
-						borderColor: borderColor,
-					},
-				]}
-			>
-				<Ionicons
-					name="search-outline"
-					size={18}
-					color={subTextColor}
-				/>
-				<TextInput
-					style={[styles.searchInput, { color: textColor }]}
-					placeholder="Buscar producto por nombre..."
-					placeholderTextColor={colors.textSecondaryLight}
+			<View style={styles.searchContainer}>
+				<SearchInput
 					value={searchTerm}
 					onChangeText={setSearchTerm}
+					onClear={() => setSearchTerm("")}
+					placeholder="Buscar producto por nombre..."
+					colors={colors}
 				/>
-				{searchTerm.length > 0 && (
-					<TouchableOpacity onPress={() => setSearchTerm("")}>
-						<Ionicons
-							name="close-circle"
-							size={18}
-							color={subTextColor}
-						/>
-					</TouchableOpacity>
-				)}
 			</View>
 
 			<Text style={[styles.headerSub, { color: subTextColor }]}>
@@ -193,19 +166,8 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 	},
 	searchContainer: {
-		flexDirection: "row",
-		alignItems: "center",
 		marginHorizontal: Spacing.md,
 		marginBottom: Spacing.sm,
-		paddingHorizontal: Spacing.md, // Cambiado de 12 a Spacing.md (16)
-		height: 46,
-		borderRadius: BorderRadius.md,
-		borderWidth: StyleSheet.hairlineWidth,
-	},
-	searchInput: {
-		flex: 1,
-		marginLeft: Spacing.sm,
-		fontSize: FontSize.md,
 	},
 	card: {
 		flexDirection: "row",

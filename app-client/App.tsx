@@ -14,6 +14,8 @@ import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { AddressLocatorContext } from "@coco/shared/hooks/useAddressLocator";
 import { useExpoAddressLocator } from "@coco/shared/hooks/useExpoAddressLocator";
+import { AddressMapContext } from "@coco/shared/hooks/useAddressMap";
+import { PinField } from "@coco/shared/components/LocationPinPicker";
 import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
@@ -87,6 +89,7 @@ function AppContent() {
 					<ContextMenuProvider>
 						<DialogProvider>
 							<AddressLocatorContext.Provider value={addressLocator}>
+							<AddressMapContext.Provider value={PinField}>
 								<NavigationContainer theme={CocoAppTheme} linking={LINKING}>
 									{user ? (
 										<MainNavigator />
@@ -97,6 +100,7 @@ function AppContent() {
 										/>
 									)}
 								</NavigationContainer>
+							</AddressMapContext.Provider>
 							</AddressLocatorContext.Provider>
 						</DialogProvider>
 					</ContextMenuProvider>

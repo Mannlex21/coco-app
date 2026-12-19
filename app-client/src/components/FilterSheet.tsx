@@ -1,10 +1,11 @@
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Chip } from "@coco/shared/components/Chip";
+import { StyleSheet, View  } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { BUSINESS_CARD_VIEWS, type BusinessCardView } from "@coco/shared/storefront/BusinessCard";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 interface Props {
@@ -29,21 +30,7 @@ export const FilterSheet = ({ visible, onClose, options, selected, onToggle, onC
 					{options.map((o) => {
 						const active = selected.includes(o.id);
 						return (
-							<TouchableOpacity
-								key={o.id}
-								onPress={() => onToggle(o.id)}
-								style={[styles.chip, { backgroundColor: active ? colors.textPrimaryLight : colors.inputBg }]}
-							>
-								<Text
-									style={{
-										color: active ? colors.backgroundLight : colors.textPrimaryLight,
-										fontSize: FontSize.sm,
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									{o.label}
-								</Text>
-							</TouchableOpacity>
+							<Chip key={o.id} label={o.label} active={active} activeColor={colors.textPrimaryLight} onPress={() => onToggle(o.id)} />
 						);
 					})}
 				</View>
@@ -68,5 +55,4 @@ const styles = StyleSheet.create({
 	},
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
 });

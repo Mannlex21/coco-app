@@ -1,8 +1,10 @@
+import { InputField } from "@coco/shared/components/InputField";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
@@ -33,6 +35,7 @@ export const CounterOfferSheet = ({
 	const { colors } = useTheme();
 	const keys = useFormKeys();
 	const [text, setText] = useState("");
+	const form = useFormErrors();
 
 	useEffect(() => {
 		if (visible) setText("");
@@ -65,21 +68,15 @@ export const CounterOfferSheet = ({
 				>
 					Contraofertar tarifa
 				</Text>
-				<TextInput
+				<InputField
 					value={text}
 					onChangeText={setText}
 					placeholder="Tu tarifa (MXN)"
-					placeholderTextColor={colors.textSecondaryLight}
 					keyboardType="decimal-pad"
 					autoFocus
 					{...keys.last(0)}
-					style={[
-						styles.input,
-						{
-							color: colors.textPrimaryLight,
-							borderColor: colors.borderLight,
-						},
-					]}
+					flush
+					style={{ fontSize: FontSize.lg }}
 				/>
 				<Text
 					style={{
@@ -92,11 +89,10 @@ export const CounterOfferSheet = ({
 				>
 					{hint}
 				</Text>
-				<SheetActions
+				<SheetActions notice={form.notice}
 					onCancel={onCancel}
 					confirmTitle="Enviar propuesta"
-					disabled={!valid}
-					onConfirm={() => onSubmit(amount)}
+					onConfirm={() => (valid ? onSubmit(amount) : form.notice.show("error", text.trim() ? hint : "Escribe tu tarifa"))}
 				/>
 			</View>
 		</AnimatedModal>
@@ -111,10 +107,4 @@ const styles = StyleSheet.create({
 		gap: Spacing.sm,
 	},
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	input: {
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-		padding: Spacing.sm,
-		fontSize: FontSize.lg,
-	},
 });

@@ -1,3 +1,4 @@
+import { Chip } from "@coco/shared/components/Chip";
 import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -74,15 +75,7 @@ export const FilterButton = ({ groups, values, onChange }: Props) => {
 									{(g.defaultValue === undefined ? [{ value: "", label: "Todos" }, ...g.options] : g.options).map((o) => {
 										const on = valueOf(g, draft) === o.value;
 										return (
-											<TouchableOpacity
-												key={o.value || "all"}
-												onPress={() => setDraft((d) => ({ ...d, [g.key]: o.value }))}
-												activeOpacity={0.7}
-												accessibilityState={{ selected: on }}
-												style={[styles.chip, { borderColor: on ? colors.businessBg : colors.borderLight, backgroundColor: on ? colors.businessBg : colors.backgroundLight }]}
-											>
-												<Text style={{ color: on ? colors.textOnPrimary : colors.textPrimaryLight, fontSize: FontSize.sm }}>{o.label}</Text>
-											</TouchableOpacity>
+											<Chip key={o.value || "all"} label={o.label} active={on} onPress={() => setDraft((d) => ({ ...d, [g.key]: o.value }))} />
 										);
 									})}
 								</View>
@@ -120,7 +113,6 @@ const styles = StyleSheet.create({
 	group: { gap: Spacing.xs },
 	groupTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	chip: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, borderRadius: BorderRadius.md, borderWidth: 1 },
 });
 
 /**

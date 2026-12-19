@@ -1,14 +1,10 @@
+import { InputField } from "@coco/shared/components/InputField";
+import { useNotice } from "@coco/shared/components/StickyFooter";
+import { ActionBar } from "@coco/shared/components/ActionBar";
+import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { useIsOwner, usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useState } from "react";
-import {
-	View,
-	Image,
-	StyleSheet,
-	ScrollView,
-	TouchableOpacity,
-	Linking,
-	TextInput,
-} from "react-native";
+import { View, Image, StyleSheet, ScrollView, TouchableOpacity, Linking } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +13,7 @@ import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { NoteButton } from "@coco/shared/components/NoteButton";
 import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
+import { OrderTrackingMap } from "@coco/shared/components/OrderTrackingMap";
 import { whatsappUrl, type MapTarget } from "@coco/shared/utils/maps";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { CASH_PAYMENT_NOTES } from "@coco/shared/constants";
@@ -84,6 +81,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const order = useOrderStore((state) =>
 		state.orders.find((o) => o.id === orderId),
 	);
+	const business = useBusinessStore((state) => state.businesses.find((b) => b.id === order?.businessId));
 	const {
 		loadings,
 		acceptOrder,
@@ -114,12 +112,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [cashReportVisible, setCashReportVisible] = useState(false);
 	const [assignVisible, setAssignVisible] = useState(false);
 	const [pin, setPin] = useState("");
+	const notice = useNotice();
+	const [pinMissing, setPinMissing] = useState(false);
 	const userId = useAppStore((state) => state.user?.id);
 	const [rescheduleVisible, setRescheduleVisible] = useState(false);
 	const [proposeVisible, setProposeVisible] = useState(false);
 	const [finalPriceVisible, setFinalPriceVisible] = useState(false);
 	const [deliveryVisible, setDeliveryVisible] = useState(false);
-	const [ownVisible, setOwnVisible] = useState(false);
 	const [reportVisible, setReportVisible] = useState(false);
 	const [offerVisible, setOfferVisible] = useState(false);
 	const [searchingVisible, setSearchingVisible] = useState(false);
@@ -214,10 +213,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				: "Elige cómo repartirlo: tú mismo, uno de tus repartidores o un repartidor independiente.";
 
 	const missed = isMissedOrder(order);
-	const searchClock = (() => {
-		const total = Math.max(Math.ceil((searchRemaining ?? 0) / 1000), 0);
-		return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-	})();
 	const expired = isPending && remaining !== null && remaining <= 0;
 	// El PIN lo da el cliente al repartidor; si no lo recuerda, el negocio lo libera desde aquí.
 	const pinOnTheWay =
@@ -238,60 +233,18 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		order.status,
 	);
 
-	// Botones de la barra de abajo. Cancelar va con texto en tablet y como ícono en móvil; al lado,
-	// «Repartir» abre la hoja con las formas de repartir el pedido.
+	// Barra de abajo: un botón principal (el siguiente paso) y el resto en «⋯».
 	const canOffer = canAssign && order.status === "accepted" && hasDriver;
-	const showCancel =
-		canCancel && !isService && (canCancelOrders || (isPending && canRespond));
-	const cancelButton = (iconOnly: boolean) =>
-		showCancel ? (
-			<TouchableOpacity
-							style={[
-								styles.cancelButton,
-								iconOnly ? styles.iconOnly : styles.pairItem,
-								{
-									borderColor: colors.error,
-									backgroundColor: colors.surfaceLight,
-								},
-							]}
-							onPress={() => setCancelVisible(true)}
-							disabled={loadings.action}
-							activeOpacity={0.8}
-							accessibilityRole="button"
-							accessibilityLabel={isPending ? "Rechazar pedido" : "Cancelar pedido"}
-						>
-							{!iconOnly ? (
-								<Text
-									style={{
-										color: colors.error,
-										fontWeight: FontWeight.semibold,
-									}}
-								>
-									{isPending ? "Rechazar pedido" : "Cancelar pedido"}
-								</Text>
-							) : (
-								<Ionicons name="close" size={24} color={colors.error} />
-							)}
-			</TouchableOpacity>
-		) : null;
-	// En celular no caben «Liberar pedido» y «Salir a entregar»: un botón abre la hoja con las dos.
-	const ownInSheet = !isTablet && isMine && canAssign && order.status === "assigned";
-	const ownOptions: DeliveryOption[] = [
-		{
-			id: "start",
-			icon: "bicycle-outline",
-			label: "Salir a entregar",
-			description: "Marca el pedido en camino.",
-			onSelect: () => run(() => startOwnDelivery(order.id)),
-		},
-		{
-			id: "release",
-			icon: "swap-horizontal-outline",
-			label: "Liberar pedido",
-			description: "Ya no lo entregas tú: podrás repartirlo de otra forma.",
-			onSelect: () => run(() => releaseDriver(order.id)),
-		},
-	];
+	const releasePin = () =>
+		showDialog({
+			title: "Liberar PIN",
+			message: "El repartidor podrá confirmar la entrega sin el PIN. Hazlo solo si el cliente confirma que recibió su pedido.",
+			type: "options",
+			confirmText: "Liberar",
+			cancelText: "Cancelar",
+			intent: "warning",
+			onConfirm: () => run(() => releaseDeliveryPin(order.id)),
+		});
 	const deliveryOptions: DeliveryOption[] = [
 		...(isOwner && !!userId
 			? [
@@ -648,6 +601,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					{!isPending && (hasDriver || order.servicePlace === "at_client") && (
 						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
 					)}
+					{order.status === "in_transit" && !!order.driverId && order.fulfillment === "delivery" && (
+						<OrderTrackingMap driverId={order.driverId} pickup={business?.location} destination={order.deliveryLocation} />
+					)}
 					{!isPending && <ContactButtons
 						role="business"
 						onRoute={
@@ -908,25 +864,20 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									{`Cobra ${formatMoney(order.total)} en efectivo al entregar.`}
 								</Text>
 								{pinNeeded && (
-									<TextInput
-										value={pin}
-										onChangeText={(t) =>
-											setPin(t.replace(/\D/g, "").slice(0, 4))
-										}
-										placeholder="PIN del cliente (4 dígitos)"
-										placeholderTextColor={colors.textSecondaryLight}
-										keyboardType="number-pad"
-										maxLength={4}
-										{...keys.last(0)}
-										style={{
-											color: colors.textPrimaryLight,
-											borderColor: colors.borderLight,
-											borderWidth: 1,
-											borderRadius: BorderRadius.md,
-											padding: Spacing.md,
-											fontSize: FontSize.md,
-										}}
-									/>
+									<View>
+										<InputField
+											value={pin}
+											onChangeText={(t) =>
+												setPin(t.replace(/\D/g, "").slice(0, 4))
+											}
+											placeholder="PIN del cliente (4 dígitos)"
+											keyboardType="number-pad"
+											maxLength={4}
+											{...keys.last(0)}
+											flush
+											error={pinMissing && pin.length < 4 ? "Escribe el PIN de 4 dígitos" : null}
+										/>
+									</View>
 								)}
 							</>
 						)}
@@ -945,24 +896,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				)}
 			</ScrollView>
 
-			{hasBar && (
-				<View
-					style={[
-						styles.actionBar,
-						// Fondo propio: los botones principales no flotan sobre el contenido que pasa por debajo.
-						{ backgroundColor: colors.backgroundLight, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight },
-						{
-							paddingBottom: insets.bottom + Spacing.sm,
-						},
-					]}
-					onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
-				>
-					{cashDue > 0 && canAdvance && !order.cashReportOpenAt && (
-						<PrimaryButton
-							title="Recibí el efectivo"
-							loading={loadings.action}
-							style={isTablet ? styles.cashButton : undefined}
-							onPress={() =>
+			{hasBar && (() => {
+				const cash = cashDue > 0 && canAdvance && !order.cashReportOpenAt;
+				const loading = loadings.action;
+				const primary = cash
+					? {
+							title: "Recibí el efectivo",
+							loading,
+							onPress: () =>
 								showDialog({
 									title: "Confirmar efectivo",
 									message: `¿Recibiste ${formatMoney(cashDue)} en efectivo del repartidor? Esto cierra la cuenta de este pedido.`,
@@ -971,220 +912,23 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									cancelText: "Cancelar",
 									intent: "primary",
 									onConfirm: () => run(() => confirmCash([order.id])),
-								})
+								}),
+						}
+					: isPending && canRespond
+						? {
+								title: expired ? "Pedido vencido" : isService ? "Confirmar cita" : "Aceptar pedido",
+								disabled: expired || !!order.proposedFor,
+								loading,
+								onPress: () => run(() => acceptOrder(order.id)),
 							}
-						/>
-					)}
-					{hasDeposit && canDeposit && (order.status === "pending" ||
-						order.status === "accepted") && (
-						<TouchableOpacity
-							style={[
-								styles.cancelButton,
-							styles.barItem,
-								{
-								borderColor: colors.businessBg,
-								backgroundColor: colors.surfaceLight,
-							},
-							]}
-							disabled={loadings.action}
-							activeOpacity={0.8}
-							onPress={() =>
-								run(() =>
-									setDepositPaid(
-										order.id,
-										!order.depositPaidAt,
-									),
-								)
-							}
-						>
-							<Text
-								style={{
-									color: colors.businessBg,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								{order.depositPaidAt
-									? "Marcar como no recibido"
-									: `Confirmar ${depositWord} recibido`}
-							</Text>
-						</TouchableOpacity>
-					)}
-					<View style={styles.pairRow}>
-					{canAdvance && order.status === "accepted" && !hasDriver && serviceStarted && (
-						<PrimaryButton
-							title={
-								isService
-									? "Cita realizada"
-									: "Marcar como entregado"
-							}
-							loading={loadings.action}
-							style={styles.pairItem}
-							onPress={() =>
-								isService
-									? order.totalIsEstimate
-										? setFinalPriceVisible(true)
-										: run(() => completeService(order.id))
-									: run(() => completeOrder(order.id))
-							}
-						/>
-					)}
-					{canAdvance && canMarkNoShow && (
-						<TouchableOpacity
-							style={[
-								styles.cancelButton,
-								styles.pairItem,
-								{
-									borderColor: colors.error,
-									backgroundColor: colors.surfaceLight,
-								},
-							]}
-							onPress={() => run(() => markNoShow(order.id))}
-							disabled={loadings.action}
-							activeOpacity={0.8}
-						>
-							<Text
-								style={{
-									color: colors.error,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								No asistió
-							</Text>
-						</TouchableOpacity>
-					)}
-					</View>
-					{isService && !!order.proposedFor && !!order.proposalExpiresAt && (
-						<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
-							{`Esperando que el cliente responda el nuevo horario (${formatAppointment(order.proposedFor, timezone)}) antes de ${formatAppointment(order.proposalExpiresAt, timezone)}. Si no responde, la cita se cancela${order.depositPaidAt || order.depositReportedAt ? " y debes devolver el apartado" : ""}.`}
-						</Text>
-					)}
-					{isService && (
-						<View style={styles.tileRow}>
-							{canRespond && !order.proposedFor && (order.status === "pending" || order.status === "accepted") && (
-								<ActionTile
-									icon="calendar-outline"
-									label="Proponer horario"
-									color={colors.businessBg}
-									disabled={loadings.action}
-									onPress={() => setProposeVisible(true)}
-								/>
-							)}
-							{canRespond && order.status === "accepted" && (
-								<ActionTile
-									icon="swap-horizontal-outline"
-									label="Reprogramar"
-									color={colors.businessBg}
-									disabled={loadings.action}
-									onPress={() => setRescheduleVisible(true)}
-								/>
-							)}
-							{(canCancelOrders || (isPending && canRespond)) && (
-								<ActionTile
-									icon="close-circle-outline"
-									label={isPending ? "Rechazar" : "Cancelar"}
-									color={colors.error}
-									disabled={loadings.action}
-									onPress={() => setCancelVisible(true)}
-								/>
-							)}
-						</View>
-					)}
-					{canOffer && searching && (
-						<View style={[styles.searchClock, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
-							<Ionicons name="timer-outline" size={16} color={colors.textSecondaryLight} />
-							<Text style={{ fontSize: FontSize.sm, color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-								Quedan {searchClock}
-							</Text>
-						</View>
-					)}
-					<View style={styles.pairRow}>
-					{cancelButton(!isTablet)}
-					{canAssign && order.status === "assigned" && !ownInSheet && (isMine ? (
-						<SecondaryButton
-							title="Liberar pedido"
-							disabled={loadings.action}
-							style={styles.pairPrimary}
-							onPress={() => run(() => releaseDriver(order.id))}
-						/>
-					) : (
-						<PrimaryButton
-							title="Liberar repartidor"
-							loading={loadings.action}
-							style={styles.pairPrimary}
-							onPress={() => run(() => releaseDriver(order.id))}
-						/>
-					))}
-					{canOffer && !searching && (
-						<PrimaryButton
-							title="Repartir"
-							disabled={loadings.action}
-							style={styles.pairPrimary}
-							onPress={() => setDeliveryVisible(true)}
-						/>
-					)}
-					{canOffer && searching && (
-						<PrimaryButton
-							title="Buscando repartidor"
-							style={styles.pairPrimary}
-							onPress={() => setSearchingVisible(true)}
-						/>
-					)}
-					{isPending && canRespond && (
-						<PrimaryButton
-							title={
-								expired
-									? "Pedido vencido"
-									: isService
-										? "Confirmar cita"
-										: "Aceptar pedido"
-							}
-							style={styles.pairPrimary}
-							disabled={expired || !!order.proposedFor}
-							loading={loadings.action}
-							onPress={() => run(() => acceptOrder(order.id))}
-						/>
-					)}
-					{canReleasePin && canAdvance && (() => {
-						const releasePin = () =>
-							showDialog({
-								title: "Liberar PIN",
-								message:
-									"El repartidor podrá confirmar la entrega sin el PIN. Hazlo solo si el cliente confirma que recibió su pedido.",
-								type: "options",
-								confirmText: "Liberar",
-								cancelText: "Cancelar",
-								intent: "warning",
-								onConfirm: () => run(() => releaseDeliveryPin(order.id)),
-							});
-						return isMine ? (
-							<SecondaryButton title="Liberar PIN" disabled={loadings.action} style={styles.pairPrimary} onPress={releasePin} />
-						) : (
-							<PrimaryButton title="Liberar PIN" loading={loadings.action} style={styles.pairPrimary} onPress={releasePin} />
-						);
-					})()}
-					{ownInSheet && (
-						<PrimaryButton
-							title="Entregar pedido"
-							loading={loadings.action}
-							style={styles.pairPrimary}
-							onPress={() => setOwnVisible(true)}
-						/>
-					)}
-					{isMine && order.status === "assigned" && !ownInSheet && (
-						<PrimaryButton
-							title="Salir a entregar"
-							loading={loadings.action}
-							style={styles.pairPrimary}
-							onPress={() => run(() => startOwnDelivery(order.id))}
-						/>
-					)}
-					{isMine && order.status === "in_transit" && (
-						<PrimaryButton
-							title="Confirmar entrega"
-							loading={loadings.action}
-							style={styles.pairPrimary}
-							onPress={() =>
-								run(async () => {
+						: isMine && order.status === "in_transit"
+							? {
+									title: "Confirmar entrega",
+									loading,
+									onPress: () =>
+										pinNeeded && pin.length < 4
+											? (setPinMissing(true), notice.show("error", "Escribe el PIN de 4 dígitos"))
+											: run(async () => {
 									const ok = await confirmOwnDelivery(
 										order.id,
 										pinNeeded ? pin : undefined,
@@ -1194,13 +938,72 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 											"El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.",
 										);
 									}
-								})
-							}
-						/>
-					)}
-					</View>
-				</View>
-			)}
+								}),
+								}
+							: isMine && order.status === "assigned"
+								? { title: "Salir a entregar", loading, onPress: () => run(() => startOwnDelivery(order.id)) }
+								: canReleasePin && canAdvance
+									? { title: "Liberar PIN", loading, onPress: releasePin }
+									: canOffer
+										? searching
+											? { title: "Buscando repartidor", onPress: () => setSearchingVisible(true) }
+											: { title: "Repartir", disabled: loading, onPress: () => setDeliveryVisible(true) }
+										: canAdvance && order.status === "accepted" && !hasDriver && serviceStarted
+											? {
+													title: isService ? "Cita realizada" : "Marcar como entregado",
+													loading,
+													onPress: () =>
+														isService
+															? order.totalIsEstimate
+																? setFinalPriceVisible(true)
+																: run(() => completeService(order.id))
+															: run(() => completeOrder(order.id)),
+												}
+											: undefined;
+
+				return (
+					<ActionBar
+						notice={notice}
+						onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+						amount={
+							cash
+								? { label: "Efectivo por recibir", value: formatMoney(cashDue) }
+								: { label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }
+						}
+						deadline={isPending && !order.proposedFor ? order.expiresAt : searching ? order.offerUntil : undefined}
+						primary={primary}
+						actions={[
+							isMine && order.status === "in_transit" && canReleasePin && canAdvance && { label: "Liberar PIN", onPress: releasePin },
+							canAssign && order.status === "assigned" && {
+								label: isMine ? "Liberar pedido" : "Liberar repartidor",
+								onPress: () => run(() => releaseDriver(order.id)),
+							},
+							hasDeposit && canDeposit && (order.status === "pending" || order.status === "accepted") && {
+								label: order.depositPaidAt ? "Marcar como no recibido" : `Confirmar ${depositWord} recibido`,
+								disabled: loading,
+								onPress: () => run(() => setDepositPaid(order.id, !order.depositPaidAt)),
+							},
+							isService && canRespond && !order.proposedFor && (order.status === "pending" || order.status === "accepted") && {
+								label: "Proponer horario",
+								onPress: () => setProposeVisible(true),
+							},
+							isService && canRespond && order.status === "accepted" && { label: "Reprogramar", onPress: () => setRescheduleVisible(true) },
+							canAdvance && canMarkNoShow && { label: "No asistió", negative: true, onPress: () => run(() => markNoShow(order.id)) },
+							canCancel && (canCancelOrders || (isPending && canRespond)) && {
+								label: isPending ? "Rechazar pedido" : "Cancelar pedido",
+								negative: true,
+								onPress: () => setCancelVisible(true),
+							},
+						]}
+					>
+						{isService && !!order.proposedFor && !!order.proposalExpiresAt && (
+							<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
+								{`Esperando que el cliente responda el nuevo horario (${formatAppointment(order.proposedFor, timezone)}) antes de ${formatAppointment(order.proposalExpiresAt, timezone)}. Si no responde, la cita se cancela${order.depositPaidAt || order.depositReportedAt ? " y debes devolver el apartado" : ""}.`}
+							</Text>
+						)}
+					</ActionBar>
+				);
+			})()}
 
 			<ChoiceSheet
 				visible={cashReportVisible}
@@ -1247,12 +1050,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				visible={deliveryVisible}
 				options={deliveryOptions}
 				onClose={() => setDeliveryVisible(false)}
-			/>
-			<DeliveryOptionsSheet
-				visible={ownVisible}
-				title="Tu entrega"
-				options={ownOptions}
-				onClose={() => setOwnVisible(false)}
 			/>
 			<MapPickerSheet
 				target={routeTo}
@@ -1407,7 +1204,6 @@ const AmountRow = ({
 );
 
 const styles = StyleSheet.create({
-	cashButton: { width: 260 },
 	flex: { flex: 1 },
 	content: { padding: Spacing.md, gap: Spacing.md },
 	statusRow: {
@@ -1440,18 +1236,6 @@ const styles = StyleSheet.create({
 	qty: { fontSize: FontSize.md, fontWeight: FontWeight.bold, minWidth: 28 },
 	amountRow: { flexDirection: "row", justifyContent: "space-between" },
 	divider: { height: StyleSheet.hairlineWidth },
-	actionBar: {
-		position: "absolute",
-		left: 0,
-		right: 0,
-		bottom: 0,
-		// Mismo aire (8) entre botones, arriba y abajo.
-		paddingHorizontal: Spacing.md,
-		paddingTop: Spacing.sm,
-		gap: Spacing.sm,
-		alignItems: "center",
-	},
-	tileRow: { flexDirection: "row", gap: Spacing.sm, width: "100%", maxWidth: 420 },
 	pairRow: { flexDirection: "row", justifyContent: "center", alignSelf: "center", gap: Spacing.sm, width: "100%", maxWidth: 420 },
 	headerButton: {
 		height: 44,
@@ -1463,70 +1247,5 @@ const styles = StyleSheet.create({
 		gap: 8,
 	},
 	headerButtonWide: { width: "auto", paddingHorizontal: Spacing.md },
-	iconOnly: { width: 48, minHeight: 48, justifyContent: "center" },
-	pairItem: { flex: 1 },
 	pairPrimary: { flex: 1, width: "auto" },
-	barItem: { width: "100%", maxWidth: 420 },
-	searchClock: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 4,
-		paddingHorizontal: Spacing.md,
-		paddingVertical: Spacing.xs,
-		borderRadius: BorderRadius.md,
-		borderWidth: 1,
-	},
-	tile: {
-		flex: 1,
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 2,
-		minHeight: 58,
-		paddingVertical: Spacing.sm,
-		paddingHorizontal: Spacing.xs,
-		borderRadius: BorderRadius.md,
-		borderWidth: 1,
-	},
-	cancelButton: {
-		alignItems: "center",
-		paddingVertical: Spacing.sm + 4,
-		borderRadius: BorderRadius.md,
-		borderWidth: 1,
-	},
 });
-
-/** Acción secundaria compacta: icono y texto corto, para que varias quepan en una sola fila. */
-const ActionTile = ({
-	icon,
-	label,
-	color,
-	onPress,
-	disabled,
-}: {
-	icon: React.ComponentProps<typeof Ionicons>["name"];
-	label: string;
-	color: string;
-	onPress: () => void;
-	disabled?: boolean;
-}) => {
-	const { colors } = useTheme();
-	return (
-	<TouchableOpacity
-		style={[
-			styles.tile,
-			{ borderColor: color, backgroundColor: colors.surfaceLight },
-			disabled && { opacity: 0.6 },
-		]}
-		onPress={onPress}
-		disabled={disabled}
-		activeOpacity={0.8}
-		accessibilityRole="button"
-		accessibilityLabel={label}
-	>
-		<Ionicons name={icon} size={20} color={color} />
-		<Text style={{ color, fontWeight: FontWeight.semibold, fontSize: FontSize.sm, textAlign: "center" }} numberOfLines={2}>
-			{label}
-		</Text>
-	</TouchableOpacity>
-	);
-};

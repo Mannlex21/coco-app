@@ -1,3 +1,6 @@
+import { SelectionMark } from "@coco/shared/components/OptionRow";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -63,6 +66,7 @@ const DriverSheet = ({
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [choice, setChoice] = useState<string | null>(null);
+	const form = useFormErrors();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -111,16 +115,13 @@ const DriverSheet = ({
 						</Text>
 					))}
 				</View>
-				<Ionicons
-					name={selected ? "radio-button-on" : "radio-button-off"}
-					size={22}
-					color={selected ? colors.businessBg : colors.textSecondaryLight}
-				/>
+				<SelectionMark type="radio" selected={selected} />
 			</TouchableOpacity>
 		);
 	};
 
 	// «El que tenga menos pedidos» solo tiene sentido si hay con quién comparar.
+	const { errorOf, validate } = form.check({ driver: !choice && "Elige un repartidor" });
 	const canPickLeastBusy = drivers.filter((d) => d.onShift).length > 1;
 
 	return (
@@ -167,13 +168,13 @@ const DriverSheet = ({
 				</ScrollView>
 			)}
 
-			<SheetActions
+			<FieldError flush message={errorOf("driver")} />
+			<SheetActions notice={form.notice}
 				cancelTitle="Cancelar"
 				confirmTitle="Asignar"
 				loading={assigning}
-				disabled={!choice}
 				onCancel={onClose}
-				onConfirm={() => choice && onAssign(choice)}
+				onConfirm={() => validate() && choice && onAssign(choice)}
 			/>
 		</View>
 	);

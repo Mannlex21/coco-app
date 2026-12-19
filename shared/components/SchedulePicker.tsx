@@ -1,3 +1,4 @@
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -34,6 +35,7 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 	const maxHeight = useWindowDimensions().height * 0.9;
 	const [day, setDay] = useState<Date | null>(null);
 	const [slot, setSlot] = useState<Date | null>(null);
+	const notice = useNotice();
 	// Unos minutos de colchón: entre elegir y confirmar pasa tiempo y la base exige la anticipación completa.
 	const earliest = new Date(Date.now() + leadHours * 3_600_000 + 10 * 60_000);
 	// El calendario entrega una fecha local: se toma su día calendario y se ubica en la zona del negocio.
@@ -77,7 +79,7 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 					</>
 				)}
 			</ScrollView>
-			<SheetActions onCancel={onClose} confirmTitle="Confirmar" disabled={!slot} onConfirm={() => slot && onPick(slot)} />
+			<SheetActions onCancel={onClose} confirmTitle="Confirmar" notice={notice} onConfirm={() => (slot ? onPick(slot) : notice.show("error", day ? "Elige la hora" : "Elige el día y la hora"))} />
 		</View>
 	);
 };

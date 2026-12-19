@@ -1,3 +1,4 @@
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import React, { useState, useEffect } from "react";
 import {
@@ -32,6 +33,7 @@ export const UserSetupScreen = () => {
 	const saveClearance = useSaveButtonClearance();
 	const navigation = useNavigation();
 	const { showDialog } = useDialog();
+	const validation = useFormErrors();
 	const { updateProfile } = useUser();
 	// Cuenta solo de Google: sin contraseña de Coco, la pestaña Seguridad (solo «Contraseña») no se muestra.
 	const hasPassword = useHasPassword();
@@ -101,10 +103,10 @@ export const UserSetupScreen = () => {
 		// Colapsa espacios, tabs y saltos de línea (p. ej. pegados) en un solo espacio.
 		const name = form.name.replace(/\s+/g, " ").trim();
 		const found: typeof errors = {};
-		if (!name) found.name = "El nombre no puede estar vacío.";
-		if (phoneDigits.length > 0 && phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos, sin lada del país.";
+		if (!name) found.name = "Escribe tu nombre";
+		if (phoneDigits.length > 0 && phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos";
 		setErrors(found);
-		if (found.name || found.phone) return;
+		if (!validation.report(found)) return;
 
 		setIsSaving(true);
 		try {
@@ -120,19 +122,11 @@ export const UserSetupScreen = () => {
 				navigation.goBack();
 			} else {
 				// Si falló la foto se queda en la pantalla con los datos escritos para reintentar.
-				showDialog({
-					title: response.imageError ? "No se pudo subir la foto" : "Error",
-					message: response.imageError ?? "No se pudo actualizar el perfil.",
-					type: "info",
-				});
+				validation.notice.show("error", response.imageError ?? "No se pudo actualizar el perfil.");
 			}
 		} catch (error) {
 			console.log(error);
-			showDialog({
-				title: "Error inesperado",
-				message: "Ocurrió un error al intentar guardar los datos.",
-				type: "info",
-			});
+			validation.notice.show("error", "No se pudieron guardar los datos. Inténtalo de nuevo.");
 		} finally {
 			setIsSaving(false);
 			setIsUploadingImage(false);
@@ -332,7 +326,7 @@ export const UserSetupScreen = () => {
 				{tab === "privacy" && renderPrivacy()}
 			</ScrollView>
 			{tab === "personal" && (
-				<FloatingSaveButton
+				<FloatingSaveButton notice={validation.notice}
 					title="Guardar Cambios"
 					onPress={handleSave}
 					loading={isSaving || isUploadingImage}

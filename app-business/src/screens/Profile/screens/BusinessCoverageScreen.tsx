@@ -1,3 +1,4 @@
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -41,6 +42,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	const { updateBusiness } = useBusiness();
 	const { showDialog } = useDialog();
 	const keys = useFormKeys();
+	const notice = useNotice();
 	const [ownKey, setOwnKey] = useState<string | null>(null);
 	const [ownMode, setOwnMode] = useState(false);
 	const [ownCost, setOwnCost] = useState(0);
@@ -85,26 +87,19 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	}, [load]);
 
 	/** Agrega las zonas elegidas en la hoja; true si salió bien (la hoja se cierra). */
-	const add = async (picked: string[]): Promise<boolean> => {
-		if (picked.length === 0) return false;
+	const add = async (picked: string[]): Promise<true | string> => {
+		if (picked.length === 0) return "Elige al menos una zona";
 		// Las que ya atiende se omiten: elegir «Todas» no obliga a quitar antes las que ya tiene.
 		const fresh = picked.filter((key) => !rows.some((r) => r.key === key));
-		if (fresh.length === 0) {
-			return showDialog({
-				title: "Ya las atiendes",
-				message: picked.length === 1 ? `${zoneLabel(picked[0])} ya está en tu lista.` : "Esas zonas ya están en tu lista.",
-				intent: "info",
-			}), false;
-		}
-		// El mismo costo de envío para todas las que se agregan juntas (después se cambia por zona).
+		if (fresh.length === 0) return "Esas zonas ya están en tu lista";
 		const cost = ownMode ? parseCost(newCost) : null;
-		if (ownMode && cost === null) return setNewCostError(COST_ERROR), false;
+		if (ownMode && cost === null) return setNewCostError(COST_ERROR), COST_ERROR;
 		setSaving(true);
 		const { error } = await supabase
 			.from("business_coverage")
 			.insert(fresh.map((key) => ({ business_id: business.id, municipality_key: key, delivery_cost: cost })));
 		setSaving(false);
-		if (error) return showDialog({ title: "No se pudo agregar", message: error.message, intent: "error" }), false;
+		if (error) return error.message;
 		setNewCost("");
 		setRows((r) => [...r, ...fresh.map((key) => ({ key, cost }))]);
 		return true;
@@ -123,7 +118,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 					.delete()
 					.eq("business_id", business.id)
 					.eq("municipality_key", key);
-				if (error) return showDialog({ title: "No se pudo quitar", message: error.message, intent: "error" });
+				if (error) return notice.show("error", error.message);
 				setRows((r) => r.filter((x) => x.key !== key));
 			},
 		});
@@ -155,7 +150,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 			}
 			setEditing(null);
 		} catch (e: any) {
-			showDialog({ title: "No se pudo guardar", message: e?.message ?? "Inténtalo de nuevo.", intent: "error" });
+			notice.show("error", e?.message ?? "No se pudo guardar. Inténtalo de nuevo.");
 		} finally {
 			setSaving(false);
 		}
@@ -262,7 +257,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 					})}
 				</KeyboardAwareScrollView>
 			)}
-			{!loading && <FloatingSaveButton title="Agregar zonas" onPress={() => setAdding(true)} />}
+			{!loading && <FloatingSaveButton notice={notice} title="Agregar zonas" onPress={() => setAdding(true)} />}
 			<AddZonesSheet
 				visible={adding}
 				onClose={() => setAdding(false)}

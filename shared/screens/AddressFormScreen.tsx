@@ -1,5 +1,8 @@
+import { Chip } from "@coco/shared/components/Chip";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { Text } from "@coco/shared/components/Typography";
@@ -9,11 +12,26 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
-import { AddressField, AddressParts, emptyAddress, mergeDetected, partsFromPlace, validateAddressFields } from "@coco/shared/utils/address";
+import { AddressField, AddressParts, emptyAddress, formatAddress, mergeDetected, partsFromPlace, validateAddressFields } from "@coco/shared/utils/address";
 import { useAddressLocator } from "@coco/shared/hooks/useAddressLocator";
+import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
+import { isValidGeo } from "@coco/shared/utils/maps";
 import { SavedAddress, useAddresses } from "@coco/shared/hooks/useAddresses";
 
 const PRESETS = ["Casa", "Trabajo", "Otra"];
+const PRESET_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+	Casa: "home-outline",
+	Trabajo: "briefcase-outline",
+	Otra: "location-outline",
+};
+const PLACE_TYPES = [
+	["house", "Casa"],
+	["apartment", "Departamento"],
+	["office", "Oficina"],
+	["other", "Otro"],
+];
+/** Lo que define dónde queda: si cambia, el punto marcado en el mapa ya no vale. */
+const placeOf = (p: AddressParts) => [p.state, p.municipality, p.postalCode, p.locality, p.street, p.extNumber].join("|");
 
 interface EditorProps {
 	editing?: SavedAddress;
@@ -22,12 +40,16 @@ interface EditorProps {
 	onSaved: () => void;
 }
 
-/** Nombre + campos de la dirección + Guardar. Lo usan el formulario de dirección y la dirección obligatoria. */
+/**
+ * Nombre + campos de la dirección + Guardar. Lo usan el formulario de dirección y la dirección obligatoria.
+ * Con mapa (useAddressMap) va por pasos: campos → detalles con el pin (PinField).
+ */
 export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
 	const bottomInset = useTabBarBottom();
 	const { showDialog } = useDialog();
+	const validation = useFormErrors();
 	const { add, update } = useAddresses();
 	// Solo el cliente provee ubicación: sin ella el formulario es el de siempre.
 	const locator = useAddressLocator();
@@ -40,6 +62,26 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const [parts, setParts] = useState<AddressParts>(editing?.parts ?? emptyAddress());
 	const [saving, setSaving] = useState(false);
 	const keys = useFormKeys();
+	const PinField = useAddressMap();
+	const [step, setStep] = useState<"form" | "details">("form");
+	/** Punto del mapa. Solo lo marca la persona (o su ubicación). */
+	const [pin, setPin] = useState(isValidGeo(editing?.location) ? editing.location : null);
+
+	const changeParts = (next: AddressParts) => {
+		if (placeOf(next) !== placeOf(parts)) setPin(null);
+		setParts(next);
+		setFieldErrors({});
+	};
+
+	// El botón «atrás» del teléfono regresa un paso.
+	useEffect(() => {
+		if (!PinField || step === "form") return;
+		const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+			setStep("form");
+			return true;
+		});
+		return () => sub.remove();
+	}, [PinField, step]);
 
 	const name = preset === "Otra" ? customName.trim() : preset;
 	const [nameError, setNameError] = useState<string | undefined>();
@@ -118,89 +160,135 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 
 	const save = async () => {
 		const found = validateAddressFields(parts);
+		const location = PinField ? (pin ?? { lat: 0, lng: 0 }) : (coords.current ?? undefined);
 		const nameProblem = name.length < 2 ? "Escribe un nombre para la dirección." : undefined;
 		setNameError(nameProblem);
 		setFieldErrors(found);
-		if (nameProblem || Object.keys(found).length > 0) return;
+		if (!validation.report({ name: nameProblem, ...found })) return;
 		setSaving(true);
 		try {
-			if (editing) await update(editing.id, name, parts, coords.current ?? undefined);
-			else await add(name, parts, coords.current ?? undefined);
+			if (editing) await update(editing.id, name, parts, location);
+			else await add(name, parts, location);
 			onSaved();
 		} catch (err: any) {
-			showDialog({ title: "No se pudo guardar", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
+			validation.notice.show("error", err?.message ?? "No se pudo guardar. Inténtalo de nuevo.");
 		} finally {
 			setSaving(false);
 		}
 	};
 
+	const chips = (options: string[][], value: string, onPick: (v: string) => void, icons?: typeof PRESET_ICONS) => (
+		<View style={styles.chips}>
+			{options.map(([id, text]) => (
+				<Chip key={id} label={text} icon={icons?.[id]} active={id === value} activeColor={accent} onPress={() => onPick(id)} />
+			))}
+		</View>
+	);
+
+	const labelChoice = (
+		<>
+			{chips(PRESETS.map((p) => [p, p]), preset, setPreset, PinField ? PRESET_ICONS : undefined)}
+			{preset === "Otra" && (
+				<InputField
+					label="Nombre"
+					value={customName}
+					onChangeText={(v) => {
+						setCustomName(v);
+						setNameError(undefined);
+					}}
+					placeholder="Ej. Casa de mamá"
+					maxLength={30}
+					error={nameError}
+					{...keys.next(0)}
+				/>
+			)}
+		</>
+	);
+
+	const locateButton = locator && (
+		<TouchableOpacity
+			style={[styles.locate, { borderColor: accent, backgroundColor: colors.surfaceLight }]}
+			onPress={() => void detect(true)}
+			disabled={locating || saving}
+			activeOpacity={0.8}
+			accessibilityRole="button"
+			accessibilityLabel="Usar mi ubicación"
+		>
+			{locating ? <ActivityIndicator color={accent} /> : <Ionicons name="locate-outline" size={24} color={accent} />}
+		</TouchableOpacity>
+	);
+
+	const backButton = () => (
+		<TouchableOpacity
+			style={[styles.locate, { borderColor: accent, backgroundColor: colors.surfaceLight }]}
+			onPress={() => setStep("form")}
+			disabled={saving}
+			accessibilityRole="button"
+			accessibilityLabel="Atrás"
+		>
+			<Ionicons name="arrow-back" size={24} color={accent} />
+		</TouchableOpacity>
+	);
+
+	const footer = (children: ReactNode) => (
+		<StickyFooter notice={validation.notice} style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
+			<View style={styles.footerRow}>{children}</View>
+		</StickyFooter>
+	);
+
+	const saveButton = <PrimaryButton title="Guardar dirección" loading={saving} onPress={save} style={styles.save} />;
+
+	const openMap = () => {
+		const found = validateAddressFields(parts);
+		setFieldErrors(found);
+		if (validation.report(found)) setStep("details");
+	};
+
+	const details = !!PinField && step === "details";
+
 	return (
 		<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-				{intro}
-				<View style={styles.chips}>
-					{PRESETS.map((p) => (
-						<TouchableOpacity
-							key={p}
-							onPress={() => setPreset(p)}
-							style={[styles.chip, { backgroundColor: p === preset ? accent : colors.inputBg }]}
-						>
-							<Text
-								style={{
-									color: p === preset ? colors.textOnPrimary : colors.textPrimaryLight,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								{p}
-							</Text>
-						</TouchableOpacity>
-					))}
-				</View>
-				{preset === "Otra" && (
-					<InputField
-						label="Nombre"
-						value={customName}
-						onChangeText={(v) => {
-							setCustomName(v);
-							setNameError(undefined);
-						}}
-						placeholder="Ej. Casa de mamá"
-						maxLength={30}
-						error={nameError}
-						{...keys.next(0)}
-					/>
+				{details ? (
+					<>
+						<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} />
+						<Text style={[styles.address, { color: colors.textPrimaryLight }]}>{formatAddress({ ...parts, notes: "" })}</Text>
+						<Text style={[styles.heading, { color: colors.textSecondaryLight }]}>Tipo de lugar</Text>
+						{chips(PLACE_TYPES, parts.placeType, (placeType) => setParts({ ...parts, placeType }))}
+						<InputField
+							label="Instrucciones para el repartidor (opcional)"
+							placeholder="Ej. Portón azul, tocar el timbre"
+							value={parts.notes}
+							onChangeText={(notes) => setParts({ ...parts, notes })}
+							{...keys.field(5)}
+							multiline
+							maxLength={100}
+							editable={!saving}
+						/>
+						<Text style={[styles.heading, { color: colors.textSecondaryLight }]}>Etiqueta</Text>
+						{labelChoice}
+					</>
+				) : (
+					<>
+						{intro}
+						{!PinField && labelChoice}
+						<AddressFields value={parts} onChange={changeParts} errors={fieldErrors} editable={!saving} hideNotes={!!PinField} />
+					</>
 				)}
-				<AddressFields
-					value={parts}
-					onChange={(v) => {
-						setParts(v);
-						setFieldErrors({});
-					}}
-					errors={fieldErrors}
-					editable={!saving}
-				/>
 			</ScrollView>
-			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
-				<View style={styles.footerRow}>
-					{locator && (
-						<TouchableOpacity
-							style={[styles.locate, { borderColor: accent, backgroundColor: colors.surfaceLight }]}
-							onPress={() => void detect(true)}
-							disabled={locating || saving}
-							activeOpacity={0.8}
-							accessibilityRole="button"
-							accessibilityLabel="Usar mi ubicación"
-						>
-							{locating ? (
-								<ActivityIndicator color={accent} />
-							) : (
-								<Ionicons name="locate-outline" size={24} color={accent} />
-							)}
-						</TouchableOpacity>
-					)}
-					<PrimaryButton title="Guardar dirección" loading={saving} onPress={save} style={styles.save} />
-				</View>
-			</View>
+			{footer(
+				details ? (
+					<>
+						{backButton()}
+						{saveButton}
+					</>
+				) : (
+					<>
+						{locateButton}
+						{PinField ? <PrimaryButton title="Continuar" onPress={openMap} style={styles.save} /> : saveButton}
+					</>
+				),
+			)}
 		</KeyboardAvoidingView>
 	);
 };
@@ -226,9 +314,12 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md },
 	chips: { flexDirection: "row", gap: Spacing.sm, marginBottom: Spacing.xs, marginLeft: 5 },
-	chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.md },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
 	footerRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
 	locate: { width: 48, minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	save: { flex: 1, width: "auto", maxWidth: 420 },
+	address: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold, lineHeight: 24, marginHorizontal: 5, marginTop: Spacing.md, marginBottom: Spacing.sm },
+	editPin: { position: "absolute", bottom: Spacing.sm, alignSelf: "center", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: 999, elevation: 3 },
+	// Igual que las etiquetas de los campos (InputField).
+	heading: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginHorizontal: 5, marginTop: 10, marginBottom: 6 },
 });

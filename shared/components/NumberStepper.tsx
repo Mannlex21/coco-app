@@ -1,13 +1,11 @@
+import { Stepper } from "@coco/shared/components/Stepper";
 import {
 	View,
 	StyleSheet,
-	TouchableOpacity,
 	ViewStyle,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import {
 	BorderRadius,
 	FontSize,
@@ -39,21 +37,6 @@ export const NumberStepper = ({
 	style,
 }: Props) => {
 	const { colors } = useTheme();
-	const accent = useRoleColor();
-
-	const button = (icon: "remove" | "add", next: number, off: boolean) => (
-		<TouchableOpacity
-			onPress={() => onChange(next)}
-			disabled={off || disabled}
-			style={[
-				styles.button,
-				{ borderColor: accent, opacity: off || disabled ? 0.35 : 1 },
-			]}
-			hitSlop={6}
-		>
-			<Ionicons name={icon} size={20} color={accent} />
-		</TouchableOpacity>
-	);
 
 	return (
 		<View
@@ -76,13 +59,14 @@ export const NumberStepper = ({
 					</Text>
 				) : null}
 			</View>
-			<View style={styles.controls}>
-				{button("remove", value - 1, value <= min)}
-				<Text style={[styles.value, { color: colors.textPrimaryLight }]}>
-					{value}
-				</Text>
-				{button("add", value + 1, value >= max)}
-			</View>
+			<Stepper
+				value={value}
+				onMinus={() => onChange(value - 1)}
+				onPlus={() => onChange(value + 1)}
+				minusDisabled={value <= min}
+				plusDisabled={value >= max}
+				disabled={disabled}
+			/>
 		</View>
 	);
 };
@@ -99,19 +83,4 @@ const styles = StyleSheet.create({
 	},
 	label: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 	description: { fontSize: FontSize.sm, marginTop: 2 },
-	controls: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-	button: {
-		width: 34,
-		height: 34,
-		borderRadius: BorderRadius.full,
-		borderWidth: 1.5,
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	value: {
-		minWidth: 24,
-		textAlign: "center",
-		fontSize: FontSize.lg,
-		fontWeight: FontWeight.bold,
-	},
 });

@@ -1,5 +1,6 @@
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import React, { useEffect, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Switch, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, View  } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
@@ -447,10 +448,9 @@ const ClientReports = ({ onChanged }: { onChanged: () => void }) => {
 			{/* Un interruptor y no una segunda lista de pestañas: ya hay una arriba (Negocios / Reembolsos / …). */}
 			<View style={styles.switchRow}>
 				<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>Incluir ya resueltos</Text>
-				<Switch
+				<AppSwitch
 					value={showAll}
 					onValueChange={setShowAll}
-					trackColor={{ true: colors.textPrimaryLight }}
 				/>
 			</View>
 			<PagedCards
@@ -571,7 +571,7 @@ const CashReports = ({ onChanged }: { onChanged: () => void }) => {
 		<>
 			<View style={styles.switchRow}>
 				<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>Incluir ya resueltos</Text>
-				<Switch value={showAll} onValueChange={setShowAll} trackColor={{ true: colors.textPrimaryLight }} />
+				<AppSwitch value={showAll} onValueChange={setShowAll} />
 			</View>
 			<PagedCards
 				list={list}

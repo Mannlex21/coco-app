@@ -1,3 +1,4 @@
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import {
 	View,
@@ -31,6 +32,8 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 	const [value, setValue] = useState(String(estimate));
 	const amount = Number(value);
 	const valid = value.trim() !== "" && !Number.isNaN(amount) && amount >= 0;
+	const form = useFormErrors();
+	const { errorOf, validate } = form.check({ amount: !valid && "Escribe un monto de 0 o más" });
 
 	return (
 		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
@@ -44,18 +47,17 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 				value={value}
 				keyboardType="numeric"
 				maxLength={9}
-				error={value.trim() !== "" && !valid ? "Escribe un monto de 0 o más." : undefined}
+				error={errorOf("amount")}
 				onChangeText={(v) => setValue(v.replace(/[^0-9.]/g, ""))}
 				editable={!loading}
 				showLabel
 				{...keys.last(0)}
 			/>
-			<SheetActions
+			<SheetActions notice={form.notice}
 				onCancel={onClose}
 				confirmTitle="Cerrar cita"
-				disabled={!valid}
 				loading={loading}
-				onConfirm={() => valid && onConfirm(amount)}
+				onConfirm={() => validate() && onConfirm(amount)}
 			/>
 		</View>
 	);

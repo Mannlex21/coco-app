@@ -1,10 +1,13 @@
+import { Stepper } from "@coco/shared/components/Stepper";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { amountLabel, attachmentTitle } from "@coco/shared/core/productOptions";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -55,6 +58,8 @@ export const ProductDetailScreen = () => {
 		editing ? { modifiers: editing.modifiers, note: editing.note ?? "", variantId: editing.variantId } : undefined,
 	);
 	const selection = useProductSelection(product, initial);
+	const notice = useNotice();
+	const [errorAt, setErrorAt] = useState(0);
 	const [chosen, setQuantity] = useState(editing?.quantity ?? 1);
 	const [files, setFiles] = useState(editing?.attachments ?? []);
 	const productCart = useAppStore((s) => s.cart);
@@ -116,93 +121,71 @@ export const ProductDetailScreen = () => {
 		const total = cartItemUnitPrice(item()) * quantity;
 		// Sin ningún archivo un producto que lo exige no puede quedarse en el carrito: el botón lo quita.
 		const removing = !!editing && !!asked && product.attachmentRequired && files.length === 0;
-		const submit = () =>
+		const add = () =>
 			removing
 				? (useAppStore.getState().removeFromCart(editing.lineId), goBack())
 				: editing
 				? (useAppStore.getState().replaceCartLine(editing.lineId, item()), goBack())
 				: addToCart(item(), goBack);
+		const submit = () => {
+			if (removing || canAdd) return add();
+			setErrorAt(Date.now());
+			notice.show("error", blocked ?? problem ?? (quantity < 1 ? "Elige la cantidad" : `Máximo ${maxQty}`));
+		};
 
 		footer = (
-			<View
-				style={[
-					styles.footer,
-					{
-						backgroundColor: colors.surfaceLight,
-						borderTopColor: colors.borderLight,
-						paddingBottom: Math.max(bottom, Spacing.md),
-					},
-				]}
-			>
-				<View style={styles.footerContent}>
-				{!blocked && !removing && (!!problem || quantity > maxQty || product.saleUnit !== "piece") && (
-					<Text style={{ color: problem || quantity > maxQty ? colors.warning : colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
-						{problem ??
-							(quantity > maxQty
-								? `Máximo ${maxQty}`
-								: `Total: ${amountLabel(product.saleUnit, quantity * product.unitStep)}`)}
-					</Text>
-				)}
-				<View style={styles.footerRow}>
-					{removing ? null : counted ? (
-						<View style={[styles.stepper, styles.total, { backgroundColor: colors.inputBg }]}>
-							<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
-							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{countBy === "page" ? "hojas" : "pzas"}</Text>
-						</View>
-					) : (
-					<View style={[styles.stepper, { backgroundColor: colors.inputBg }]}>
-						<TouchableOpacity
-							onPress={() => setQuantity((q) => Math.max(1, q - 1))}
-							style={styles.stepBtn}
-							hitSlop={6}
-							accessibilityLabel="Quitar uno"
-						>
-							<Ionicons name="remove" size={20} color={colors.textPrimaryLight} />
-						</TouchableOpacity>
-						{/* Se puede teclear la cantidad (mayoreo). */}
-						<TextInput
-							value={quantity ? String(quantity) : ""}
-							onChangeText={(t) => setQuantity(Number(t.replace(/\D/g, "")))}
-							onEndEditing={() => setQuantity((q) => Math.min(Math.max(q, 1), Math.max(maxQty, 1)))}
-							keyboardType="number-pad"
-							maxLength={4}
-							selectTextOnFocus
-							style={[styles.qty, { color: colors.textPrimaryLight }]}
-							accessibilityLabel="Cantidad"
+			<StickyFooter notice={notice} style={{ backgroundColor: colors.surfaceLight }}>
+				<View
+					style={[
+						styles.footer,
+						{
+							backgroundColor: colors.surfaceLight,
+							borderTopColor: colors.borderLight,
+							paddingBottom: Math.max(bottom, Spacing.md),
+						},
+					]}
+				>
+					<View style={styles.footerContent}>
+					{!blocked && !removing && (quantity > maxQty || product.saleUnit !== "piece") && (
+						<Text style={{ color: quantity > maxQty ? colors.warning : colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
+							{quantity > maxQty ? `Máximo ${maxQty}` : `Total: ${amountLabel(product.saleUnit, quantity * product.unitStep)}`}
+						</Text>
+					)}
+					<View style={styles.footerRow}>
+						{removing ? null : counted ? (
+							<View style={[styles.stepper, styles.total, { backgroundColor: colors.inputBg }]}>
+								<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
+								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{countBy === "page" ? "hojas" : "pzas"}</Text>
+							</View>
+						) : (
+						<Stepper
+							value={quantity}
+							onMinus={() => setQuantity((q) => Math.max(1, q - 1))}
+							onPlus={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+							plusDisabled={quantity >= maxQty}
+							onType={setQuantity}
+							onEndTyping={() => setQuantity((q) => Math.min(Math.max(q, 1), Math.max(maxQty, 1)))}
 						/>
+						)}
 						<TouchableOpacity
-							onPress={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-							style={styles.stepBtn}
-							disabled={quantity >= maxQty}
-							hitSlop={6}
-							accessibilityLabel="Agregar uno"
+							style={[styles.addBtn, { backgroundColor: removing ? colors.error : colors.clientBg }]}
+							onPress={submit}
+							activeOpacity={0.8}
 						>
-							<Ionicons
-								name="add"
-								size={20}
-								color={quantity >= maxQty ? colors.borderLight : colors.textPrimaryLight}
-							/>
+							<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
+								{removing ? "Quitar del carrito" : (blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(total)}`)}
+							</Text>
 						</TouchableOpacity>
 					</View>
-					)}
-					<TouchableOpacity
-						style={[styles.addBtn, { backgroundColor: removing ? colors.error : colors.clientBg }, !canAdd && !removing && { opacity: 0.5 }]}
-						onPress={submit}
-						disabled={!canAdd && !removing}
-						activeOpacity={0.8}
-					>
-						<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
-							{removing ? "Quitar del carrito" : (blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(total)}`)}
-						</Text>
-					</TouchableOpacity>
+					</View>
 				</View>
-				</View>
-			</View>
+			</StickyFooter>
 		);
 	}
 
 	return (
 		<ProductDetailView
+			errorAt={errorAt}
 			business={business}
 			product={product}
 			crossSells={crossSells}
@@ -217,7 +200,10 @@ export const ProductDetailScreen = () => {
 			footer={footer}
 			attachmentSlot={
 				product && asked ? (
-					<AttachmentPicker title={asked} countBy={countBy} required={product.attachmentRequired} files={files} onChange={setFiles} reusable={reusable} />
+					<View>
+						<AttachmentPicker title={asked} countBy={countBy} required={product.attachmentRequired} files={files} onChange={setFiles} reusable={reusable} />
+						<FieldError flush message={errorAt ? (product.attachmentRequired && files.length === 0 ? `Adjunta: ${asked}` : unread ? `Escribe las páginas de «${unread.name}»` : null) : null} />
+					</View>
 				) : undefined
 			}
 		/>
@@ -233,7 +219,6 @@ const styles = StyleSheet.create({
 	// Misma altura que el botón de agregar (addBtn).
 	stepper: { flexDirection: "row", alignItems: "center", height: 48, gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
 	total: { paddingHorizontal: Spacing.md },
-	stepBtn: { padding: Spacing.xs },
 	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, minWidth: 36, padding: 0, textAlign: "center" },
 	addBtn: { flex: 1, height: 48, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 });

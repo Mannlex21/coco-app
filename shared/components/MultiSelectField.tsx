@@ -1,6 +1,7 @@
+import { OptionRow } from "@coco/shared/components/OptionRow";
+import { SelectField } from "@coco/shared/components/SelectField";
 import { useState } from "react";
-import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { ScrollView, StyleSheet, View  } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text } from "@coco/shared/components/Typography";
@@ -40,25 +41,14 @@ export const MultiSelectField = ({ label, title, placeholder = "Ninguna", option
 
 	return (
 		<View style={styles.field}>
-			<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{label}</Text>
-			<TouchableOpacity
-				onPress={show}
+			<SelectField
+				label={label}
+				value={chosen.map((c) => c.label).join(", ")}
+				placeholder={placeholder}
 				disabled={disabled}
-				activeOpacity={0.7}
-				accessibilityRole="button"
+				onPress={show}
 				accessibilityLabel={`${label}: ${chosen.length ? chosen.map((c) => c.label).join(", ") : placeholder}`}
-				style={[styles.box, { backgroundColor: colors.inputBg, borderColor: colors.borderLight }, disabled && { opacity: 0.5 }]}
-			>
-				<Text numberOfLines={1} style={[styles.summary, { color: chosen.length ? colors.textPrimaryLight : colors.textSecondaryLight }]}>
-					{chosen.length ? chosen.map((c) => c.label).join(", ") : placeholder}
-				</Text>
-				{chosen.length > 0 && (
-					<View style={[styles.count, { backgroundColor: colors.businessBg }]}>
-						<Text style={{ color: colors.textOnPrimary, fontSize: FontSize.xs, fontWeight: FontWeight.bold }}>{chosen.length}</Text>
-					</View>
-				)}
-				<Ionicons name="chevron-down" size={18} color={colors.textSecondaryLight} />
-			</TouchableOpacity>
+			/>
 
 			<AnimatedModal visible={open} onRequestClose={() => setOpen(false)} variant="sheet">
 				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
@@ -67,17 +57,7 @@ export const MultiSelectField = ({ label, title, placeholder = "Ninguna", option
 						{options.map((o) => {
 							const on = draft.includes(o.value);
 							return (
-								<TouchableOpacity
-									key={o.value}
-									onPress={() => toggle(o.value)}
-									activeOpacity={0.7}
-									accessibilityRole="checkbox"
-									accessibilityState={{ checked: on }}
-									style={[styles.option, { borderColor: on ? colors.businessBg : colors.borderLight, backgroundColor: colors.backgroundLight }]}
-								>
-									<Ionicons name={on ? "checkbox" : "square-outline"} size={22} color={on ? colors.businessBg : colors.textSecondaryLight} />
-									<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, flex: 1 }}>{o.label}</Text>
-								</TouchableOpacity>
+								<OptionRow key={o.value} type="check" label={o.label} selected={on} onPress={() => toggle(o.value)} />
 							);
 						})}
 					</ScrollView>
@@ -98,13 +78,8 @@ export const MultiSelectField = ({ label, title, placeholder = "Ninguna", option
 
 const styles = StyleSheet.create({
 	field: { marginHorizontal: 5, marginBottom: 5 },
-	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginTop: 10, marginBottom: 8 },
-	box: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md },
-	summary: { flex: 1, fontSize: FontSize.md },
-	count: { minWidth: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
 	sheet: { flexShrink: 1, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, padding: Spacing.lg, gap: Spacing.sm },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, marginBottom: Spacing.xs },
 	body: { flexGrow: 0, flexShrink: 1 },
 	bodyContent: { gap: Spacing.sm },
-	option: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md },
 });

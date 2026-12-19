@@ -1,7 +1,14 @@
+import { Chip } from "@coco/shared/components/Chip";
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
+import { SelectField } from "@coco/shared/components/SelectField";
+import { InputField } from "@coco/shared/components/InputField";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import React, { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View  } from "react-native";
+import { Text } from "@coco/shared/components/Typography";
 import { AnimatedModal, PrimaryButton, SecondaryButton } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -99,7 +106,8 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 	// Crece con su contenido hasta este alto; solo entonces se desplaza por dentro.
 	const maxSheetHeight = useWindowDimensions().height * 0.88;
 	const [values, setValues] = useState<FormValues>(() => initialValues(fields));
-	const [error, setError] = useState<string | null>(null);
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const form = useFormErrors();
 	const [pickingIcon, setPickingIcon] = useState<string | null>(null);
 	const [search, setSearch] = useState("");
 	const keys = useFormKeys();
@@ -108,7 +116,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 		if (visible) {
 			const initial = initialValues(fields);
 			setValues(initial);
-			setError(null);
+			setErrors({});
 			setSearch("");
 			onChange?.(initial);
 		}
@@ -118,6 +126,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 	const set = (key: string, v: string | boolean | string[]) => {
 		const next = { ...values, [key]: v };
 		setValues(next);
+		setErrors((e) => ({ ...e, [key]: "" }));
 		onChange?.(next);
 	};
 	const shown = fields.filter((f) => !f.visibleIf || f.visibleIf(values));
@@ -130,11 +139,13 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 	})();
 
 	const submit = () => {
+		const found: Record<string, string> = {};
 		for (const f of shown) {
 			const message = problem(f, values[f.key] ?? "");
-			if (message) return setError(message);
+			if (message) found[f.key] = message;
 		}
-		setError(null);
+		setErrors(found);
+		if (!form.report(found)) return;
 		onSubmit(values);
 	};
 
@@ -151,59 +162,45 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 							<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{f.label}</Text>
 
 							{(f.type === "text" || f.type === "number" || f.type === "multiline" || f.type === "date") && (
-								<TextInput
+								<InputField
 									value={String(values[f.key] ?? "")}
 									onChangeText={(t) => set(f.key, clean(f, t))}
 									placeholder={f.type === "date" ? (f.placeholder ?? "AAAA-MM-DD") : f.placeholder}
-									placeholderTextColor={colors.textSecondaryLight}
 									keyboardType={f.type === "date" || (f.type === "number" && f.decimals === 0) ? "number-pad" : f.type === "number" ? "decimal-pad" : "default"}
 									multiline={f.type === "multiline"}
 									editable={!f.readOnly}
 									maxLength={maxLengthOf(f)}
 									autoCapitalize="none"
 									{...(isTextInput(f) ? (f.key === lastTextKey ? keys.last(idx, submit, loading) : keys.next(idx)) : f.type === "multiline" ? keys.field(idx) : {})}
-									style={[
-										styles.input,
-										f.type === "multiline" && styles.multiline,
-										{
-											backgroundColor: colors.inputBg,
-											color: f.readOnly ? colors.textSecondaryLight : colors.textPrimaryLight,
-										},
-									]}
+									flush
+									lines={3}
 								/>
 							)}
 
 							{f.type === "switch" && (
-								<Switch
+								<AppSwitch
 									value={!!values[f.key]}
 									onValueChange={(v) => set(f.key, v)}
 									style={styles.switch}
-									trackColor={{ false: colors.borderLight, true: colors.adminBg }}
-									thumbColor={colors.textOnPrimary}
 								/>
 							)}
 
 							{f.type === "icon" && (
-								<Pressable
+								<SelectField
+									value={String(values[f.key])}
+									left={<Ionicons name={String(values[f.key]) as IconName} size={24} color={colors.textPrimaryLight} />}
 									onPress={() => setPickingIcon(f.key)}
-									accessibilityRole="button"
 									accessibilityLabel={f.label}
-									style={[styles.iconSelect, { backgroundColor: colors.inputBg }]}
-								>
-									<Ionicons name={String(values[f.key]) as IconName} size={24} color={colors.textPrimaryLight} />
-									<Text style={[styles.iconName, { color: colors.textPrimaryLight }]} numberOfLines={1}>{String(values[f.key])}</Text>
-									<Ionicons name="chevron-down" size={18} color={colors.textSecondaryLight} />
-								</Pressable>
+								/>
 							)}
 
 							{f.type === "picker" && (
-								<TextInput
+								<InputField
 									value={search}
 									onChangeText={setSearch}
 									placeholder="Buscar por nombre"
-									placeholderTextColor={colors.textSecondaryLight}
 									maxLength={80}
-									style={[styles.input, { backgroundColor: colors.inputBg, color: colors.textPrimaryLight }]}
+									flush
 								/>
 							)}
 
@@ -219,48 +216,35 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 										const current = values[f.key];
 										const active = Array.isArray(current) ? current.includes(o.value) : current === o.value;
 										return (
-											<Pressable
+											<Chip
 												key={o.value}
+												label={o.label}
+												active={active}
 												onPress={() => {
 													if (f.type !== "multichoice") return set(f.key, o.value);
 													const list = (current as string[]) ?? [];
 													set(f.key, active ? list.filter((x) => x !== o.value) : [...list, o.value]);
 												}}
-												style={[
-													styles.chip,
-													{
-														borderColor: active ? colors.adminBg : colors.borderStrong,
-														backgroundColor: active ? colors.adminBg : colors.surfaceLight,
-													},
-												]}
-											>
-												<Text
-													style={[
-														styles.chipText,
-														{ color: active ? colors.textOnPrimary : colors.textPrimaryLight },
-													]}
-												>
-													{o.label}
-												</Text>
-											</Pressable>
+											/>
 										);
 									})}
 								</View>
 							)}
 
 							{!!f.hint && <Text style={[styles.hint, { color: colors.textSecondaryLight }]}>{f.hint}</Text>}
+							{f.type !== "switch" && !("readOnly" in f && f.readOnly) && <FieldError flush message={errors[f.key]} />}
 						</View>
 					))}
 				</ScrollView>
 
-				{!!error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
-
-				<View style={styles.buttons}>
-					{!hideCancel && <SecondaryButton title="Cancelar" onPress={onClose} style={styles.flex} />}
-					<View style={styles.flex}>
-						<PrimaryButton title={confirmText} onPress={submit} loading={loading} />
+				<StickyFooter notice={form.notice} inset={0} style={{ backgroundColor: colors.surfaceLight }}>
+					<View style={styles.buttons}>
+						{!hideCancel && <SecondaryButton title="Cancelar" onPress={onClose} style={styles.flex} />}
+						<View style={styles.flex}>
+							<PrimaryButton title={confirmText} onPress={submit} loading={loading} />
+						</View>
 					</View>
-				</View>
+				</StickyFooter>
 				{fields.map((f) =>
 					f.type === "icon" ? (
 						<AnimatedModal key={f.key} visible={pickingIcon === f.key} onRequestClose={() => setPickingIcon(null)}>
@@ -317,20 +301,14 @@ const styles = StyleSheet.create({
 	fieldsContent: { gap: Spacing.md, paddingVertical: Spacing.sm },
 	field: { gap: 6 },
 	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
-	input: { borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, minHeight: 48, fontSize: FontSize.md },
-	multiline: { minHeight: 96, paddingTop: Spacing.sm, textAlignVertical: "top" },
 	// Debajo de su etiqueta y pegado a la izquierda (sin esto se estira al ancho del campo).
 	switch: { alignSelf: "flex-start" },
-	iconSelect: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, minHeight: 48 },
 	iconName: { flex: 1, fontSize: FontSize.md },
 	picker: { width: "100%", maxWidth: 420, maxHeight: "80%", borderRadius: BorderRadius.xl, borderWidth: 1, padding: Spacing.md, gap: Spacing.md },
 	iconGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, justifyContent: "center" },
 	iconCell: { width: 64, height: 64, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	hint: { fontSize: FontSize.sm },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	chip: { borderWidth: 1, borderRadius: BorderRadius.md, paddingVertical: 8, paddingHorizontal: Spacing.md },
-	chipText: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
-	error: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
 	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm, paddingTop: Spacing.xs },
 	flex: { flex: 1 },
 });

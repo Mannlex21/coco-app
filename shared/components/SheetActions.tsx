@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
+import { StickyFooter, type Notice } from "@coco/shared/components/StickyFooter";
 import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
@@ -14,6 +15,8 @@ interface Props {
 	disabled?: boolean;
 	/** Acción destructiva (cancelar un pedido): el botón principal va en rojo. */
 	danger?: boolean;
+	/** Aviso flotante sobre los botones (§7.5). La hoja debe ser de `surfaceLight`. */
+	notice?: Notice;
 }
 
 /** Botones al pie de un modal que sube desde abajo: salida y acción, en la misma línea, mitad y mitad. */
@@ -25,9 +28,10 @@ export const SheetActions = ({
 	loading,
 	disabled,
 	danger,
+	notice,
 }: Props) => {
 	const { colors } = useTheme();
-	return (
+	const row = (
 		<View style={styles.row}>
 			<SecondaryButton title={cancelTitle} onPress={onCancel} disabled={loading} style={styles.half} />
 			<View style={styles.half}>
@@ -40,6 +44,13 @@ export const SheetActions = ({
 				/>
 			</View>
 		</View>
+	);
+	return notice ? (
+		<StickyFooter notice={notice} inset={0} style={{ backgroundColor: colors.surfaceLight }}>
+			{row}
+		</StickyFooter>
+	) : (
+		row
 	);
 };
 

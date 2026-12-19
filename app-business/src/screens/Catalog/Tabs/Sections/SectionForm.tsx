@@ -1,3 +1,6 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
@@ -44,6 +47,7 @@ export const SectionForm = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showToast } = useToast();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const insets = useSafeAreaInsets();
 	const { getSectionById, saveSection, loadings } = useSection();
@@ -154,12 +158,12 @@ export const SectionForm = () => {
 
 	const handleSave = async () => {
 		const found: { name?: string; schedule?: string } = {};
-		if (!formData.name.trim()) found.name = "Escribe un nombre para la sección.";
+		if (!formData.name.trim()) found.name = "Escribe un nombre para la sección";
 		if (!isScheduleValid(formData.schedule)) {
-			found.schedule = "Revisa los días y las horas: usa formato 24 horas y que entrada y salida sean distintas.";
+			found.schedule = "Revisa días y horas (formato 24 h)";
 		}
 		setErrors(found);
-		if (found.name || found.schedule) return;
+		if (!validation.report(found)) return;
 		try {
 			const productIds = formData.selectedProducts.map((p) => p.id);
 			const savedId = await saveSection(currentSectionId, {
@@ -175,11 +179,7 @@ export const SectionForm = () => {
 			showToast(currentSectionId ? "Sección actualizada" : "Sección creada");
 			navigation.goBack();
 		} catch (error: any) {
-			showDialog({
-				title: "Error",
-				message: error.message || "No se pudo guardar la sección.",
-				intent: "error",
-			});
+			validation.notice.show("error", error.message || "No se pudo guardar la sección.");
 		}
 	};
 
@@ -200,6 +200,7 @@ export const SectionForm = () => {
 			/>
 
 			<KeyboardAwareScrollView
+				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
@@ -209,20 +210,22 @@ export const SectionForm = () => {
 			>
 				<FormColumns>
 				<FormBlock>
-				<InputField
-					label="Nombre de la sección"
-					maxLength={60}
-					placeholder="Ejemplo: Hamburguesas, Bebidas o Postres"
-					value={formData.name}
-					onChangeText={(text) => {
-						handleInputChange("name", text);
-						if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
-					}}
-					error={errors.name}
-					editable={!loadings.save} // Bloqueamos por guardado
-					showLabel={true}
-					{...keys.next(0)}
-				/>
+				<View ref={validation.field("name")} collapsable={false}>
+					<InputField
+						label="Nombre de la sección"
+						maxLength={60}
+						placeholder="Ejemplo: Hamburguesas, Bebidas o Postres"
+						value={formData.name}
+						onChangeText={(text) => {
+							handleInputChange("name", text);
+							if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+						}}
+						error={errors.name}
+						editable={!loadings.save} // Bloqueamos por guardado
+						showLabel={true}
+						{...keys.next(0)}
+					/>
+				</View>
 				</FormBlock>
 
 				<FormBlock side="right">
@@ -314,7 +317,9 @@ export const SectionForm = () => {
 						inactiveDescription="Sin horario: se muestra siempre que esté disponible."
 					/>
 
-					{!!errors.schedule && <Text style={{ color: colors.error, fontSize: FontSize.sm, marginLeft: 4 }}>{errors.schedule}</Text>}
+					<View ref={validation.field("schedule")} collapsable={false}>
+						<FieldError flush message={errors.schedule} />
+					</View>
 
 
 				</View>
@@ -323,7 +328,7 @@ export const SectionForm = () => {
 				</FormColumns>
 			</KeyboardAwareScrollView>
 
-			<View
+			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,
 					{ borderTopColor: borderColor, backgroundColor: bgApp },
@@ -336,7 +341,7 @@ export const SectionForm = () => {
 					loading={loadings.save} // Pasamos la carga de guardado aquí
 					marginBottom={Math.max(insets.bottom, 12)}
 				/>
-			</View>
+			</StickyFooter>
 		</View>
 	);
 };

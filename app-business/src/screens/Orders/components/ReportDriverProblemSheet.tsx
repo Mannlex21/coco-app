@@ -1,9 +1,12 @@
+import { OptionRow } from "@coco/shared/components/OptionRow";
+import { InputField } from "@coco/shared/components/InputField";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
-import { ScrollView, View, TouchableOpacity, StyleSheet } from "react-native";
+import { ScrollView, View, StyleSheet  } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
-import { multilineHeight } from "@coco/shared/components/InputField";
-import { Text, TextInput } from "@coco/shared/components/Typography";
+import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	BorderRadius,
@@ -53,6 +56,7 @@ export const ReportDriverProblemSheet = ({
 	const [kind, setKind] = useState<TransitProblemKind | null>(null);
 	const [action, setAction] = useState<TransitProblemAction | null>(null);
 	const [note, setNote] = useState("");
+	const form = useFormErrors();
 
 	const actions: { id: TransitProblemAction; label: string; hint: string }[] = [
 		...(canRelease
@@ -75,10 +79,11 @@ export const ReportDriverProblemSheet = ({
 			: []),
 	];
 	const noteRequired = kind === "other";
-	const canConfirm =
-		kind !== null &&
-		action !== null &&
-		(!noteRequired || note.trim().length > 0);
+	const { errorOf, validate } = form.check({
+		kind: kind === null && "Elige qué pasó",
+		action: action === null && "Elige qué hacer con el pedido",
+		note: noteRequired && !note.trim() && "Cuéntanos qué pasó",
+	});
 
 	const close = () => {
 		setKind(null);
@@ -94,30 +99,7 @@ export const ReportDriverProblemSheet = ({
 		onPress: () => void,
 		hint?: string,
 	) => (
-		<TouchableOpacity
-			key={id}
-			onPress={onPress}
-			style={[
-				styles.option,
-				{
-					borderColor: selected ? colors.businessBg : colors.borderLight,
-					backgroundColor: selected
-						? colors.businessLight
-						: colors.backgroundLight,
-				},
-			]}
-		>
-			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
-				{label}
-			</Text>
-			{hint ? (
-				<Text
-					style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}
-				>
-					{hint}
-				</Text>
-			) : null}
-		</TouchableOpacity>
+		<OptionRow key={id} type="radio" label={label} hint={hint} selected={selected} onPress={onPress} />
 	);
 
 	return (
@@ -137,42 +119,40 @@ export const ReportDriverProblemSheet = ({
 					{KINDS.map((k) =>
 						choice(k.id, k.label, k.id === kind, () => setKind(k.id)),
 					)}
+					<FieldError flush message={errorOf("kind")} />
 					<Text style={[styles.section, { color: colors.textSecondaryLight }]}>
 						¿QUÉ HACEMOS CON EL PEDIDO?
 					</Text>
 					{actions.map((a) =>
 						choice(a.id, a.label, a.id === action, () => setAction(a.id), a.hint),
 					)}
+					<FieldError flush message={errorOf("action")} />
 					{kind !== null && (
-						<TextInput
-							value={note}
-							onChangeText={setNote}
-							placeholder={
-								noteRequired
-									? "Cuéntanos qué pasó (obligatorio)"
-									: "Detalles (opcional)"
-							}
-							placeholderTextColor={colors.textSecondaryLight}
-							maxLength={200}
-							multiline
-							style={[
-								styles.input,
-								{
-									color: colors.textPrimaryLight,
-									borderColor: colors.borderLight,
-								},
-							]}
-						/>
+						<View>
+							<InputField
+								value={note}
+								onChangeText={setNote}
+								placeholder={
+									noteRequired
+										? "Cuéntanos qué pasó (obligatorio)"
+										: "Detalles (opcional)"
+								}
+								maxLength={200}
+								multiline
+								flush
+								lines={3}
+								error={errorOf("note")}
+							/>
+						</View>
 					)}
 				</ScrollView>
-				<SheetActions
+				<SheetActions notice={form.notice}
 					onCancel={close}
 					confirmTitle="Reportar"
-					disabled={!canConfirm}
 					loading={loading}
 					danger={action === "cancel"}
 					onConfirm={() => {
-						if (!kind || !action) return;
+						if (!validate() || !kind || !action) return;
 						const result = [kind, action, note.trim()] as const;
 						setKind(null);
 						setAction(null);
@@ -205,18 +185,5 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.bold,
 		letterSpacing: 0.8,
 		marginTop: Spacing.xs,
-	},
-	option: {
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-		padding: Spacing.md,
-		gap: 2,
-	},
-	input: {
-		borderWidth: 1,
-		borderRadius: BorderRadius.md,
-		padding: Spacing.sm,
-		minHeight: multilineHeight(3),
-		textAlignVertical: "top",
 	},
 });

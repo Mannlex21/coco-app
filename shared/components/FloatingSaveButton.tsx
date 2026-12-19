@@ -4,6 +4,7 @@ import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { StickyFooter, type Notice } from "@coco/shared/components/StickyFooter";
 
 /** Ancho máximo de un botón de guardar (el de la barra de pestañas): en tablet no se estira de lado a lado. */
 export const SAVE_BUTTON_MAX_WIDTH = 640;
@@ -22,28 +23,40 @@ interface Props {
 	onPress: () => void;
 	loading?: boolean;
 	disabled?: boolean;
+	/** Aviso flotante del formulario (§7.5). */
+	notice?: Notice;
 }
 
 /**
  * Botón de guardar fijo al fondo de una pantalla sin pestañas, centrado y con el mismo ancho
  * máximo y separación del borde que la barra flotante de pestañas. El contenido pasa por debajo.
  */
-export const FloatingSaveButton = ({ title, onPress, loading, disabled }: Props) => {
+export const FloatingSaveButton = ({ title, onPress, loading, disabled, notice }: Props) => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
+	// Fondo propio: el contenido que pasa por debajo no se mezcla con el botón.
+	const bar = [styles.bar, { paddingBottom: insets.bottom + 8, backgroundColor: colors.backgroundLight, borderTopColor: colors.borderLight }];
+	const button = (
+		<View style={styles.row}>
+			<PrimaryButton title={title} onPress={onPress} loading={loading} disabled={disabled} />
+		</View>
+	);
 	return (
-		// Fondo propio: el contenido que pasa por debajo no se mezcla con el botón.
-		<View
-			style={[styles.wrap, { paddingBottom: insets.bottom + 8, backgroundColor: colors.backgroundLight, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight }]}
-		>
-			<View style={styles.row}>
-				<PrimaryButton title={title} onPress={onPress} loading={loading} disabled={disabled} />
-			</View>
+		<View style={styles.wrap} pointerEvents="box-none">
+			{notice ? (
+				<StickyFooter notice={notice} lifted={false} style={bar}>
+					{button}
+				</StickyFooter>
+			) : (
+				<View style={[bar, styles.full]}>{button}</View>
+			)}
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
-	wrap: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", paddingTop: 8 },
+	wrap: { position: "absolute", left: 0, right: 0, bottom: 0 },
+	full: { alignSelf: "stretch" },
+	bar: { alignItems: "center", paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
 	row: { width: "100%", maxWidth: 640, paddingHorizontal: 16 },
 });

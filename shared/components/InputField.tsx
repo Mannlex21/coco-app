@@ -1,3 +1,4 @@
+import { FieldError } from "@coco/shared/components/FieldError";
 import {
 	View,
 	StyleSheet,
@@ -10,22 +11,34 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
-	Colors,
 	BorderRadius,
 	FontSize,
 	FontWeight,
 } from "@coco/shared/config/theme";
-import { memo, useState, type Ref } from "react";
+import { memo, useState, type ReactNode, type Ref } from "react";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import type { InputHandle } from "@coco/shared/hooks/useFormKeys";
 
 interface InputFieldProps extends TextInputProps {
-	label: string;
+	label?: string;
 	showLabel?: boolean;
-	/** Mensaje de validación: se muestra bajo el campo (con borde de error) en vez de un diálogo. */
+	/** Mensaje de validación: se muestra bajo el campo (con borde de error). Pasarlo reserva su renglón. */
 	error?: string | null;
-	/** Solo multilínea: alto para este número de líneas visibles (sin él, el alto fijo de 100 px). */
+	/** Borde de error sin mensaje propio (el mensaje se muestra en otro lado). */
+	invalid?: boolean;
+	/** Solo multilínea: alto para este número de líneas visibles (sin él, 100 px). */
 	lines?: number;
+	/** Alto de un campo de una línea (48). */
+	height?: number;
+	/** Ícono o prefijo dentro del marco, antes del texto. */
+	left?: ReactNode;
+	/** Botón dentro del marco, después del texto. */
+	right?: ReactNode;
+	/** Sin el margen exterior, cuando la pantalla ya separa. */
+	flush?: boolean;
 	containerStyle?: StyleProp<ViewStyle>;
+	/** Ajustes del marco (ancho, color de borde). */
+	boxStyle?: StyleProp<ViewStyle>;
 	ref?: Ref<InputHandle>;
 }
 
@@ -35,100 +48,115 @@ const MULTILINE_PADDING = 12;
 /** Alto de un campo multilínea con `lines` líneas visibles (mismo cálculo que `InputField lines`). */
 export const multilineHeight = (lines: number) => lines * LINE_HEIGHT + MULTILINE_PADDING * 2;
 
+/**
+ * El campo de texto de todas las apps (§7.5): blanco con borde; borde del color de la app al escribir y
+ * rojo con error; gris solo si está desactivado.
+ */
 export const InputField = memo(
-	({
-		label,
-		value,
-		onChangeText,
-		placeholder,
-		multiline = false,
-		editable = true,
-		showLabel = true,
-		error,
-		lines,
-		containerStyle,
-		style,
-		...props
-	}: InputFieldProps) => {
-		const { isDark } = useTheme();
+	(allProps: InputFieldProps) => {
+		// Un formulario que pasa `error` (aunque sea undefined) tiene el renglón reservado.
+		const reservesError = "error" in allProps;
+		const {
+			label,
+			value,
+			placeholder,
+			multiline = false,
+			editable = true,
+			showLabel = true,
+			error,
+			invalid,
+			lines,
+			height: lineHeight = 48,
+			left,
+			right,
+			flush,
+			containerStyle,
+			boxStyle,
+			style,
+			onFocus,
+			onBlur,
+			...props
+		} = allProps;
+		const { colors } = useTheme();
+		const accent = useRoleColor();
+		const [focused, setFocused] = useState(false);
 		const [revealed, setRevealed] = useState(false);
 		const isSecret = !!props.secureTextEntry;
 
-		const activeColors = isDark ? Colors.dark : Colors.light;
-
-		const textColor = activeColors.textPrimaryLight;
-		const subTextColor = activeColors.textSecondaryLight;
-		const inputBgColor = activeColors.inputBg;
-		const errorColor = activeColors.error;
-
-		const showFakePlaceholder = !multiline && !value;
-		const height = multiline ? (lines ? multilineHeight(lines) : 100) : 48;
+		// El placeholder propio se recorta con puntos suspensivos; sin `value` (campo no controlado) va el nativo.
+		const showFakePlaceholder = !multiline && value === "";
+		const height = multiline ? (lines ? multilineHeight(lines) : 100) : lineHeight;
+		const borderColor = error || invalid ? colors.error : focused ? accent : colors.borderStrong;
 
 		return (
-			<View style={[styles.container, containerStyle]}>
-				{showLabel && (
-					<Text style={[styles.label, { color: subTextColor }]}>
-						{label}
-					</Text>
+			<View style={[!flush && styles.container, containerStyle]}>
+				{showLabel && !!label && (
+					<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{label}</Text>
 				)}
 
-				<View style={styles.inputWrapper}>
-					{showFakePlaceholder && (
-						<Text
+				<View
+					style={[
+						styles.box,
+						{ backgroundColor: editable ? colors.surfaceLight : colors.inputBg, borderColor, minHeight: height },
+						boxStyle,
+					]}
+				>
+					{left ? <View style={styles.left}>{left}</View> : null}
+					<View style={styles.inputWrapper}>
+						{showFakePlaceholder && (
+							<Text
+								style={[styles.fakePlaceholder, { color: colors.textSecondaryLight }, !!left && styles.afterLeft]}
+								numberOfLines={1}
+								ellipsizeMode="tail"
+							>
+								{placeholder}
+							</Text>
+						)}
+						<TextInput
 							style={[
-								styles.fakePlaceholder,
-								{ color: subTextColor },
+								styles.input,
+								{
+									color: editable ? colors.textPrimaryLight : colors.textSecondaryLight,
+									height: height - 2,
+									textAlignVertical: multiline ? "top" : "center",
+									paddingVertical: multiline ? MULTILINE_PADDING : 0,
+									...(multiline && lines ? { lineHeight: LINE_HEIGHT } : null),
+								},
+								!!left && styles.afterLeft,
+								style,
 							]}
-							numberOfLines={1}
-							ellipsizeMode="tail"
-						>
-							{placeholder}
-						</Text>
-					)}
-
-					<TextInput
-						style={[
-							styles.input,
-							{
-								color: textColor,
-								backgroundColor: inputBgColor,
-								height,
-								textAlignVertical: multiline ? "top" : "center",
-								paddingTop: multiline ? MULTILINE_PADDING : 14,
-								paddingBottom: multiline ? MULTILINE_PADDING : 14,
-								minHeight: height,
-								...(multiline && lines ? { lineHeight: LINE_HEIGHT } : null),
-								paddingRight: isSecret ? 48 : 16,
-								...(error ? { borderWidth: 1, borderColor: errorColor } : null),
-							},
-							style,
-						]}
-						placeholder={multiline ? placeholder : ""}
-						placeholderTextColor={subTextColor}
-						value={value}
-						onChangeText={onChangeText}
-						multiline={multiline}
-						editable={editable}
-						{...props}
-						secureTextEntry={isSecret && !revealed}
-					/>
+							placeholder={showFakePlaceholder ? "" : placeholder}
+							placeholderTextColor={colors.textSecondaryLight}
+							value={value}
+							multiline={multiline}
+							editable={editable}
+							{...(isSecret && { autoCapitalize: "none", autoCorrect: false })}
+							{...props}
+							onFocus={(e) => {
+								setFocused(true);
+								onFocus?.(e);
+							}}
+							onBlur={(e) => {
+								setFocused(false);
+								onBlur?.(e);
+							}}
+							secureTextEntry={isSecret && !revealed}
+						/>
+					</View>
+					{right}
 					{isSecret && (
 						<Pressable
 							onPress={() => setRevealed((v) => !v)}
-							style={styles.eye}
+							style={styles.action}
 							hitSlop={8}
 							accessibilityRole="button"
 							accessibilityLabel={revealed ? "Ocultar contraseña" : "Mostrar contraseña"}
 						>
-							<Ionicons name={revealed ? "eye-off-outline" : "eye-outline"} size={20} color={subTextColor} />
+							<Ionicons name={revealed ? "eye-off-outline" : "eye-outline"} size={20} color={colors.textSecondaryLight} />
 						</Pressable>
 					)}
 				</View>
-				{!!error && (
-					<Text style={[styles.error, { color: errorColor }]} accessibilityLiveRegion="polite">
-						{error}
-					</Text>
-				)}
+				{reservesError && <FieldError flush message={error} />}
 			</View>
 		);
 	},
@@ -144,21 +172,27 @@ const styles = StyleSheet.create({
 		marginBottom: 6,
 		marginTop: 10,
 	},
+	box: {
+		flexDirection: "row",
+		alignItems: "center",
+		borderWidth: 1,
+		borderRadius: BorderRadius.md,
+	},
+	left: { paddingLeft: 12 },
+	afterLeft: { paddingLeft: 8, left: 0 },
 	inputWrapper: {
-		position: "relative",
+		flex: 1,
 		justifyContent: "center",
 	},
 	input: {
-		borderRadius: BorderRadius.md,
-		paddingHorizontal: 16,
+		paddingHorizontal: 15,
 		fontSize: FontSize.md,
-			},
-	error: { fontSize: FontSize.sm, marginTop: 4, marginLeft: 4, lineHeight: FontSize.sm + 5 },
-	eye: { position: "absolute", top: 0, right: 0, width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+	},
+	action: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
 	fakePlaceholder: {
 		position: "absolute",
-		left: 16,
-		top: 14,
+		left: 15,
+		right: 8,
 		fontSize: FontSize.md,
 		zIndex: 1,
 		pointerEvents: "none",

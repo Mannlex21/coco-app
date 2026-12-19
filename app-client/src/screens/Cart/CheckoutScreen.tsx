@@ -1,3 +1,8 @@
+import { Chip } from "@coco/shared/components/Chip";
+import { SelectField } from "@coco/shared/components/SelectField";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -14,7 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { CASH_PAYMENT_NOTES, FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -79,6 +84,7 @@ export const CheckoutScreen = () => {
 	const [file, setFile] = useState<{ uri: string; name: string } | null>(null);
 	// Misma marca en los reintentos tras una falla de red: si el primer intento sí llegó, la base devuelve ese pedido.
 	const requestId = useRef(newRequestId());
+	const form = useFormErrors();
 
 	// El envío lo calcula la base (tarifa del admin o la del negocio, y envío gratis por monto mínimo).
 	const supabase = useSupabaseContext();
@@ -148,25 +154,31 @@ export const CheckoutScreen = () => {
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
 
 	// Lo que impide confirmar; la base vuelve a validarlo todo al crear el pedido.
-	const problem = (() => {
+	// `blocker` no depende de un campo; el resto se marca en su lugar (en el orden de la pantalla).
+	const quoted = fulfillment === "delivery" && !!currentAddress;
+	const blocker = (() => {
 		if (!fulfillment) return "Este negocio no ofrece una forma de entrega para tu carrito.";
 		if (business.status !== "active") return "Este negocio no está disponible.";
 		if (fulfillment !== "service" && !scheduled && !business.isOpen) return "El negocio está cerrado por ahora.";
 		if (!isService && subtotal < business.minOrder) return `El pedido mínimo es ${formatMoney(business.minOrder)}.`;
-		if (!hasPhone) return "Agrega tu teléfono para que el negocio o el repartidor puedan contactarte.";
-		if (needsAddress && !currentAddress) return "Elige o agrega tu dirección.";
-		if (fulfillment === "delivery" && quoteFailed) return "No se pudo calcular el envío. Revisa tu conexión y toca «Reintentar».";
-		if (fulfillment === "delivery" && !quote) return "Calculando el costo de envío…";
-		if (fulfillment === "delivery" && quote?.unavailable) return `${quote.unavailable}.`;
-		if (fulfillment === "service" && !at) return "Elige la fecha y hora de tu cita.";
-		if (scheduled && !when) return "Elige para cuándo quieres tu encargo.";
-		if (missingFile) return `Abre «${missingFile.productName}» desde tu carrito y adjunta: ${missingFile.attachmentLabel ?? "tu archivo"}.`;
+		if (quoted && quoteFailed) return "No se pudo calcular el envío. Revisa tu conexión y toca «Reintentar».";
+		if (quoted && !quote) return "Calculando el costo de envío…";
 		return null;
 	})();
-
+	const { errorOf, validate } = form.check({
+		phone: !hasPhone && "Agrega tu teléfono",
+		at: fulfillment === "service" && !at && "Elige la fecha y hora de tu cita",
+		when: scheduled && !when && "Elige para cuándo quieres tu encargo",
+		address: needsAddress && (!currentAddress ? "Elige o agrega tu dirección" : quoted && quote?.unavailable),
+		file: missingFile && `Abre «${missingFile.productName}» y adjunta: ${missingFile.attachmentLabel ?? "tu archivo"}`,
+	});
 
 	const submit = async () => {
-		if (problem || !fulfillment) return;
+		if (blocker) {
+			form.notice.show(blocker.startsWith("Calculando") ? "info" : "error", blocker);
+			return;
+		}
+		if (!validate() || !fulfillment) return;
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
@@ -181,7 +193,7 @@ export const CheckoutScreen = () => {
 						if (!path) {
 							const uploaded = await storage.uploadAttachment(a.uri, user.id, a.id);
 							if (!uploaded.url) {
-								showDialog({ title: "No se pudo adjuntar", message: `${a.name}: ${uploaded.error ?? "inténtalo de nuevo."}`, intent: "error" });
+								form.notice.show("error", `No se pudo adjuntar ${a.name}: ${uploaded.error ?? "inténtalo de nuevo."}`);
 								return;
 							}
 							uploadedById.set(a.id, (path = uploaded.url));
@@ -191,7 +203,7 @@ export const CheckoutScreen = () => {
 				}
 			}
 			const orderId = await (fulfillment === "service"
-				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, notes, requestId: requestId.current })
+				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, location: currentAddress?.location, notes, requestId: requestId.current })
 				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths }));
 			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
 			await finishLoaderCycle();
@@ -211,7 +223,7 @@ export const CheckoutScreen = () => {
 			}
 			// Un rechazo de la base es definitivo: el siguiente intento es una solicitud nueva (quizá con otros datos).
 			if (!isNetworkError(err)) requestId.current = newRequestId();
-			showDialog({ title: "No se pudo crear el pedido", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
+			form.notice.show("error", err?.message ?? "No se pudo crear el pedido. Inténtalo de nuevo.");
 		} finally {
 			setSubmitting(false);
 		}
@@ -221,83 +233,95 @@ export const CheckoutScreen = () => {
 		<View style={styles.flex}>
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
-			<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+			<ScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
 				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{business.name}</Text>
+
+				{!hasPhone && (
+					<View ref={form.field("phone")} collapsable={false}>
+						<Block title="Tu teléfono">
+							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+								Agregar teléfono
+							</Text>
+							<FieldError flush message={errorOf("phone")} />
+						</Block>
+					</View>
+				)}
 
 				{options.length > 1 && (
 					<Block title="¿Cómo lo quieres?">
 						<View style={styles.row}>
 							{options.map((m) => (
-								<Pill key={m} text={FULFILLMENT_LABELS[m]} active={m === fulfillment} onPress={() => setChosen(m)} />
+								<Chip key={m} label={FULFILLMENT_LABELS[m]} active={m === fulfillment} onPress={() => setChosen(m)} />
 							))}
 						</View>
 					</Block>
 				)}
 
 				{fulfillment === "service" && (
-					<Block title="Tu cita">
-						{business.servicePlaces.length > 1 && (
-							<View style={styles.row}>
-								{business.servicePlaces.map((p) => (
-									<Pill key={p} text={SERVICE_PLACE_LABELS[p]} active={p === servicePlace} onPress={() => setPlace(p)} />
-								))}
-							</View>
-						)}
-						<TouchableOpacity
-							style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
-							onPress={() => setPickerOpen(true)}
-						>
-							<Ionicons name="calendar-outline" size={20} color={colors.clientBg} />
-							<Text style={{ flex: 1, color: at ? colors.textPrimaryLight : colors.textSecondaryLight }}>
-								{at ? formatAppointment(at, business.timezone) : "Elegir fecha y hora"}
+					<View ref={form.field("at")} collapsable={false}>
+						<Block title="Tu cita">
+							{business.servicePlaces.length > 1 && (
+								<View style={styles.row}>
+									{business.servicePlaces.map((p) => (
+										<Chip key={p} label={SERVICE_PLACE_LABELS[p]} active={p === servicePlace} onPress={() => setPlace(p)} />
+									))}
+								</View>
+							)}
+							<SelectField
+								value={at ? formatAppointment(at, business.timezone) : null}
+								placeholder="Elegir fecha y hora"
+								left={<Ionicons name="calendar-outline" size={20} color={colors.clientBg} />}
+								onPress={() => setPickerOpen(true)}
+							/>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								Duración estimada: {duration} min
 							</Text>
-						</TouchableOpacity>
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Duración estimada: {duration} min
-						</Text>
-					</Block>
+							<FieldError flush message={errorOf("at")} />
+						</Block>
+					</View>
 				)}
 
 				{scheduled && (
-					<Block title="Tu encargo">
-						<TouchableOpacity
-							style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
-							onPress={() => setScheduleOpen(true)}
-						>
-							<Ionicons name="calendar-outline" size={20} color={colors.clientBg} />
-							<Text style={{ flex: 1, color: when ? colors.textPrimaryLight : colors.textSecondaryLight }}>
-								{when ? formatAppointment(when, business.timezone) : "Elegir fecha y hora"}
+					<View ref={form.field("when")} collapsable={false}>
+						<Block title="Tu encargo">
+							<SelectField
+								value={when ? formatAppointment(when, business.timezone) : null}
+								placeholder="Elegir fecha y hora"
+								left={<Ionicons name="calendar-outline" size={20} color={colors.clientBg} />}
+								onPress={() => setScheduleOpen(true)}
+							/>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								Se pide con {leadHours} h de anticipación como mínimo.
 							</Text>
-						</TouchableOpacity>
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Se pide con {leadHours} h de anticipación como mínimo.
-						</Text>
-					</Block>
+							<FieldError flush message={errorOf("when")} />
+						</Block>
+					</View>
 				)}
 
 
 				{needsAddress && (
-					<Block title={fulfillment === "service" ? "Dirección de la cita" : "Entregar en"}>
-						<TouchableOpacity
-							style={[styles.picker, { borderColor: colors.borderLight, backgroundColor: colors.inputBg }]}
-							onPress={() => setAddressOpen(true)}
-						>
-							<Ionicons name="location-outline" size={20} color={colors.clientBg} />
-							<View style={{ flex: 1 }}>
-								{currentAddress ? (
-									<>
-										<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{currentAddress.name}</Text>
-										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
-											{currentAddress.address}
-										</Text>
-									</>
-								) : (
-									<Text style={{ color: colors.textSecondaryLight }}>Elegir dirección</Text>
-								)}
-							</View>
-							<Text style={{ color: colors.clientBg, fontWeight: FontWeight.semibold }}>Cambiar</Text>
-						</TouchableOpacity>
-					</Block>
+					<View ref={form.field("address")} collapsable={false}>
+						<Block title={fulfillment === "service" ? "Dirección de la cita" : "Entregar en"}>
+							<SelectField
+								left={<Ionicons name="location-outline" size={20} color={colors.clientBg} />}
+								onPress={() => setAddressOpen(true)}
+							>
+								<View style={{ flex: 1 }}>
+									{currentAddress ? (
+										<>
+											<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{currentAddress.name}</Text>
+											<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={2}>
+												{currentAddress.address}
+											</Text>
+										</>
+									) : (
+										<Text style={{ color: colors.textSecondaryLight }}>Elegir dirección</Text>
+									)}
+								</View>
+							</SelectField>
+							<FieldError flush message={errorOf("address")} />
+						</Block>
+					</View>
 				)}
 				{fulfillment === "pickup" && (
 					<Block title="Recoges en">
@@ -345,6 +369,11 @@ export const CheckoutScreen = () => {
 							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
 						</View>
 					))}
+					{!!missingFile && (
+						<View ref={form.field("file")} collapsable={false}>
+							<FieldError flush message={errorOf("file")} />
+						</View>
+					)}
 					<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
 					<View style={styles.sumRow}>
 						<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
@@ -395,24 +424,9 @@ export const CheckoutScreen = () => {
 				</Block>
 			</ScrollView>
 
-			<View style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
-				{problem && (
-					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-						{problem}
-						{!hasPhone && (
-							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
-								{" "}Agregar teléfono
-							</Text>
-						)}
-					</Text>
-				)}
-				<PrimaryButton
-					title={fulfillment === "service" ? "Solicitar cita" : "Hacer pedido"}
-					disabled={!!problem}
-					loading={submitting}
-					onPress={submit}
-				/>
-			</View>
+			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+				<PrimaryButton title={fulfillment === "service" ? "Solicitar cita" : "Hacer pedido"} loading={submitting} onPress={submit} />
+			</StickyFooter>
 
 			<MapPickerSheet
 				target={routeTo}
@@ -462,21 +476,6 @@ const Block = ({ title, children }: { title: string; children: React.ReactNode }
 	);
 };
 
-const Pill = ({ text, active, onPress }: { text: string; active: boolean; onPress: () => void }) => {
-	const { colors } = useTheme();
-	return (
-		<TouchableOpacity
-			onPress={onPress}
-			style={[styles.pill, { backgroundColor: active ? colors.clientBg : colors.inputBg }]}
-			activeOpacity={0.8}
-		>
-			<Text style={{ color: active ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
-				{text}
-			</Text>
-		</TouchableOpacity>
-	);
-};
-
 const styles = StyleSheet.create({
 	routeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	routeBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -485,8 +484,6 @@ const styles = StyleSheet.create({
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
 	biz: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	pill: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
-	picker: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
 	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
 	sep: { height: StyleSheet.hairlineWidth },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },

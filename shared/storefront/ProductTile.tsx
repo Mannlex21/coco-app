@@ -1,3 +1,4 @@
+import { Stepper } from "@coco/shared/components/Stepper";
 import { useState } from "react";
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -53,15 +54,16 @@ export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onS
 				<Text style={[styles.stepQty, { color: colors.textOnPrimary }]}>{quantity}</Text>
 			</TouchableOpacity>
 		) : quantity > 0 ? (
-			<View style={[styles.stepper, controlShadow(colors), { backgroundColor: colors.clientBg }]}>
-				<TouchableOpacity onPress={onStepDown} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Quitar uno de ${product.name}`}>
-					<Ionicons name="remove" size={20} color={colors.textOnPrimary} />
-				</TouchableOpacity>
-				<Text style={[styles.stepQty, { color: colors.textOnPrimary }]}>{quantity}</Text>
-				<TouchableOpacity onPress={onStepUp} hitSlop={6} style={styles.stepBtn} accessibilityLabel={`Agregar otro ${product.name}`}>
-					<Ionicons name="add" size={20} color={colors.textOnPrimary} />
-				</TouchableOpacity>
-			</View>
+			<Stepper
+				small
+				solid
+				value={quantity}
+				onMinus={onStepDown}
+				onPlus={onStepUp}
+				minusLabel={`Quitar uno de ${product.name}`}
+				plusLabel={`Agregar otro ${product.name}`}
+				style={[controlShadow(colors)]}
+			/>
 		) : (
 			<TouchableOpacity
 				onPress={onAdd}
@@ -131,7 +133,5 @@ const styles = StyleSheet.create({
 	blockedBadge: { position: "absolute", left: Spacing.sm, top: Spacing.sm, maxWidth: "80%", paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: BorderRadius.sm },
 	blocked: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
 	plus: { width: 36, height: 36, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
-	stepper: { flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, paddingHorizontal: Spacing.xs },
-	stepBtn: { width: 28, height: 36, alignItems: "center", justifyContent: "center" },
 	stepQty: { minWidth: 18, textAlign: "center", fontWeight: FontWeight.bold },
 });

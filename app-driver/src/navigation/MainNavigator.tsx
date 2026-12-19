@@ -22,7 +22,9 @@ import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { NotificationsScreen } from "@coco/shared/screens/NotificationsScreen";
 import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
+import { LocationOffBanner } from "@/components/LocationOffBanner";
 import { useDriverSync } from "@/hooks/useDriverSync";
+import { useLocationTracking } from "@/hooks/useLocationTracking";
 import { isOffer, isActive, useDriverStore } from "@/hooks/useDriverStore";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
@@ -63,6 +65,7 @@ const TabNavigator = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	useDriverSync();
+	useLocationTracking();
 	// Canal Android de las ofertas, con su propio sonido (el aviso lo manda send-push con channelId "offers").
 	useEffect(() => {
 		if (Platform.OS !== "android" || !PUSH_SUPPORTED) return;
@@ -155,71 +158,74 @@ export const MainNavigator = () => {
 	}
 
 	return (
-		<RootStack.Navigator
-			screenOptions={{
-				headerShown: false,
-				cardStyle: { backgroundColor: colors.surfaceLight },
-			}}
-		>
-			<RootStack.Screen name="Tabs" component={TabNavigator} />
-			<RootStack.Screen
-				name="OrderDetail"
-				component={OrderDetailScreen}
-				options={getScreenOptions("Pedido")}
-			/>
-			<RootStack.Screen
-				name="MyCode"
-				component={MyCodeScreen}
-				options={getScreenOptions("Mi código")}
-			/>
-			<RootStack.Screen
-				name="Businesses"
-				component={BusinessesScreen}
-				options={getScreenOptions("Mis negocios")}
-			/>
-			<RootStack.Screen
-				name="Vehicles"
-				component={VehiclesScreen}
-				options={getScreenOptions("Mis vehículos")}
-			/>
-			<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mi cuenta con Coco")} />
-			<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
-				{(props) => <ToneScreen {...props} role="driver" sounds={TONE_SOUNDS} />}
-			</RootStack.Screen>
-			<RootStack.Screen
-				name="Coverage"
-				component={CoverageScreen}
-				options={getScreenOptions("Zonas donde trabajas")}
-			/>
-			<RootStack.Screen
-				name="UserSetup"
-				component={UserSetupScreen}
-				options={getScreenOptions("Editar Perfil", "modal")}
-			/>
-			<RootStack.Screen
-				name="Legal"
-				component={LegalScreen}
-				options={getScreenOptions("Legal")}
-			/>
-			<RootStack.Screen name="Reviews" component={ReviewsScreen} options={getScreenOptions("Calificaciones")} />
-			<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
-			<RootStack.Screen
-				name="NotificationPrefs"
-				component={NotificationsScreen}
-				options={getScreenOptions("Notificaciones")}
-			/>
-			<RootStack.Screen
-				name="DeleteAccount"
-				component={DeleteAccountScreen}
-				options={getScreenOptions("Eliminar cuenta")}
-			/>
-			<RootStack.Screen
-				name="ChangePassword"
-				component={ChangePasswordScreen}
-				options={getScreenOptions("Cambiar contraseña")}
-			/>
-			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
-			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
-		</RootStack.Navigator>
+		<>
+			<LocationOffBanner />
+			<RootStack.Navigator
+				screenOptions={{
+					headerShown: false,
+					cardStyle: { backgroundColor: colors.surfaceLight },
+				}}
+			>
+				<RootStack.Screen name="Tabs" component={TabNavigator} />
+				<RootStack.Screen
+					name="OrderDetail"
+					component={OrderDetailScreen}
+					options={getScreenOptions("Pedido")}
+				/>
+				<RootStack.Screen
+					name="MyCode"
+					component={MyCodeScreen}
+					options={getScreenOptions("Mi código")}
+				/>
+				<RootStack.Screen
+					name="Businesses"
+					component={BusinessesScreen}
+					options={getScreenOptions("Mis negocios")}
+				/>
+				<RootStack.Screen
+					name="Vehicles"
+					component={VehiclesScreen}
+					options={getScreenOptions("Mis vehículos")}
+				/>
+				<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mi cuenta con Coco")} />
+				<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
+					{(props) => <ToneScreen {...props} role="driver" sounds={TONE_SOUNDS} />}
+				</RootStack.Screen>
+				<RootStack.Screen
+					name="Coverage"
+					component={CoverageScreen}
+					options={getScreenOptions("Zonas donde trabajas")}
+				/>
+				<RootStack.Screen
+					name="UserSetup"
+					component={UserSetupScreen}
+					options={getScreenOptions("Editar Perfil", "modal")}
+				/>
+				<RootStack.Screen
+					name="Legal"
+					component={LegalScreen}
+					options={getScreenOptions("Legal")}
+				/>
+				<RootStack.Screen name="Reviews" component={ReviewsScreen} options={getScreenOptions("Calificaciones")} />
+				<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+				<RootStack.Screen
+					name="NotificationPrefs"
+					component={NotificationsScreen}
+					options={getScreenOptions("Notificaciones")}
+				/>
+				<RootStack.Screen
+					name="DeleteAccount"
+					component={DeleteAccountScreen}
+					options={getScreenOptions("Eliminar cuenta")}
+				/>
+				<RootStack.Screen
+					name="ChangePassword"
+					component={ChangePasswordScreen}
+					options={getScreenOptions("Cambiar contraseña")}
+				/>
+				<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+				<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
+			</RootStack.Navigator>
+		</>
 	);
 };

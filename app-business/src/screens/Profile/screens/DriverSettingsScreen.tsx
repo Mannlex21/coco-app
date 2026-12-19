@@ -1,3 +1,6 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -11,7 +14,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessDrivers } from "@coco/shared/hooks/supabase/useBusinessDrivers";
-import { useDialog } from "@coco/shared/providers";
 import {
 	BorderRadius,
 	FontSize,
@@ -35,7 +37,6 @@ export const DriverSettingsScreen = () => {
 	const navigation = useNavigation();
 	const { params } = useRoute<any>();
 	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
 	const { drivers, fetchDrivers, updateDriver } = useBusinessDrivers();
 
 	const driver = drivers.find((d) => d.id === params.linkId);
@@ -44,6 +45,7 @@ export const DriverSettingsScreen = () => {
 	const [schedule, setSchedule] = useState<WeeklySchedule | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loaded, setLoaded] = useState(false);
+	const validation = useFormErrors();
 
 	useEffect(() => {
 		fetchDrivers();
@@ -57,10 +59,10 @@ export const DriverSettingsScreen = () => {
 		setLoaded(true);
 	}, [driver, loaded]);
 
-	const canSave = isScheduleValid(schedule);
+	const { errorOf, validate } = validation.check({ schedule: !isScheduleValid(schedule) && "Revisa días y horas (formato 24 h)" });
 
 	const handleSave = async () => {
-		if (!driver) return;
+		if (!driver || !validate()) return;
 		setSaving(true);
 		try {
 			await updateDriver(
@@ -72,11 +74,7 @@ export const DriverSettingsScreen = () => {
 			);
 			navigation.goBack();
 		} catch {
-			showDialog({
-				title: "Error",
-				message: "No se pudieron guardar los cambios.",
-				intent: "error",
-			});
+			validation.notice.show("error", "No se pudieron guardar los cambios.");
 		} finally {
 			setSaving(false);
 		}
@@ -123,15 +121,18 @@ export const DriverSettingsScreen = () => {
 					activeDescription="Solo recibe pedidos dentro de este horario. Fuera de él puede trabajar como independiente si lo activa."
 					inactiveDescription="Sin horario: siempre está de turno contigo."
 				/>
+				<FieldError flush message={errorOf("schedule")} />
 
+			</ScrollView>
+			<StickyFooter notice={validation.notice} bar>
 				<PrimaryButton
 					title="Guardar"
 					onPress={handleSave}
 					loading={saving}
-					disabled={!driver || !canSave}
+					disabled={!driver}
 					style={styles.button}
 				/>
-			</ScrollView>
+			</StickyFooter>
 		</View>
 	);
 };

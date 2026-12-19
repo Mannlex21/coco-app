@@ -1,3 +1,5 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import {
 	View,
@@ -44,6 +46,7 @@ export const DriverAddScreen = () => {
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
 	const keys = useFormKeys();
+	const validation = useFormErrors();
 	const { inviteByCode, fetchOtherDrivers, inviteExisting } =
 		useBusinessDrivers();
 
@@ -51,6 +54,7 @@ export const DriverAddScreen = () => {
 	const [sending, setSending] = useState(false);
 
 	const isComplete = code.replace("-", "").length === CODE_LENGTH;
+	const { errorOf, validate } = validation.check({ code: !isComplete && "El código tiene 8 caracteres" });
 
 	const [others, setOthers] = useState<OtherBusinessDriver[]>([]);
 
@@ -74,17 +78,15 @@ export const DriverAddScreen = () => {
 				intent: "success",
 			});
 		} catch (err: any) {
-			showDialog({
-				title: "No se pudo agregar",
-				message: err?.message || "Inténtalo de nuevo.",
-				intent: "error",
-			});
+			validation.notice.show("error", err?.message || "No se pudo agregar. Inténtalo de nuevo.");
 		} finally {
 			setSending(false);
 		}
 	};
 
-	const handleSend = () => submit(() => inviteByCode(code));
+	const handleSend = () => {
+		if (validate()) submit(() => inviteByCode(code));
+	};
 
 	return (
 		<View
@@ -133,16 +135,10 @@ export const DriverAddScreen = () => {
 					autoCapitalize="characters"
 					autoCorrect={false}
 					maxLength={9}
+					error={errorOf("code")}
 					{...keys.last(0)}
 				/>
 
-				<PrimaryButton
-					title="Enviar invitación"
-					onPress={handleSend}
-					loading={sending}
-					disabled={!isComplete}
-					style={styles.button}
-				/>
 
 				{others.length > 0 && (
 					<View style={styles.othersSection}>
@@ -222,6 +218,14 @@ export const DriverAddScreen = () => {
 					</View>
 				)}
 			</ScrollView>
+			<StickyFooter notice={validation.notice} bar>
+				<PrimaryButton
+					title="Enviar invitación"
+					onPress={handleSend}
+					loading={sending}
+					style={styles.button}
+				/>
+			</StickyFooter>
 		</View>
 	);
 };

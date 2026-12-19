@@ -1,3 +1,6 @@
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FieldError } from "@coco/shared/components/FieldError";
+import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import React, { useState, useMemo } from "react";
 import {
@@ -17,7 +20,6 @@ import {
 	CustomDropdown,
 	InputField,
 } from "@coco/shared/components";
-import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 
@@ -26,7 +28,7 @@ export const CrossSellItemsConfig = () => {
 	const route = useRoute<any>();
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
+	const validation = useFormErrors();
 	const keys = useFormKeys();
 
 	const {
@@ -68,14 +70,11 @@ export const CrossSellItemsConfig = () => {
 		setOverridePrice(decimalInput(text));
 	};
 
+	const { errorOf, validate } = validation.check({ product: !selectedProductId && "Selecciona un producto" });
+
 	const handleFinish = () => {
-		if (!selectedProductId) {
-			return showDialog({
-				title: "Atención",
-				message: "Por favor, selecciona un producto para continuar.",
-				intent: "info",
-			});
-		}
+		if (!validate()) return;
+		if (!selectedProductId) return;
 
 		// 1. Limpiamos espacios en blanco
 		const trimmedPrice = overridePrice.trim();
@@ -149,6 +148,7 @@ export const CrossSellItemsConfig = () => {
 							colors={colors}
 						/>
 					)}
+					<FieldError flush message={errorOf("product")} />
 				</View>
 
 				<View style={styles.fieldWrapper}>
@@ -177,14 +177,14 @@ export const CrossSellItemsConfig = () => {
 						maxLength={MONEY_INPUT_LENGTH}
 						editable={isPriceEditable}
 						showLabel={true}
-						{...keys.last(0, handleFinish, !selectedProductId)}
+						{...keys.last(0, handleFinish)}
 					/>
 				</View>
 				<ColumnBreak />
 				</FormColumns>
 			</View>
 
-			<View
+			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,
 					{
@@ -197,12 +197,11 @@ export const CrossSellItemsConfig = () => {
 					title={isEditing ? "Listo" : "Agregar"}
 					style={saveBarButtonStyle}
 					onPress={handleFinish}
-					disabled={!selectedProductId}
 					marginBottom={
 						Math.max(insets.bottom, Spacing.md)
 					}
 				/>
-			</View>
+			</StickyFooter>
 		</View>
 	);
 };
