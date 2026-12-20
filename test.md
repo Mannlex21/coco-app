@@ -1383,3 +1383,17 @@ Cambios del 19-Dic (negocio y admin):
 - [ ] Repartidor registra su CLABE, admin le deposita y lo ve en «Mi cuenta con Coco».
 - [x] Saldo y movimientos con adeudo (cargo de prueba de $185, 19-Dic).
 - [ ] Cuenta pausada, saldo a favor, movimientos en verde y recarga al deslizar en repartidor.
+
+## Formas de pago y tarjeta en pedidos (19-Dic-2026)
+
+Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
+
+- [x] En la base (transacción deshecha): sin pago no se acepta; aviso repetido no duplica; cancelar pide devolución; cargo tardío se devuelve; pagado no admite artículos ni flujo de efectivo.
+- [x] En el teléfono: dos pedidos con tarjeta de prueba pagados y entregados en Abarrotes; comisión y reparto correctos.
+- [ ] Antes de pagar, el negocio no ve el pedido; a los 15 min sin pago se cancela.
+- [ ] Cancelar un pedido pagado devuelve el cargo (verificar en Pagos con tarjeta y Devoluciones).
+- [ ] Pagar con tarjeta guardada.
+- [ ] Repartidor: la oferta y el detalle dicen que no cobra nada.
+- [ ] Admin: Pagos con tarjeta, Devoluciones y Ajustes (sin el error de texto fuera de `<Text>`).
+- [ ] Mercado Pago: revisar el código de las notificaciones de webhook fallidas (pendiente; es el respaldo si el teléfono pierde conexión al pagar).
+- [ ] Carrito: aviso fijo de pedido mínimo, avisos blancos que salen hacia abajo, tarjeta de tienda y «Forma de pago».

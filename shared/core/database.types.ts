@@ -2143,6 +2143,48 @@ export type Database = {
           },
         ]
       }
+      order_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          error: string | null
+          mp_fee: number
+          mp_payment_id: string
+          order_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          error?: string | null
+          mp_fee?: number
+          mp_payment_id: string
+          order_id: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          error?: string | null
+          mp_fee?: number
+          mp_payment_id?: string
+          order_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_pins: {
         Row: {
           attempts: number
@@ -2276,6 +2318,7 @@ export type Database = {
           cancel_requested_at: string | null
           cancellation_reason: string | null
           cancelled_by: string | null
+          card_paid_at: string | null
           cash_confirmed_at: string | null
           cash_handed_at: string | null
           cash_report_open_at: string | null
@@ -2320,6 +2363,7 @@ export type Database = {
           no_show: boolean
           notes: string | null
           offer_until: string | null
+          payment_method: string
           payment_status: string
           pickup_address: string | null
           pickup_location: Json | null
@@ -2358,6 +2402,7 @@ export type Database = {
           cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
+          card_paid_at?: string | null
           cash_confirmed_at?: string | null
           cash_handed_at?: string | null
           cash_report_open_at?: string | null
@@ -2402,6 +2447,7 @@ export type Database = {
           no_show?: boolean
           notes?: string | null
           offer_until?: string | null
+          payment_method?: string
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
@@ -2439,6 +2485,7 @@ export type Database = {
           cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
+          card_paid_at?: string | null
           cash_confirmed_at?: string | null
           cash_handed_at?: string | null
           cash_report_open_at?: string | null
@@ -2483,6 +2530,7 @@ export type Database = {
           no_show?: boolean
           notes?: string | null
           offer_until?: string | null
+          payment_method?: string
           payment_status?: string
           pickup_address?: string | null
           pickup_location?: Json | null
@@ -3051,119 +3099,6 @@ export type Database = {
           },
         ]
       }
-      qa_auto_flow: {
-        Row: {
-          business_id: string
-          created_at: string
-          driver_id: string
-          enabled: boolean
-          since: string
-          step_delay: string
-        }
-        ComputedFields: never
-        Insert: {
-          business_id: string
-          created_at?: string
-          driver_id: string
-          enabled?: boolean
-          since?: string
-          step_delay?: string
-        }
-        Update: {
-          business_id?: string
-          created_at?: string
-          driver_id?: string
-          enabled?: boolean
-          since?: string
-          step_delay?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "qa_auto_flow_business_id_fkey"
-            columns: ["business_id"]
-            isOneToOne: true
-            referencedRelation: "businesses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "qa_auto_flow_driver_id_fkey"
-            columns: ["driver_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      qa_auto_flow_log: {
-        Row: {
-          created_at: string
-          detail: string | null
-          id: number
-          ok: boolean
-          order_id: string | null
-          step: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          detail?: string | null
-          id?: never
-          ok: boolean
-          order_id?: string | null
-          step?: string | null
-        }
-        Update: {
-          created_at?: string
-          detail?: string | null
-          id?: never
-          ok?: boolean
-          order_id?: string | null
-          step?: string | null
-        }
-        Relationships: []
-      }
-      qa_auto_flow_orders: {
-        Row: {
-          attempts: number
-          business_id: string
-          created_at: string
-          driver_id: string
-          last_error: string | null
-          next_step_at: string
-          order_id: string
-          step: string
-        }
-        ComputedFields: never
-        Insert: {
-          attempts?: number
-          business_id: string
-          created_at?: string
-          driver_id: string
-          last_error?: string | null
-          next_step_at: string
-          order_id: string
-          step: string
-        }
-        Update: {
-          attempts?: number
-          business_id?: string
-          created_at?: string
-          driver_id?: string
-          last_error?: string | null
-          next_step_at?: string
-          order_id?: string
-          step?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "qa_auto_flow_orders_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: true
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       sections: {
         Row: {
           business_id: string | null
@@ -3645,6 +3580,38 @@ export type Database = {
           weekly_debt: number
         }[]
       }
+      app_admin_card_payments: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          amount: number
+          business_credit: number
+          business_name: string
+          client_name: string
+          created_at: string
+          driver_credit: number
+          mp_fee: number
+          order_id: string
+          order_status: string
+          payment_id: string
+          platform_fee: number
+          status: string
+        }[]
+      }
+      app_admin_card_refunds: {
+        Args: { p_all?: boolean; p_limit?: number; p_offset?: number }
+        Returns: {
+          amount: number
+          business_name: string
+          client_name: string
+          client_phone: string
+          created_at: string
+          error: string
+          order_id: string
+          payment_id: string
+          status: string
+          updated_at: string
+        }[]
+      }
       app_admin_cash_reports: {
         Args: { p_limit?: number; p_offset?: number; p_status?: string }
         Returns: {
@@ -3907,6 +3874,10 @@ export type Database = {
           p_suspend?: boolean
           p_upheld: boolean
         }
+        Returns: undefined
+      }
+      app_admin_retry_refund: {
+        Args: { p_payment_id: string }
         Returns: undefined
       }
       app_admin_revenue: {
@@ -4522,6 +4493,7 @@ export type Database = {
           min_vehicle: string
           my_counteroffer: number
           offer_expires_at: string
+          payment_method: string
           subtotal: number
           total: number
           updated_at: string
@@ -4645,6 +4617,10 @@ export type Database = {
         Args: { p_driver: string }
         Returns: undefined
       }
+      expire_unpaid_card_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       expire_unpaid_deposits: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4749,6 +4725,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      order_card_paid: {
+        Args: {
+          p_amount: number
+          p_fee: number
+          p_order: string
+          p_payment_id: string
+        }
+        Returns: string
+      }
       order_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string }
       order_route_text: { Args: { p_order: string }; Returns: string }
       pick_auto_driver: { Args: { p_business_id: string }; Returns: string }
@@ -4765,12 +4750,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      qa_auto_flow_act_as: { Args: { p_user: string }; Returns: undefined }
-      qa_auto_flow_release_pin: {
-        Args: { p_order: string; p_owner: string }
-        Returns: undefined
-      }
-      qa_auto_flow_tick: { Args: Record<PropertyKey, never>; Returns: number }
       rate_order: {
         Args: {
           p_business_rating: number
@@ -4796,6 +4775,10 @@ export type Database = {
       request_admin_access: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      request_card_refunds: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       respond_driver_invitation: {
         Args: { p_accept: boolean; p_id: string }

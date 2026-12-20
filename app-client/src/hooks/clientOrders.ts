@@ -163,6 +163,7 @@ export interface NewOrderInput {
 	scheduledFor?: Date | null;
 	/** Rutas privadas de los archivos ya subidos, por línea del carrito. */
 	attachmentPaths?: Record<string, string[]>;
+	paymentMethod?: "cash" | "card";
 }
 
 export interface NewBookingInput {
@@ -268,7 +269,7 @@ export const useClientActions = () => {
 		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
 
-	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPaths = {} }: NewOrderInput) => {
+	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPaths = {}, paymentMethod = "cash" }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
 		await assertCartIsCurrent(cart, business.id, fulfillment, !!scheduledFor);
 
@@ -294,6 +295,7 @@ export const useClientActions = () => {
 				notes: notes.trim() || null,
 				driver_notes: fulfillment === "delivery" ? driverNotes.trim() || null : null,
 				request_id: requestId,
+				payment_method: paymentMethod,
 				scheduled_for: scheduledFor?.toISOString() ?? null,
 				// El negocio con una app anterior solo ve este: va el primer archivo del pedido.
 				attachment_path: Object.values(attachmentPaths)[0]?.[0] ?? null,

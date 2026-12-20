@@ -319,7 +319,6 @@ const styles = StyleSheet.create({
 	locate: { width: 48, minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	save: { flex: 1, width: "auto", maxWidth: 420 },
 	address: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold, lineHeight: 24, marginHorizontal: 5, marginTop: Spacing.md, marginBottom: Spacing.sm },
-	editPin: { position: "absolute", bottom: Spacing.sm, alignSelf: "center", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: 999, elevation: 3 },
 	// Igual que las etiquetas de los campos (InputField).
 	heading: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginHorizontal: 5, marginTop: 10, marginBottom: 6 },
 });

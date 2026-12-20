@@ -18,6 +18,7 @@ import { UsersScreen } from "@/screens/Users/UsersScreen";
 import { UserDetailScreen } from "@/screens/Users/UserDetailScreen";
 import { MoreScreen } from "@/screens/More/MoreScreen";
 import { OrdersScreen } from "@/screens/More/OrdersScreen";
+import { CardPaymentsScreen } from "@/screens/More/CardPaymentsScreen";
 import { RevenueScreen } from "@/screens/More/RevenueScreen";
 import { SettingsScreen } from "@/screens/More/SettingsScreen";
 import { MunicipalityFeesScreen } from "@/screens/More/MunicipalityFeesScreen";
@@ -112,6 +113,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="UserDetail" component={UserDetailScreen} />
 			<RootStack.Screen name="Orders" component={OrdersScreen} />
 			<RootStack.Screen name="Revenue" component={RevenueScreen} />
+			<RootStack.Screen name="CardPayments" component={CardPaymentsScreen} />
 			<RootStack.Screen name="Settings" component={SettingsScreen} />
 			<RootStack.Screen name="MunicipalityFees" component={MunicipalityFeesScreen} />
 			<RootStack.Screen name="Catalogs" component={CatalogsScreen} />

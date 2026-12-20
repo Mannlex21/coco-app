@@ -154,7 +154,9 @@ export const OrderCard = ({ order, onPress }: Props) => {
 								: order.cashHandedAt
 								? "Esperando confirmación"
 								: `Entregar ${formatMoney(cashToBusiness(order))}`
-							: `Cobrar ${formatMoney(amountToCollect(order))}`}
+							: order.paymentMethod === "card"
+								? "Pagado con tarjeta"
+								: `Cobrar ${formatMoney(amountToCollect(order))}`}
 				</Text>
 				<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
 			</View>

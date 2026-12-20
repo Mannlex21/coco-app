@@ -75,6 +75,7 @@ interface OfferRow {
 	driver_fee: number;
 	free_shipping: boolean;
 	delivery_area: string;
+	payment_method: string;
 }
 
 // Una oferta trae la dirección del negocio y solo la zona del cliente (colonia, municipio, estado); calle, cliente y notas se ven al aceptar.
@@ -82,6 +83,7 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	id: row.id,
 	kind: row.kind,
 	fulfillment: "delivery", // las ofertas son siempre entregas
+	paymentMethod: row.payment_method === "card" ? "card" : "cash",
 	depositAmount: 0,
 	noShow: false,
 	pinRequired: true, // una oferta aún no tiene repartidor: se confirma al aceptarla

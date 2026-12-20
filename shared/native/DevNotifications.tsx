@@ -1,4 +1,4 @@
-// Contraparte de las push en Expo Go: el aviso de §7.5, pero desde arriba y en el color de notificación.
+// Contraparte de las push en Expo Go: el aviso de §7.5, pero desde arriba con el color de notificación.
 import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, Vibration } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -68,8 +68,7 @@ export const DevNotificationHost = () => {
 		>
 			<NoticeBar
 				icon="notifications"
-				background={colors.notification}
-				color={colors.textOnPrimary}
+				accent={colors.notification}
 				text={`${current.title}: ${current.body}`}
 				onPress={() => {
 					openDevNotification(current);

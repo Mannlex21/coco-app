@@ -40,6 +40,7 @@ import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoade
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { emptyAddress, formatAddress, zoneKeyOf } from "@coco/shared/utils/address";
+import { PaymentMethod } from "@/components/PaymentMethod";
 import { AddressSheet } from "@/components/AddressSheet";
 import { PickupSheet, type PickupPlace } from "@/components/PickupSheet";
 import { useClientActions } from "@/hooks/clientOrders";
@@ -427,6 +428,10 @@ export const ErrandScreen = () => {
 					</Text>
 				</Block>
 
+				<Block title="Forma de pago">
+					<PaymentMethod type="errand" hint="Le pagas en efectivo al repartidor." />
+				</Block>
+
 				<Block title="Resumen">
 					<View style={styles.sumRow}>
 						<Text style={{ color: colors.textSecondaryLight }}>Tarifa</Text>
@@ -439,7 +444,7 @@ export const ErrandScreen = () => {
 						</View>
 					)}
 					<View style={styles.sumRow}>
-						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Pagas en efectivo</Text>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total</Text>
 						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(fee + advance)}</Text>
 					</View>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>

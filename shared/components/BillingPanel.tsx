@@ -3,7 +3,7 @@ import { AppState, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import type { CardForm } from "@coco/shared/components/CardPaymentModal";
-import { PaySheet, type Card } from "@coco/shared/components/PaySheet";
+import { PaySheet, toSavedCard, type Card } from "@coco/shared/components/PaySheet";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -77,13 +77,7 @@ export const BillingPanel = ({
 			title,
 			publicKey,
 			amount,
-			savedCard: {
-				id: saved.id,
-				method: saved.method,
-				number: `•••• •••• •••• ${saved.lastFour}`,
-				expiry: `${String(saved.month).padStart(2, "0")}/${String(saved.year).slice(-2)}`,
-				holder: saved.holder,
-			},
+			savedCard: toSavedCard(saved),
 		};
 	};
 

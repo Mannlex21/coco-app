@@ -326,6 +326,44 @@ export const listCashReports = (status: CashReport["status"] | null, offset = 0)
 		p_offset: offset,
 	});
 
+export interface CardRefund {
+	payment_id: string;
+	order_id: string;
+	business_name: string | null;
+	client_name: string | null;
+	client_phone: string | null;
+	amount: number;
+	status: "refund_failed" | "refund_pending" | "refunded";
+	error: string | null;
+	created_at: string;
+	updated_at: string;
+}
+
+/** Devoluciones a tarjeta sin terminar; con `all`, también las ya hechas. */
+export const listCardRefunds = (all: boolean, offset = 0) =>
+	call<CardRefund[]>("app_admin_card_refunds", { p_all: all, p_limit: PAGE_SIZE, p_offset: offset });
+
+export const retryCardRefund = (paymentId: string) => call<void>("app_admin_retry_refund", { p_payment_id: paymentId });
+
+export interface CardPayment {
+	payment_id: string;
+	order_id: string;
+	business_name: string | null;
+	client_name: string | null;
+	order_status: string;
+	status: "approved" | "refund_pending" | "refunded" | "refund_failed";
+	amount: number;
+	mp_fee: number;
+	/** Nulos hasta que el pedido se entrega. */
+	business_credit: number | null;
+	driver_credit: number | null;
+	platform_fee: number;
+	created_at: string;
+}
+
+export const listCardPayments = (offset = 0) =>
+	call<CardPayment[]>("app_admin_card_payments", { p_limit: PAGE_SIZE, p_offset: offset });
+
 /** settled = el efectivo sí se entregó (cierra la rendición); false = no procede y la rendición se reabre. */
 export const resolveCashReport = (a: { id: string; settled: boolean; note: string }) =>
 	call<void>("app_admin_resolve_cash_report", {
@@ -497,7 +535,7 @@ export const saveVehicle = (v: VehicleType) =>
 		p_active: v.active,
 	});
 
-export type LedgerKind = "platform_fee" | "free_shipping_credit" | "payment" | "charge" | "adjustment" | "payout";
+export type LedgerKind = "platform_fee" | "free_shipping_credit" | "payment" | "charge" | "adjustment" | "payout" | "card_sale";
 
 export interface LedgerEntry {
 	id: string;

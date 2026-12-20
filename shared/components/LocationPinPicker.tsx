@@ -222,7 +222,7 @@ const PinMap = ({ value, parts, onChange, style, preview }: PinMapProps) => {
 					</View>
 				</View>
 				{!preview && <TouchableOpacity
-					style={[styles.locate, { backgroundColor: colors.surfaceLight }]}
+					style={[styles.locate, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}
 					onPress={() => void locate()}
 					disabled={locating}
 					accessibilityRole="button"
@@ -255,7 +255,7 @@ export const PinField = ({ value, parts, onChange, disabled }: PinFieldProps) =>
 		<View style={styles.field}>
 			<PinMap value={value} parts={parts} onChange={onChange} preview style={styles.preview} />
 			<TouchableOpacity
-				style={[styles.editPin, { backgroundColor: colors.surfaceLight }]}
+				style={[styles.editPin, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}
 				onPress={() => {
 					setDraft(value);
 					setOpen(true);
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
 	// Mismo margen que los campos (InputField).
 	field: { marginHorizontal: 5 },
 	preview: { height: 200 },
-	editPin: { position: "absolute", bottom: Spacing.sm, alignSelf: "center", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: 999, elevation: 3 },
+	editPin: { position: "absolute", bottom: Spacing.sm, alignSelf: "center", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: 999, borderWidth: 1 },
 	editor: { flex: 1 },
 	editorBody: { flex: 1, paddingHorizontal: Spacing.md, gap: Spacing.sm },
 	container: { gap: Spacing.xs },
@@ -306,5 +306,5 @@ const styles = StyleSheet.create({
 	pinStem: { width: 4, height: 10 },
 	pinEmpty: { opacity: 0.45 },
 	small: { fontSize: FontSize.sm },
-	locate: { position: "absolute", right: Spacing.sm, bottom: 40, width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", elevation: 3 },
+	locate: { position: "absolute", right: Spacing.sm, bottom: 40, width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", borderWidth: 1 },
 });

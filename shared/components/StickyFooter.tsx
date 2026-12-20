@@ -25,13 +25,16 @@ interface Message {
 	text: string;
 	/** Texto completo para la hoja, si es más largo que la línea. */
 	detail?: string;
+	/** Se queda hasta que la pantalla lo quite (`hide`): para una condición que sigue sin cumplirse. */
+	pinned?: boolean;
 }
 
 export const useNotice = () => {
 	const [message, setMessage] = useState<Message | null>(null);
 	const show = useCallback((kind: NoticeKind, text: string, detail?: string) => setMessage({ id: Date.now(), kind, text, detail }), []);
+	const pin = useCallback((kind: NoticeKind, text: string) => setMessage({ id: Date.now(), kind, text, pinned: true }), []);
 	const hide = useCallback(() => setMessage(null), []);
-	return useMemo(() => ({ message, show, hide }), [message, show, hide]);
+	return useMemo(() => ({ message, show, pin, hide }), [message, show, pin, hide]);
 };
 
 export type Notice = ReturnType<typeof useNotice>;
@@ -58,10 +61,16 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 	const [open, setOpen] = useState(false);
 	const progress = useRef(new Animated.Value(0)).current;
 
+	// El aviso sigue dibujado mientras baja, después de que `message` ya se quitó.
+	const [shown, setShown] = useState(message);
 	useEffect(() => {
-		if (!message) return;
-		progress.setValue(0);
-		Animated.timing(progress, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+		if (message) {
+			setShown(message);
+			progress.setValue(0);
+		}
+		Animated.timing(progress, { toValue: message ? 1 : 0, duration: 200, useNativeDriver: true }).start(
+			({ finished }) => finished && !message && setShown(null),
+		);
 	}, [message, progress]);
 
 	// Al tocarlo baja rápido y luego sube la hoja con el texto completo.
@@ -69,30 +78,37 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 
 	// Mientras se lee en la hoja no se quita.
 	useEffect(() => {
-		if (!message || open) return;
+		if (!message || message.pinned || open) return;
 		const timer = setTimeout(hide, SHOW_MS);
 		return () => clearTimeout(timer);
 	}, [message, open, hide]);
 
-	const tone = {
-		error: { bg: colors.error, fg: colors.textOnPrimary },
-		success: { bg: colors.success, fg: colors.textOnPrimary },
-		warning: { bg: colors.warningLight, fg: colors.textPrimaryLight },
-		info: { bg: colors.textPrimaryLight, fg: colors.surfaceLight },
-	}[message?.kind ?? "info"];
+	// Al cerrar la hoja el aviso fijo vuelve a su sitio; los demás se quitan.
+	const close = () => {
+		setOpen(false);
+		if (!message?.pinned) return hide();
+		Animated.timing(progress, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+	};
+
+	const accent = {
+		error: colors.error,
+		success: colors.success,
+		warning: colors.warning,
+		info: colors.textPrimaryLight,
+	}[shown?.kind ?? "info"];
 
 	return (
 		// El margen negativo lo deja flotando sobre el contenido sin mover nada (y en Android sigue recibiendo el toque).
-		<View style={[styles.full, message && lifted && styles.lifted]} pointerEvents="box-none">
-			{message && (
+		<View style={[styles.full, shown && lifted && styles.lifted]} pointerEvents="box-none">
+			{shown && (
 				<Animated.View
-					pointerEvents="box-none"
+					pointerEvents={message ? "box-none" : "none"}
 					style={[
 						styles.slot,
 						{ paddingHorizontal: inset, opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [HEIGHT, 0] }) }] },
 					]}
 				>
-					<NoticeBar icon={ICONS[message.kind]} background={tone.bg} color={tone.fg} text={message.text} onPress={read} />
+					<NoticeBar icon={ICONS[shown.kind]} accent={accent} text={shown.text} onPress={read} />
 				</Animated.View>
 			)}
 			<View
@@ -107,29 +123,20 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 			<AnimatedModal
 				visible={open && !!message}
 				variant="sheet"
-				onRequestClose={() => {
-					setOpen(false);
-					hide();
-				}}
+				onRequestClose={close}
 			>
 				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
 					<ScrollView style={styles.flex}>
 						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{message?.detail ?? message?.text}</Text>
 					</ScrollView>
-					<SecondaryButton
-						title="Cerrar"
-						onPress={() => {
-							setOpen(false);
-							hide();
-						}}
-					/>
+					<SecondaryButton title="Cerrar" onPress={close} />
 				</View>
 			</AnimatedModal>
 		</View>
 	);
 };
 
-const NO_NOTICE: Notice = { message: null, show: () => {}, hide: () => {} };
+const NO_NOTICE: Notice = { message: null, show: () => {}, pin: () => {}, hide: () => {} };
 
 const HostContext = createContext<(notice: Notice | null) => void>(() => {});
 

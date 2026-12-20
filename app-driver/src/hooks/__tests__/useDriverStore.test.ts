@@ -27,6 +27,7 @@ const make = (over: Partial<DriverOrder>): DriverOrder => ({
 	deliveryCost: 20,
 	driverFee: 20,
 	driverFeeExtra: 0,
+	paymentMethod: "cash",
 	freeShipping: false,
 	shippingCredit: 0,
 	platformFee: 0,
@@ -130,5 +131,6 @@ describe("mandados", () => {
 		).toBe(50);
 		// Pedido de negocio: el total.
 		expect(amountToCollect(make({ total: 120 }))).toBe(120);
+		expect(amountToCollect(make({ total: 120, paymentMethod: "card" }))).toBe(0);
 	});
 });

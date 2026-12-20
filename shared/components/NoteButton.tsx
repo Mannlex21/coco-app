@@ -35,7 +35,7 @@ export const NoteButton = ({ title, value, onChange, placeholder = "Agregar nota
 	return (
 		<>
 			<TouchableOpacity
-				style={[styles.row, { backgroundColor: colors.inputBg }]}
+				style={[styles.row, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}
 				onPress={() => setOpen(true)}
 				activeOpacity={0.7}
 				accessibilityRole="button"
@@ -118,7 +118,7 @@ const NoteSheet = ({
 };
 
 const styles = StyleSheet.create({
-	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderRadius: BorderRadius.md },
+	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
 	text: { flex: 1, fontSize: FontSize.md },
 	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },

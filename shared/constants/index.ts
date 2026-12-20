@@ -131,6 +131,21 @@ export const FULFILLMENT_LABELS = {
 } as const;
 
 // Cómo se paga un pedido aún no pagado, según cómo se entrega. Mismo texto en cliente y negocio.
+/** Cómo se paga (o se pagó) un pedido, para su detalle. */
+export const paymentNote = (order: {
+	paymentMethod: "cash" | "card";
+	cardPaidAt?: Date;
+	paymentStatus: string;
+	status: string;
+	fulfillment: "delivery" | "pickup" | "service";
+}) => {
+	if (order.paymentMethod === "card") {
+		if (order.status === "cancelled") return order.cardPaidAt ? "Se devuelve el pago a la tarjeta" : "No se cobró";
+		return order.cardPaidAt ? "Pagado con tarjeta" : "Falta el pago con tarjeta";
+	}
+	return order.paymentStatus === "paid" ? "Pagado" : CASH_PAYMENT_NOTES[order.fulfillment];
+};
+
 export const CASH_PAYMENT_NOTES = {
 	delivery: "Pago en efectivo al recibir el pedido",
 	pickup: "Pago en efectivo en el negocio al recoger",

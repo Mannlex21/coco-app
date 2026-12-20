@@ -13,6 +13,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 const LABEL: Record<string, string> = {
 	platform_fee: "Cuota de Coco",
 	free_shipping_credit: "Coco cubrió un envío gratis",
+	card_sale: "Cobro con tarjeta",
 	payment: "Pago a Coco",
 	payout: "Depósito de Coco",
 	charge: "Cargo",
@@ -24,7 +25,7 @@ const FILTERS = [
 	{ id: "fees", label: "Cuotas y cargos", kinds: ["platform_fee", "charge"] },
 	{ id: "payments", label: "Mis pagos", kinds: ["payment"] },
 	{ id: "payouts", label: "Depósitos", kinds: ["payout"] },
-	{ id: "credits", label: "Abonos de Coco", kinds: ["free_shipping_credit"] },
+	{ id: "credits", label: "Abonos de Coco", kinds: ["free_shipping_credit", "card_sale"] },
 	{ id: "adjustments", label: "Ajustes", kinds: ["adjustment"] },
 ];
 

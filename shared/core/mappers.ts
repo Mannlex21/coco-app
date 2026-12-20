@@ -240,6 +240,8 @@ export const mapOrder = (
 	scheduledFor: toOptionalDate(row.scheduled_for),
 	attachmentPath: row.attachment_path ?? undefined,
 	servicePlace: (row.service_place as ServicePlace | null) ?? undefined,
+	paymentMethod: row.payment_method === "card" ? "card" : "cash",
+	cardPaidAt: toOptionalDate(row.card_paid_at),
 	depositAmount: Number(row.deposit_amount ?? 0),
 	depositDueAt: toOptionalDate(row.deposit_due_at),
 	durationMinutes: row.duration_minutes ?? undefined,

@@ -3,6 +3,7 @@
 // Se configura en el panel de Mercado Pago (Webhooks), no con notification_url, para que llegue firmado.
 // Secretos: MP_ACCESS_TOKEN y MP_WEBHOOK_SECRET.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mpFee } from "../_shared/orderPayment.ts";
 import { externalAccount, validSignature } from "./mp.ts";
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -36,8 +37,34 @@ Deno.serve(async (req) => {
 	}
 	const payment = await res.json();
 
-	const account = externalAccount(payment.external_reference);
 	const reversed = payment.status === "refunded" || payment.status === "charged_back";
+
+	// Pago de un pedido («o:<id>»). Cubre el aviso que la app no alcanzó a anotar.
+	const order = /^o:([0-9a-f-]{36})$/.exec(String(payment.external_reference ?? ""))?.[1];
+	if (order) {
+		if (payment.currency_id !== "MXN") return new Response("ignored");
+		let failure: { message: string } | null = null;
+		if (reversed) {
+			({ error: failure } = await supabase
+				.from("order_payments")
+				.update({ status: "refunded", updated_at: new Date().toISOString() })
+				.eq("mp_payment_id", dataId));
+		} else if (payment.status === "approved") {
+			({ error: failure } = await supabase.rpc("order_card_paid", {
+				p_order: order,
+				p_payment_id: dataId,
+				p_amount: Math.round(Number(payment.transaction_amount) * 100) / 100,
+				p_fee: mpFee(payment),
+			}));
+		}
+		if (failure) {
+			console.error("order payment", dataId, failure.message);
+			return new Response("retry", { status: 500 });
+		}
+		return new Response("ok");
+	}
+
+	const account = externalAccount(payment.external_reference);
 	if (!account || payment.currency_id !== "MXN" || (payment.status !== "approved" && !reversed)) {
 		return new Response("ignored");
 	}

@@ -1,4 +1,4 @@
-import { Chip } from "@coco/shared/components/Chip";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { SelectField } from "@coco/shared/components/SelectField";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { FieldError } from "@coco/shared/components/FieldError";
@@ -19,10 +19,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { CASH_PAYMENT_NOTES, FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useDialog } from "@coco/shared/providers";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
@@ -36,6 +37,8 @@ import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
 import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
+import { CartBusinessCard } from "@/components/CartBusinessCard";
+import { PaymentMethod } from "@/components/PaymentMethod";
 import { AddressSheet } from "@/components/AddressSheet";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
@@ -85,6 +88,8 @@ export const CheckoutScreen = () => {
 	// Misma marca en los reintentos tras una falla de red: si el primer intento sí llegó, la base devuelve ese pedido.
 	const requestId = useRef(newRequestId());
 	const form = useFormErrors();
+	const pay = usePlatformSettings("pay_");
+	const [methodChoice, setMethodChoice] = useState<"cash" | "card">("cash");
 
 	// El envío lo calcula la base (tarifa del admin o la del negocio, y envío gratis por monto mínimo).
 	const supabase = useSupabaseContext();
@@ -141,14 +146,20 @@ export const CheckoutScreen = () => {
 	const deliveryCost = fulfillment === "delivery" && quote && !quote.unavailable ? quote.deliveryCost : 0;
 	const total = subtotal + deliveryCost;
 	// El apartado nunca supera el subtotal (lo mismo que aplica la base al crear la cita).
-	const depositDue = business.depositRequired ? Math.min(business.depositAmount, subtotal) : 0;
+	// El admin puede apagar la transferencia: sin ella no se pide nada por adelantado.
+	const asksDeposit = business.depositRequired && pay?.pay_service_transfer !== 0;
+	const depositDue = asksDeposit ? Math.min(business.depositAmount, subtotal) : 0;
 	const needsAddress = fulfillment === "delivery" || (fulfillment === "service" && servicePlace === "at_client");
 	const duration = cart.reduce((sum, i) => sum + (i.durationMinutes ?? business.serviceSlotMinutes) * i.quantity, 0);
 	const estimate = cart.some((i) => i.isEstimate);
 	// El mayor tiempo de anticipación manda; 0 = se pide para ahora.
 	const leadHours = isService ? 0 : Math.max(0, ...cart.map((i) => i.leadTimeHours ?? 0));
 	const scheduled = leadHours > 0;
-	const preorderDeposit = scheduled ? Math.round(subtotal * business.preorderDepositPercent) / 100 : 0;
+	// Con tarjeta se paga todo de una vez: no hay anticipo aparte.
+	const paymentMethod =
+		!isService && pay?.pay_order_card === 1 && (methodChoice === "card" || pay.pay_order_cash === 0) ? "card" : "cash";
+	const preorderDeposit =
+		scheduled && paymentMethod === "cash" && pay?.pay_order_transfer !== 0 ? Math.round(subtotal * business.preorderDepositPercent) / 100 : 0;
 	// Renglón al que le falta su archivo obligatorio (p. ej. se agregó antes de que el negocio lo pidiera).
 	const missingFile = isService ? undefined : cart.find((i) => (i.attachmentRequired ?? !!i.attachmentKind) && !i.attachments?.length);
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
@@ -204,11 +215,11 @@ export const CheckoutScreen = () => {
 			}
 			const orderId = await (fulfillment === "service"
 				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, location: currentAddress?.location, notes, requestId: requestId.current })
-				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths }));
+				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths, paymentMethod }));
 			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
 			await finishLoaderCycle();
 			navigation.popToTop();
-			navigation.navigate("OrderDetail", { orderId });
+			navigation.navigate("OrderDetail", { orderId, pay: paymentMethod === "card" });
 		} catch (err: any) {
 			// El negocio cambió precios justo antes de confirmar: se actualiza el carrito y se pide revisar.
 			if (err instanceof PriceChangedError) {
@@ -234,7 +245,7 @@ export const CheckoutScreen = () => {
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
 			<ScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
-				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{business.name}</Text>
+				<CartBusinessCard business={business} isService={isService} />
 
 				{!hasPhone && (
 					<View ref={form.field("phone")} collapsable={false}>
@@ -249,11 +260,11 @@ export const CheckoutScreen = () => {
 
 				{options.length > 1 && (
 					<Block title="¿Cómo lo quieres?">
-						<View style={styles.row}>
-							{options.map((m) => (
-								<Chip key={m} label={FULFILLMENT_LABELS[m]} active={m === fulfillment} onPress={() => setChosen(m)} />
-							))}
-						</View>
+						<SegmentedChoice
+							value={fulfillment!}
+							options={options.map((m) => ({ value: m, label: FULFILLMENT_LABELS[m] }))}
+							onChange={setChosen}
+						/>
 					</Block>
 				)}
 
@@ -261,11 +272,11 @@ export const CheckoutScreen = () => {
 					<View ref={form.field("at")} collapsable={false}>
 						<Block title="Tu cita">
 							{business.servicePlaces.length > 1 && (
-								<View style={styles.row}>
-									{business.servicePlaces.map((p) => (
-										<Chip key={p} label={SERVICE_PLACE_LABELS[p]} active={p === servicePlace} onPress={() => setPlace(p)} />
-									))}
-								</View>
+								<SegmentedChoice
+									value={servicePlace!}
+									options={business.servicePlaces.map((p) => ({ value: p, label: SERVICE_PLACE_LABELS[p] }))}
+									onChange={setPlace}
+								/>
 							)}
 							<SelectField
 								value={at ? formatAppointment(at, business.timezone) : null}
@@ -324,7 +335,7 @@ export const CheckoutScreen = () => {
 					</View>
 				)}
 				{fulfillment === "pickup" && (
-					<Block title="Recoges en">
+					<Block title="Recoges en" card>
 						<Text style={{ color: colors.textPrimaryLight }}>{business.address}</Text>
 						<View style={styles.routeRow}>
 							<Text style={{ flex: 1, color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
@@ -359,7 +370,22 @@ export const CheckoutScreen = () => {
 					</Block>
 				)}
 
-				<Block title="Resumen">
+				<Block title="Forma de pago">
+					<PaymentMethod
+						type={isService ? "service" : "order"}
+						value={paymentMethod}
+						onChange={setMethodChoice}
+						hint={
+							fulfillment === "delivery"
+								? "Pagas en efectivo al repartidor al recibir tu pedido."
+								: fulfillment === "pickup"
+									? `${CASH_PAYMENT_NOTES.pickup}.`
+									: "El negocio fija el monto final al terminar el servicio."
+						}
+					/>
+				</Block>
+
+				<Block title="Resumen" card>
 					{cart.map((i) => (
 						<View key={i.lineId} style={styles.sumRow}>
 							<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
@@ -403,20 +429,13 @@ export const CheckoutScreen = () => {
 							{business.depositHoldMinutes} min para pagarlo o se cancela). Al recibir pagas el resto.
 						</Text>
 					)}
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						{fulfillment === "delivery"
-							? "Pagas en efectivo al repartidor al recibir tu pedido."
-							: fulfillment === "pickup"
-								? `${CASH_PAYMENT_NOTES.pickup}.`
-								: "El negocio fija el monto final al terminar el servicio."}
-					</Text>
 					{fulfillment === "service" && depositDue > 0 && (
 						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
 							Esta cita requiere un apartado de {formatMoney(depositDue)} por transferencia. Tendrás{" "}
 							{business.depositHoldMinutes} min para pagarlo o el horario se libera.
 						</Text>
 					)}
-					{fulfillment === "service" && !business.depositRequired && (
+					{fulfillment === "service" && !asksDeposit && (
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							Este negocio no pide apartado. Si no puedes asistir, cancela con tiempo: las inasistencias sin aviso pueden provocar una advertencia o la suspensión de tu cuenta.
 						</Text>
@@ -466,24 +485,32 @@ export const CheckoutScreen = () => {
 	);
 };
 
-const Block = ({ title, children }: { title: string; children: React.ReactNode }) => {
+/** Título de sección; con `card`, el contenido va en una tarjeta (misma línea gráfica que las de negocio). */
+const Block = ({ title, card, children }: { title: string; card?: boolean; children: React.ReactNode }) => {
 	const { colors } = useTheme();
 	return (
-		<View style={{ gap: Spacing.sm }}>
+		<View style={styles.block}>
 			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{title}</Text>
-			{children}
+			<View
+				style={[
+					styles.block,
+					card && [styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }],
+				]}
+			>
+				{children}
+			</View>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
+	block: { gap: Spacing.sm },
+	card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: BorderRadius.lg, padding: Spacing.md },
 	routeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	routeBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
 	flex: { flex: 1 },
 	container: { flex: 1 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
-	biz: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
 	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
 	sep: { height: StyleSheet.hairlineWidth },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },

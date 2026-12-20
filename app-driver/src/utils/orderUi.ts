@@ -81,7 +81,9 @@ export const orderTitle = (order: DriverOrder, errandLabel?: (id: string | undef
  * adelanto antes de salir, solo cobra la tarifa; en el resto, el total.
  */
 export const amountToCollect = (order: DriverOrder) =>
-	isErrand(order) && order.errandPayment === "driver_picks_up" && order.subtotal > 0
+	order.paymentMethod === "card"
+		? 0
+		: isErrand(order) && order.errandPayment === "driver_picks_up" && order.subtotal > 0
 		? order.deliveryCost
 		: order.total;
 
@@ -108,6 +110,7 @@ export const businessOwesDriver = (order: DriverOrder) => Math.max(0, driverShar
  */
 export const owesCash = (order: DriverOrder) =>
 	order.status === "delivered" &&
+	order.paymentMethod === "cash" &&
 	!isErrand(order) &&
 	order.fulfillment === "delivery" &&
 	order.driverType === "independent" &&

@@ -137,6 +137,7 @@ export const CANCEL_REASONS = [
  */
 export const cashDueFromDriver = (order: Order) =>
 	order.status === "delivered" &&
+	order.paymentMethod === "cash" &&
 	order.kind === "business" &&
 	order.fulfillment === "delivery" &&
 	order.driverType === "independent" &&

@@ -50,6 +50,7 @@ export const SERVICE_PLACES = [
 
 /** Agrupa las claves de platform_settings por prefijo para mostrarlas ordenadas. */
 export const SETTING_GROUPS: { prefix: string; title: string }[] = [
+	{ prefix: "pay_", title: "Formas de pago" },
 	{ prefix: "errand_", title: "Mandados" },
 	{ prefix: "service_", title: "Citas y servicios" },
 	{ prefix: "delivery_", title: "Tarifa de envío (repartidor independiente)" },
@@ -65,6 +66,7 @@ export const SETTING_GROUPS: { prefix: string; title: string }[] = [
 ];
 
 export const AUDIT_ACTIONS: Record<string, string> = {
+	retry_refund: "Devolución a tarjeta reintentada",
 	business_status: "Cambió el estado de un negocio",
 	business_reinstate: "Reactivó un negocio",
 	business_payment: "Registró el pago de un negocio",

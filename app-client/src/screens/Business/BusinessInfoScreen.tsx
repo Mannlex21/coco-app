@@ -75,6 +75,8 @@ const Info = ({ business }: { business: Business }) => {
 	const { colors } = useTheme();
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
+	const pay = usePlatformSettings("pay_");
+	const asksDeposit = business.depositRequired && pay?.pay_service_transfer !== 0;
 	const feeHints = useDeliveryFeeHints([business.id]);
 	const modes = business.fulfillmentModes;
 	const phone = business.phone?.replace(/\D/g, "") ?? "";
@@ -158,10 +160,10 @@ const Info = ({ business }: { business: Business }) => {
 						<Text style={{ color: colors.textSecondaryLight }}>
 							Citas: {business.servicePlaces.map((p) => SERVICE_PLACE_LABELS[p]).join(" o ")}
 						</Text>
-						{!business.depositRequired && (
+						{!asksDeposit && (
 							<Text style={{ color: colors.textSecondaryLight }}>Sin apartado: agenda sin pagar por adelantado.</Text>
 						)}
-						{business.depositRequired && business.depositAmount > 0 && (
+						{asksDeposit && business.depositAmount > 0 && (
 							<Text style={{ color: colors.textSecondaryLight }}>
 								Apartado de hasta {formatMoney(business.depositAmount)} por transferencia (nunca más que el precio del servicio); con al menos{" "}
 								{countOf(business.depositRefundDays, "día")} de anticipación te lo devuelven si cancelas.

@@ -28,6 +28,15 @@ export interface Card {
 	method: string;
 }
 
+/** Los datos de una tarjeta guardada tal como los muestra el formulario de cobro. */
+export const toSavedCard = (card: Card): NonNullable<CardForm["savedCard"]> => ({
+	id: card.id,
+	method: card.method,
+	number: `•••• •••• •••• ${card.lastFour}`,
+	expiry: `${String(card.month).padStart(2, "0")}/${String(card.year).slice(-2)}`,
+	holder: card.holder,
+});
+
 const SPEI = "spei";
 const NEW_CARD = "new";
 
@@ -38,16 +47,17 @@ interface Props {
 	balance: number;
 	/** Lo que vence en el corte, si ya hay uno. */
 	dueAmount: number | null;
-	bank: { name: string | null; holder: string | null; clabe: string | null };
+	/** Datos de Coco para pagar por SPEI. Sin ellos solo se puede pagar con tarjeta. */
+	bank?: { name: string | null; holder: string | null; clabe: string | null };
 	/** Prepara el cobro con la tarjeta elegida (null = una nueva). Lanza si no se pudo. */
 	onCardForm: (card: Card | null) => Promise<CardForm>;
 	/** Cobra con lo que entregó el formulario y devuelve el aviso a mostrar. */
 	onCharge: (data: unknown) => Promise<Parameters<ReturnType<typeof useDialog>["showDialog"]>[0]>;
 	/** El comprobante de la transferencia ya se envió. */
-	onSent: () => Promise<void>;
+	onSent?: () => Promise<void>;
 }
 
-/** Hoja para pagar el adeudo: tarjeta guardada, otra tarjeta o transferencia SPEI con comprobante. */
+/** Hoja de pago: tarjeta guardada, otra tarjeta y, en los adeudos, transferencia SPEI con comprobante. */
 export const PaySheet = ({
 	visible,
 	onClose,
@@ -130,7 +140,7 @@ export const PaySheet = ({
 			});
 			if (error) throw new Error(error.message);
 			onClose();
-			await onSent();
+			await onSent?.();
 			showDialog({ title: "Comprobante enviado", message: "Lo revisaremos y te avisamos.", intent: "success" });
 		} catch (error: any) {
 			notice.show("error", error?.message ?? "No se pudo enviar. Inténtalo de nuevo.");
@@ -195,7 +205,7 @@ export const PaySheet = ({
 					>
 						{transfer ? (
 							<>
-								{bank.clabe ? (
+								{bank?.clabe ? (
 									<View style={[styles.bank, { borderColor: colors.borderLight }]}>
 										<Text style={muted}>Transfiere a</Text>
 										<Text style={strong}>{bank.holder}</Text>
@@ -237,7 +247,7 @@ export const PaySheet = ({
 									),
 								)}
 								{option(NEW_CARD, "Otra tarjeta", "Crédito o débito, en un solo pago")}
-								{option(SPEI, "Transferencia SPEI", "Subes tu comprobante y lo revisamos")}
+								{bank && option(SPEI, "Transferencia SPEI", "Subes tu comprobante y lo revisamos")}
 							</>
 						)}
 					</ScrollView>

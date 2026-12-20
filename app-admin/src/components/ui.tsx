@@ -306,7 +306,11 @@ export const Row = ({
 						{subtitle}
 					</Text>
 				)}
-				{meta}
+				{typeof meta === "string" ? (
+					<Text style={[styles.rowSub, { color: colors.textSecondaryLight }]}>{meta}</Text>
+				) : (
+					meta
+				)}
 			</View>
 			{right}
 			{onPress && !right && <Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />}

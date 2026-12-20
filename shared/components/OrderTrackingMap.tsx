@@ -121,7 +121,7 @@ const Tracking = ({ driverId, pickup, destination }: Props) => {
 	return (
 		<View>
 			<TrackingView {...view} style={[styles.box, { borderColor: colors.borderLight }]} />
-			<TouchableOpacity style={[styles.expand, { backgroundColor: colors.surfaceLight }]} onPress={() => setFull(true)} accessibilityRole="button">
+			<TouchableOpacity style={[styles.expand, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]} onPress={() => setFull(true)} accessibilityRole="button">
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>Ampliar mapa</Text>
 			</TouchableOpacity>
 			<Modal visible={full} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
@@ -194,7 +194,7 @@ const TrackingView = ({ driver, stale, pickup, destination, style }: ViewProps) 
 				{marker(driver, <MaterialCommunityIcons name="motorbike" size={20} color={paper} />, ink)}
 			</MapView>
 			{(!driver || stale) && (
-				<View pointerEvents="none" style={[styles.notice, { backgroundColor: colors.surfaceLight }]}>
+				<View pointerEvents="none" style={[styles.notice, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}>
 					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>Sin ubicación reciente del repartidor</Text>
 				</View>
 			)}
@@ -206,8 +206,8 @@ const styles = StyleSheet.create({
 	box: { height: 240, borderWidth: 1, borderRadius: BorderRadius.md, overflow: "hidden" },
 	map: { flex: 1 },
 	full: { flex: 1 },
-	expand: { position: "absolute", bottom: Spacing.sm, alignSelf: "center", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: 999, elevation: 3 },
+	expand: { position: "absolute", bottom: Spacing.sm, alignSelf: "center", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: 999, borderWidth: 1 },
 	marker: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
 	waiting: { fontSize: FontSize.sm },
-	notice: { position: "absolute", top: 8, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, elevation: 3 },
+	notice: { position: "absolute", top: 8, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
 });

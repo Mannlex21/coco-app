@@ -1,16 +1,16 @@
+import { useEffect } from "react";
 import { Stepper } from "@coco/shared/components/Stepper";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { useNotice } from "@coco/shared/components/StickyFooter";
+import { NOTICE_HEIGHT } from "@coco/shared/components/NoticeBar";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import {
-	ActivityIndicator,
 	FlatList,
 	StyleSheet,
 	TouchableOpacity,
 	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +23,7 @@ import { NoteButton } from "@coco/shared/components/NoteButton";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { CartBusinessCard } from "@/components/CartBusinessCard";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { formatMoney } from "@/utils/orderUi";
 
@@ -49,6 +50,13 @@ export const CartScreen = () => {
 
 	// El mínimo de compra es de los productos; las citas no lo llevan.
 	const belowMinimum = !isService && !!business && total < business.minOrder;
+	const minimumText = belowMinimum ? `El pedido mínimo es ${formatMoney(business!.minOrder)}` : null;
+	// Aviso flotante fijo (§7.5) mientras falte para el mínimo.
+	const { pin, hide } = notice;
+	useEffect(() => {
+		if (minimumText) pin("warning", minimumText);
+		else hide();
+	}, [minimumText, pin, hide]);
 	const confirmClear = () =>
 		showDialog({
 			title: "Vaciar carrito",
@@ -74,40 +82,24 @@ export const CartScreen = () => {
 					<FlatList
 						data={cart}
 						keyExtractor={(i) => i.lineId}
-						contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.md }}
+						// Con el aviso fijo, espacio extra para que no tape las notas.
+						contentContainerStyle={{
+							padding: Spacing.lg,
+							paddingBottom: Spacing.lg + (minimumText ? NOTICE_HEIGHT + Spacing.sm : 0),
+							gap: Spacing.md,
+						}}
 						keyboardShouldPersistTaps="handled"
 						// Android desmonta de la ventana las filas que salen del encuadre al abrirse el teclado; el modal de la nota
 						// vive dentro del pie de esta lista y se cerraba con él (el teclado aparecía y se iba al instante).
 						removeClippedSubviews={false}
 						ListHeaderComponent={
-							<View style={styles.bizRow}>
-								{/* Logo, nombre y giro abren la tienda para agregar más. */}
-								<TouchableOpacity
-									style={styles.bizLink}
-									disabled={!businessId}
-									onPress={() => navigation.navigate("BusinessDetail", { businessId })}
-									activeOpacity={0.7}
-									accessibilityRole="button"
-									accessibilityLabel="Abrir la tienda para agregar más"
-								>
-								<BusinessImage kind="logo" uri={business?.logoUrl} style={styles.bizLogo} />
-								<View style={{ flex: 1 }}>
-									{loading ? (
-										<ActivityIndicator color={colors.clientBg} />
-									) : (
-										<Text style={[styles.biz, { color: colors.textPrimaryLight }]} numberOfLines={1}>
-											{business?.name ?? "Tu pedido"}
-										</Text>
-									)}
-									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-										{isService ? "Servicios por agendar" : "Productos"}
-									</Text>
-								</View>
-								</TouchableOpacity>
-								<Text accessibilityRole="button" onPress={confirmClear} style={{ color: colors.error, fontWeight: FontWeight.semibold }}>
-									Vaciar
-								</Text>
-							</View>
+							<CartBusinessCard
+								business={business}
+								loading={loading}
+								isService={isService}
+								onPress={businessId ? () => navigation.navigate("BusinessDetail", { businessId }) : undefined}
+								onClear={confirmClear}
+							/>
 						}
 						renderItem={({ item }) => (
 							<CartLine
@@ -140,18 +132,12 @@ export const CartScreen = () => {
 								)}
 							</View>
 						)}
-						{belowMinimum && (
-							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-								El pedido mínimo de este negocio es {formatMoney(business!.minOrder)}.
-							</Text>
-						)}
 						<PrimaryButton
 							title="Continuar"
 							disabled={!business}
 							onPress={() =>
-								belowMinimum
-									? notice.show("error", `El pedido mínimo es ${formatMoney(business!.minOrder)}`)
-									: navigation.navigate("Checkout", { kind: isService ? "service" : "product" })
+								// Si falta para el mínimo, el aviso ya está a la vista.
+								!minimumText && navigation.navigate("Checkout", { kind: isService ? "service" : "product" })
 							}
 						/>
 					</StickyFooter>
@@ -244,10 +230,6 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
-	bizRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.xs },
-	bizLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-	bizLogo: { width: 40, height: 40, borderRadius: BorderRadius.md },
-	biz: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	line: { padding: Spacing.md, gap: Spacing.sm, borderWidth: 1, borderRadius: BorderRadius.lg },
 	lineTop: { flexDirection: "row", gap: Spacing.md },
 	thumb: { width: 64, height: 64, borderRadius: BorderRadius.md },

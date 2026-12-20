@@ -9,6 +9,7 @@ import {
 	getDashboard,
 	listAdminAccessRequests,
 	listBusinesses,
+	listCardRefunds,
 	listCashReports,
 	listClientReports,
 	listDriverRequests,
@@ -16,11 +17,13 @@ import {
 	resolveCashReport,
 	resolveClientReport,
 	resolveReport,
+	retryCardRefund,
 	reviewAdminAccess,
 	reviewDriver,
 	setBusinessStatus,
 	type AdminAccessRequest,
 	type AdminBusiness,
+	type CardRefund,
 	type CashReport,
 	type ClientReport,
 	type DriverRequest,
@@ -34,7 +37,7 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "cash" | "history";
+type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "cash" | "refunds" | "history";
 
 export const PendingScreen = () => {
 	const route = useRoute<any>();
@@ -46,6 +49,7 @@ export const PendingScreen = () => {
 	const { data: counts, reload } = useAdminData(getDashboard, []);
 	const { data: driverRequests, reload: reloadDrivers } = useAdminData(() => listDriverRequests(), []);
 	const { data: openCash, reload: reloadCash } = useAdminData(() => listCashReports("open"), []);
+	const { data: openRefunds, reload: reloadRefunds } = useAdminData(() => listCardRefunds(false), []);
 	const driversPending = driverRequests?.filter((d) => d.approval === "pending").length;
 	const { data: adminRequests, reload: reloadAdmins } = useAdminData(() => listAdminAccessRequests(), []);
 	const adminsPending = adminRequests?.filter((r) => r.status === "pending").length;
@@ -62,6 +66,7 @@ export const PendingScreen = () => {
 					{ value: "reports", label: "Reembolsos", count: counts?.reports_open },
 					{ value: "noshows", label: "Inasistencias", count: counts?.client_reports_open },
 					{ value: "cash", label: "Efectivo", count: openCash?.length },
+					{ value: "refunds", label: "Devoluciones", count: openRefunds?.length },
 					{ value: "history", label: "Historial" },
 				]}
 			/>
@@ -71,6 +76,7 @@ export const PendingScreen = () => {
 			{(section === "reports" || section === "history") && <Reports openOnly={section === "reports"} onChanged={reload} />}
 			{section === "noshows" && <ClientReports onChanged={reload} />}
 			{section === "cash" && <CashReports onChanged={reloadCash} />}
+			{section === "refunds" && <CardRefunds onChanged={reloadRefunds} />}
 		</TabScreen>
 	);
 };
@@ -533,6 +539,62 @@ const styles = StyleSheet.create({
 });
 
 // ------------------------------------------------------------------ efectivo de repartidores independientes
+
+const REFUND_STATUS = {
+	refund_failed: { label: "Falló", tone: "warning" },
+	refund_pending: { label: "En espera", tone: "neutral" },
+	refunded: { label: "Devuelto", tone: "success" },
+} as const;
+
+const CardRefunds = ({ onChanged }: { onChanged: () => void }) => {
+	const { colors } = useTheme();
+	const { busy, run } = useRunAction();
+	const [showAll, setShowAll] = useState(false);
+	const list = usePagedList((offset) => listCardRefunds(showAll, offset), [showAll]);
+
+	const retry = async (refund: CardRefund) => {
+		if (await run(() => retryCardRefund(refund.payment_id))) {
+			list.reload();
+			onChanged();
+		}
+	};
+
+	return (
+		<>
+			<View style={styles.switchRow}>
+				<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>Incluir ya devueltos</Text>
+				<AppSwitch value={showAll} onValueChange={setShowAll} />
+			</View>
+			<PagedCards
+				list={list}
+				keyOf={(r) => r.payment_id}
+				emptyTitle="Sin devoluciones pendientes"
+				emptyText="Las devoluciones a tarjeta son automáticas. Aquí aparecen las que fallan o siguen en espera."
+				render={(r) => (
+					<Card>
+						<View style={styles.head}>
+							<Text style={[styles.title, styles.flex, { color: colors.textPrimaryLight }]} numberOfLines={1}>
+								{r.business_name ?? "Negocio"}
+							</Text>
+							<Badge label={REFUND_STATUS[r.status].label} tone={REFUND_STATUS[r.status].tone} />
+						</View>
+						<InfoLine label="Cliente" value={[r.client_name, r.client_phone].filter(Boolean).join(" · ") || "—"} />
+						<InfoLine label="Monto" value={money(r.amount)} />
+						<InfoLine label="Pago en Mercado Pago" value={r.payment_id} />
+						<InfoLine label="Cobrado" value={fmtDateTime(r.created_at)} />
+						<InfoLine label="Último movimiento" value={fmtDateTime(r.updated_at)} />
+						{!!r.error && <Text style={[styles.note, { color: colors.textSecondaryLight }]}>{r.error}</Text>}
+						{r.status !== "refunded" && (
+							<ActionBar>
+								<ActionButton label="Reintentar" icon="refresh-outline" tone="warning" filled disabled={busy} onPress={() => retry(r)} />
+							</ActionBar>
+						)}
+					</Card>
+				)}
+			/>
+		</>
+	);
+};
 
 const CASH_KIND_LABEL: Record<CashReport["kind"], string> = {
 	amount_differs: "El monto no coincide",

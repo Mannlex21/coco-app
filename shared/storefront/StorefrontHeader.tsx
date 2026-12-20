@@ -8,7 +8,11 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { FULFILLMENT_LABELS } from "@coco/shared/constants";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
-import { usePlatformSettings, shippingSummary, useDeliveryFeeHints } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import {
+	usePlatformSettings,
+	shippingSummary,
+	useDeliveryFeeHints,
+} from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "./format";
@@ -42,6 +46,7 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 	}, [onTitleY, titleY]);
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
+	const pay = usePlatformSettings("pay_");
 	const feeHints = useDeliveryFeeHints([business.id]);
 	// Portada y foto de perfil se abren a pantalla completa; las de por defecto no.
 	const [failed, setFailed] = useState<string[]>([]);
@@ -64,9 +69,17 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 					accessibilityRole="imagebutton"
 					accessibilityLabel="Ver la portada en pantalla completa"
 				>
-					<BusinessImage kind="cover" uri={business.coverUrl} style={StyleSheet.absoluteFill} onFail={() => onFail(business.coverUrl)} />
+					<BusinessImage
+						kind="cover"
+						uri={business.coverUrl}
+						style={StyleSheet.absoluteFill}
+						onFail={() => onFail(business.coverUrl)}
+					/>
 				</TouchableOpacity>
-				<View pointerEvents="box-none" style={[styles.coverBar, { paddingTop: Math.max(topInset - 30, Spacing.sm) }]}>
+				<View
+					pointerEvents="box-none"
+					style={[styles.coverBar, { paddingTop: Math.max(topInset - 30, Spacing.sm) }]}
+				>
 					{left ?? <View />}
 					<View style={styles.coverActions}>{right}</View>
 				</View>
@@ -83,21 +96,34 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 						style={[
 							styles.avatar,
 							{
+								borderColor: colors.surfaceLight,
 								width: avatarSize,
 								height: avatarSize,
 								borderRadius: SHEET_RADIUS,
 								backgroundColor: colors.backgroundLight,
 							},
-						]}>
-						<BusinessImage kind="logo" uri={business.logoUrl} style={StyleSheet.absoluteFill} onFail={() => onFail(business.logoUrl)} />
+						]}
+					>
+						<BusinessImage
+							kind="logo"
+							uri={business.logoUrl}
+							style={StyleSheet.absoluteFill}
+							onFail={() => onFail(business.logoUrl)}
+						/>
 					</TouchableOpacity>
 					<View style={styles.identityText}>
-						<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>{business.name}</Text>
-						<Text numberOfLines={1} style={{ color: colors.textSecondaryLight }}>{categoryLabel(business.category)}</Text>
+						<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>
+							{business.name}
+						</Text>
+						<Text numberOfLines={1} style={{ color: colors.textSecondaryLight }}>
+							{categoryLabel(business.category)}
+						</Text>
 					</View>
 				</View>
 				{!!business.description && (
-					<Text numberOfLines={2} style={{ color: colors.textSecondaryLight }}>{business.description}</Text>
+					<Text numberOfLines={2} style={{ color: colors.textSecondaryLight }}>
+						{business.description}
+					</Text>
 				)}
 				<View style={styles.chips}>
 					<Chip
@@ -109,17 +135,36 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 						<Chip key={m} label={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
 					))}
 					{modes.includes("delivery") && (
-						<Chip label={shippingSummary(business, feeHints[business.id], deliverySettings)} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip
+							label={shippingSummary(business, feeHints[business.id], deliverySettings)}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
 					)}
 					{sellsProducts && business.minOrder > 0 && (
-						<Chip label={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip
+							label={`Mínimo ${formatMoney(business.minOrder)}`}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
 					)}
 					{sellsProducts && (
-						<Chip label={`${business.prepTimeMinutes} min de preparación`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+						<Chip
+							label={`${business.prepTimeMinutes} min de preparación`}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
 					)}
-					{sellsServices && business.depositRequired && business.depositAmount > 0 && (
-						<Chip label={`Apartado hasta ${formatMoney(business.depositAmount)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
-					)}
+					{sellsServices &&
+						business.depositRequired &&
+						pay?.pay_service_transfer !== 0 &&
+						business.depositAmount > 0 && (
+							<Chip
+								label={`Apartado hasta ${formatMoney(business.depositAmount)}`}
+								fg={colors.textPrimaryLight}
+								bg={colors.inputBg}
+							/>
+						)}
 				</View>
 				{!business.isOpen && sellsProducts && (
 					<Text style={{ color: colors.warning, marginTop: Spacing.sm, fontSize: FontSize.sm }}>
@@ -127,7 +172,9 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 					</Text>
 				)}
 			</View>
-			{viewing !== null && <ImageViewer images={photos} start={photos.indexOf(viewing)} onClose={() => setViewing(null)} />}
+			{viewing !== null && (
+				<ImageViewer images={photos} start={photos.indexOf(viewing)} onClose={() => setViewing(null)} />
+			)}
 		</View>
 	);
 };
@@ -177,12 +224,8 @@ const styles = StyleSheet.create({
 		height: 80,
 		borderRadius: BorderRadius.xl,
 		overflow: "hidden",
-		// Sombra para que se separe de la portada (sobre todo cuando ambas son las imágenes por defecto).
-		elevation: 4,
-		shadowColor: "#000",
-		shadowOpacity: 0.18,
-		shadowRadius: 6,
-		shadowOffset: { width: 0, height: 2 },
+		// Borde para que se separe de la portada (sobre todo cuando ambas son las imágenes por defecto); sin sombra.
+		borderWidth: 2,
 	},
 	identity: { flexDirection: "row", alignItems: "center", gap: Spacing.md, marginBottom: Spacing.xs },
 	identityText: { flex: 1, gap: 2 },

@@ -75,3 +75,22 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - Migraciones 12100 y 12200 aplicadas en remoto.
 - Revisar textos legales, número de WhatsApp de soporte y PLAY_URL del enlace de compartir.
 - Vercel Hobby (zona gris).
+
+## Costos y simulación (19-Dic-2026)
+
+Sin cambios a la cuota: se hablará de la reestructuración antes de tocar nada. Objetivo del dueño: cubrir servicios y pagos recurrentes. Pueblo de 22,000 habitantes en la cabecera (unos 6,000 hogares).
+
+Recurrentes (dólar a ~$20.10): Supabase Pro 25 USD/mes, Apple Developer 99 USD/año, dominio ~17 USD/año ≈ **$700 MXN/mes** (apuntar a $800). Único: Google Play 25 USD. Según uso: Resend, Vercel (el plan gratis no es comercial) o Cloudflare, Expo EAS, Mapbox. Aparte: comisión de Mercado Pago por cobro, contador y CFDI, IVA e ISR, revisión legal, marca en IMPI, SMS si se activa, línea de soporte. Precios de referencia: confirmar antes de presupuestar.
+
+Por pedido, Coco recibe $8 en efectivo y ~$5.97 con tarjeta en un pedido de $170 (tarifa observada en pruebas: 3.49 % + $4, más IVA). Para $700–800 al mes bastan unos 4–5 pedidos al día.
+
+| Pedidos/día (30 % tarjeta) | Ingreso/mes | A: dentro de límites (~$700) | B: servicios de pago (~$2,300) |
+|---|---|---|---|
+| 10 | $2,220 | $1,520 | −$80 |
+| 30 | $6,660 | $5,960 | $4,360 |
+| 60 | $13,320 | $12,620 | $11,020 |
+| 100 | $22,200 | $21,500 | $19,900 |
+
+Riesgos de pasar al camino B: 100 correos diarios de Resend al lanzar y descarga de fotos (250 GB/mes en Supabase Pro). El tope de gasto de Supabase viene activado: al pasar un límite corta el servicio en vez de cobrar. Para evitarlo: reducir fotos al subirlas y guardarlas en el teléfono, promover el acceso con Google y GPS en precisión media. Los 3 meses sin comisión se pagan de bolsillo.
+
+Mapbox: la geocodificación gratis es solo la temporal; revisar antes de abrir que no se esté guardando su resultado de forma permanente.

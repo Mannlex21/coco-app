@@ -16,7 +16,7 @@ import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { OrderTrackingMap } from "@coco/shared/components/OrderTrackingMap";
 import { whatsappUrl, type MapTarget } from "@coco/shared/utils/maps";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
-import { CASH_PAYMENT_NOTES } from "@coco/shared/constants";
+import { paymentNote } from "@coco/shared/constants";
 import { ItemAttachments } from "./components/ItemAttachments";
 import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -749,9 +749,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							fontSize: FontSize.sm,
 						}}
 					>
-						{order.paymentStatus === "paid"
-							? "Pagado"
-							: CASH_PAYMENT_NOTES[order.fulfillment]}
+						{paymentNote(order)}
 					</Text>
 				</Card>
 
@@ -861,7 +859,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										fontSize: FontSize.sm,
 									}}
 								>
-									{`Cobra ${formatMoney(order.total)} en efectivo al entregar.`}
+									{order.paymentMethod === "card"
+										? "Pagado con tarjeta: no cobres nada al entregar."
+										: `Cobra ${formatMoney(order.total)} en efectivo al entregar.`}
 								</Text>
 								{pinNeeded && (
 									<View>

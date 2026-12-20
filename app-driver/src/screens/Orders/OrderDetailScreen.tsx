@@ -659,7 +659,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						</>
 					) : offer ? (
 						<>
-							{order.freeShipping && (
+							{order.freeShipping && order.paymentMethod === "cash" && (
 								<Text
 									style={{
 										color: colors.textSecondaryLight,
@@ -685,23 +685,25 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								colors={colors}
 							/>
 							<Line
-								label="Cobrar en efectivo"
-								value={formatMoney(order.total)}
+								label={order.paymentMethod === "card" ? "Pagado con tarjeta: cobras" : "Cobrar en efectivo"}
+								value={formatMoney(toCollect)}
 								bold
 								colors={colors}
 							/>
 							{driverShare(order) > 0 && (
 								<>
 									<Line
-										label="Tu parte (te la quedas)"
+										label={order.paymentMethod === "card" ? "Tu parte (Coco te la abona)" : "Tu parte (te la quedas)"}
 										value={formatMoney(driverShare(order))}
 										colors={colors}
 									/>
-									<Line
+									{order.paymentMethod === "cash" && (
+										<Line
 										label="Entregas al negocio"
 										value={formatMoney(cashToBusiness(order))}
 										colors={colors}
 									/>
+									)}
 									{businessOwesDriver(order) > 0 && (
 										<Line
 											label="El negocio te debe"
@@ -718,9 +720,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									fontSize: FontSize.xs,
 								}}
 							>
-								{order.paymentStatus === "paid"
-									? "Cobrado"
-									: "Se cobra al cliente al entregar."}
+								{order.paymentMethod === "card"
+									? "El cliente ya pagó: no cobres nada."
+									: order.paymentStatus === "paid"
+										? "Cobrado"
+										: "Se cobra al cliente al entregar."}
 							</Text>
 					{cashDue && (
 						<Text
@@ -865,7 +869,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				const deliver = () =>
 					confirm(
 						"Confirmar entrega",
-						`¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
+						order.paymentMethod === "card"
+							? "¿Entregaste el pedido? Ya está pagado con tarjeta."
+							: `¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
 						async () => {
 							const ok = await confirmDelivery(order.id, pinNeeded ? pin : undefined);
 							if (!ok) {
@@ -895,6 +901,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 											: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
 										: ""
 								}.`
+							: order.paymentMethod === "card"
+							? `Recogerás en ${order.businessName}. Está pagado con tarjeta: no cobras nada${order.driverType === "business" ? "" : ` y Coco te abona ${formatMoney(driverShare(order))}`}.`
 							: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
 						() => acceptOffer(order.id),
 					);
