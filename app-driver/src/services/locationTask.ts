@@ -79,6 +79,9 @@ export const startLocationUpdates = async (level: number) => {
 	await Location.startLocationUpdatesAsync(TASK, {
 		...(LEVELS[level] ?? LEVELS[2]),
 		distanceInterval: 0,
+		// iOS: sigue con la app en segundo plano (indicador azul) y sin pausarse solo.
+		showsBackgroundLocationIndicator: true,
+		pausesUpdatesAutomatically: false,
 		foregroundService: {
 			notificationTitle: "Pedido en camino",
 			notificationBody: "Coco comparte tu ubicación hasta que lo entregues.",
