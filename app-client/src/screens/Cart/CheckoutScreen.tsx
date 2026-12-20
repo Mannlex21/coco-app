@@ -157,7 +157,9 @@ export const CheckoutScreen = () => {
 	const scheduled = leadHours > 0;
 	// Con tarjeta se paga todo de una vez: no hay anticipo aparte.
 	const paymentMethod =
-		!isService && pay?.pay_order_card === 1 && (methodChoice === "card" || pay.pay_order_cash === 0) ? "card" : "cash";
+		!isService && business.acceptsCard && pay?.pay_order_card === 1 && (methodChoice === "card" || pay.pay_order_cash === 0)
+			? "card"
+			: "cash";
 	const preorderDeposit =
 		scheduled && paymentMethod === "cash" && pay?.pay_order_transfer !== 0 ? Math.round(subtotal * business.preorderDepositPercent) / 100 : 0;
 	// Renglón al que le falta su archivo obligatorio (p. ej. se agregó antes de que el negocio lo pidiera).
@@ -373,6 +375,7 @@ export const CheckoutScreen = () => {
 				<Block title="Forma de pago">
 					<PaymentMethod
 						type={isService ? "service" : "order"}
+						acceptsCard={business.acceptsCard}
 						value={paymentMethod}
 						onChange={setMethodChoice}
 						hint={

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BankAccountSection } from "@coco/shared/components/BankAccountSection";
+import { AcceptCardSwitch } from "@coco/shared/components/AcceptCardSwitch";
 import { CardPaymentModal, type CardForm } from "@coco/shared/components/CardPaymentModal";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
@@ -155,6 +156,7 @@ export const CardsScreen = ({ navigation }: any) => {
 					</>
 				)}
 				{hasBank && <BankAccountSection businessId={businessId} />}
+				{hasBank && <AcceptCardSwitch businessId={businessId} />}
 			</ScrollView>
 			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
 				<PrimaryButton title="Agregar tarjeta" onPress={add} disabled={!wallet} />

@@ -533,6 +533,7 @@ export type Database = {
       }
       businesses: {
         Row: {
+          accepts_card: boolean
           address: string
           address_parts: Json | null
           approved_at: string | null
@@ -585,6 +586,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepts_card?: boolean
           address: string
           address_parts?: Json | null
           approved_at?: string | null
@@ -636,6 +638,7 @@ export type Database = {
           weeklyDebt?: number | null
         }
         Update: {
+          accepts_card?: boolean
           address?: string
           address_parts?: Json | null
           approved_at?: string | null
@@ -1012,6 +1015,7 @@ export type Database = {
       }
       driver_payment_info: {
         Row: {
+          accepts_card: boolean
           account_holder: string | null
           bank_name: string | null
           clabe: string | null
@@ -1021,6 +1025,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepts_card?: boolean
           account_holder?: string | null
           bank_name?: string | null
           clabe?: string | null
@@ -1029,6 +1034,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accepts_card?: boolean
           account_holder?: string | null
           bank_name?: string | null
           clabe?: string | null
@@ -2318,6 +2324,8 @@ export type Database = {
           cancel_requested_at: string | null
           cancellation_reason: string | null
           cancelled_by: string | null
+          card_amount: number | null
+          card_due_at: string | null
           card_paid_at: string | null
           cash_confirmed_at: string | null
           cash_handed_at: string | null
@@ -2402,6 +2410,8 @@ export type Database = {
           cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
+          card_amount?: number | null
+          card_due_at?: string | null
           card_paid_at?: string | null
           cash_confirmed_at?: string | null
           cash_handed_at?: string | null
@@ -2485,6 +2495,8 @@ export type Database = {
           cancel_requested_at?: string | null
           cancellation_reason?: string | null
           cancelled_by?: string | null
+          card_amount?: number | null
+          card_due_at?: string | null
           card_paid_at?: string | null
           cash_confirmed_at?: string | null
           cash_handed_at?: string | null
@@ -4284,6 +4296,7 @@ export type Database = {
       client_directory: {
         Args: Record<PropertyKey, never>
         Returns: {
+          accepts_card: boolean
           address: string
           address_parts: Json | null
           approved_at: string | null
@@ -4369,6 +4382,7 @@ export type Database = {
       create_errand: {
         Args: {
           p_advance: number
+          p_card?: boolean
           p_delivery_address: string
           p_delivery_address_id?: string
           p_delivery_location: Json

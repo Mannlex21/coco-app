@@ -1,4 +1,4 @@
-// Cobro con tarjeta de un pedido. La llama app-client con la sesion del usuario (desplegar CON verificacion de JWT).
+// Cobro con tarjeta de un pedido o de la tarifa de un mandado. La llama app-client con la sesion del usuario (desplegar CON verificacion de JWT).
 // Sin `card` devuelve la llave publica y el monto; con `card` hace el cargo. El monto sale del pedido, nunca de la app.
 // Secretos: MP_ACCESS_TOKEN y MP_PUBLIC_KEY.
 import { admin, customerOf, fail, logMp, mp, session, text } from "../_shared/mp.ts";
@@ -14,13 +14,15 @@ Deno.serve(async (req) => {
 	if (!orderId) return fail("Pedido no encontrado.", 404);
 	const { data: order } = await supabase
 		.from("orders")
-		.select("id, client_id, total, status, payment_method, card_paid_at")
+		.select("id, client_id, kind, total, delivery_cost, status, payment_method, card_paid_at")
 		.eq("id", orderId)
 		.maybeSingle();
 	if (!order || order.client_id !== user.id || order.payment_method !== "card") return fail("Pedido no encontrado.", 404);
 	if (order.card_paid_at) return Response.json({ status: "approved" });
-	if (order.status !== "pending") return fail("Este pedido ya no se puede pagar.", 409);
-	const amount = Number(order.total);
+	// Un mandado se paga cuando ya tiene repartidor, y solo la tarifa.
+	const errand = order.kind === "errand";
+	if (order.status !== (errand ? "assigned" : "pending")) return fail("Este pedido ya no se puede pagar.", 409);
+	const amount = Number(errand ? order.delivery_cost : order.total);
 
 	const card = body?.card;
 	if (!card) {
@@ -50,7 +52,7 @@ Deno.serve(async (req) => {
 			payer: saved ? { type: "customer", id: saved } : { email, identification: card.payer?.identification },
 			// Aprobado o rechazado al momento: un pedido no espera a un cargo en revisión.
 			binary_mode: true,
-			description: "Pedido Coco",
+			description: errand ? "Mandado Coco" : "Pedido Coco",
 			external_reference: `o:${order.id}`,
 			statement_descriptor: "COCO",
 		}),

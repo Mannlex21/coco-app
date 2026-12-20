@@ -154,7 +154,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 								: order.cashHandedAt
 								? "Esperando confirmación"
 								: `Entregar ${formatMoney(cashToBusiness(order))}`
-							: order.paymentMethod === "card"
+							: order.paymentMethod === "card" && amountToCollect(order) === 0
 								? "Pagado con tarjeta"
 								: `Cobrar ${formatMoney(amountToCollect(order))}`}
 				</Text>

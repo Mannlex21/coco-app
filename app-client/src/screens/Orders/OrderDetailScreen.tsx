@@ -306,7 +306,7 @@ const Body = ({ order, pay, bizName, bizPhone, timezone, refundDays, driver }: B
 					{order.cancelledBy === "business" ? " (Cancelado por el negocio)" : order.cancelledBy === "client" ? " (Cancelado por ti)" : ""}
 				</Note>
 			)}
-			{order.paymentMethod === "card" && !order.cardPaidAt && order.status === "pending" && (
+			{order.paymentMethod === "card" && !order.cardPaidAt && order.status === (isErrand ? "assigned" : "pending") && (
 				<CardDue order={order} open={!!pay} />
 			)}
 			{order.status === "cancelled" && (order.cancelledBy === "business" || order.cancelledBy === "driver") && (
@@ -532,9 +532,16 @@ const Body = ({ order, pay, bizName, bizPhone, timezone, refundDays, driver }: B
 						</View>
 					)}
 					<View style={styles.sumRow}>
-						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total en efectivo</Text>
+						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{order.paymentMethod === "card" ? "Total" : "Total en efectivo"}</Text>
 						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(order.total)}</Text>
 					</View>
+					{order.paymentMethod === "card" && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+							{order.cardPaidAt
+								? `Pagaste ${formatMoney(order.cardAmount ?? 0)} con tarjeta. En efectivo: ${formatMoney(Math.max(0, order.total - (order.cardAmount ?? 0)))}.`
+								: "La tarifa se paga con tarjeta; el resto, en efectivo."}
+						</Text>
+					)}
 				</Section>
 			) : (
 				<>

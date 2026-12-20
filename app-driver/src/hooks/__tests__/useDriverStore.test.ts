@@ -132,5 +132,8 @@ describe("mandados", () => {
 		// Pedido de negocio: el total.
 		expect(amountToCollect(make({ total: 120 }))).toBe(120);
 		expect(amountToCollect(make({ total: 120, paymentMethod: "card" }))).toBe(0);
+		// Mandado con tarjeta: la tarifa ya está pagada, las compras se cobran en efectivo.
+		expect(amountToCollect(errand({ paymentMethod: "card", cardAmount: 50 }))).toBe(200);
+		expect(amountToCollect(errand({ paymentMethod: "card", cardAmount: 50, errandPayment: "driver_picks_up" }))).toBe(0);
 	});
 });

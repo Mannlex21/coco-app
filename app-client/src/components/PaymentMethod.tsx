@@ -9,17 +9,27 @@ interface Props {
 	hint?: string;
 	value?: "cash" | "card";
 	onChange?: (value: "cash" | "card") => void;
+	/** En un pedido: el negocio acepta tarjeta. */
+	acceptsCard?: boolean;
+	cardHint?: string;
 }
 
 /**
  * Forma de pago de un pedido, cita o mandado. El admin puede apagar cada una (`pay_<tipo>_<forma>`) y la base lo
- * vuelve a validar. La tarjeta solo existe en pedidos de productos.
+ * vuelve a validar. La tarjeta existe en pedidos de productos y mandados.
  */
-export const PaymentMethod = ({ type, hint, value = "cash", onChange }: Props) => {
+export const PaymentMethod = ({
+	type,
+	hint,
+	value = "cash",
+	onChange,
+	acceptsCard = true,
+	cardHint = "Pagas ahora. Si el pedido se cancela, se te devuelve.",
+}: Props) => {
 	const { colors } = useTheme();
 	const settings = usePlatformSettings("pay_");
 	const cash = settings?.[`pay_${type}_cash`] !== 0;
-	const card = type === "order" && settings?.pay_order_card === 1;
+	const card = type !== "service" && acceptsCard && settings?.[`pay_${type}_card`] === 1;
 	if (!cash && !card) {
 		return (
 			<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
@@ -43,7 +53,7 @@ export const PaymentMethod = ({ type, hint, value = "cash", onChange }: Props) =
 					type="radio"
 					selected={value === "card"}
 					label="Tarjeta"
-					hint="Pagas ahora. Si el pedido se cancela, se te devuelve."
+					hint={cardHint}
 					onPress={() => onChange?.("card")}
 				/>
 			)}

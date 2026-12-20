@@ -76,6 +76,8 @@ export interface Order {
 	/** Con tarjeta el pedido no existe para el negocio hasta `cardPaidAt`, y nadie cobra efectivo. */
 	paymentMethod: "cash" | "card";
 	cardPaidAt?: Date;
+	/** Lo ya cobrado a la tarjeta (en un mandado, la tarifa al momento de pagar). */
+	cardAmount?: number;
 	depositAmount: number; // apartado de la cita, por transferencia aparte
 	depositDueAt?: Date; // límite para pagar el apartado; luego la cita se libera sola
 	durationMinutes?: number; // lo que dura la cita (suma de sus servicios)

@@ -62,6 +62,10 @@ export const ErrandScreen = () => {
 	const user = useAppStore((s) => s.user);
 	const address = useAddressStore(selectCurrentAddress);
 
+	const pay = usePlatformSettings("pay_");
+	const [methodChoice, setMethodChoice] = useState<"cash" | "card">("cash");
+	const paymentMethod =
+		pay?.pay_errand_card === 1 && (methodChoice === "card" || pay.pay_errand_cash === 0) ? "card" : "cash";
 	const [type, setType] = useState<ErrandType>((useRoute<any>().params?.type as ErrandType) ?? "simple");
 	const [description, setDescription] = useState("");
 	const [pickup, setPickup] = useState<PickupPlace | null>(null);
@@ -178,6 +182,7 @@ export const ErrandScreen = () => {
 						? { items: cargo.trim(), count: Number(pieces), floors: Number(floors) || 0, helper }
 						: undefined,
 				freightPhotos,
+				card: paymentMethod === "card",
 			});
 			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
 			await finishLoaderCycle();
@@ -429,7 +434,13 @@ export const ErrandScreen = () => {
 				</Block>
 
 				<Block title="Forma de pago">
-					<PaymentMethod type="errand" hint="Le pagas en efectivo al repartidor." />
+					<PaymentMethod
+						type="errand"
+						hint="Le pagas en efectivo al repartidor."
+						cardHint="Pagas la tarifa cuando un repartidor lo tome; el dinero de las compras va en efectivo."
+						value={paymentMethod}
+						onChange={setMethodChoice}
+					/>
 				</Block>
 
 				<Block title="Resumen">

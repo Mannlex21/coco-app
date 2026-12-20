@@ -11,13 +11,16 @@ import { StyleSheet, View } from "react-native";
 import { useClientActions } from "@/hooks/clientOrders";
 import { formatMoney } from "@/utils/orderUi";
 
-/** Pedido con tarjeta todavía sin cobrar: el negocio no lo ve hasta que se paga. */
+/** Con tarjeta y sin cobrar: un pedido no llega al negocio y un mandado no puede iniciar hasta que se paga. */
 export const CardDue = ({ order, open }: { order: Order; open: boolean }) => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { reload } = useClientActions();
 	// Recién creado el pedido, la hoja se abre sola.
 	const [visible, setVisible] = useState(open);
+
+	const errand = order.kind === "errand";
+	const due = errand ? order.deliveryCost : order.total;
 
 	const orderPay = async (card?: unknown) => {
 		const { data, error } = await supabase.functions.invoke("mp-order-pay", { body: { orderId: order.id, card } });
@@ -42,7 +45,7 @@ export const CardDue = ({ order, open }: { order: Order; open: boolean }) => {
 		if (status === "approved") {
 			return {
 				title: "Pago recibido",
-				message: "El negocio ya puede ver tu pedido.",
+				message: errand ? "Tu repartidor ya puede empezar." : "El negocio ya puede ver tu pedido.",
 				intent: "success" as const,
 			};
 		}
@@ -58,13 +61,15 @@ export const CardDue = ({ order, open }: { order: Order; open: boolean }) => {
 		<View style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.warning }]}>
 			<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>Falta tu pago</Text>
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-				El negocio recibe tu pedido cuando lo pagues. Si no pagas en 15 minutos, se cancela.
+				{errand
+					? "Un repartidor tomó tu mandado. Paga la tarifa en 15 minutos para que empiece; si no, se cancela."
+					: "El negocio recibe tu pedido cuando lo pagues. Si no pagas en 15 minutos, se cancela."}
 			</Text>
-			<PrimaryButton title={`Pagar ${formatMoney(order.total)}`} onPress={() => setVisible(true)} />
+			<PrimaryButton title={`Pagar ${formatMoney(due)}`} onPress={() => setVisible(true)} />
 			<PaySheet
 				visible={visible}
 				onClose={() => setVisible(false)}
-				balance={order.total}
+				balance={due}
 				dueAmount={null}
 				onCardForm={cardForm}
 				onCharge={charge}

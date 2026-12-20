@@ -450,6 +450,8 @@ export const useClientActions = () => {
 		freightPhotos?: string[];
 		/** Lugares extra (varias paradas). */
 		places?: { address: string; municipality: string }[];
+		/** La tarifa se paga con tarjeta cuando un repartidor toma el mandado. */
+		card?: boolean;
 	}
 
 	// La base valida tipo, tarifa mínima, tope del dinero y mandados abiertos (create_errand).
@@ -472,6 +474,7 @@ export const useClientActions = () => {
 			p_freight: e.freight,
 			p_freight_photos: e.freightPhotos,
 			p_places: e.places,
+			p_card: e.card,
 		});
 		if (error) throw error;
 		await reload(data as string);

@@ -897,5 +897,9 @@ Detalle de reglas, ajustes del administrador y ejemplos SQL en `COCO_PROJECT.md`
 - `orders.payment_method` (cash/card); `pay_order_card` lo enciende desde admin (apagado de fábrica). Solo pedidos de productos.
 - Con tarjeta el pedido no avisa ni aparece al negocio hasta `card_paid_at` (lo pone `order_card_paid`, service_role). Sin pago en 15 min se cancela.
 - Cargos en `order_payments`; cancelar marca `refund_pending` y `mp-refund` devuelve (el cron reintenta). Las fallidas y en espera salen en admin → Pendientes → Devoluciones, con «Reintentar» (15800–16300). Todos los cobros y su reparto: admin → Más → Pagos con tarjeta (16500).
-- Al entregar, `card_sale` en el libro: repartidor independiente su tarifa completa; negocio el resto menos la comisión de Mercado Pago (la del envío la absorbe Coco).
+- Al entregar, `card_sale` en el libro: repartidor independiente su tarifa completa; negocio el resto menos la comisión completa de Mercado Pago (Coco no absorbe nada).
 - Funciones: `mp-order-pay` (con JWT), `mp-refund` y `mp-webhook` (sin JWT). Referencia en Mercado Pago: `o:<orderId>`.
+
+- Aceptar tarjeta es opcional (`businesses.accepts_card`, `driver_payment_info.accepts_card`; interruptor en «Tarjetas y cuenta bancaria»). Migración 16600.
+- Mandados con tarjeta (`pay_errand_card`, apagado): se cobra la tarifa cuando un repartidor lo toma (15 min); sin pago no puede iniciar; el dinero de compras y la espera van en efectivo; solo se ofrece a repartidores que aceptan tarjeta; pagada la tarifa no hay contraofertas. El repartidor recibe la tarifa menos la comisión.
+- El adeudo con Coco se paga por SPEI o con tarjeta, a elección del negocio o repartidor; esa comisión la asume Coco.

@@ -205,20 +205,14 @@ export const PaySheet = ({
 					>
 						{transfer ? (
 							<>
-								{bank?.clabe ? (
-									<View style={[styles.bank, { borderColor: colors.borderLight }]}>
-										<Text style={muted}>Transfiere a</Text>
-										<Text style={strong}>{bank.holder}</Text>
-										<Text style={muted}>{bank.name}</Text>
-										<Text style={strong} selectable>
-											{bank.clabe}
-										</Text>
-									</View>
-								) : (
-									<Text style={muted}>
-										Coco todavía no publica su cuenta. Escríbenos antes de transferir.
+								<View style={[styles.bank, { borderColor: colors.borderLight }]}>
+									<Text style={muted}>Transfiere a</Text>
+									<Text style={strong}>{bank?.holder}</Text>
+									<Text style={muted}>{bank?.name}</Text>
+									<Text style={strong} selectable>
+										{bank?.clabe}
 									</Text>
-								)}
+								</View>
 								<InputField
 									money
 									label="Monto que transferiste (MXN)"
@@ -247,7 +241,9 @@ export const PaySheet = ({
 									),
 								)}
 								{option(NEW_CARD, "Otra tarjeta", "Crédito o débito, en un solo pago")}
-								{bank && option(SPEI, "Transferencia SPEI", "Subes tu comprobante y lo revisamos")}
+								{/* Sin CLABE de Coco capturada no hay a dónde transferir. */}
+								{!!bank?.clabe &&
+									option(SPEI, "Transferencia SPEI", "Subes tu comprobante y lo revisamos")}
 							</>
 						)}
 					</ScrollView>

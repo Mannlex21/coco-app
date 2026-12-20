@@ -13,10 +13,7 @@ interface StatusMeta {
 	bg: keyof ColorPalette;
 }
 
-export const DRIVER_STATUS_META: Record<
-	"offer" | DriverOrder["status"],
-	StatusMeta
-> = {
+export const DRIVER_STATUS_META: Record<"offer" | DriverOrder["status"], StatusMeta> = {
 	offer: {
 		label: "Disponible",
 		icon: "megaphone-outline",
@@ -61,8 +58,7 @@ export const DRIVER_STATUS_META: Record<
 	},
 };
 
-export const getStatusMeta = (order: DriverOrder) =>
-	DRIVER_STATUS_META[isOffer(order) ? "offer" : order.status];
+export const getStatusMeta = (order: DriverOrder) => DRIVER_STATUS_META[isOffer(order) ? "offer" : order.status];
 
 // ---------- Mandados ----------
 export const isErrand = (order: DriverOrder) => order.kind === "errand";
@@ -80,12 +76,16 @@ export const orderTitle = (order: DriverOrder, errandLabel?: (id: string | undef
  * Efectivo que el repartidor cobra al cliente al entregar. En un mandado donde ya recogió el
  * adelanto antes de salir, solo cobra la tarifa; en el resto, el total.
  */
-export const amountToCollect = (order: DriverOrder) =>
-	order.paymentMethod === "card"
-		? 0
-		: isErrand(order) && order.errandPayment === "driver_picks_up" && order.subtotal > 0
-		? order.deliveryCost
-		: order.total;
+export const amountToCollect = (order: DriverOrder) => {
+	const card = order.paymentMethod === "card";
+	if (card && !isErrand(order)) return 0;
+	const due =
+		isErrand(order) && order.errandPayment === "driver_picks_up" && order.subtotal > 0
+			? order.deliveryCost
+			: order.total;
+	// En un mandado con tarjeta ya está pagada la tarifa; en efectivo quedan las compras y la espera.
+	return card ? Math.max(0, due - (order.cardAmount ?? order.deliveryCost)) : due;
+};
 
 /**
  * Lo que el repartidor independiente se queda del efectivo: la tarifa de envío, incluso si es gratis
@@ -122,8 +122,7 @@ export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();
 
-export const countItems = (order: DriverOrder) =>
-	order.items.reduce((sum, item) => sum + item.quantity, 0);
+export const countItems = (order: DriverOrder) => order.items.reduce((sum, item) => sum + item.quantity, 0);
 
 export const formatTimeAgo = (date: Date, now: number = Date.now()) => {
 	const minutes = Math.floor((now - date.getTime()) / 60000);

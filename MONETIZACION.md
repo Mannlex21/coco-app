@@ -94,3 +94,6 @@ Por pedido, Coco recibe $8 en efectivo y ~$5.97 con tarjeta en un pedido de $170
 Riesgos de pasar al camino B: 100 correos diarios de Resend al lanzar y descarga de fotos (250 GB/mes en Supabase Pro). El tope de gasto de Supabase viene activado: al pasar un límite corta el servicio en vez de cobrar. Para evitarlo: reducir fotos al subirlas y guardarlas en el teléfono, promover el acceso con Google y GPS en precisión media. Los 3 meses sin comisión se pagan de bolsillo.
 
 Mapbox: la geocodificación gratis es solo la temporal; revisar antes de abrir que no se esté guardando su resultado de forma permanente.
+
+### Decidido (19-Dic-2026): quién paga las comisiones de tarjeta
+La comisión completa de Mercado Pago de pedidos y mandados la paga quien cobra (negocio o repartidor, que deciden si aceptan tarjeta). En el adeudo, el negocio o repartidor elige SPEI o tarjeta y esa comisión sí la asume Coco (~$6.66 en $50, ~$27.31 en $560). No se cobra recargo al cliente ni compra mínima (Profeco). Con esto, un pedido con tarjeta deja a Coco los mismos $8 que en efectivo (la tabla de arriba con ~$5.97 queda superada). La cuota sigue en $8; la propuesta de 15 gratis y 5 % (mín. $3, máx. $10) está sin decidir.

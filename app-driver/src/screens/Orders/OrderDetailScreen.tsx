@@ -631,7 +631,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								/>
 							)}
 							{offer ? (
-								<OfferInfo order={order} showTimer={false} />
+								<>
+									<OfferInfo order={order} showTimer={false} />
+									{order.paymentMethod === "card" && (
+										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+											Pagan la tarifa con tarjeta: se te abona menos la comisión.
+										</Text>
+									)}
+								</>
 							) : (
 								<>
 									<Line
@@ -646,7 +653,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 											fontSize: FontSize.xs,
 										}}
 									>
-										{order.paymentStatus === "paid"
+										{order.paymentMethod === "card" && order.paymentStatus !== "paid"
+											? order.cardPaidAt
+												? "La tarifa ya se pagó con tarjeta y se te abona menos la comisión."
+												: "Espera a que el cliente pague la tarifa con tarjeta antes de empezar."
+											: order.paymentStatus === "paid"
 											? "Cobrado"
 											: needsAdvance
 												? "Ya tendrás el dinero del mandado; al entregar cobras solo la tarifa."
@@ -685,7 +696,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								colors={colors}
 							/>
 							<Line
-								label={order.paymentMethod === "card" ? "Pagado con tarjeta: cobras" : "Cobrar en efectivo"}
+								label={order.paymentMethod === "card" && toCollect === 0 ? "Pagado con tarjeta: cobras" : "Cobrar en efectivo"}
 								value={formatMoney(toCollect)}
 								bold
 								colors={colors}
@@ -869,8 +880,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				const deliver = () =>
 					confirm(
 						"Confirmar entrega",
-						order.paymentMethod === "card"
-							? "¿Entregaste el pedido? Ya está pagado con tarjeta."
+						order.paymentMethod === "card" && toCollect === 0
+							? `¿Entregaste ${errand ? "el mandado" : "el pedido"}? Ya está pagado con tarjeta.`
 							: `¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
 						async () => {
 							const ok = await confirmDelivery(order.id, pinNeeded ? pin : undefined);
@@ -894,7 +905,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					confirm(
 						errand ? "Aceptar mandado" : "Aceptar pedido",
 						errand
-							? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${
+							? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${order.paymentMethod === "card" ? " (el cliente la paga con tarjeta y se te abona menos la comisión de Mercado Pago)" : ""}${
 									order.subtotal > 0
 										? order.errandPayment === "driver_picks_up"
 											? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`

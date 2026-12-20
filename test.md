@@ -1397,3 +1397,8 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Admin: Pagos con tarjeta, Devoluciones y Ajustes (sin el error de texto fuera de `<Text>`).
 - [ ] Mercado Pago: revisar el código de las notificaciones de webhook fallidas (pendiente; es el respaldo si el teléfono pierde conexión al pagar).
 - [ ] Carrito: aviso fijo de pedido mínimo, avisos blancos que salen hacia abajo, tarjeta de tienda y «Forma de pago».
+
+- [x] Base (transacción deshecha, 16600): negocio sin interruptor rechaza tarjeta; mandado solo se ofrece a quien acepta; sin pago no inicia; reparto $50 → $43.34 y cuota $5.
+- [ ] Negocio y repartidor encienden «Acepto pagos con tarjeta»; el cliente solo ve Tarjeta si el negocio la acepta.
+- [ ] Mandado con tarjeta: pagar al asignarse repartidor, iniciar, cobrar en efectivo solo las compras.
+- [ ] Adeudo: «Pagar» ofrece tarjeta o SPEI (capturar la CLABE de Coco en admin para SPEI).

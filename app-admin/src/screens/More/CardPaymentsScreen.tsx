@@ -49,7 +49,7 @@ export const CardPaymentsScreen = ({ navigation }: any) => {
 						<Card>
 							<View style={styles.head}>
 								<Text style={[styles.title, { color: colors.textPrimaryLight }]} numberOfLines={1}>
-									{p.business_name ?? "Negocio"}
+									{p.business_name ?? "Mandado"}
 								</Text>
 								<Badge label={STATUS[p.status].label} tone={STATUS[p.status].tone} />
 							</View>
@@ -58,10 +58,13 @@ export const CardPaymentsScreen = ({ navigation }: any) => {
 							</Text>
 							<InfoLine label="Cobrado" value={money(p.amount)} strong />
 							<InfoLine label="Comisión de Mercado Pago" value={money(p.mp_fee)} />
-							{p.status === "approved" && p.business_credit != null ? (
+							{p.status === "approved" && (p.business_credit != null || p.driver_credit != null) ? (
 								<>
-									<InfoLine label="Abono al negocio" value={money(p.business_credit)} />
-									<InfoLine label="Cuota que paga el negocio" value={money(p.platform_fee)} />
+									{p.business_credit != null && <InfoLine label="Abono al negocio" value={money(p.business_credit)} />}
+									<InfoLine
+										label={p.business_credit != null ? "Cuota que paga el negocio" : "Cuota que paga el repartidor"}
+										value={money(p.platform_fee)}
+									/>
 									<InfoLine label="Abono al repartidor" value={money(p.driver_credit ?? 0)} />
 									<InfoLine label="Queda para Coco" value={money(cocoShare(p))} strong />
 								</>
