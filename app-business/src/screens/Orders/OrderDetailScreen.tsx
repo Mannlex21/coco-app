@@ -238,7 +238,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const releasePin = () =>
 		showDialog({
 			title: "Liberar PIN",
-			message: "El repartidor podrá confirmar la entrega sin el PIN. Hazlo solo si el cliente confirma que recibió su pedido.",
+			message:
+				"Te haces responsable de esta entrega: el repartidor podrá confirmarla sin el PIN. Libéralo solo si el cliente te confirma que recibió su pedido.",
 			type: "options",
 			confirmText: "Liberar",
 			cancelText: "Cancelar",
@@ -374,6 +375,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					<View style={{ gap: Spacing.sm }}>
 						<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
 							El cliente pide cancelar este pedido.
+						</Text>
+						<Text style={{ color: colors.textSecondaryLight, textAlign: "center" }}>
+							Si aceptas, cuenta como cancelación tuya (entra en tus gratis del mes).
 						</Text>
 						<View style={styles.pairRow}>
 							<SecondaryButton title="Rechazar" style={styles.pairPrimary} onPress={() => run(() => respondCancelRequest(order.id, false))} />

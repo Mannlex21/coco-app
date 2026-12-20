@@ -2,7 +2,17 @@
 
 No aplicar hasta que el dueño lo pida. Detectados el 15-Dic-2026.
 
-Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20260101012300, aplicada en remoto).
+## Tarifas vigentes (20-Dic-2026, migración `17000`)
+En producción: migraciones `16800` a `17300`.
+- Comisión al repartidor por entregas de negocios: hoy no se cobra; en revisión (no anunciar 0 %).
+- Negocios: 10 pedidos o citas gratis al mes por dueño; después 4 % del subtotal, máximo $15.
+- Repartidores: 10 mandados o fletes gratis al mes; después 10 % de la tarifa, sin máximo.
+- Sin mínimo, IVA incluido (confirmar con contador). Tarjeta: la comisión de Mercado Pago se descuenta aparte a quien vende.
+- Penalizaciones (no usan los gratis): 3 cancelaciones o mandados soltados gratis al mes; cita cancelada tarde por el negocio; reporte de carga no procedente.
+- Vigilancia laboral (migración `17100`): app-admin → Ganancias de repartidores, con aviso al pasar `driver_earnings_alert` ($9,000 brutos al mes; revisar con abogado).
+- Todo editable en app-admin → Ajustes. La cuota fija anterior por pedido y por cita ya no se usa.
+
+Lo que sigue es el historial de decisiones.
 
 ## Avance
 - [x] Etapa 1 (comisiones y promociones): migración 12400, pantalla en app-admin, aviso en app-business, adeudo visible para todos los negocios. Probada en base local.
@@ -13,7 +23,7 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - [ ] **Lanzamiento gratis no automático.** Las migraciones `4500` (`fee_order_fixed` = 5) y `3700` (`service_commission_percent` = 10) dejan el cobro activo. Confirmar el valor en la base (app-admin → Ajustes) y ponerlo en 0 durante los meses gratis.
 - [ ] **Negocios sin citas no ven su adeudo.** `PaymentSettings` solo aparece si `hasService` (`app-business/src/screens/Profile/components/TeamCard.tsx`).
 - [ ] **Cobranza construida en base local, aplicado en remoto.** Corte cada lunes, 7 días para pagar (`billing_due_days`), mínimo $50 (`billing_min_amount`), comprobante SPEI en bucket privado y aprobación en app-admin → Más → Cobranza.
-- [ ] **Envío gratis patrocinado por Coco** (tope $300 semanales por negocio) puede costar más que la cuota de $8.
+- [ ] **Envío gratis patrocinado por Coco** (tope $300 semanales por negocio) puede costar más que la cuota por pedido.
 - [ ] **Mandados y fletes ya cobran en local.** 10 % de la tarifa final (`fee_errand_percent`, migración `12600_errand_fee_strikes`, aplicado en remoto).
 - [ ] **`coco-web` en Vercel.** Zona gris, no urgente: el plan Hobby es para uso personal o no comercial (Términos, sección 4) y no define «comercial»; la web solo es informativa y no cobra. Si se quiere quitar el riesgo, mover el sitio a Cloudflare Workers (gratis, el dominio ya está ahí; Next.js con el adaptador OpenNext) o pagar Vercel Pro. Falta probar que el build quepa en el plan gratuito y confirmar los términos de Cloudflare.
 
@@ -34,11 +44,11 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - Migración `20260101013200_push_tone`: negocio y repartidor eligen el tono de sus avisos; se guarda por teléfono (`push_tokens.tone`).
 
 ## Por aplicar (decidido, sin construir salvo lo indicado)
-- Cuota fija de $8 por pedido (migración 20260101012300, aplicada en remoto).
+- (Reemplazada) Cuota fija por pedido (migración 20260101012300, aplicada en remoto).
 - 3 meses sin comisión desde la fecha de apertura (configurable en app-admin); quien se apruebe después, 3 meses desde su aprobación. Pedidos y citas. Sin fecha de apertura o con la apertura pausada desde app-admin se cobra todo; con fecha, no se cobra antes de ese día. Las promociones siguen aplicando.
 - Promociones generales, por negocio o por filtro (mejor calificados, más activos, nuevos, inactivos): X días al 100 % o % de descuento; no se suman, gana la mejor. Se administran en app-admin.
 - app-business muestra la oferta con un banner en Inicio o un diálogo al entrar.
-- Citas: $8 por cita realizada con o sin apartado; inasistencia con apartado pagado $8; sin apartado $0. Apartado opcional por negocio; comisión configurable por el admin.
+- (Reemplazada) Citas: cuota fija por cita realizada con o sin apartado; inasistencia sin apartado $0. Apartado opcional por negocio; comisión configurable por el admin.
 - Cliente recupera el apartado si cancela 24 h antes (configurable por el negocio, máximo 2 días).
 - Tolerancia de 10 minutos antes de marcar inasistencia.
 - Todos los negocios pueden ver su adeudo.
@@ -46,10 +56,10 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 
 ## Aprobado el 15-Dic-2026 (sin construir)
 - Apartado: 1 hora de gracia tras reservar para cancelar y recuperarlo, si faltan más de 2 horas para la cita.
-- Negocio que cancela una cita con menos de 24 h paga $8; 3 veces en 30 días se suspende hasta revisión (reemplaza el cargo actual).
+- Negocio que cancela una cita con menos de 24 h paga la cuota; 3 veces en 30 días se suspende hasta revisión (reemplaza el cargo actual).
 - Cobranza: corte cada lunes, 7 días para pagar por SPEI subiendo comprobante, el admin aprueba; vencido deja de verse y no recibe pedidos nuevos (termina los que tiene); al aprobar se reactiva solo; menos de $50 se acumula.
 - Mandados y fletes: se cobra al repartidor el 10 % de la tarifa final (incluye contraoferta, no el dinero adelantado). app-driver tendrá pantalla de adeudo y comprobantes; misma cobranza; vencido no puede ponerse en línea. 3 meses gratis también para repartidores.
-- Cancelar un pedido ya aceptado: 3 gratis al mes por negocio, desde la cuarta $8; sin excepciones por producto agotado. No paga si cancela el cliente, vence solo, se rechaza antes de aceptar o ningún repartidor lo tomó.
+- Cancelar un pedido ya aceptado: 3 gratis al mes por negocio, desde la cuarta la cuota; sin excepciones por producto agotado. No paga si cancela el cliente, vence solo, se rechaza antes de aceptar o ningún repartidor lo tomó.
 - Cita o pedido sin cerrar: a las 24 h se cierra como realizado y se cobra, salvo cancelación o inasistencia. Preguntar al cliente si recibió lo cancelado y mostrar alertas en app-admin.
 - Fletes: el cliente llena qué y cuántas cosas grandes, 1 a 3 fotos obligatorias, carga/descarga y ayudante, escaleras o pisos; el repartidor lo ve antes de aceptar o contraofertar.
 - Carga que no coincide: para cancelar sin comisión el repartidor debe reportar al cliente con foto; el admin revisa; si no procede, el repartidor paga el 10 %.
@@ -58,6 +68,9 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 - Protección del cliente: elige al pedir su límite de espera (20, 30, 40 o 60) y el repartidor lo ve antes de aceptar; pasar del límite requiere su aprobación (sin respuesta no hay extra y el repartidor puede retirarse); puede detener la espera; recibe aviso al empezar y antes de agotar lo incluido; el repartidor sube foto al llegar; la hora la pone el servidor y se guarda ubicación si está activa; el cliente puede reportar y, si procede, se quita el extra y se sanciona.
 
 ## Huecos abiertos
+- Migración `20260101016800_errand_close_driver_debt` (probada en local y aplicada en remoto): el mandado guarda cuándo lo toman, así se cierra y cobra a las 24 h (aviso ~2 h antes); un repartidor con adeudo no puede eliminar su cuenta.
+- Migración `20260101016900_mutual_cancel_no_show` (probada en local y aplicada en remoto): la cancelación de común acuerdo cuenta como del negocio; la inasistencia sin apartado no se cobra, el cliente puede decir que sí asistió y sale en Alertas del admin.
+- Sin decidir: envío aceptado sin repartidor.
 - Un negocio puede evitar la cuota: cancelar el pedido y entregarlo por fuera, o no marcar la cita como realizada.
 - Facturas (CFDI) e impuestos: confirmar con un contador antes de cobrar.
 - Términos y condiciones deben decir cuota, cobranza, suspensión y reglas de cancelación.
@@ -78,22 +91,21 @@ Decidido (15-Dic-2026): cuota fija de $8 MXN por pedido al negocio (migracion 20
 
 ## Costos y simulación (19-Dic-2026)
 
-Sin cambios a la cuota: se hablará de la reestructuración antes de tocar nada. Objetivo del dueño: cubrir servicios y pagos recurrentes. Pueblo de 22,000 habitantes en la cabecera (unos 6,000 hogares).
+Simulación hecha con la cuota fija anterior; sirve para los costos, no para los ingresos.
 
 Recurrentes (dólar a ~$20.10): Supabase Pro 25 USD/mes, Apple Developer 99 USD/año, dominio ~17 USD/año ≈ **$700 MXN/mes** (apuntar a $800). Único: Google Play 25 USD. Según uso: Resend, Vercel (el plan gratis no es comercial) o Cloudflare, Expo EAS, Mapbox. Aparte: comisión de Mercado Pago por cobro, contador y CFDI, IVA e ISR, revisión legal, marca en IMPI, SMS si se activa, línea de soporte. Precios de referencia: confirmar antes de presupuestar.
 
-Por pedido, Coco recibe $8 en efectivo y ~$5.97 con tarjeta en un pedido de $170 (tarifa observada en pruebas: 3.49 % + $4, más IVA). Para $700–800 al mes bastan unos 4–5 pedidos al día.
-
-| Pedidos/día (30 % tarjeta) | Ingreso/mes | A: dentro de límites (~$700) | B: servicios de pago (~$2,300) |
-|---|---|---|---|
-| 10 | $2,220 | $1,520 | −$80 |
-| 30 | $6,660 | $5,960 | $4,360 |
-| 60 | $13,320 | $12,620 | $11,020 |
-| 100 | $22,200 | $21,500 | $19,900 |
+Con la cuota vigente (ejemplo de 10 negocios chicos, 4 medianos y 1 grande): unos $7,000 al mes, contra $700–2,300 de costos.
 
 Riesgos de pasar al camino B: 100 correos diarios de Resend al lanzar y descarga de fotos (250 GB/mes en Supabase Pro). El tope de gasto de Supabase viene activado: al pasar un límite corta el servicio en vez de cobrar. Para evitarlo: reducir fotos al subirlas y guardarlas en el teléfono, promover el acceso con Google y GPS en precisión media. Los 3 meses sin comisión se pagan de bolsillo.
 
 Mapbox: la geocodificación gratis es solo la temporal; revisar antes de abrir que no se esté guardando su resultado de forma permanente.
 
 ### Decidido (19-Dic-2026): quién paga las comisiones de tarjeta
-La comisión completa de Mercado Pago de pedidos y mandados la paga quien cobra (negocio o repartidor, que deciden si aceptan tarjeta). En el adeudo, el negocio o repartidor elige SPEI o tarjeta y esa comisión sí la asume Coco (~$6.66 en $50, ~$27.31 en $560). No se cobra recargo al cliente ni compra mínima (Profeco). Con esto, un pedido con tarjeta deja a Coco los mismos $8 que en efectivo (la tabla de arriba con ~$5.97 queda superada). La cuota sigue en $8; la propuesta de 15 gratis y 5 % (mín. $3, máx. $10) está sin decidir.
+La comisión completa de Mercado Pago de pedidos y mandados la paga quien cobra (negocio o repartidor, que deciden si aceptan tarjeta). En el adeudo, el negocio o repartidor elige SPEI o tarjeta y esa comisión sí la asume Coco (~$6.66 en $50, ~$27.31 en $560). No se cobra recargo al cliente ni compra mínima (Profeco). Con esto, un pedido con tarjeta deja a Coco la misma cuota que en efectivo. La cuota quedó definida el 20-Dic-2026 (arriba).
+
+## Pendiente antes de abrir (20-Dic-2026)
+- Respaldos (Supabase Pro) y, si la cuenta lo requiere, la prueba cerrada de Google Play.
+- Abogado y contador: repartidores, IVA y términos.
+- Revertir el abono en contracargos, antes de encender la tarjeta.
+  - Regla (en términos; evidencia en app-admin → Pedidos, migración `17300`): con PIN confirmado paga Coco; PIN liberado, el negocio si la ubicación muestra que el repartidor llegó (≤200 m) y el repartidor, tras revisión, si no; repartidor propio, el negocio. El PIN es obligatorio (migración `17200`). Falta programar el cargo automático a la cuenta.

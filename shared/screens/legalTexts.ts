@@ -29,7 +29,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "5. Comisiones y pagos",
-				body: "Coco puede cobrar una comisión por pedido, que se acumula en tu adeudo semanal y se liquida en la fecha de corte indicada en la app. Mientras exista un adeudo pendiente no podrás eliminar tu cuenta.",
+				body: "Coco cobra una comisión por pedidos y citas, y algunas cancelaciones. Los montos vigentes y los pedidos sin comisión de cada mes se muestran en la app y en coco.mannlex21.dev. Lo que debes se liquida en la fecha de corte indicada en la app. Si cobras con tarjeta, la comisión del procesador de pagos se descuenta de tu venta. Si un cliente desconoce un pago con tarjeta y liberaste el PIN de ese pedido, o entregaste con tu propio repartidor, el monto puede descontarse de tu cuenta. Mientras exista un adeudo pendiente no podrás eliminar tu cuenta.",
 			},
 			{
 				heading: "6. Conducta",
@@ -101,7 +101,7 @@ export const DRIVER_LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "5. Comisiones",
-				body: "Los repartidores no pagan comisión a Coco: como independiente te quedas con la tarifa de envío del pedido (la tomas del efectivo que cobras al cliente, también cuando el envío es gratis para él). Quien paga a Coco es el negocio.",
+				body: "Como independiente, la tarifa de envío de cada entrega se muestra antes de aceptarla. Las condiciones de comisión sobre entregas están en revisión; cualquier cobro se avisará antes de aplicarse. Por mandados y fletes Coco sí cobra comisión; los montos vigentes y los gratis de cada mes se muestran en la app y en coco.mannlex21.dev. Si cobras con tarjeta, la comisión del procesador de pagos se descuenta de tu tarifa. Si el negocio libera el PIN y no hay registro de tu ubicación que muestre que llegaste, el monto de un pago desconocido puede descontarse de tu cuenta tras revisión. Mientras exista un adeudo pendiente no podrás eliminar tu cuenta.",
 			},
 			{
 				heading: "6. Conducta",
@@ -119,7 +119,7 @@ export const DRIVER_LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 		sections: [
 			{
 				heading: "1. Qué datos recopilamos",
-				body: "Tu nombre, teléfono, correo y foto; tu disponibilidad (En línea), los negocios con los que estás vinculado, los pedidos que entregas y su historial; y un identificador de tu dispositivo para enviarte notificaciones.",
+				body: "Tu nombre, teléfono, correo y foto; tu disponibilidad (En línea), los negocios con los que estás vinculado, los pedidos que entregas y su historial; tu ubicación mientras llevas un pedido a domicilio (también con la app en segundo plano) y el punto donde confirmas la entrega, como prueba de entrega; y un identificador de tu dispositivo para enviarte notificaciones.",
 			},
 			{
 				heading: "2. Para qué los usamos",

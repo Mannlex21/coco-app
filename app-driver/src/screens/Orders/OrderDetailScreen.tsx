@@ -1,3 +1,5 @@
+import { locationProblem } from "@/services/locationTask";
+import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { InputField } from "@coco/shared/components/InputField";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { ActionBar } from "@coco/shared/components/ActionBar";
@@ -103,6 +105,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
+	const mapOn = usePlatformSettings("map_")?.map_enabled === 1;
 	const keys = useFormKeys();
 	const isTablet = useIsTablet();
 	const order = useDriverStore((state) =>
@@ -858,13 +861,25 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			{hasFooter && (() => {
 				const assigned = order.status === "assigned";
 				const pendingAdvance = assigned && needsAdvance && !advanceDone;
+				// Sin ubicación el repartidor no tiene cómo probar que llegó: se le pide encenderla antes de salir.
+				const leave = async () => {
+					const problem = mapOn ? await locationProblem(true).catch(() => null) : null;
+					confirm(
+						"Salir a entregar",
+						problem
+							? "Tu ubicación está apagada. Si el negocio libera el PIN y no hay registro de que llegaste, la responsabilidad de la entrega será tuya."
+							: "El negocio y el cliente verán que el pedido va en camino.",
+						() => startDelivery(order.id),
+						problem ? "error" : "primary",
+					);
+				};
 				const runStep = () =>
 					errand
 						? confirm(errandStep.title, errandStep.message, async () => {
 								await errandStep.action();
 								await reloadTrip();
 							})
-						: confirm("Salir a entregar", "El negocio y el cliente verán que el pedido va en camino.", () => startDelivery(order.id));
+						: void leave();
 				const stepDisabled = errand ? errandStep.disabled : pendingAdvance;
 				const stepTitle = errand ? errandStep.title : "Confirmar recolección";
 				const collect = () =>

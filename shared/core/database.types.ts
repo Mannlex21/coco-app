@@ -3776,6 +3776,10 @@ export type Database = {
           payment_status: string
           platform_fee: number
           review_distance_m: number
+          payment_method: string
+          pin_required: boolean
+          pin_released: boolean
+          own_driver: boolean
           status: string
           total: number
         }[]
@@ -4598,6 +4602,7 @@ export type Database = {
       }
       errand_counter_ttl: { Args: Record<PropertyKey, never>; Returns: string }
       errand_deadline: { Args: { p_order: string }; Returns: string }
+      errand_driver_online: { Args: { p_pickup: string; p_delivery: string }; Returns: boolean }
       errand_extras_get: { Args: { p_order: string }; Returns: Json }
       errand_party: { Args: { p_order: string }; Returns: string }
       errand_trip: { Args: { p_order: string }; Returns: Json }

@@ -126,6 +126,22 @@ export const shippingSummary = (
 	return freeMin ? `${fee} · gratis desde $${freeMin}` : fee;
 };
 
+/**
+ * La cuota de Coco en una frase, con los valores vigentes de platform_settings (usePlatformSettings("fee_")).
+ * Los montos nunca se escriben fijos en las apps: cambian desde el admin.
+ */
+export const feeRule = (fees: Record<string, number>, who: "business" | "driver") => {
+	if (who === "driver") {
+		return `Mandados y fletes: ${fees.fee_free_errands ?? 0} gratis al mes; después, ${fees.fee_errand_percent ?? 0} % de la tarifa.`;
+	}
+	const max = fees.fee_order_max ?? 0;
+	const rate =
+		(fees.fee_order_fixed ?? 0) > 0
+			? `$${fees.fee_order_fixed.toFixed(2)} por cada uno`
+			: `${fees.fee_order_percent ?? 0} % del subtotal${max > 0 ? `, máximo $${max.toFixed(2)}` : ""}`;
+	return `Pedidos y citas: ${fees.fee_free_orders ?? 0} gratis al mes; después, ${rate}.`;
+};
+
 /** Misma regla que public.service_commission en la base (monto fijo o porcentaje del apartado). */
 export const serviceCommission = (
 	settings: Record<string, number>,

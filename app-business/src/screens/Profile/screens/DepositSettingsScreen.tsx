@@ -9,6 +9,7 @@ import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useBusiness, useBusinessPaymentInfo, usePlatformSettings } from "@coco/shared/hooks/supabase";
+import { feeRule } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
@@ -229,8 +230,8 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 							Comisión de la plataforma
 						</Text>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							${(fees?.fee_service_fixed ?? 0).toFixed(2)} por cada cita realizada, con o sin apartado, y
-							por cada inasistencia en la que conservas el apartado. Se suma a tu adeudo con la
+							{fees ? `${feeRule(fees, "business")} ` : ""}
+							Una inasistencia en la que conservas el apartado cuenta como cita. Se suma a tu adeudo con la
 							plataforma.
 						</Text>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>

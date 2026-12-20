@@ -59,7 +59,7 @@ export const RevenueScreen = ({ navigation }: any) => {
 					<Card>
 						<InfoLine label="Ingreso estimado de la plataforma" value={money(data.fees_total + data.commission_total - data.shipping_credits_total)} strong />
 						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-							Cuotas por pedido y comisiones de citas, menos los envíos gratis que Coco abonó a negocios. Los repartidores no pagan a Coco. Es una referencia: el cobro a negocios se registra al recibir su pago.
+							Cuotas por pedido y comisiones de citas, menos los envíos gratis que Coco abonó a negocios. No incluye las comisiones de mandados a repartidores. Es una referencia: el cobro a negocios se registra al recibir su pago.
 						</Text>
 					</Card>
 

@@ -62,6 +62,14 @@ export const OrdersScreen = ({ navigation, route }: any) => {
 	);
 };
 
+/** Regla de contracargos (términos, «Contracargos»). */
+const chargebackOwner = (o: AdminOrder) => {
+	if (o.own_driver) return "Negocio";
+	if (o.pin_required && !o.pin_released) return "Coco";
+	// Sin PIN: decide la ubicación del repartidor.
+	return o.review_distance_m !== null && !o.needs_review ? "Negocio" : "Repartidor (revísalo)";
+};
+
 /** Resumen del pedido en una hoja (solo lectura). */
 const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; kindLabel: string; onClose: () => void }) => {
 	const { colors } = useTheme();
@@ -86,16 +94,18 @@ const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; k
 					<InfoLine label="Comisión" value={money(order.platform_fee)} />
 					<InfoLine label="Pago" value={order.payment_status === "paid" ? "Pagado" : "Pendiente"} />
 					<InfoLine label="Creado" value={fmtDateTime(order.created_at)} />
-					{order.needs_review && (
-						<InfoLine
-							label="Revisar entrega"
-							value={
-								order.review_distance_m === null
-									? "Sin ubicación al entregar"
-									: `Entregado a ${order.review_distance_m} m del punto`
-							}
-							strong
-						/>
+					{order.status === "delivered" && order.fulfillment === "delivery" && (
+						<>
+							{order.pin_required && <InfoLine label="PIN" value={order.pin_released ? "Liberado por el negocio" : "Confirmado"} />}
+							<InfoLine
+								label="Ubicación al entregar"
+								value={order.review_distance_m === null ? "Sin dato" : `A ${order.review_distance_m} m del punto`}
+								strong={order.needs_review}
+							/>
+							{order.payment_method === "card" && order.kind !== "errand" && (
+								<InfoLine label="Si hay contracargo" value={chargebackOwner(order)} strong />
+							)}
+						</>
 					)}
 					<Text style={[styles.sheetHint, { color: colors.textSecondaryLight }]}>
 						Esta vista es de consulta: los pedidos los gestionan negocio, cliente y repartidor.

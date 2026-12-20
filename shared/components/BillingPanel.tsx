@@ -6,12 +6,13 @@ import type { CardForm } from "@coco/shared/components/CardPaymentModal";
 import { PaySheet, toSavedCard, type Card } from "@coco/shared/components/PaySheet";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { feeRule, usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 interface Summary {
 	balance: number;
+	free_used: number;
 	due_amount: number | null;
 	due_at: string | null;
 	blocked: boolean;
@@ -40,6 +41,7 @@ export const BillingPanel = ({
 	const [failed, setFailed] = useState(false);
 	const [choosing, setChoosing] = useState(false);
 	const cardsOff = usePlatformSettings("billing_")?.billing_card === 0;
+	const fees = usePlatformSettings("fee_");
 
 	const load = useCallback(async () => {
 		const { data: row, error } = await supabase.rpc(
@@ -106,12 +108,14 @@ export const BillingPanel = ({
 	const layout = (status: React.ReactNode, extra?: React.ReactNode) => (
 		<View style={styles.panel}>
 			<Text style={strong}>Estado de tu cuenta</Text>
-			<Text style={sub}>
-				{businessId
-					? "Coco te cobra una cuota por cada pedido."
-					: "Coco te cobra una comisión por mandados y fletes."}{" "}
-				El corte es cada lunes; los adeudos pequeños se acumulan para el siguiente.
-			</Text>
+			{fees && (
+				<Text style={sub}>
+					{feeRule(fees, businessId ? "business" : "driver")}
+					{data &&
+						` Este mes llevas ${data.free_used} de ${(businessId ? fees.fee_free_orders : fees.fee_free_errands) ?? 0} gratis.`}
+				</Text>
+			)}
+			<Text style={sub}>El corte es cada lunes; los adeudos pequeños se acumulan para el siguiente.</Text>
 			{status}
 			{extra}
 		</View>

@@ -95,7 +95,6 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	ownDeliveryPricing: row.own_delivery_pricing ?? false,
 	deliveryCost: row.deliveryCost ?? 0,
 	freeShippingMin: row.free_shipping_min ?? undefined,
-	requireDeliveryPin: row.require_delivery_pin ?? true,
 	freeShippingSponsor: (row.free_shipping_sponsor as "business" | "coco") ?? "business",
 	prepTimeMinutes: row.prepTimeMinutes ?? 20,
 	minOrder: row.minOrder ?? 0,

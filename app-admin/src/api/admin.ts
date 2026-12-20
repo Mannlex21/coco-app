@@ -194,6 +194,10 @@ export interface AdminOrder {
 	needs_review: boolean;
 	/** Metros entre el punto marcado y donde se entregó; null si no se pudo medir. */
 	review_distance_m: number | null;
+	payment_method: string;
+	pin_required: boolean;
+	pin_released: boolean;
+	own_driver: boolean;
 }
 
 export interface Revenue {
@@ -298,6 +302,16 @@ export const listUsers = (a: {
 		p_limit: a.limit ?? PAGE_SIZE,
 		p_offset: a.offset ?? 0,
 	});
+
+export interface DriverEarnings {
+	driver_id: string;
+	name: string;
+	phone: string | null;
+	deliveries: number;
+	earned: number;
+}
+
+export const getDriverEarnings = () => call<DriverEarnings[]>("app_admin_driver_earnings");
 
 export const getUser = async (id: string) => {
 	const rows = await call<AdminUser[]>("app_admin_user_detail", { p_id: id });

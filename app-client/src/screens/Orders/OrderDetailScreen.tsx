@@ -310,7 +310,7 @@ const Body = ({ order, pay, bizName, bizPhone, timezone, refundDays, driver }: B
 				<CardDue order={order} open={!!pay} />
 			)}
 			{order.status === "cancelled" && (order.cancelledBy === "business" || order.cancelledBy === "driver") && (
-				<ReceivedPrompt orderId={order.id} />
+				<ReceivedPrompt orderId={order.id} isService={isService} />
 			)}
 
 			{reportModal && (

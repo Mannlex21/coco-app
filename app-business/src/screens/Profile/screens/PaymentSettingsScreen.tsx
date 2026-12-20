@@ -6,7 +6,6 @@ import { BillingPanel } from "@coco/shared/components/BillingPanel";
 import { LedgerList } from "@coco/shared/components/LedgerList";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { usePlatformSettings } from "@coco/shared/hooks/supabase";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
@@ -16,7 +15,6 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const timezone = useBusinessTimezone();
 	const business = useAppStore((s) => s.activeBusiness);
-	const fees = usePlatformSettings("fee_");
 	// Cada bloque muestra su propia carga, así que el gesto solo pide la recarga.
 	const [refreshKey, setRefreshKey] = useState(0);
 	const [payments, setPayments] = useState(0);
@@ -42,25 +40,6 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						refreshKey={refreshKey}
 						onPaid={() => setPayments((n) => n + 1)}
 					/>
-				)}
-				{fees && (
-					<>
-						<Text
-							style={{
-								color: colors.textPrimaryLight,
-								fontSize: FontSize.lg,
-								fontWeight: FontWeight.bold,
-							}}
-						>
-							Sobre la cuota
-						</Text>
-						<Text style={muted}>
-							{(fees.fee_order_fixed ?? 0) > 0
-								? `$${fees.fee_order_fixed.toFixed(2)}`
-								: `${fees.fee_order_percent ?? 0}% del subtotal`}{" "}
-							por cada pedido entregado o recogido.
-						</Text>
-					</>
 				)}
 				<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg, fontWeight: FontWeight.bold }}>
 					Movimientos

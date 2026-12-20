@@ -7,7 +7,7 @@ import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	Keyboard,
 	ActivityIndicator,
@@ -143,11 +143,44 @@ export const ErrandScreen = () => {
 		if (!picked.canceled) setPhotos((all) => [...all, picked.assets[0].uri].slice(0, 3));
 	};
 
+	// Si la consulta falla no se frena el pedido.
+	const driverOnline = useCallback(
+		async (from: string, to: string | null) => {
+			// Sin municipio en la dirección, create_errand da su propio error.
+			if (!to) return true;
+			const { data, error } = await supabase.rpc("errand_driver_online", { p_pickup: from, p_delivery: to });
+			return !!error || data !== false;
+		},
+		[supabase],
+	);
+
+	// El aviso se quita cuando se conecta alguno, o al cambiar de lugar.
+	const [noDriverRoute, setNoDriverRoute] = useState<string | null>(null);
+	const route = `${pickupKey}>${address?.municipalityKey}`;
+	const hideNotice = form.notice.hide;
+	useEffect(() => {
+		if (!noDriverRoute) return;
+		const clear = () => {
+			setNoDriverRoute(null);
+			hideNotice();
+		};
+		if (route !== noDriverRoute) return clear();
+		const [from, to] = noDriverRoute.split(">");
+		const timer = setInterval(() => driverOnline(from, to).then((ok) => ok && clear()), 15000);
+		return () => clearInterval(timer);
+	}, [noDriverRoute, route, driverOnline, hideNotice]);
+
 	const submit = async () => {
 		if (!validate() || !address || !pickup || !pickupKey) return;
 		Keyboard.dismiss();
 		setSubmitting(true);
 		try {
+			// Sin repartidor en línea para esta ruta no se crea: se cancelaría solo.
+			if (!(await driverOnline(pickupKey, address.municipalityKey))) {
+				setNoDriverRoute(`${pickupKey}>${address.municipalityKey}`);
+				form.notice.pin("warning", "No hay repartidores cerca por ahora");
+				return;
+			}
 			let freightPhotos: string[] | undefined;
 			if (type === "freight") {
 				if (!user) throw new Error("Vuelve a iniciar sesión.");
