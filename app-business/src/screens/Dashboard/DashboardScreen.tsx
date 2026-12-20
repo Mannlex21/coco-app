@@ -20,6 +20,7 @@ import {
 } from "@/screens/Dashboard/components";
 import { BusinessCashDue } from "@/screens/Orders/components/BusinessCashDue";
 import { FeeOfferBanner } from "@/screens/Dashboard/components/FeeOfferBanner";
+import { NoDriversNotice } from "@/components/NoDriversNotice";
 import { splitColumns } from "@coco/shared/utils/splitColumns";
 
 export const DashboardScreen = () => {
@@ -51,6 +52,7 @@ export const DashboardScreen = () => {
 	// Tarjetas en el orden de siempre; en tablet se reparten en columnas contiguas (2, o 3 si hay mucho ancho).
 	const cards = [
 		<StatusCard key="status" />,
+		canOrders && <NoDriversNotice key="drivers" />,
 		<FeeOfferBanner key="offer" refreshKey={refreshKey} />,
 		canOrders && <PendingOrdersCard key="pending" />,
 		canOrders && <BusinessCashDue key="cash" />,
@@ -62,7 +64,7 @@ export const DashboardScreen = () => {
 	].filter(Boolean);
 	const columns = !isTablet ? 1 : width >= 1000 ? 3 : 2;
 	// Peso aproximado de cada tarjeta (1 ≈ 100 px de alto); la oferta y el efectivo casi nunca se muestran y por eso no pesan.
-	const parts = splitColumns(cards as ReactElement[], { status: 1.4, offer: 0, pending: 1.4, cash: 0, summary: 4.8, volume: 2.5, top: 3, ratings: 2.6, quick: 5.2 }, columns);
+	const parts = splitColumns(cards as ReactElement[], { status: 1.4, drivers: 0, offer: 0, pending: 1.4, cash: 0, summary: 4.8, volume: 2.5, top: 3, ratings: 2.6, quick: 5.2 }, columns);
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>

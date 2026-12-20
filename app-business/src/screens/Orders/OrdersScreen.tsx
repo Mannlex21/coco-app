@@ -24,6 +24,7 @@ import {
 } from "@coco/shared/config/theme";
 import { EmptyState } from "@coco/shared/components";
 import { OrderCard } from "@/screens/Orders/components/OrderCard";
+import { NoDriversNotice } from "@/components/NoDriversNotice";
 import { BusinessCashDue } from "@/screens/Orders/components/BusinessCashDue";
 import { ORDER_TABS, type OrdersTab } from "@/screens/Orders/orderUi";
 
@@ -156,6 +157,8 @@ export const OrdersScreen = () => {
 					);
 				})}
 			</View>
+
+			<NoDriversNotice style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm }} />
 
 			{error && orders.length === 0 ? (
 				<EmptyState

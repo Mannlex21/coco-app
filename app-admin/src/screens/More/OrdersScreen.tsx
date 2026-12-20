@@ -62,13 +62,7 @@ export const OrdersScreen = ({ navigation, route }: any) => {
 	);
 };
 
-/** Regla de contracargos (términos, «Contracargos»). */
-const chargebackOwner = (o: AdminOrder) => {
-	if (o.own_driver) return "Negocio";
-	if (o.pin_required && !o.pin_released) return "Coco";
-	// Sin PIN: decide la ubicación del repartidor.
-	return o.review_distance_m !== null && !o.needs_review ? "Negocio" : "Repartidor (revísalo)";
-};
+const LIABILITY = { coco: "Coco", business: "Negocio", driver: "Repartidor (revísalo)", review: "Revísalo" };
 
 /** Resumen del pedido en una hoja (solo lectura). */
 const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; kindLabel: string; onClose: () => void }) => {
@@ -96,14 +90,14 @@ const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; k
 					<InfoLine label="Creado" value={fmtDateTime(order.created_at)} />
 					{order.status === "delivered" && order.fulfillment === "delivery" && (
 						<>
-							{order.pin_required && <InfoLine label="PIN" value={order.pin_released ? "Liberado por el negocio" : "Confirmado"} />}
+							{order.pin_required && <InfoLine label="PIN" value={order.pin_released ? "Liberado por el negocio" : order.pin_confirmed ? "Confirmado" : "Sin confirmar"} />}
 							<InfoLine
 								label="Ubicación al entregar"
 								value={order.review_distance_m === null ? "Sin dato" : `A ${order.review_distance_m} m del punto`}
 								strong={order.needs_review}
 							/>
-							{order.payment_method === "card" && order.kind !== "errand" && (
-								<InfoLine label="Si hay contracargo" value={chargebackOwner(order)} strong />
+							{order.payment_method === "card" && order.kind !== "errand" && !!order.liability && (
+								<InfoLine label="Si hay contracargo" value={LIABILITY[order.liability]} strong />
 							)}
 						</>
 					)}

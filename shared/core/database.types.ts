@@ -2368,6 +2368,7 @@ export type Database = {
           kind: string
           min_vehicle: string | null
           needs_review: boolean
+          no_driver_at: string | null
           no_show: boolean
           notes: string | null
           offer_until: string | null
@@ -2454,6 +2455,7 @@ export type Database = {
           kind?: string
           min_vehicle?: string | null
           needs_review?: boolean
+          no_driver_at?: string | null
           no_show?: boolean
           notes?: string | null
           offer_until?: string | null
@@ -2539,6 +2541,7 @@ export type Database = {
           kind?: string
           min_vehicle?: string | null
           needs_review?: boolean
+          no_driver_at?: string | null
           no_show?: boolean
           notes?: string | null
           offer_until?: string | null
@@ -3780,9 +3783,30 @@ export type Database = {
           pin_required: boolean
           pin_released: boolean
           own_driver: boolean
+          pin_confirmed: boolean
+          liability: string
           status: string
           total: number
         }[]
+      }
+      app_admin_chargebacks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          business_name: string
+          charged: number
+          created_at: string
+          driver_name: string
+          mp_detail: string
+          order_id: string
+          payment_id: string
+          status: string
+          suggested: string
+        }[]
+      }
+      app_admin_resolve_chargeback: {
+        Args: { p_payment_id: string; p_who: string }
+        Returns: string
       }
       app_admin_payment_receipts: {
         Args: Record<PropertyKey, never>
@@ -4291,6 +4315,18 @@ export type Database = {
       }
       client_cancel_service: {
         Args: { p_order_id: string; p_reason?: string }
+        Returns: string
+      }
+      business_has_drivers: {
+        Args: { p_business: string; p_order?: string }
+        Returns: boolean
+      }
+      business_record_no_drivers: {
+        Args: { p_order_id: string }
+        Returns: boolean
+      }
+      card_chargeback: {
+        Args: { p_detail: string; p_payment_id: string }
         Returns: string
       }
       client_confirm_received: {

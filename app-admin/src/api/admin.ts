@@ -198,7 +198,31 @@ export interface AdminOrder {
 	pin_required: boolean;
 	pin_released: boolean;
 	own_driver: boolean;
+	/** El repartidor capturó el PIN (no cuenta un cierre automático). */
+	pin_confirmed: boolean;
+	/** Quién respondería a un contracargo, según los términos. null si no se ha entregado. */
+	liability: ChargebackParty | "review" | null;
 }
+
+export type ChargebackParty = "coco" | "business" | "driver";
+
+export interface Chargeback {
+	payment_id: string;
+	order_id: string;
+	business_name: string | null;
+	driver_name: string | null;
+	amount: number;
+	status: "open" | "won" | "review" | ChargebackParty;
+	suggested: ChargebackParty | "review";
+	charged: number;
+	created_at: string;
+}
+
+export const listChargebacks = () => call<Chargeback[]>("app_admin_chargebacks", {});
+
+/** En disputa: "won" o "lost". Perdido sin regla clara: quién lo paga. */
+export const resolveChargeback = (paymentId: string, who: "won" | "lost" | ChargebackParty) =>
+	call<string>("app_admin_resolve_chargeback", { p_payment_id: paymentId, p_who: who });
 
 export interface Revenue {
 	services: {

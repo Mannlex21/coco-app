@@ -44,7 +44,13 @@ Deno.serve(async (req) => {
 	if (order) {
 		if (payment.currency_id !== "MXN") return new Response("ignored");
 		let failure: { message: string } | null = null;
-		if (reversed) {
+		if (payment.status === "charged_back") {
+			// Contracargo: la base decide quién responde (solo cobra sola con «settled»).
+			({ error: failure } = await supabase.rpc("card_chargeback", {
+				p_payment_id: dataId,
+				p_detail: String(payment.status_detail ?? ""),
+			}));
+		} else if (reversed) {
 			({ error: failure } = await supabase
 				.from("order_payments")
 				.update({ status: "refunded", updated_at: new Date().toISOString() })

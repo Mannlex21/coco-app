@@ -23,6 +23,8 @@ export type ErrandType = string;
 // driver_picks_up: el repartidor pasa primero por el dinero con el cliente.
 export type ErrandPayment = "driver_advances" | "driver_picks_up";
 export type CancelledBy = "client" | "business" | "driver" | "system";
+/** La base lo pone al cancelar un envío que se ofreció y nadie quiso llevar (no es culpa del negocio). */
+export const NO_DRIVER_CANCEL_REASON = "Ningún repartidor tomó el pedido";
 
 export interface OrderItemModifier {
 	name: string;

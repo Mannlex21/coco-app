@@ -3,7 +3,7 @@
 No aplicar hasta que el dueño lo pida. Detectados el 15-Dic-2026.
 
 ## Tarifas vigentes (20-Dic-2026, migración `17000`)
-En producción: migraciones `16800` a `17300`.
+En producción: migraciones `16800` a `17400`.
 - Comisión al repartidor por entregas de negocios: hoy no se cobra; en revisión (no anunciar 0 %).
 - Negocios: 10 pedidos o citas gratis al mes por dueño; después 4 % del subtotal, máximo $15.
 - Repartidores: 10 mandados o fletes gratis al mes; después 10 % de la tarifa, sin máximo.
@@ -70,7 +70,7 @@ Lo que sigue es el historial de decisiones.
 ## Huecos abiertos
 - Migración `20260101016800_errand_close_driver_debt` (probada en local y aplicada en remoto): el mandado guarda cuándo lo toman, así se cierra y cobra a las 24 h (aviso ~2 h antes); un repartidor con adeudo no puede eliminar su cuenta.
 - Migración `20260101016900_mutual_cancel_no_show` (probada en local y aplicada en remoto): la cancelación de común acuerdo cuenta como del negocio; la inasistencia sin apartado no se cobra, el cliente puede decir que sí asistió y sale en Alertas del admin.
-- Sin decidir: envío aceptado sin repartidor.
+- Decidido (19-Dic-2026, migración `17400`): envío aceptado que no sale en 24 h se cancela solo (aviso ~2 h antes). Sin asignar ni intentar ofrecerlo cuenta como cancelación del negocio; si lo intentó y nadie lo tomó o no había nadie disponible no cuenta, tampoco al cancelarlo a mano sin oferta en curso (confirmado por el dueño). El cliente puede decir «Sí lo recibí» desde 1 h: se marca entregado y se cobra. El negocio ve «No hay repartidores en línea» y confirma antes de aceptar así.
 - Un negocio puede evitar la cuota: cancelar el pedido y entregarlo por fuera, o no marcar la cita como realizada.
 - Facturas (CFDI) e impuestos: confirmar con un contador antes de cobrar.
 - Términos y condiciones deben decir cuota, cobranza, suspensión y reglas de cancelación.
@@ -107,5 +107,4 @@ La comisión completa de Mercado Pago de pedidos y mandados la paga quien cobra 
 ## Pendiente antes de abrir (20-Dic-2026)
 - Respaldos (Supabase Pro) y, si la cuenta lo requiere, la prueba cerrada de Google Play.
 - Abogado y contador: repartidores, IVA y términos.
-- Revertir el abono en contracargos, antes de encender la tarjeta.
-  - Regla (en términos; evidencia en app-admin → Pedidos, migración `17300`): con PIN confirmado paga Coco; PIN liberado, el negocio si la ubicación muestra que el repartidor llegó (≤200 m) y el repartidor, tras revisión, si no; repartidor propio, el negocio. El PIN es obligatorio (migración `17200`). Falta programar el cargo automático a la cuenta.
+- Contracargos (migración `17400`): con `settled` de Mercado Pago se cargan solos (PIN confirmado: Coco; repartidor propio, o PIN liberado y la ubicación muestra que llegó: negocio). Repartidor independiente sin ubicación, mandados y pedidos no entregados los decide el admin en app-admin → Pagos con tarjeta, igual que las disputas sin resultado claro. Regla en términos y evidencia en app-admin → Pedidos (`17300`). Falta probarlo con un contracargo real de Mercado Pago antes de confiar en él.

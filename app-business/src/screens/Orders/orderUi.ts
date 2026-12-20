@@ -1,14 +1,14 @@
 import type { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
-import type { Order, OrderStatus } from "@coco/shared/core/entities";
+import { NO_DRIVER_CANCEL_REASON, type Order, type OrderStatus } from "@coco/shared/core/entities";
 import type { ColorPalette } from "@coco/shared/config/theme";
 import { capitalizeFirst } from "@coco/shared/utils/calendar";
 
 export type OrdersTab = "new" | "active" | "missed" | "history";
 
-// Cancelado automáticamente porque el negocio no respondió a tiempo.
+// Cancelado automáticamente porque el negocio no respondió a tiempo (no los que aceptó y nadie quiso llevar).
 export const isMissedOrder = (order: Order) =>
-	order.status === "cancelled" && order.cancelledBy === "system";
+	order.status === "cancelled" && order.cancelledBy === "system" && order.cancellationReason !== NO_DRIVER_CANCEL_REASON;
 
 export const ORDER_TABS: {
 	id: OrdersTab;

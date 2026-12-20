@@ -1,6 +1,8 @@
 import { InputField } from "@coco/shared/components/InputField";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { ActionBar } from "@coco/shared/components/ActionBar";
+import { NoticeBar } from "@coco/shared/components/NoticeBar";
+import { useNoDrivers } from "@/hooks/useNoDrivers";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { useIsOwner, usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useState } from "react";
@@ -143,6 +145,12 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const canCancelOrders = usePermission("orders_cancel");
 	const canDeposit = usePermission("deposit_manage");
 	const canReportClient = usePermission("client_report");
+
+	// Pedido a domicilio que todavía no tiene quién lo lleve: avisar si no hay nadie en línea.
+	const toSend =
+		order?.fulfillment === "delivery" &&
+		(order.status === "pending" || (order.status === "accepted" && !order.driverId));
+	const noDrivers = useNoDrivers(toSend ? order.businessId : undefined, order?.id);
 
 	const run = async (action: () => Promise<void>) => {
 		try {
@@ -355,6 +363,21 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					},
 				]}
 			>
+				{noDrivers && (
+					<NoticeBar
+						icon="bicycle-outline"
+						accent={colors.warning}
+						text="No hay repartidores en línea"
+						onPress={() =>
+							showDialog({
+								title: "Sin repartidores en línea",
+								message: "Ni tus repartidores ni un independiente que cubra esta dirección están disponibles ahora.",
+								intent: "warning",
+							})
+						}
+					/>
+				)}
+
 				<View style={styles.statusRow}>
 					<OrderStatusBadge order={order} />
 					{isPending ? (
@@ -923,7 +946,19 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								title: expired ? "Pedido vencido" : isService ? "Confirmar cita" : "Aceptar pedido",
 								disabled: expired || !!order.proposedFor,
 								loading,
-								onPress: () => run(() => acceptOrder(order.id)),
+								onPress: () =>
+									noDrivers
+										? showDialog({
+												title: "No hay repartidores en línea",
+												message:
+													"Acepta solo si puedes enviarlo. Si no sale a tiempo, el pedido se cancela y puede contar como cancelación tuya.",
+												type: "options",
+												confirmText: "Aceptar pedido",
+												cancelText: "Volver",
+												intent: "warning",
+												onConfirm: () => run(() => acceptOrder(order.id)),
+											})
+										: run(() => acceptOrder(order.id)),
 							}
 						: isMine && order.status === "in_transit"
 							? {

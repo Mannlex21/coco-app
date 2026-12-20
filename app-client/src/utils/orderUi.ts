@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import type { Ionicons } from "@expo/vector-icons";
-import type { Order, OrderStatus } from "@coco/shared/core/entities";
+import { NO_DRIVER_CANCEL_REASON, type Order, type OrderStatus } from "@coco/shared/core/entities";
 import type { ColorPalette } from "@coco/shared/config/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -74,7 +74,12 @@ export const getStatusMeta = (order: Order): StatusMeta => {
 	if (order.noShow) return { ...meta, label: "No asististe" };
 	if (order.status === "cancelled" && order.cancelledBy === "system") {
 		// Cita cancelada porque no se aceptó (o no se contestó) el nuevo horario que propuso el negocio.
-		const label = /nuevo horario/i.test(order.cancellationReason ?? "") ? "Nuevo horario sin aceptar" : "No fue atendido";
+		const label =
+			order.cancellationReason === NO_DRIVER_CANCEL_REASON
+				? "Sin repartidor"
+				: /nuevo horario/i.test(order.cancellationReason ?? "")
+					? "Nuevo horario sin aceptar"
+					: "No fue atendido";
 		return { ...meta, label, fg: "warning", bg: "warningLight" };
 	}
 	const label = NO_DRIVER_LABELS[order.status]?.[order.fulfillment];

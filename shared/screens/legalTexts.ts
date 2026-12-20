@@ -29,7 +29,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "5. Comisiones y pagos",
-				body: "Coco cobra una comisión por pedidos y citas, y algunas cancelaciones. Los montos vigentes y los pedidos sin comisión de cada mes se muestran en la app y en coco.mannlex21.dev. Lo que debes se liquida en la fecha de corte indicada en la app. Si cobras con tarjeta, la comisión del procesador de pagos se descuenta de tu venta. Si un cliente desconoce un pago con tarjeta y liberaste el PIN de ese pedido, o entregaste con tu propio repartidor, el monto puede descontarse de tu cuenta. Mientras exista un adeudo pendiente no podrás eliminar tu cuenta.",
+				body: "Coco cobra una comisión por pedidos y citas, y algunas cancelaciones. Los montos vigentes y los pedidos sin comisión de cada mes se muestran en la app y en coco.mannlex21.dev. Lo que debes se liquida en la fecha de corte indicada en la app. Si cobras con tarjeta, la comisión del procesador de pagos se descuenta de tu venta. Un pedido a domicilio aceptado que no salga en 24 horas se cancela solo; si no le asignaste repartidor ni intentaste ofrecerlo a uno independiente, cuenta como cancelación tuya. Si un cliente desconoce un pago con tarjeta y liberaste el PIN de ese pedido, o entregaste con tu propio repartidor, el monto puede descontarse de tu cuenta. Mientras exista un adeudo pendiente no podrás eliminar tu cuenta.",
 			},
 			{
 				heading: "6. Conducta",
@@ -43,7 +43,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 	},
 	privacy: {
 		title: "Política de Privacidad",
-		updated: "16 de diciembre de 2026",
+		updated: "19 de diciembre de 2026",
 		sections: [
 			{
 				heading: "1. Qué datos recopilamos",

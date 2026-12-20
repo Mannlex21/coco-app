@@ -364,8 +364,10 @@ export const useOrders = () => {
 				{ p_order_id: orderId, p_price: price },
 			);
 			if (rpcError) {
+				// Si no había a quién ofrecerlo, la base lo anota (lo comprueba ella) y ya no cuenta contra el negocio.
+				const { data: excused } = await supabase.rpc("business_record_no_drivers", { p_order_id: orderId });
 				await refreshOrder(orderId);
-				throw rpcError;
+				throw excused ? new Error(`${rpcError.message}. Si lo cancelas, no cuenta como cancelación tuya.`) : rpcError;
 			}
 			await refreshOrder(orderId);
 		} finally {

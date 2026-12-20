@@ -6,8 +6,11 @@ import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 
-/** En un pedido o cita que canceló el negocio o el repartidor (también «no asistió»): ¿de todos modos se hizo? */
-export const ReceivedPrompt = ({ orderId, isService }: { orderId: string; isService: boolean }) => {
+/**
+ * ¿De todos modos se hizo? En un pedido o cita cancelado (también «no asistió») avisa al admin.
+ * Con `waiting` (envío aceptado que lleva más de 1 h sin repartidor) lo cierra como entregado.
+ */
+export const ReceivedPrompt = ({ orderId, isService, waiting }: { orderId: string; isService: boolean; waiting?: boolean }) => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
@@ -20,14 +23,16 @@ export const ReceivedPrompt = ({ orderId, isService }: { orderId: string; isServ
 			.select("accepted_at, client_says_received_at, created_at, scheduled_for")
 			.eq("id", orderId)
 			.maybeSingle()
-			.then(({ data }) =>
+			.then(({ data }) => {
+				if (!data?.accepted_at) return setAsk(false);
+				const scheduled = Date.parse(data.scheduled_for ?? "") || 0;
 				setAsk(
-					!!data?.accepted_at &&
-						!data.client_says_received_at &&
-						Date.now() - Math.max(Date.parse(data.created_at ?? "") || 0, Date.parse(data.scheduled_for ?? "") || 0) < 7 * 86400000,
-				),
-			);
-	}, [supabase, orderId]);
+					waiting
+						? Date.now() - Math.max(Date.parse(data.accepted_at), scheduled) > 3_600_000
+						: !data.client_says_received_at && Date.now() - Math.max(Date.parse(data.created_at ?? "") || 0, scheduled) < 7 * 86400000,
+				);
+			});
+	}, [supabase, orderId, waiting]);
 
 	if (!ask) return null;
 
@@ -37,15 +42,32 @@ export const ReceivedPrompt = ({ orderId, isService }: { orderId: string; isServ
 		setSending(false);
 		if (error) return showDialog({ title: "No se pudo enviar", message: error.message, intent: "error" });
 		setAsk(false);
-		showDialog({ title: "Gracias", message: "Lo vamos a revisar.", intent: "success" });
+		showDialog({ title: "Gracias", message: waiting ? "Marcamos tu pedido como entregado." : "Lo vamos a revisar.", intent: "success" });
 	};
+
+	const press = () =>
+		waiting
+			? showDialog({
+					title: "¿Ya lo recibiste?",
+					message: "El pedido se marcará como entregado. Confirma solo si ya lo tienes.",
+					type: "options",
+					confirmText: "Sí, lo recibí",
+					cancelText: "Cancelar",
+					intent: "primary",
+					onConfirm: send,
+				})
+			: send();
 
 	return (
 		<View style={{ gap: Spacing.sm }}>
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-				{isService ? "¿Sí asististe y te atendieron? Avísanos." : "¿Este pedido se canceló pero sí te lo entregaron? Avísanos."}
+				{isService
+					? "¿Sí asististe y te atendieron? Avísanos."
+					: waiting
+						? "¿Ya te entregaron este pedido? Avísanos."
+						: "¿Este pedido se canceló pero sí te lo entregaron? Avísanos."}
 			</Text>
-			<PrimaryButton title={isService ? "Sí me atendieron" : "Sí lo recibí"} loading={sending} onPress={send} />
+			<PrimaryButton title={isService ? "Sí me atendieron" : "Sí lo recibí"} loading={sending} onPress={press} />
 		</View>
 	);
 };

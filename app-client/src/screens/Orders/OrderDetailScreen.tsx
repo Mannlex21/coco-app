@@ -19,7 +19,7 @@ import * as ImagePicker from "expo-image-picker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { paymentNote, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaUrl";
-import type { Order } from "@coco/shared/core/entities";
+import { NO_DRIVER_CANCEL_REASON, type Order } from "@coco/shared/core/entities";
 import { useBusinessPaymentInfo } from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -91,6 +91,11 @@ const Body = ({ order, pay, bizName, bizPhone, timezone, refundDays, driver }: B
 	const searching = isErrand && order.status === "accepted" && !order.driverId;
 	const { offers } = useCounteroffers(order.id, searching);
 	const isService = order.fulfillment === "service";
+	// «Sí lo recibí»: envío aceptado sin repartidor, o cancelado sin que el cliente lo pidiera.
+	const unsent = order.kind !== "errand" && order.fulfillment === "delivery" && order.status === "accepted" && !order.driverId;
+	const cancelledOnThem =
+		order.status === "cancelled" &&
+		(order.cancelledBy === "business" || order.cancelledBy === "driver" || order.cancellationReason === NO_DRIVER_CANCEL_REASON);
 	// Apartado de una cita o anticipo de un encargo.
 	const hasDeposit = order.depositAmount > 0;
 	const isPreorder = !isService && !!order.scheduledFor;
@@ -309,9 +314,7 @@ const Body = ({ order, pay, bizName, bizPhone, timezone, refundDays, driver }: B
 			{order.paymentMethod === "card" && !order.cardPaidAt && order.status === (isErrand ? "assigned" : "pending") && (
 				<CardDue order={order} open={!!pay} />
 			)}
-			{order.status === "cancelled" && (order.cancelledBy === "business" || order.cancelledBy === "driver") && (
-				<ReceivedPrompt orderId={order.id} isService={isService} />
-			)}
+			{(unsent || cancelledOnThem) && <ReceivedPrompt orderId={order.id} isService={isService} waiting={unsent} />}
 
 			{reportModal && (
 				<Note icon="flag-outline" color={colors.textSecondaryLight}>
