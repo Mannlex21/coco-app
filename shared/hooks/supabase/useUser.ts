@@ -1,3 +1,5 @@
+import * as Application from "expo-application";
+import { HAS_APPLE_SIGN_IN, nativeAppleAuthorizationCode } from "@coco/shared/native/appleSignIn";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { mapUser } from "@coco/shared/core/mappers";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -223,8 +225,18 @@ export const useUser = () => {
 	// contraseña de Coco (solo Google): la pantalla ya pidió escribir ELIMINAR (ver useHasPassword).
 	const deleteAccount = async (password: string | null) => {
 		if (password !== null) await confirmPassword(password);
-		// Las tarjetas guardadas viven en Mercado Pago: se borran antes de que la cuenta deje de existir.
 		const { data: auth } = await supabase.auth.getUser();
+		// App Store exige revocar el acceso de Apple. Solo en iOS se puede pedir el código.
+		if (HAS_APPLE_SIGN_IN && auth.user?.identities?.some((i) => i.provider === "apple")) {
+			const code = await nativeAppleAuthorizationCode();
+			if (!code) throw new Error("Confirma con Apple para eliminar tu cuenta.");
+			// Si Apple o el servidor fallan, la cuenta se elimina igual: queda en el registro de la función.
+			const { error: appleError } = await supabase.functions.invoke("apple-revoke", {
+				body: { code, clientId: Application.applicationId },
+			});
+			if (appleError) console.error("No se pudo revocar el acceso de Apple:", appleError);
+		}
+		// Las tarjetas guardadas viven en Mercado Pago: se borran antes de que la cuenta deje de existir.
 		if (auth.user?.app_metadata?.mp_customer_id) {
 			const { error: cardsError } = await supabase.functions.invoke("mp-cards", { body: { action: "forget" } });
 			if (cardsError) throw new Error("No se pudieron borrar tus tarjetas. Inténtalo más tarde.");
