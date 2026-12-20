@@ -1,8 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { mapBusiness } from "@coco/shared/core/mappers";
 import type { Business } from "@coco/shared/core/entities";
 import { selectScopeKey, useAddressStore } from "@coco/shared/hooks/useAddresses";
+
+/** El horario abre y cierra negocios cada minuto en la base: la pantalla a la vista se vuelve a consultar sola. */
+const REFRESH_MS = 30_000;
+
+/** Repite `refresh` mientras la pantalla está a la vista: cada tanto, al volver a ella y al volver a la app. */
+const useAutoRefresh = (refresh: () => unknown) => {
+	const focused = useIsFocused();
+	// La primera vez ya la carga el propio hook.
+	const mounted = useRef(false);
+	useEffect(() => {
+		const first = !mounted.current;
+		mounted.current = true;
+		if (!focused) return;
+		const run = () => AppState.currentState === "active" && void refresh();
+		if (!first) run();
+		const timer = setInterval(run, REFRESH_MS);
+		const sub = AppState.addEventListener("change", run);
+		return () => {
+			clearInterval(timer);
+			sub.remove();
+		};
+	}, [focused, refresh]);
+};
 
 /**
  * Negocios que ve el cliente: los calcula la base (client_directory) — activos, con catálogo y cuyo alcance incluye
@@ -15,8 +40,8 @@ export const useBusinessDirectory = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
-	const refetch = useCallback(async () => {
-		setLoading(true);
+	// Sin indicador de carga: si falla, se queda lo que ya se veía.
+	const load = useCallback(async () => {
 		const { data, error: err } = await supabase.rpc("client_directory");
 		if (err) {
 			console.error("Error cargando negocios:", err);
@@ -28,12 +53,50 @@ export const useBusinessDirectory = () => {
 		setLoading(false);
 	}, [supabase]);
 
+	const refetch = useCallback(async () => {
+		setLoading(true);
+		await load();
+	}, [load]);
+
 	// Al cambiar de municipio (scopeKey) la lista es otra.
 	useEffect(() => {
 		refetch();
 	}, [refetch, scopeKey]);
+	useAutoRefresh(load);
 
 	return { businesses, loading, error, refetch };
+};
+
+/**
+ * Productos, servicios y secciones que se llaman como lo escrito, por negocio (la base no distingue acentos).
+ * Espera a que se deje de escribir.
+ */
+export const useBusinessSearch = (term: string) => {
+	const supabase = useSupabaseContext();
+	const [found, setFound] = useState<{ term: string; matches: Map<string, string> }>({ term: "", matches: new Map() });
+	const wanted = term.trim();
+
+	useEffect(() => {
+		if (wanted.length < 2) return;
+		let cancelled = false;
+		const timer = setTimeout(async () => {
+			const { data, error } = await supabase.rpc("client_search", { p_term: wanted });
+			if (cancelled) return;
+			if (error) console.error("Error buscando productos:", error);
+			setFound({ term: wanted, matches: new Map((data ?? []).map((r) => [r.business_id, r.matches.join(", ")])) });
+		}, 300);
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
+	}, [supabase, wanted]);
+
+	const current = found.term === wanted;
+	return {
+		/** Por negocio, lo que coincidió. Vacío mientras llega la respuesta de lo que se está escribiendo. */
+		matches: current ? found.matches : new Map<string, string>(),
+		searching: wanted.length >= 2 && !current,
+	};
 };
 
 /** Un negocio por id (detalle y carrito). La base solo lo deja ver si atiende el municipio de la dirección predeterminada. */
@@ -44,13 +107,12 @@ export const useBusinessById = (businessId: string | null | undefined) => {
 	const [loading, setLoading] = useState(!!businessId);
 	const [error, setError] = useState<string | null>(null);
 
-	const refetch = useCallback(async () => {
+	const load = useCallback(async () => {
 		if (!businessId) {
 			setBusiness(null);
 			setLoading(false);
 			return;
 		}
-		setLoading(true);
 		const { data, error: err } = await supabase
 			.from("businesses")
 			.select("*")
@@ -66,10 +128,16 @@ export const useBusinessById = (businessId: string | null | undefined) => {
 		setLoading(false);
 	}, [supabase, businessId]);
 
+	const refetch = useCallback(async () => {
+		setLoading(!!businessId);
+		await load();
+	}, [load, businessId]);
+
 	// Al cambiar de municipio (scopeKey) puede dejar de verse (o volver a verse).
 	useEffect(() => {
 		refetch();
 	}, [refetch, scopeKey]);
+	useAutoRefresh(load);
 
 	return { business, loading, error, refetch };
 };

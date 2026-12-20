@@ -346,7 +346,8 @@ export const useClientActions = () => {
 			throw itemsError;
 		}
 
-		clearCart("product");
+		// Con tarjeta el carrito se vacía hasta que el cargo pasa (lo hace la pantalla de confirmación).
+		if (paymentMethod !== "card") clearCart("product");
 		await reload(orderId);
 		return orderId;
 	};

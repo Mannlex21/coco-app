@@ -250,10 +250,15 @@ export const CashDueCard = ({
 							);
 						})}
 					</ScrollView>
+					{/* El monto va aquí y no en el botón: ahí no cabe. */}
+					<View style={[styles.total, { borderColor: colors.borderLight }]}>
+						<Text style={{ color: colors.textSecondaryLight }}>Total seleccionado</Text>
+						<Text style={[styles.rowTitle, { color: colors.textPrimaryLight }]}>{money(selectedAmount)}</Text>
+					</View>
 					<SheetActions
 						cancelTitle="Cerrar"
 						onCancel={() => setOpen(false)}
-						confirmTitle={selected.size > 0 ? `${actionLabel} · ${money(selectedAmount)}` : actionLabel}
+						confirmTitle={actionLabel}
 						onConfirm={() => (selected.size ? submit() : notice.show("error", "Elige al menos un pedido"))}
 						notice={notice}
 						loading={busy}
@@ -283,6 +288,7 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	rowTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	total: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.sm },
 	sheet: {
 		flexShrink: 1,
 		borderTopLeftRadius: BorderRadius.xl,

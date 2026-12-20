@@ -37,7 +37,12 @@ export const OrdersScreen = () => {
 	const [refreshing, setRefreshing] = useState(false);
 
 	const visible = useMemo(
-		() => orders.filter((o) => (tab === "active" ? isActiveOrder(o) : !isActiveOrder(o))),
+		() =>
+			orders.filter((o) => {
+				// Un pago con tarjeta que se abandonó al confirmar nunca llegó al negocio: no es un pedido.
+				if (o.kind === "business" && o.paymentMethod === "card" && !o.cardPaidAt && o.status === "cancelled") return false;
+				return tab === "active" ? isActiveOrder(o) : !isActiveOrder(o);
+			}),
 		[orders, tab],
 	);
 

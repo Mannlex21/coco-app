@@ -54,7 +54,7 @@ if (!IS_EXPO_GO) TaskManager.defineTask<{ locations: Location.LocationObject[] }
  */
 export const locationProblem = async (ask: boolean) => {
 	const permission = ask ? Location.requestForegroundPermissionsAsync : Location.getForegroundPermissionsAsync;
-	if (!(await permission()).granted) return "Para recibir pedidos, permite el acceso a tu ubicación en los ajustes del teléfono.";
+	if (!(await permission()).granted) return "Para recibir pedidos, permite el acceso a tu ubicación «mientras se usa la app» en los ajustes del teléfono. Con «Solo esta vez», Android lo quita al salir de Coco.";
 	if (await Location.hasServicesEnabledAsync()) return null;
 	const enabled =
 		ask && Platform.OS === "android" && (await Location.enableNetworkProviderAsync().then(() => true, () => false));

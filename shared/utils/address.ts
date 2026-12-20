@@ -1,3 +1,4 @@
+import { plain } from "@coco/shared/utils/text";
 import { MX_STATES } from "@coco/shared/data/mexicoGeo";
 
 /** Dirección desglosada. Se guarda en la columna `address_parts` (jsonb) de user_addresses y businesses. */
@@ -67,9 +68,6 @@ export const zonesOf = (state: string, municipality: string): readonly string[] 
 	zoneTable ??= require("../data/mexicoZones.json") as ZoneTable;
 	return zoneTable[`${state}|${municipality}`] ?? [];
 };
-
-const plain = (s: string) =>
-	s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Zona foránea cuyo nombre es el de la colonia o localidad escrita (sin importar acentos ni mayúsculas), o "". */
 export const matchZone = (state: string, municipality: string, locality: string): string => {

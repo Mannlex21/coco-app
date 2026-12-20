@@ -128,6 +128,10 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 					Máximo {product.maxPerOrder} por pedido
 				</Text>
 			)}
+			<View style={styles.sumRow}>
+				<Text style={{ color: colors.textSecondaryLight }}>Total</Text>
+				<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>{formatMoney(unit * quantity)}</Text>
+			</View>
 			{/* Una sola fila compacta: cantidad y agregar. Para salir está la X y tocar fuera de la hoja. */}
 			<StickyFooter notice={form.notice} inset={0} style={[styles.footer, { backgroundColor: colors.surfaceLight }]}>
 				<Stepper
@@ -142,7 +146,7 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 					activeOpacity={0.8}
 				>
 					<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold }}>
-						Agregar · {formatMoney(unit * quantity)}
+						Agregar
 					</Text>
 				</TouchableOpacity>
 			</StickyFooter>
@@ -156,6 +160,7 @@ const styles = StyleSheet.create({
 	title: { flex: 1, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	groupTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	optionName: { flex: 1, fontSize: FontSize.md },
+	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
 	footer: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	addBtn: { flex: 1, height: 44, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 });

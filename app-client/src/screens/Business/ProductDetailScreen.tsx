@@ -146,10 +146,17 @@ export const ProductDetailScreen = () => {
 					]}
 				>
 					<View style={styles.footerContent}>
-					{!blocked && !removing && (quantity > maxQty || product.saleUnit !== "piece") && (
-						<Text style={{ color: quantity > maxQty ? colors.warning : colors.textSecondaryLight, fontSize: FontSize.xs, textAlign: "center" }}>
-							{quantity > maxQty ? `Máximo ${maxQty}` : `Total: ${amountLabel(product.saleUnit, quantity * product.unitStep)}`}
-						</Text>
+					{!blocked && !removing && (
+						<View style={styles.sumRow}>
+							<Text style={{ color: quantity > maxQty ? colors.warning : colors.textSecondaryLight }}>
+								{quantity > maxQty
+									? `Máximo ${maxQty}`
+									: product.saleUnit !== "piece"
+										? `Total · ${amountLabel(product.saleUnit, quantity * product.unitStep)}`
+										: "Total"}
+							</Text>
+							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{formatMoney(total)}</Text>
+						</View>
 					)}
 					<View style={styles.footerRow}>
 						{removing ? null : counted ? (
@@ -173,7 +180,7 @@ export const ProductDetailScreen = () => {
 							activeOpacity={0.8}
 						>
 							<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
-								{removing ? "Quitar del carrito" : (blocked ?? `${editing ? "Actualizar carrito" : "Agregar al carrito"} · ${formatMoney(total)}`)}
+								{removing ? "Quitar del carrito" : (blocked ?? (editing ? "Actualizar carrito" : "Agregar al carrito"))}
 							</Text>
 						</TouchableOpacity>
 					</View>
@@ -216,6 +223,7 @@ const styles = StyleSheet.create({
 	// En tablet no se estira de lado a lado; el fondo del pie sí.
 	footerContent: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center", gap: Spacing.xs },
 	footerRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
 	// Misma altura que el botón de agregar (addBtn).
 	stepper: { flexDirection: "row", alignItems: "center", height: 48, gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
 	total: { paddingHorizontal: Spacing.md },

@@ -37,6 +37,9 @@ import { ServiceSlotPicker } from "@coco/shared/components/ServiceSlotPicker";
 import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
 import { newRequestId } from "@coco/shared/utils/uuid";
+import { PaySheet, type Card } from "@coco/shared/components/PaySheet";
+import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useOrderCardPayment } from "@/hooks/useOrderCardPayment";
 import { CartBusinessCard } from "@/components/CartBusinessCard";
 import { PaymentMethod } from "@/components/PaymentMethod";
 import { AddressSheet } from "@/components/AddressSheet";
@@ -52,7 +55,9 @@ export const CheckoutScreen = () => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
-	const { createOrder, bookService } = useClientActions();
+	const { createOrder, bookService, cancelOrder, reload } = useClientActions();
+	const cardPayment = useOrderCardPayment();
+	const clearCart = useAppStore((s) => s.clearCart);
 
 	const isService = (useRoute<any>().params as { kind?: "product" | "service" } | undefined)?.kind === "service";
 	const cart = useAppStore((s) => (isService ? s.serviceCart : s.cart));
@@ -87,6 +92,10 @@ export const CheckoutScreen = () => {
 	const [file, setFile] = useState<{ uri: string; name: string } | null>(null);
 	// Misma marca en los reintentos tras una falla de red: si el primer intento sí llegó, la base devuelve ese pedido.
 	const requestId = useRef(newRequestId());
+	// Con tarjeta se cobra aquí mismo: el pedido se crea al abrir el formulario y, si no se paga, se descarta.
+	const [paying, setPaying] = useState(false);
+	const cardOrder = useRef<{ id: string; paid: boolean } | null>(null);
+	const [discarding, setDiscarding] = useState(false);
 	const form = useFormErrors();
 	const pay = usePlatformSettings("pay_");
 	const [methodChoice, setMethodChoice] = useState<"cash" | "card">("cash");
@@ -186,6 +195,54 @@ export const CheckoutScreen = () => {
 		file: missingFile && `Abre «${missingFile.productName}» y adjunta: ${missingFile.attachmentLabel ?? "tu archivo"}`,
 	});
 
+	/** Sube los archivos y crea el pedido o la cita. */
+	const placeOrder = async () => {
+		// Cada archivo se sube una vez aunque lo usen varios renglones; reintentar lo vuelve a escribir en su sitio.
+		const attachmentPaths: Record<string, string[]> = {};
+		if (!isService && user) {
+			const storage = new StorageRepository(supabase);
+			const uploadedById = new Map<string, string>();
+			for (const item of cart) {
+				for (const a of item.attachments ?? []) {
+					let path = uploadedById.get(a.id);
+					if (!path) {
+						const uploaded = await storage.uploadAttachment(a.uri, user.id, a.id);
+						if (!uploaded.url) throw new Error(`No se pudo adjuntar ${a.name}: ${uploaded.error ?? "inténtalo de nuevo."}`);
+						uploadedById.set(a.id, (path = uploaded.url));
+					}
+					(attachmentPaths[item.lineId] ??= []).push(path);
+				}
+			}
+		}
+		return fulfillment === "service"
+			? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, location: currentAddress?.location, notes, requestId: requestId.current })
+			: createOrder({ business, cart, fulfillment: fulfillment!, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths, paymentMethod });
+	};
+
+	const openOrder = async (orderId: string) => {
+		// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
+		await finishLoaderCycle();
+		navigation.popToTop();
+		navigation.navigate("OrderDetail", { orderId });
+	};
+
+	/** Muestra por qué no se pudo crear. */
+	const orderFailed = (err: any) => {
+		// Un rechazo de la base es definitivo: el siguiente intento es una solicitud nueva (quizá con otros datos).
+		if (!isNetworkError(err) && !(err instanceof PriceChangedError)) requestId.current = newRequestId();
+		// El negocio cambió precios justo antes de confirmar: se actualiza el carrito y se pide revisar.
+		if (err instanceof PriceChangedError) {
+			setPaying(false);
+			updateCartPrices(err.prices);
+			showDialog({
+				title: "Cambiaron los precios",
+				message: "El negocio actualizó algunos precios mientras confirmabas. Revisa el detalle de tu pedido con los nuevos precios y, si estás de acuerdo, vuelve a confirmar.",
+				intent: "warning",
+				confirmText: "Revisar pedido",
+			});
+		}
+	};
+
 	const submit = async () => {
 		if (blocker) {
 			form.notice.show(blocker.startsWith("Calculando") ? "info" : "error", blocker);
@@ -193,52 +250,69 @@ export const CheckoutScreen = () => {
 		}
 		if (!validate() || !fulfillment) return;
 		Keyboard.dismiss();
+		if (paymentMethod === "card") {
+			setPaying(true);
+			return;
+		}
 		setSubmitting(true);
 		try {
-			// Cada archivo se sube una vez aunque lo usen varios renglones; reintentar lo vuelve a escribir en su sitio.
-			const attachmentPaths: Record<string, string[]> = {};
-			if (!isService && user) {
-				const storage = new StorageRepository(supabase);
-				const uploadedById = new Map<string, string>();
-				for (const item of cart) {
-					for (const a of item.attachments ?? []) {
-						let path = uploadedById.get(a.id);
-						if (!path) {
-							const uploaded = await storage.uploadAttachment(a.uri, user.id, a.id);
-							if (!uploaded.url) {
-								form.notice.show("error", `No se pudo adjuntar ${a.name}: ${uploaded.error ?? "inténtalo de nuevo."}`);
-								return;
-							}
-							uploadedById.set(a.id, (path = uploaded.url));
-						}
-						(attachmentPaths[item.lineId] ??= []).push(path);
-					}
-				}
-			}
-			const orderId = await (fulfillment === "service"
-				? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, location: currentAddress?.location, notes, requestId: requestId.current })
-				: createOrder({ business, cart, fulfillment, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths, paymentMethod }));
-			// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
-			await finishLoaderCycle();
-			navigation.popToTop();
-			navigation.navigate("OrderDetail", { orderId, pay: paymentMethod === "card" });
+			await openOrder(await placeOrder());
 		} catch (err: any) {
-			// El negocio cambió precios justo antes de confirmar: se actualiza el carrito y se pide revisar.
-			if (err instanceof PriceChangedError) {
-				updateCartPrices(err.prices);
-				showDialog({
-					title: "Cambiaron los precios",
-					message: "El negocio actualizó algunos precios mientras confirmabas. Revisa el detalle de tu pedido con los nuevos precios y, si estás de acuerdo, vuelve a confirmar.",
-					intent: "warning",
-					confirmText: "Revisar pedido",
-				});
-				return;
-			}
-			// Un rechazo de la base es definitivo: el siguiente intento es una solicitud nueva (quizá con otros datos).
-			if (!isNetworkError(err)) requestId.current = newRequestId();
-			form.notice.show("error", err?.message ?? "No se pudo crear el pedido. Inténtalo de nuevo.");
+			orderFailed(err);
+			if (!(err instanceof PriceChangedError)) form.notice.show("error", err?.message ?? "No se pudo crear el pedido. Inténtalo de nuevo.");
 		} finally {
 			setSubmitting(false);
+		}
+	};
+
+	const payForm = async (saved: Card | null) => {
+		try {
+			cardOrder.current ??= { id: await placeOrder(), paid: false };
+		} catch (err) {
+			orderFailed(err);
+			throw err;
+		}
+		return cardPayment.cardForm(cardOrder.current.id, saved);
+	};
+
+	const payCharge = async (card: unknown) => {
+		const order = cardOrder.current!;
+		const status = await cardPayment.charge(order.id, card);
+		if (status === "refunding") {
+			return { title: "Pago devuelto", message: "El pedido ya no estaba disponible. Te devolvemos el cargo a tu tarjeta." };
+		}
+		order.paid = true;
+		return status === "approved"
+			? { title: "Pago recibido", message: "Tu pedido ya llegó al negocio.", intent: "success" as const }
+			: { title: "Pago en revisión", message: "No vuelvas a pagar: tu pedido se actualiza solo." };
+	};
+
+	// Al cerrar la hoja: pagado abre el pedido; sin pagar, se descarta y el carrito queda como estaba.
+	const closePay = async () => {
+		setPaying(false);
+		const order = cardOrder.current;
+		if (!order) return;
+		cardOrder.current = null;
+		requestId.current = newRequestId();
+		if (!order.paid) {
+			setDiscarding(true);
+			try {
+				// El cargo pudo pasar aunque la app no viera la respuesta: se pregunta antes de descartar.
+				await reload(order.id);
+				order.paid = !!useOrderStore.getState().orders.find((o) => o.id === order.id)?.cardPaidAt;
+				if (!order.paid) await cancelOrder(order.id, "No se completó el pago");
+			} catch (err) {
+				// Sin red no se pudo descartar: queda «Falta tu pago» en Pedidos y vence solo en 15 minutos.
+				console.error("No se pudo descartar el pedido sin pagar:", err);
+			} finally {
+				setDiscarding(false);
+			}
+		}
+		if (order.paid) {
+			// Se sale antes de vaciar el carrito: vacío, esta pantalla desmonta la hoja.
+			navigation.popToTop();
+			navigation.navigate("OrderDetail", { orderId: order.id });
+			clearCart("product");
 		}
 	};
 
@@ -447,9 +521,17 @@ export const CheckoutScreen = () => {
 			</ScrollView>
 
 			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
-				<PrimaryButton title={fulfillment === "service" ? "Solicitar cita" : "Hacer pedido"} loading={submitting} onPress={submit} />
+				<PrimaryButton title={fulfillment === "service" ? "Solicitar cita" : paymentMethod === "card" ? "Pagar y hacer pedido" : "Hacer pedido"} loading={submitting || discarding} onPress={submit} />
 			</StickyFooter>
 
+			<PaySheet
+				visible={paying}
+				onClose={closePay}
+				balance={total}
+				dueAmount={null}
+				onCardForm={payForm}
+				onCharge={payCharge}
+			/>
 			<MapPickerSheet
 				target={routeTo}
 				onClose={() => setRouteTo(null)}

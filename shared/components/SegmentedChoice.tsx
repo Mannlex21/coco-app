@@ -42,7 +42,10 @@ export function SegmentedChoice<T extends string>({ label, value, options, onCha
 							activeOpacity={0.9}
 						>
 							{!!o.icon && <Ionicons name={o.icon} size={17} color={active ? colors.textOnPrimary : colors.textSecondaryLight} />}
-							<Text style={[styles.optionText, { color: fg }]}>{o.label}</Text>
+							{/* Un texto largo se achica antes de partirse o salirse. */}
+							<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.optionText, { color: fg }]}>
+								{o.label}
+							</Text>
 						</TouchableOpacity>
 					);
 				})}
@@ -58,7 +61,7 @@ const styles = StyleSheet.create({
 	label: { fontSize: FontSize.md, fontWeight: FontWeight.bold, marginBottom: 8, marginTop: 10 },
 	row: { flexDirection: "row", borderWidth: 1, borderRadius: BorderRadius.md, overflow: "hidden" },
 	rowBelowLabel: { marginTop: 5 },
-	option: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, gap: 8 },
-	optionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+	option: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, paddingHorizontal: 8, gap: 8 },
+	optionText: { flexShrink: 1, fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 	hint: { fontSize: FontSize.sm, marginTop: Spacing.xs },
 });

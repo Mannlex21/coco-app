@@ -126,19 +126,20 @@ export const DashboardScreen = () => {
 		const problem = value && needsLocation ? await locationProblem(true) : null;
 		if (problem) throw new Error(problem);
 		await setOnline(value);
-		if (value && needsLocation) await suggestUnrestrictedBattery();
+		if (value && needsLocation) await warnBatterySaver();
 	};
 
-	// Con ahorro de batería, muchos teléfonos cierran Coco y el cliente deja de verlo. No bloquea: solo lo sugiere.
-	const suggestUnrestrictedBattery = async () => {
-		if (Platform.OS !== "android" || !(await Battery.isBatteryOptimizationEnabledAsync().catch(() => false))) return;
+	// Con el ahorro de batería del teléfono encendido, Android recorta la ubicación y el cliente deja de verlo. Solo se
+	// avisa si está encendido (no bloquea). La «optimización» por app no se usa: viene activa en casi todos.
+	const warnBatterySaver = async () => {
+		if (Platform.OS !== "android" || !(await Battery.isLowPowerModeEnabledAsync().catch(() => false))) return;
 		showDialog({
 			title: "Quita el ahorro de batería",
-			message:
-				"Para que el cliente siga viendo tu ubicación, en la siguiente pantalla entra a Batería y elige «Sin restricciones».",
+			message: "Tienes encendido el ahorro de batería: apágalo para que el cliente siga viendo tu ubicación.",
 			intent: "info",
 			type: "options",
-			onConfirm: () => void Linking.openSettings(),
+			onConfirm: () =>
+				void Linking.sendIntent("android.settings.BATTERY_SAVER_SETTINGS").catch(() => Linking.openSettings()),
 		});
 	};
 
@@ -149,7 +150,15 @@ export const DashboardScreen = () => {
 			const problem = await locationProblem(false);
 			if (!problem) return;
 			await setOnline(false);
-			showDialog({ title: "Quedaste fuera de línea", message: problem, intent: "error" });
+			// «Volver a activar» vuelve a pedir el permiso o el GPS y regresa a En línea.
+			showDialog({
+				title: "Quedaste fuera de línea",
+				message: problem,
+				intent: "error",
+				type: "options",
+				confirmText: "Volver a activar",
+				onConfirm: () => void toggle(() => goOnline(true)),
+			});
 		};
 		const run = () => void check().catch((err) => console.error("No se pudo revisar la ubicación:", err));
 		run();

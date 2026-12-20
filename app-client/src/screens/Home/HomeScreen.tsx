@@ -1,4 +1,5 @@
 import { Chip } from "@coco/shared/components/Chip";
+import { plain } from "@coco/shared/utils/text";
 import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { useBusinessCardView } from "@coco/shared/hooks/useBusinessCardView";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
@@ -31,7 +32,7 @@ import { AddressSheet } from "@/components/AddressSheet";
 import { FilterSheet } from "@/components/FilterSheet";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { useFirstLoad } from "@coco/shared/hooks/useLoaderGate";
-import { useBusinessDirectory } from "@/hooks/useBusinessDirectory";
+import { useBusinessDirectory, useBusinessSearch } from "@/hooks/useBusinessDirectory";
 import { useFavorite, useFavoritesStore } from "@/hooks/useFavorites";
 
 type FilterId = "open" | "favorites" | "freeDelivery" | "pickup" | "booking" | "atHome" | "rated";
@@ -104,22 +105,22 @@ export const HomeScreen = () => {
 		return [...ordered.filter((id) => present.has(id)), ...[...present].filter((id) => !ordered.includes(id))];
 	}, [businesses, categoryGroups]);
 
-	const visible = useMemo(() => {
-		const term = search.trim().toLowerCase();
-		return businesses.filter(
-			(b) =>
-				(!category || b.category === category) &&
-				(!term || b.name.toLowerCase().includes(term)) &&
-				filters.every((f) => matchesFilter(b, f, liked)),
-		);
-	}, [businesses, category, search, filters, liked]);
+	// Coincide el nombre del negocio, su giro o algo de su catálogo (esto último lo busca la base).
+	const { matches, searching } = useBusinessSearch(search);
+	const term = plain(search);
+	const visible = businesses.filter(
+		(b) =>
+			(!category || b.category === category) &&
+			(!term || plain(b.name).includes(term) || plain(categoryLabel(b.category)).includes(term) || matches.has(b.id)) &&
+			filters.every((f) => matchesFilter(b, f, liked)),
+	);
 
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
 	// Fijo bajo la dirección: solo la lista de negocios se desplaza.
 	const header = (
 		<View style={styles.fixed}>
-			<SearchInput value={search} onChangeText={setSearch} onClear={() => setSearch("")} colors={colors} placeholder="Buscar negocios y servicios" />
+			<SearchInput value={search} onChangeText={setSearch} onClear={() => setSearch("")} colors={colors} placeholder="Buscar negocios, productos o servicios" />
 			<View style={styles.rowWithFilter}>
 				<TouchableOpacity onPress={() => setFiltersOpen(true)} hitSlop={8} style={styles.filterBtn} accessibilityLabel="Filtros">
 					<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
@@ -163,7 +164,7 @@ export const HomeScreen = () => {
 			<HomeCard
 				view={view}
 				business={item}
-				categoryName={categoryLabel(item.category)}
+				categoryName={matches.has(item.id) ? `Tiene: ${matches.get(item.id)}` : categoryLabel(item.category)}
 				shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, feeHints[item.id], deliverySettings) : null}
 				onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
 			/>
@@ -195,7 +196,7 @@ export const HomeScreen = () => {
 					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
 				}
 				ListEmptyComponent={
-					loading ? undefined : (
+					loading || searching ? undefined : (
 						<EmptyState
 							isFiltering={!!search || !!category || filters.length > 0}
 							colors={colors}

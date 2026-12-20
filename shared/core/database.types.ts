@@ -4333,6 +4333,13 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      client_search: {
+        Args: { p_term: string }
+        Returns: {
+          business_id: string
+          matches: string[]
+        }[]
+      }
       client_directory: {
         Args: Record<PropertyKey, never>
         Returns: {

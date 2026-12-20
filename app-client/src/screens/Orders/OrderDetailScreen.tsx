@@ -44,7 +44,7 @@ import { formatAppointment, formatDateTime, formatMoney, shortOrderId } from "@/
 export const OrderDetailScreen = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
-	const { orderId, pay } = useRoute<any>().params as { orderId: string; pay?: boolean };
+	const { orderId } = useRoute<any>().params as { orderId: string };
 	const order = useOrderStore((s) => s.orders.find((o) => o.id === orderId));
 	useMarkOrderNotificationsRead(orderId);
 	const biz = useClientStore((s) => (order?.businessId ? s.businesses[order.businessId] : undefined));
@@ -61,7 +61,7 @@ export const OrderDetailScreen = () => {
 			{/* Con el pedido cargado, el encabezado lo dibuja Body: ahí vive la bandera de reporte. */}
 			{!order && <ScreenHeader title="Pedido" onBack={() => navigation.goBack()} />}
 			{order ? (
-				<Body order={order} pay={pay} bizName={biz?.name} bizPhone={biz?.phone} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
+				<Body order={order} bizName={biz?.name} bizPhone={biz?.phone} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
 			) : (
 				<Text style={{ color: colors.textSecondaryLight, textAlign: "center", padding: Spacing.xl }}>Cargando pedido…</Text>
 			)}
@@ -71,8 +71,6 @@ export const OrderDetailScreen = () => {
 
 interface BodyProps {
 	order: Order;
-	/** Viene de confirmar un pedido con tarjeta. */
-	pay?: boolean;
 	bizName?: string;
 	bizPhone?: string;
 	timezone?: string;
@@ -80,7 +78,7 @@ interface BodyProps {
 	driver?: { name: string; phone: string };
 }
 
-const Body = ({ order, pay, bizName, bizPhone, timezone, refundDays, driver }: BodyProps) => {
+const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyProps) => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
@@ -312,7 +310,7 @@ const Body = ({ order, pay, bizName, bizPhone, timezone, refundDays, driver }: B
 				</Note>
 			)}
 			{order.paymentMethod === "card" && !order.cardPaidAt && order.status === (isErrand ? "assigned" : "pending") && (
-				<CardDue order={order} open={!!pay} />
+				<CardDue order={order} />
 			)}
 			{(unsent || cancelledOnThem) && <ReceivedPrompt orderId={order.id} isService={isService} waiting={unsent} />}
 

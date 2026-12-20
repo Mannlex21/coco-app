@@ -118,10 +118,10 @@ export const BusinessDetailScreen = () => {
 			</View>
 		);
 	}
-	return <Detail business={business} />;
+	return <Detail business={business} onRefresh={refetch} />;
 };
 
-const Detail = ({ business }: { business: Business }) => {
+const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => void }) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { showDialog } = useDialog();
@@ -428,7 +428,10 @@ const Detail = ({ business }: { business: Business }) => {
 				refreshControl={
 					<RefreshControl
 						refreshing={loading}
-						onRefresh={refetch}
+						onRefresh={() => {
+							onRefresh();
+							refetch();
+						}}
 						colors={[colors.clientBg]}
 						tintColor={colors.clientBg}
 					/>

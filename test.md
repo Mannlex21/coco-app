@@ -1281,6 +1281,7 @@ Cada fila es una regla que el código no tenía o tenía distinta y que se fijó
 | R78 | **Producto: «Mostrar imagen»** (`products.show_image`, por defecto true): en false el producto no guarda imagen (`image_url` se limpia) y app-client no pinta ninguna, ni la de relleno (detalle, carrito, listas). `duplicate_product` conserva la preferencia. **Sección: desplazamiento** (`sections.scroll_direction` vertical/horizontal; horizontal solo con visualización cuadrícula, check en base): cuadrícula vertical = tarjetas con imagen en columnas; horizontal = una fila deslizable. **Grupo de modificadores**: «Nombre interno» obligatorio; al crear se rellena solo con el nombre visible (palabras unidas con `_`) hasta que se edita a mano | Petición del dueño 11-Dic | 9900, shared, app-business, app-client |
 | R79 | **Encabezados y perfil unificados** en las 4 apps (`TabHeader`: texto pequeño y delgado arriba, grande debajo, campana a la derecha); bandeja de avisos compartida (`Inbox`, `NotificationPrefs` solo en cliente/negocio/repartidor); perfil con submenús en cajas (`MenuKit`); versión única `APP_VERSION_LABEL`; formulario «Mi perfil» en columnas en tablet con «Guardar cambios» fijo abajo | Petición del dueño 11-Dic | shared, 4 apps |
 | R80 | **Zonas de reparto**: el alcance y las tarifas pasan de municipio a zona (zona base `Estado\|Municipio` o foránea `Estado\|Municipio\|Localidad`, ej. Coamiles en Tuxpan; localidades del INEGI con ≥ 500 hab. a ≥ 4 km de la cabecera, calculadas por `scripts/generate-inegi-localities.mjs`). `address_parts.zone` se asigna sola desde la colonia o se elige si la colonia se escribe a mano; cubrir un municipio no cubre sus foráneas; la tarifa es por pareja exacta de zonas. Las columnas conservan el nombre `municipality_key` pero guardan la clave de zona | Petición del dueño 11-Dic | 10000–10100, 4 apps, shared |
+| R81 | **Cliente**: el buscador de Inicio encuentra por nombre del negocio, giro, producto, servicio o sección (sin acentos); Inicio, negocio y carrito se actualizan solos cada 30 s. Un pedido con tarjeta se cobra al confirmar: si se cierra el cobro sin pagar, se cancela, el carrito se conserva y no aparece en el historial. Los mandados se siguen pagando al asignarse repartidor. **Repartidor**: el aviso de ahorro de batería solo sale si el ahorro del teléfono está encendido | Petición del dueño 20-Dic | 17500, app-client, app-driver, shared |
 
 **Respuestas a las dudas del dueño:** R2: el cliente manda precios al insertar el pedido y los artículos (la app arma el JSON con su carrito), pero la base ignora esos números y los recalcula con el catálogo; un cliente malicioso que cambie el precio vía API no cambia lo que paga. R12: "Storage por carpeta" = en el bucket `coco-media` cada archivo vive en una carpeta con id (por ejemplo `merchants/<id-del-negocio>/products/…`) y la base solo deja escribir en la carpeta propia; nadie puede sobrescribir las imágenes de otro. R18: una cita no se marca "realizada" antes de que empiece.
 
@@ -1405,3 +1406,14 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Admin → Cobranza: apagar «Adeudo con tarjeta» deja solo SPEI (y sin CLABE, sin botón «Pagar»); el cobro también se rechaza.
 - [ ] Modal «Cuenta donde te pagan» y demás formularios de admin: espaciado compacto sin que brinque el error.
 - [ ] Tocar un aviso: hoja con título, lista numerada con varios errores y alto ajustado con scroll al pasarse.
+
+## Pruebas pendientes en dispositivo (20-Dic-2026)
+
+- [ ] Inicio: buscar un producto («cafe» encuentra «Café») y ver «Tiene: …» en la tarjeta.
+- [ ] Inicio: con la pantalla abierta, abrir un negocio desde app-business; cambia a «Abierto» en menos de 30 s. Jalar para actualizar.
+- [ ] Confirmar pedido con tarjeta: pagar; rechazada y reintentar; cerrar sin pagar (el carrito sigue y no queda pedido).
+- [ ] Negocio → agregar al carrito: cantidad y total arriba de «Ver carrito»; «Agregar» sin monto.
+- [ ] Confirmar pedido: «Envío a domicilio | Recoger en el negocio» en una línea.
+- [ ] Repartidor: En línea sin ahorro de batería no pregunta; con ahorro sí.
+- [ ] Repartidor: permiso «Solo esta vez», salir y volver: «Volver a activar».
+- [ ] Repartidor y negocio: hoja de efectivo con el total arriba de los botones.
