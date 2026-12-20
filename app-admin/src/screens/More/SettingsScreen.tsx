@@ -49,7 +49,8 @@ export const SettingsScreen = ({ navigation }: any) => {
 	};
 
 	const groups = (() => {
-		const rest = [...(data ?? [])];
+		// «Adeudo con tarjeta» se cambia en Cobranza.
+		const rest = (data ?? []).filter((s) => s.key !== "billing_card");
 		const out: { title: string; items: PlatformSetting[] }[] = [];
 		for (const g of SETTING_GROUPS) {
 			const items = rest.filter((s) => s.key.startsWith(g.prefix));

@@ -20,6 +20,10 @@ Deno.serve(async (req) => {
 	const { supabase, user } = await session(req);
 	if (!user) return fail("Vuelve a iniciar sesión.", 401);
 
+	// El admin lo apaga desde Cobranza (billing_card).
+	const { data: setting } = await supabase.from("platform_settings").select("value").eq("key", "billing_card").maybeSingle();
+	if (Number(setting?.value) === 0) return fail("Por ahora el adeudo no se paga con tarjeta. Sube tu comprobante.", 409);
+
 	const body = await req.json().catch(() => ({}));
 	const businessId = typeof body?.businessId === "string" ? body.businessId : null;
 	const { data: summary, error } = await supabase.rpc("billing_summary", businessId ? { p_business: businessId } : {});

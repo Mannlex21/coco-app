@@ -55,6 +55,8 @@ interface Props {
 	onCharge: (data: unknown) => Promise<Parameters<ReturnType<typeof useDialog>["showDialog"]>[0]>;
 	/** El comprobante de la transferencia ya se envió. */
 	onSent?: () => Promise<void>;
+	/** El admin apagó la tarjeta para los adeudos: solo queda SPEI. */
+	cardsOff?: boolean;
 }
 
 /** Hoja de pago: tarjeta guardada, otra tarjeta y, en los adeudos, transferencia SPEI con comprobante. */
@@ -68,6 +70,7 @@ export const PaySheet = ({
 	onCardForm,
 	onCharge,
 	onSent,
+	cardsOff,
 }: Props) => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
@@ -91,6 +94,7 @@ export const PaySheet = ({
 		setAmountError(null);
 		setCards(null);
 		setForm(null);
+		if (cardsOff) return setCards([]);
 		let current = true;
 		// Si las tarjetas no se pueden consultar, igual se puede pagar con otra o por transferencia.
 		supabase.functions.invoke("mp-cards", { body: { action: "list" } }).then(({ data }) => {
@@ -99,7 +103,7 @@ export const PaySheet = ({
 		return () => {
 			current = false;
 		};
-	}, [visible, supabase]);
+	}, [visible, supabase, cardsOff]);
 
 	const next = async () => {
 		if (!choice) return notice.show("error", "Elige cómo quieres pagar");
@@ -240,7 +244,7 @@ export const PaySheet = ({
 										`Vence ${String(c.month).padStart(2, "0")}/${String(c.year).slice(-2)}`,
 									),
 								)}
-								{option(NEW_CARD, "Otra tarjeta", "Crédito o débito, en un solo pago")}
+								{!cardsOff && option(NEW_CARD, "Otra tarjeta", "Crédito o débito, en un solo pago")}
 								{/* Sin CLABE de Coco capturada no hay a dónde transferir. */}
 								{!!bank?.clabe &&
 									option(SPEI, "Transferencia SPEI", "Subes tu comprobante y lo revisamos")}

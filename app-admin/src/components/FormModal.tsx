@@ -158,7 +158,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 				<ScrollView style={styles.fields} contentContainerStyle={styles.fieldsContent} keyboardShouldPersistTaps="handled">
 					{children}
 					{shown.map((f, idx) => (
-						<View key={f.key} style={styles.field}>
+						<View key={f.key} style={[styles.field, (f.type === "switch" || ("readOnly" in f && f.readOnly)) && styles.noError]}>
 							<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{f.label}</Text>
 
 							{(f.type === "text" || f.type === "number" || f.type === "multiline" || f.type === "date") && (
@@ -299,8 +299,11 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	message: { fontSize: FontSize.md },
 	fields: { flexGrow: 0, flexShrink: 1 },
-	fieldsContent: { gap: Spacing.md, paddingVertical: Spacing.sm },
-	field: { gap: 6 },
+	// El renglón reservado del error ya separa un campo del siguiente.
+	fieldsContent: { paddingTop: Spacing.xs },
+	field: { gap: Spacing.xs },
+	// Sin renglón de error (interruptor o solo lectura) se separa con margen.
+	noError: { marginBottom: Spacing.sm },
 	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	// Debajo de su etiqueta y pegado a la izquierda (sin esto se estira al ancho del campo).
 	switch: { alignSelf: "flex-start" },
@@ -310,6 +313,6 @@ const styles = StyleSheet.create({
 	iconCell: { width: 64, height: 64, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	hint: { fontSize: FontSize.sm },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm, paddingTop: Spacing.xs },
+	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
 	flex: { flex: 1 },
 });

@@ -1402,3 +1402,6 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Negocio y repartidor encienden «Acepto pagos con tarjeta»; el cliente solo ve Tarjeta si el negocio la acepta.
 - [ ] Mandado con tarjeta: pagar al asignarse repartidor, iniciar, cobrar en efectivo solo las compras.
 - [ ] Adeudo: «Pagar» ofrece tarjeta o SPEI (capturar la CLABE de Coco en admin para SPEI).
+- [ ] Admin → Cobranza: apagar «Adeudo con tarjeta» deja solo SPEI (y sin CLABE, sin botón «Pagar»); el cobro también se rechaza.
+- [ ] Modal «Cuenta donde te pagan» y demás formularios de admin: espaciado compacto sin que brinque el error.
+- [ ] Tocar un aviso: hoja con título, lista numerada con varios errores y alto ajustado con scroll al pasarse.

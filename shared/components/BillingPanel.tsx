@@ -6,6 +6,7 @@ import type { CardForm } from "@coco/shared/components/CardPaymentModal";
 import { PaySheet, toSavedCard, type Card } from "@coco/shared/components/PaySheet";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
@@ -38,6 +39,7 @@ export const BillingPanel = ({
 	const [data, setData] = useState<Summary | null>(null);
 	const [failed, setFailed] = useState(false);
 	const [choosing, setChoosing] = useState(false);
+	const cardsOff = usePlatformSettings("billing_")?.billing_card === 0;
 
 	const load = useCallback(async () => {
 		const { data: row, error } = await supabase.rpc(
@@ -195,7 +197,12 @@ export const BillingPanel = ({
 					Comprobante rechazado: {data.last_receipt.note}
 				</Text>
 			)}
-			{pay && <PrimaryButton title="Pagar" icon="wallet-outline" onPress={() => setChoosing(true)} />}
+			{pay &&
+				(cardsOff && !data.bank.clabe ? (
+					<Text style={sub}>Por ahora no hay formas de pago disponibles.</Text>
+				) : (
+					<PrimaryButton title="Pagar" icon="wallet-outline" onPress={() => setChoosing(true)} />
+				))}
 		</View>,
 		<>
 			<PaySheet
@@ -205,6 +212,7 @@ export const BillingPanel = ({
 				balance={data.balance}
 				dueAmount={data.due_amount}
 				bank={data.bank}
+				cardsOff={cardsOff}
 				onCardForm={cardForm}
 				onCharge={charge}
 				onSent={load}

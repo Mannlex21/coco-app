@@ -1,7 +1,7 @@
 // Barra fija de un formulario con su aviso flotante (§7.5): el aviso sale desde detrás de la barra,
-// ocupa una línea, se quita solo y al tocarlo se lee completo en una hoja de alto fijo.
+// ocupa una línea, se quita solo y al tocarlo se lee completo en una hoja que crece con su contenido.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Keyboard, ScrollView, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
+import { Animated, Keyboard, ScrollView, StyleProp, StyleSheet, TouchableOpacity, useWindowDimensions, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NoticeBar, NOTICE_HEIGHT } from "@coco/shared/components/NoticeBar";
@@ -13,7 +13,8 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 
 const SHOW_MS = 4000;
 const HEIGHT = NOTICE_HEIGHT;
-const SHEET_HEIGHT = 280;
+// La hoja crece con su contenido hasta esta parte de la pantalla; después se desplaza.
+const SHEET_MAX = 0.7;
 // El mismo ancho máximo que el botón de guardar (tablet).
 const MAX_WIDTH = 640;
 
@@ -40,6 +41,7 @@ export const useNotice = () => {
 export type Notice = ReturnType<typeof useNotice>;
 
 const ICONS = { error: "alert-circle", success: "checkmark-circle", warning: "warning", info: "information-circle" } as const;
+const TITLES = { error: "Atención", success: "Listo", warning: "Aviso", info: "Información" } as const;
 
 interface Props {
 	notice: Notice;
@@ -57,6 +59,7 @@ interface Props {
 export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lifted = true, bar }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
+	const { height } = useWindowDimensions();
 	const { message, hide } = notice;
 	const [open, setOpen] = useState(false);
 	const progress = useRef(new Animated.Value(0)).current;
@@ -96,6 +99,9 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 		warning: colors.warning,
 		info: colors.textPrimaryLight,
 	}[shown?.kind ?? "info"];
+	// Los renglones que empiezan con «•» (errores de un formulario) se muestran como lista.
+	const items = (shown?.detail ?? shown?.text ?? "").split("\n").map((line) => line.replace(/^•\s*/, "").trim()).filter(Boolean);
+	const list = items.length > 1;
 
 	return (
 		// El margen negativo lo deja flotando sobre el contenido sin mover nada (y en Android sigue recibiendo el toque).
@@ -125,9 +131,26 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 				variant="sheet"
 				onRequestClose={close}
 			>
-				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
-					<ScrollView style={styles.flex}>
-						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{message?.detail ?? message?.text}</Text>
+				<View style={[styles.sheet, { maxHeight: height * SHEET_MAX, backgroundColor: colors.surfaceLight }]}>
+					<View style={styles.header}>
+						<Ionicons name={ICONS[shown?.kind ?? "info"]} size={28} color={accent} />
+						<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
+							{list ? `Revisa ${items.length} datos` : TITLES[shown?.kind ?? "info"]}
+						</Text>
+					</View>
+					<ScrollView style={styles.scroll} contentContainerStyle={styles.items}>
+						{list ? (
+							items.map((item, i) => (
+								<View key={i} style={[styles.item, { borderColor: colors.borderLight }]}>
+									<View style={[styles.number, { borderColor: accent }]}>
+										<Text style={[styles.numberText, { color: accent }]}>{i + 1}</Text>
+									</View>
+									<Text style={[styles.itemText, { color: colors.textPrimaryLight }]}>{item}</Text>
+								</View>
+							))
+						) : (
+							<Text style={[styles.body, { color: colors.textSecondaryLight }]}>{items[0]}</Text>
+						)}
 					</ScrollView>
 					<SecondaryButton title="Cerrar" onPress={close} />
 				</View>
@@ -173,8 +196,16 @@ const styles = StyleSheet.create({
 	clear: { backgroundColor: "transparent" },
 	lifted: { marginTop: -(HEIGHT + Spacing.sm) },
 	slot: { height: HEIGHT, marginBottom: Spacing.sm },
-	flex: { flex: 1 },
 	bar: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 	barContent: { width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", gap: Spacing.sm },
-	sheet: { height: SHEET_HEIGHT, padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
+	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
+	header: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	title: { flex: 1, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	scroll: { flexGrow: 0, flexShrink: 1 },
+	items: { gap: Spacing.sm },
+	item: { flexDirection: "row", alignItems: "center", gap: Spacing.md, borderWidth: StyleSheet.hairlineWidth, borderRadius: BorderRadius.lg, padding: Spacing.md },
+	number: { width: 24, height: 24, borderRadius: BorderRadius.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+	numberText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
+	itemText: { flex: 1, fontSize: FontSize.md },
+	body: { fontSize: FontSize.md },
 });

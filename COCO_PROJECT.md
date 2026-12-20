@@ -151,7 +151,7 @@ Cambios del 19-Dic-2026 (negocio y admin):
 - **Tarjeta en pedidos (construida, `pay_order_card`=0):** se cobra al pedir; el negocio no lo ve hasta que se paga (15 min o se cancela); cancelar devuelve automáticamente; al entregar se abona al repartidor independiente su envío y al negocio el resto menos la comisión completa de Mercado Pago. Admin: Pendientes → Devoluciones y Más → Pagos con tarjeta. Probada con cobros de prueba aprobados; la devolución real está por probar.
 - **Aceptar tarjeta es opcional** por negocio y repartidor («Tarjetas y cuenta bancaria», apagado al inicio). Coco no paga comisiones de sus ventas; no hay recargo al cliente ni compra mínima.
 - **Tarjeta en mandados (construida, `pay_errand_card`=0):** solo la tarifa, cuando un repartidor lo toma; compras y espera en efectivo; el candado de cancelación aplica y cancelar devuelve la tarifa completa. Sin probar en teléfono.
-- **Adeudo con Coco:** el negocio o repartidor elige tarjeta (la comisión la asume Coco) o SPEI, que solo aparece si la CLABE de Coco está capturada (hoy no lo está).
+- **Adeudo con Coco:** el negocio o repartidor elige tarjeta (la comisión la asume Coco) o SPEI, que solo aparece si la CLABE de Coco está capturada (hoy no lo está). El admin puede apagar la tarjeta en Cobranza (`billing_card`, migración 16700).
 - **Pendiente:** tarjeta en citas (el apartado pasa a tarjeta) y decidir la nueva cuota (ver MONETIZACION.md).
 - Se quitó la automatización de pruebas que aceptaba y entregaba sola los pedidos de «Abarrotes Doña Chuy» (migración 16400).
 - Proyección mensual a $8 (bruto, 30 días): 20 pedidos/día $4,800; 30 $7,200; 40 $9,600.

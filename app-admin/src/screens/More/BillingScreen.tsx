@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, listPayouts, registerPayout, type Payout, reviewLoadReport,
+import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, listPayouts, listSettings, registerPayout, setSetting, type Payout, reviewLoadReport,
 	resolveErrandReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
@@ -13,14 +14,16 @@ import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDateTime, money } from "@/utils/format";
 
 const load = async () => {
-	const [bank, receipts, alerts, reports, payouts] = await Promise.all([
+	const [bank, receipts, alerts, reports, payouts, settings] = await Promise.all([
 		getCocoBank(),
 		listPaymentReceipts(),
 		listFeeAlerts(),
 		listDriverReports(),
 		listPayouts(),
+		listSettings(),
 	]);
-	return { bank, receipts, alerts, reports, payouts };
+	const cardOn = settings.find((s) => s.key === "billing_card")?.value !== 0;
+	return { bank, receipts, alerts, reports, payouts, cardOn };
 };
 
 export const BillingScreen = ({ navigation }: any) => {
@@ -41,10 +44,24 @@ export const BillingScreen = ({ navigation }: any) => {
 				<Body refreshing={refreshing} onRefresh={refresh}>
 					<Card style={styles.flush}>
 						<Row
-							last
 							title="Cuenta donde te pagan"
 							subtitle={data.bank.clabe ? `${data.bank.holder} · ${data.bank.name} · ${data.bank.clabe}` : "Sin capturar: nadie sabe a dónde pagar"}
 							onPress={() => setEditingBank(true)}
+						/>
+						<Row
+							last
+							title="Adeudo con tarjeta"
+							subtitle="La comisión de esos pagos la pagas tú"
+							right={
+								<AppSwitch
+									accessibilityLabel="Adeudo con tarjeta"
+									value={data.cardOn}
+									disabled={busy}
+									onValueChange={async (on) => {
+										if (await run(() => setSetting("billing_card", on ? 1 : 0))) reload();
+									}}
+								/>
+							}
 						/>
 					</Card>
 
