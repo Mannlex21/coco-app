@@ -1,5 +1,6 @@
 export * from "@coco/shared/components/CustomContextMenu";
 export * from "@coco/shared/components/GoogleButton";
+export * from "@coco/shared/components/AppleButton";
 export * from "@coco/shared/components/AppDialog";
 export * from "@coco/shared/components/AnimatedModal";
 export * from "@coco/shared/components/CocoSplash";

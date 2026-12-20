@@ -84,7 +84,7 @@ export const RegisterScreen = ({
 			if (error.message === "User already registered") {
 				showDialog({
 					title: "Correo ya registrado",
-					message: "Este correo ya tiene una cuenta. Inicia sesión con tu contraseña o, si te registraste con Google, con «Continuar con Google».",
+					message: "Este correo ya tiene una cuenta. Inicia sesión con tu contraseña o, si te registraste con Google o Apple, con su botón.",
 					type: "options",
 					intent: "info",
 					confirmText: "Iniciar sesión",
