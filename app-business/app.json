@@ -13,7 +13,8 @@
 			"backgroundColor": "#FFFFFF"
 		},
 		"ios": {
-			"supportsTablet": true
+			"supportsTablet": true,
+			"bundleIdentifier": "com.mannlex21.cocoapp.business"
 		},
 		"android": {
 			"adaptiveIcon": {
