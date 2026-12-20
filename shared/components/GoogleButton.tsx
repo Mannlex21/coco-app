@@ -8,6 +8,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import Svg, { G, Path } from "react-native-svg";
 import Constants from "expo-constants";
+import { IS_EXPO_GO } from "@coco/shared/native/expoGo";
 import { HAS_NATIVE_GOOGLE, nativeGoogleIdToken } from "@coco/shared/native/googleSignIn";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
@@ -22,9 +23,8 @@ WebBrowser.maybeCompleteAuthSession();
  * scheme propio de la app (coco-client://, etc.).
  */
 const authRedirectUrl = () => {
-	// Expo Go SDK 58 se reporta como "bare": se reconoce porque solo él trae expoGoConfig.
-	if (!Constants.expoGoConfig) return Linking.createURL("auth-callback");
-	const host = Constants.expoConfig?.hostUri ?? Constants.expoGoConfig.debuggerHost;
+	if (!IS_EXPO_GO) return Linking.createURL("auth-callback");
+	const host = Constants.expoConfig?.hostUri ?? Constants.expoGoConfig?.debuggerHost;
 	return host ? `exp://${host}/--/auth-callback` : Linking.createURL("auth-callback");
 };
 
@@ -161,16 +161,15 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		marginTop: 10,
 	},
+	// En iOS imita al botón oficial de Apple (logo junto al texto, todo centrado) para que se vean como pareja.
 	googleButtonText: {
-		flex: 1,
-		textAlign: "center",
-		fontSize: 15,
+		fontSize: 16,
 		fontWeight: "600",
-		paddingRight: 42, // Para centrar el texto respecto al icono
 	},
 	googleIconWrapper: {
-		width: 42,
-		height: 42,
+		width: 20,
+		height: 20,
+		marginRight: 6,
 		justifyContent: "center",
 		alignItems: "center",
 	},
