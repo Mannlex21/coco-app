@@ -106,14 +106,16 @@ export const HomeScreen = () => {
 	}, [businesses, categoryGroups]);
 
 	// Coincide el nombre del negocio, su giro o algo de su catálogo (esto último lo busca la base).
-	const { matches, searching } = useBusinessSearch(search);
+	const { matches, rank, searching } = useBusinessSearch(search);
 	const term = plain(search);
 	const visible = businesses.filter(
 		(b) =>
 			(!category || b.category === category) &&
-			(!term || plain(b.name).includes(term) || plain(categoryLabel(b.category)).includes(term) || matches.has(b.id)) &&
+			(!term || plain(b.name).includes(term) || plain(categoryLabel(b.category)).includes(term) || rank.has(b.id)) &&
 			filters.every((f) => matchesFilter(b, f, liked)),
 	);
+	// Con búsqueda, primero los más parecidos a lo escrito (los que aún no responde la base, al final).
+	if (term) visible.sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
 
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
