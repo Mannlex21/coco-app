@@ -1,4 +1,5 @@
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useState } from "react";
 import {
 	View,
@@ -57,7 +58,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title="Cambiar contraseña"
 				onBack={() => navigation.goBack()}
@@ -113,7 +114,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 			{hasPassword !== false && (
 				<FloatingSaveButton notice={validation.notice} title="Guardar contraseña" onPress={handleSave} loading={loading} />
 			)}
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

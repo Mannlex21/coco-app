@@ -1,7 +1,6 @@
 import React from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
-import { useKeyboardHeight } from "@coco/shared/hooks/useKeyboardHeight";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -35,9 +34,6 @@ interface Props {
 export const FloatingSaveButton = ({ title, onPress, loading, disabled, notice }: Props) => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
-	// Con el teclado abierto la barra sube sobre él (el margen de abajo queda debajo del teclado).
-	const keyboard = useKeyboardHeight();
-	const lift = Platform.OS === "android" ? Math.max(0, keyboard - insets.bottom) : 0;
 	// Fondo propio: el contenido que pasa por debajo no se mezcla con el botón.
 	const bar = [styles.bar, { paddingBottom: insets.bottom + 8, backgroundColor: colors.backgroundLight, borderTopColor: colors.borderLight }];
 	const button = (
@@ -46,7 +42,7 @@ export const FloatingSaveButton = ({ title, onPress, loading, disabled, notice }
 		</View>
 	);
 	return (
-		<View style={[styles.wrap, { bottom: lift }]} pointerEvents="box-none">
+		<View style={styles.wrap} pointerEvents="box-none">
 			{notice ? (
 				<StickyFooter notice={notice} lifted={false} style={bar}>
 					{button}

@@ -1,4 +1,5 @@
 import { locationProblem } from "@/services/locationTask";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { InputField } from "@coco/shared/components/InputField";
 import { useNotice } from "@coco/shared/components/StickyFooter";
@@ -284,7 +285,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title={`Pedido #${shortOrderId(order.id)}`}
 				onBack={() => navigation.goBack()}
@@ -1118,7 +1119,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					});
 				}}
 			/>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

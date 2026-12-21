@@ -1,4 +1,5 @@
 import { useNotice } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -157,7 +158,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader title="Zonas que atiendes" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			{loading ? (
 				<ActivityIndicator style={{ marginTop: Spacing.xl }} color={colors.businessBg} />
@@ -284,7 +285,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 					) : null
 				}
 			/>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

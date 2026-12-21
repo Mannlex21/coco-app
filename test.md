@@ -1448,3 +1448,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Repartidor: «No puedo confirmar con PIN» envía el reporte; en Admin → Cobranza aparece con «Liberar PIN»; al liberarlo el repartidor entrega sin código y el cliente recibe el aviso.
 - [ ] Android: barras de guardar sobre el teclado en formularios de negocio (productos, secciones, modificadores, horario, depósito, trabajadores, repartidores), vehículos del repartidor y pantallas con botón flotante (contraseña, mi información, zonas).
 - [ ] Cliente: «Liberar código» en su mandado en camino; el repartidor recibe aviso y entrega sin PIN.
+- [ ] iOS y Android: la barra de abajo sube sobre el teclado en detalle de pedido (negocio y repartidor), configurar negocio, contraseña, mi información, zonas del negocio y formularios de negocio.

@@ -1,4 +1,5 @@
 import { FieldError } from "@coco/shared/components/FieldError";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ActionBar } from "@coco/shared/components/ActionBar";
 import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
@@ -412,7 +413,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	);
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title={isEditing ? `Editando ${business.name}` : "Cuéntanos sobre tu negocio"}
 				subtitle="Esta información será visible para tus clientes."
@@ -888,7 +889,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				]}
 			/>
 			<CocoLoader overlay visible={loading} color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

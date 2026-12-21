@@ -1,4 +1,5 @@
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import React, { useState, useEffect } from "react";
 import {
@@ -261,7 +262,7 @@ export const UserSetupScreen = () => {
 	);
 
 	return (
-		<View
+		<SoftKeyboardAvoidingView
 			style={[
 				styles.screenContainer,
 				{ backgroundColor: colors.backgroundLight },
@@ -332,7 +333,7 @@ export const UserSetupScreen = () => {
 					loading={isSaving || isUploadingImage}
 				/>
 			)}
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

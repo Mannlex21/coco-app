@@ -1,4 +1,5 @@
 import { InputField } from "@coco/shared/components/InputField";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { ActionBar } from "@coco/shared/components/ActionBar";
 import { NoticeBar } from "@coco/shared/components/NoticeBar";
@@ -307,7 +308,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		(canReleasePin && canAdvance);
 
 	return (
-		<View
+		<SoftKeyboardAvoidingView
 			style={[styles.flex, { backgroundColor: colors.backgroundLight }]}
 		>
 			<ScreenHeader
@@ -1182,7 +1183,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				price={order.driverFee}
 				onClose={() => setSearchingVisible(false)}
 			/>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 
