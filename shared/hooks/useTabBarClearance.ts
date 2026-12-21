@@ -8,6 +8,6 @@ export const FAB_CLEARANCE = 110;
  * así que se calcula con la barra real (cápsula + barra del sistema) en vez de un número fijo.
  * En tablets la barra del sistema es más alta que en un teléfono y un valor fijo dejaba elementos tapados.
  */
-export const useTabBarClearance = (extra = 34) => {
+export const useTabBarClearance = (extra = 12) => {
 	return TAB_BAR_CONTENT_HEIGHT + useTabBarBottom() + extra;
 };

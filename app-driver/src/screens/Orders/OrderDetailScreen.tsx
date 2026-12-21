@@ -1,3 +1,5 @@
+import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
+import { cashReturnPending, orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
 import { locationProblem } from "@/services/locationTask";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
@@ -384,6 +386,20 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							/>
 						</View>
 					</Card>
+				)}
+
+				{/* Mi ruta: desde que acepto el pedido (en un mandado, con todas sus paradas) y, si regreso el efectivo, hasta entregarlo. */}
+				{mine && !!order.driverId && (errand
+					? (order.status === "assigned" || order.status === "in_transit") && !!trip?.stops.some((s) => isValidGeo(s.location))
+					: showsLiveRoute(order, "driver")) && (
+					<OrderTrackingMap
+						driverId={order.driverId}
+						stops={errand ? trip?.stops : orderRouteStops(order, "driver", order.businessLocation)}
+						orderId={errand ? order.id : undefined}
+					/>
+				)}
+				{mine && order.status === "delivered" && !cashReturnPending(order) && !!order.routeSnapshot && (
+					<RouteSnapshotMap snapshot={order.routeSnapshot} />
 				)}
 
 				{errand && <ErrandExtras orderId={order.id} status={order.status} />}

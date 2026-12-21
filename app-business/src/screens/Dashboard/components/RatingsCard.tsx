@@ -64,7 +64,7 @@ export const RatingsCard = () => {
 										: "star-outline"
 								}
 								size={14}
-								color={colors.warning}
+								color={colors.textPrimaryLight}
 							/>
 						))}
 					</View>

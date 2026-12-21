@@ -52,7 +52,7 @@ import { splitColumns } from "@coco/shared/utils/splitColumns";
 
 const PERIODS: { id: StatsPeriod; label: string }[] = [
 	{ id: "today", label: "Hoy" },
-	{ id: "week", label: "Semana" },
+	{ id: "week", label: "7 días" },
 	{ id: "month", label: "Mes" },
 ];
 
@@ -403,7 +403,7 @@ export const DashboardScreen = () => {
 				<View style={{ flex: 1, gap: 4 }}>
 					<View style={{ flexDirection: "row" }}>
 						{[1, 2, 3, 4, 5].map((s) => (
-							<Ionicons key={s} name={s <= Math.round(rating?.average ?? 0) ? "star" : "star-outline"} size={14} color={colors.warning} />
+							<Ionicons key={s} name={s <= Math.round(rating?.average ?? 0) ? "star" : "star-outline"} size={14} color={colors.textPrimaryLight} />
 						))}
 					</View>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>

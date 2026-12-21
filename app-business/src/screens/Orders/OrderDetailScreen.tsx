@@ -1,3 +1,4 @@
+import { cashReturnPending, orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
 import { InputField } from "@coco/shared/components/InputField";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useNotice } from "@coco/shared/components/StickyFooter";
@@ -629,10 +630,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					{!isPending && (hasDriver || order.servicePlace === "at_client") && (
 						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
 					)}
-					{order.status === "in_transit" && !!order.driverId && order.fulfillment === "delivery" && (
-						<OrderTrackingMap driverId={order.driverId} pickup={business?.location} destination={order.deliveryLocation} />
+					{showsLiveRoute(order, "business") && (
+						<OrderTrackingMap driverId={order.driverId!} stops={orderRouteStops(order, "business", business?.location)} />
 					)}
-					{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
+					{order.status === "delivered" && !cashReturnPending(order) && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
 					{!isPending && <ContactButtons
 						role="business"
 						onRoute={

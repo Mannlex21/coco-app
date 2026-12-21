@@ -1,3 +1,4 @@
+import { orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
 import { ActionBar } from "@coco/shared/components/ActionBar";
 import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
@@ -37,7 +38,6 @@ import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { ErrandStops } from "@coco/shared/components/ErrandStops";
 import { useErrandTrip } from "@coco/shared/hooks/useErrandTrip";
-import { isValidGeo } from "@coco/shared/utils/maps";
 import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { useCounteroffers } from "@/hooks/useCounteroffers";
 import { useMarkOrderNotificationsRead } from "@coco/shared/hooks/useInbox";
@@ -121,7 +121,6 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 
 	// El mapa del mandado sale al iniciarlo (el repartidor va a la primera parada) y dura hasta entregarlo.
 	const trackErrand = isErrand && !!trip?.started_at && (order.status === "assigned" || order.status === "in_transit");
-	const hasStopPoints = !!trip?.stops.some((s) => isValidGeo(s.location));
 	const onTheWay = (isErrand || order.fulfillment === "delivery") && (order.status === "assigned" || order.status === "in_transit");
 	// Sin PIN si el negocio no lo pide o si lo liberó (el cliente no lo recordaba).
 	const showPin = onTheWay && order.pinRequired && !order.pinReleasedAt;
@@ -370,13 +369,11 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				</Section>
 			)}
 
-			{/* Pedido a domicilio: en camino. Mandado: desde que el repartidor lo inicia, con todas sus paradas. */}
-			{!!order.driverId && (isErrand ? trackErrand : order.status === "in_transit" && order.fulfillment === "delivery") && (
+			{/* Pedido a domicilio: desde que el repartidor acepta. Mandado: desde que lo inicia, con todas sus paradas. */}
+			{!!order.driverId && (isErrand ? trackErrand : showsLiveRoute(order, "client")) && (
 				<OrderTrackingMap
 					driverId={order.driverId}
-					pickup={isErrand && hasStopPoints ? null : order.pickupLocation}
-					destination={isErrand && hasStopPoints ? null : order.deliveryLocation}
-					stops={isErrand ? trip?.stops : undefined}
+					stops={isErrand ? trip?.stops : orderRouteStops(order, "client", null)}
 					orderId={isErrand ? order.id : undefined}
 				/>
 			)}

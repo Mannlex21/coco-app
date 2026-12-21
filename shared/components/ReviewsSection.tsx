@@ -16,7 +16,7 @@ const Stars = ({ value, size = 14 }: { value: number; size?: number }) => {
 					key={n}
 					name={n <= Math.round(value) ? "star" : "star-outline"}
 					size={size}
-					color={n <= Math.round(value) ? colors.warning : colors.textSecondaryLight}
+					color={n <= Math.round(value) ? colors.textPrimaryLight : colors.textSecondaryLight}
 				/>
 			))}
 		</View>

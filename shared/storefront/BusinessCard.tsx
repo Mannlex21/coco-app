@@ -51,13 +51,13 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 			accessibilityRole="button"
 			accessibilityLabel={liked ? "Quitar Me gusta" : "Me gusta"}
 		>
-			<Ionicons name={liked ? "heart" : "heart-outline"} size={20} color={liked ? colors.error : colors.textSecondaryLight} />
+			<Ionicons name={liked ? "heart" : "heart-outline"} size={20} color={liked ? colors.textPrimaryLight : colors.textSecondaryLight} />
 		</TouchableOpacity>
 	);
 
 	const rating = (
 		<View style={styles.inline}>
-			<Ionicons name="star" size={13} color={colors.warning} />
+			<Ionicons name="star" size={13} color={colors.textPrimaryLight} />
 			<Text style={[styles.small, { color: colors.textPrimaryLight }]}>{business.rating ? business.rating.toFixed(1) : "Nuevo"}</Text>
 		</View>
 	);

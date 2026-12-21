@@ -8,6 +8,7 @@ import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import React, { useMemo, useState } from "react";
 import {
+	ActivityIndicator,
 	FlatList,
 	RefreshControl,
 	ScrollView,
@@ -197,6 +198,8 @@ export const HomeScreen = () => {
 				refreshControl={
 					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
 				}
+				// Mientras la base responde la búsqueda la lista puede quedar en blanco: se avisa que sigue buscando.
+				ListHeaderComponent={searching ? <ActivityIndicator style={styles.searching} color={colors.clientBg} /> : undefined}
 				ListEmptyComponent={
 					loading || searching ? undefined : (
 						<EmptyState
@@ -232,6 +235,7 @@ export const HomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
+	searching: { paddingVertical: Spacing.lg },
 	columnRow: { gap: Spacing.md },
 	container: { flex: 1 },
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },

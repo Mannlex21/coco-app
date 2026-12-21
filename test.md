@@ -1452,3 +1452,9 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Mapa del mandado: la línea punteada entre paradas sigue las calles (OSRM público); sin internet o si falla, queda la línea recta.
 - [ ] Buscador de Inicio: «tacoos», «taco», «TACOS» y sin acentos encuentran lo mismo; una palabra suelta de un nombre largo también; el negocio sale una sola vez y los más parecidos primero.
 - [ ] Buscadores del catálogo (productos, secciones, opciones y grupos de modificadores, selectores de productos) y de la tienda: tolerantes a letras de más, acentos y mayúsculas; los selectores de lista también (zonas, giros…).
+- [ ] Mapa de pedido a domicilio: cliente, negocio y repartidor ven la misma ruta (negocio → cliente) desde que el repartidor acepta; el mapa chico se ve completo y no se mueve; «Ampliar mapa» lo deja mover y trae «Seguir» para ir con el repartidor.
+- [ ] Efectivo con repartidor independiente: negocio y repartidor ven una tercera parada (volver al negocio) y el mapa sigue tras entregar hasta que el repartidor entrega el dinero; el cliente nunca la ve ni en su historial.
+- [ ] Repartidor: ve su ruta en pedidos y mandados desde que acepta, y el recorrido ya hecho en los entregados.
+- [ ] Repartidor → «Tus entregas»: «7 días» suma las entregas de los últimos 7 días (antes la semana de calendario mostraba solo el lunes).
+- [ ] Inicio del cliente: al buscar sale un indicador mientras llega la respuesta; las estrellas son oscuras y el corazón blanco y negro.
+- [ ] Espacio al final de las listas con la barra flotante: ya no queda un hueco grande.
