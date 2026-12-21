@@ -1,3 +1,6 @@
+import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
+import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
+import { RouteCard } from "@coco/shared/components/order/RouteCard";
 import { cashReturnPending, orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
 import { InputField } from "@coco/shared/components/InputField";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
@@ -604,112 +607,73 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					/>
 				)}
 
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
-						]}
-					>
-						CLIENTE
-					</Text>
-					<Text
-						style={[
-							styles.strong,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
-						{order.clientName}
-					</Text>
-					{/* La dirección y el teléfono del cliente se muestran al aceptar. */}
-					{isPending && (
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Verás su teléfono y dirección al aceptar.
-						</Text>
-					)}
-					{!isPending && (hasDriver || order.servicePlace === "at_client") && (
-						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
-					)}
+				<OrderColumns
+				left={<>
+				<RouteCard
+					title={hasDriver ? "Recorrido" : "Cliente"}
+					steps={
+						hasDriver
+							? [
+									{ key: "pickup", label: "Recoger en", name: business?.name, address: business?.address, done: order.status === "in_transit" || order.status === "delivered" },
+									{
+										key: "client",
+										label: "Entregar a",
+										name: order.clientName,
+										address: isPending ? undefined : order.deliveryAddress,
+										done: order.status === "delivered",
+										extra: isPending ? (
+											<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Verás su teléfono y dirección al aceptar.</Text>
+										) : undefined,
+									},
+								]
+							: [
+									{
+										key: "client",
+										label: "Cliente",
+										name: order.clientName,
+										address: !isPending && order.servicePlace === "at_client" ? order.deliveryAddress : undefined,
+										extra: isPending ? (
+											<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Verás su teléfono y dirección al aceptar.</Text>
+										) : undefined,
+									},
+								]
+					}
+					contacts={{
+						client: isPending
+							? undefined
+							: {
+									onRoute: hasDriver || order.servicePlace === "at_client" ? () => setRouteTo({ location: order.deliveryLocation, text: order.deliveryAddress }) : undefined,
+									onCall: order.clientPhone ? () => Linking.openURL(`tel:${order.clientPhone}`) : undefined,
+									onWhatsapp: order.clientPhone ? () => Linking.openURL(whatsappUrl(order.clientPhone!)) : undefined,
+								},
+					}}
+				>
 					{showsLiveRoute(order, "business") && (
 						<OrderTrackingMap driverId={order.driverId!} stops={orderRouteStops(order, "business", business?.location)} />
 					)}
 					{order.status === "delivered" && !cashReturnPending(order) && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
-					{!isPending && <ContactButtons
-						role="business"
-						onRoute={
-							hasDriver || order.servicePlace === "at_client"
-								? () => setRouteTo({ location: order.deliveryLocation, text: order.deliveryAddress })
-								: undefined
-						}
-						onCall={order.clientPhone ? () => Linking.openURL(`tel:${order.clientPhone}`) : undefined}
-						onWhatsapp={order.clientPhone ? () => Linking.openURL(whatsappUrl(order.clientPhone!)) : undefined}
-					/>}
-				</Card>
+				</RouteCard>
 
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
-						]}
-					>
-						PRODUCTOS
-					</Text>
-					{order.items.length === 0 ? (
-						<Text style={{ color: colors.textSecondaryLight }}>
-							Cargando productos…
-						</Text>
-					) : (
-						order.items.map((item) => (
-							<View key={item.id} style={styles.itemRow}>
-								<Text
-									style={[
-										styles.qty,
-										{ color: colors.businessBg },
-									]}
-								>
-									{item.quantity}×
-								</Text>
-								<View style={styles.flex}>
-									<Text
-										style={{
-											color: colors.textPrimaryLight,
-											fontSize: FontSize.md,
-											fontWeight: FontWeight.medium,
-										}}
-									>
-										{item.productName}
-									</Text>
-									{item.modifiers.map((m, i) => (
-										<Text
-											key={`${item.id}-${i}`}
-											style={{
-												color: colors.textSecondaryLight,
-												fontSize: FontSize.sm,
-											}}
-										>
-											+ {m.name}
-											{m.price > 0
-												? ` (${formatMoney(m.price)})`
-												: ""}
-										</Text>
-									))}
-									<NoteButton title={`Instrucciones: ${item.productName}`} value={item.note ?? ""} />
-									<ItemAttachments item={item} />
-								</View>
-								<Text
-									style={{
-										color: colors.textPrimaryLight,
-										fontSize: FontSize.md,
-									}}
-								>
-									{formatMoney(item.subtotal)}
-								</Text>
-							</View>
-						))
-					)}
+				</>}
+				right={<>
+				<OrderItemsCard
+					items={order.items.map((item) => ({
+						id: item.id,
+						quantity: item.quantity,
+						name: item.productName,
+						price: formatMoney(item.subtotal),
+						modifiers: item.modifiers.map((m) => `${m.name}${m.price > 0 ? ` (${formatMoney(m.price)})` : ""}`),
+						extra: (
+							<>
+								<NoteButton title={`Instrucciones: ${item.productName}`} value={item.note ?? ""} />
+								<ItemAttachments item={item} />
+							</>
+						),
+					}))}
+				>
+					{order.items.length === 0 && <Text style={{ color: colors.textSecondaryLight }}>Cargando productos…</Text>}
 					<NoteButton title="Notas del pedido" value={order.notes ?? ""} />
-				</Card>
+				</OrderItemsCard>
 
 				<Card colors={colors}>
 					<AmountRow
@@ -783,6 +747,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Text>
 				</Card>
 
+				</>}
+				/>
+
 				{order.driverId && (
 					<Card colors={colors}>
 						<Text
@@ -828,7 +795,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						)}
 						{order.driverPhone ? (
 							<ContactButtons
-								role="business"
 								onCall={() => Linking.openURL(`tel:${order.driverPhone}`)}
 								onWhatsapp={() => Linking.openURL(whatsappUrl(order.driverPhone!))}
 							/>

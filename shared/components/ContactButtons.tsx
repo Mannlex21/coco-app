@@ -1,7 +1,7 @@
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
-import { BorderRadius, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 interface Props {
@@ -10,41 +10,45 @@ interface Props {
 	onCall?: () => void;
 	onWhatsapp?: () => void;
 	disabled?: boolean;
-	/** Color del rol de la app (texto e íconos); el fondo es su versión clara. */
-	role: "client" | "business" | "driver";
 }
 
-/** «Cómo llegar», «Llamar» y «WhatsApp» como botones lado a lado (WhatsApp en verde). */
-export const ContactButtons = ({ onRoute, onCall, onWhatsapp, disabled, role }: Props) => {
+/** Pantalla ancha: ícono y texto en renglón; en teléfono, el ícono arriba del texto. */
+const WIDE = 600;
+
+/**
+ * «Cómo llegar» (azul), «Llamar» (naranja) y «WhatsApp» (verde), lado a lado y del mismo ancho. Los colores son los mismos
+ * en todas las apps: no cambian con el rol.
+ */
+export const ContactButtons = ({ onRoute, onCall, onWhatsapp, disabled }: Props) => {
 	const { colors } = useTheme();
-	const fg = role === "client" ? colors.clientBg : role === "driver" ? colors.driverBg : colors.businessBg;
-	const bg = role === "client" ? colors.clientLight : role === "driver" ? colors.infoLight : colors.businessLight;
-	const dim = { opacity: disabled ? 0.5 : 1 };
+	const wide = useWindowDimensions().width >= WIDE;
+	const buttons = [
+		onRoute && { key: "route", icon: "navigate-outline", label: "Cómo llegar", fg: colors.info, bg: colors.infoLight, onPress: onRoute, off: false },
+		onCall && { key: "call", icon: "call-outline", label: "Llamar", fg: colors.businessBg, bg: colors.businessLight, onPress: onCall, off: !!disabled },
+		onWhatsapp && { key: "whatsapp", icon: "logo-whatsapp", label: "WhatsApp", fg: colors.success, bg: colors.successLight, onPress: onWhatsapp, off: !!disabled },
+	].filter(Boolean) as { key: string; icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; fg: string; bg: string; onPress: () => void; off: boolean }[];
+
 	return (
 		<View style={styles.row}>
-			{onRoute && (
-				<TouchableOpacity style={[styles.btn, { backgroundColor: bg }]} onPress={onRoute}>
-					<Ionicons name="navigate-outline" size={18} color={fg} />
-					<Text style={{ color: fg, fontWeight: FontWeight.semibold }}>Cómo llegar</Text>
+			{buttons.map((b) => (
+				<TouchableOpacity
+					key={b.key}
+					style={[styles.btn, wide && styles.btnWide, { backgroundColor: b.bg, opacity: b.off ? 0.5 : 1 }]}
+					onPress={b.onPress}
+					disabled={b.off}
+					accessibilityRole="button"
+					accessibilityLabel={b.label}
+				>
+					<Ionicons name={b.icon} size={wide ? 18 : 22} color={b.fg} />
+					<Text style={{ color: b.fg, fontWeight: FontWeight.semibold, fontSize: wide ? FontSize.md : FontSize.sm }}>{b.label}</Text>
 				</TouchableOpacity>
-			)}
-			{onCall && (
-				<TouchableOpacity style={[styles.btn, { backgroundColor: bg }, dim]} onPress={onCall} disabled={disabled}>
-					<Ionicons name="call-outline" size={18} color={fg} />
-					<Text style={{ color: fg, fontWeight: FontWeight.semibold }}>Llamar</Text>
-				</TouchableOpacity>
-			)}
-			{onWhatsapp && (
-				<TouchableOpacity style={[styles.btn, { backgroundColor: colors.successLight }, dim]} onPress={onWhatsapp} disabled={disabled}>
-					<Ionicons name="logo-whatsapp" size={18} color={colors.success} />
-					<Text style={{ color: colors.success, fontWeight: FontWeight.semibold }}>WhatsApp</Text>
-				</TouchableOpacity>
-			)}
+			))}
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
-	row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: Spacing.sm },
-	btn: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md },
+	row: { flexDirection: "row", gap: Spacing.sm },
+	btn: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xs, borderRadius: BorderRadius.md },
+	btnWide: { flexDirection: "row", gap: Spacing.xs, paddingVertical: Spacing.sm + 2 },
 });
