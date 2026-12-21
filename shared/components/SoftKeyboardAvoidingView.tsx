@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, View, type KeyboardAvoidingViewProps } from "react-native";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { markKeyboardHandled } from "./KeyboardRoot";
 
 /** Menos que esto no es un teclado en pantalla (con teclado físico solo sale, si acaso, una barrita). */
 const MIN_KEYBOARD_HEIGHT = 120;
+
+/**
+ * Expo Go en Android ignora `softwareKeyboardLayoutMode: "pan"` de app.json y encoge la ventana por su cuenta: si además se
+ * sube con padding, la barra sube dos veces y queda arriba de la pantalla. Allí no se hace nada (solo pasa en pruebas con Expo Go).
+ */
+const WINDOW_RESIZES = Platform.OS === "android" && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 /**
  * Sube el contenido sobre el teclado para que la barra fija de abajo quede a la vista. Debe llenar su contenedor.
@@ -38,7 +45,7 @@ export const SoftKeyboardAvoidingView = (props: Omit<KeyboardAvoidingViewProps, 
 
 	return (
 		<View ref={ref} style={{ flex: 1 }} onLayout={() => ref.current?.measureInWindow((_x, y) => setTop(y))}>
-			<KeyboardAvoidingView {...props} behavior="padding" enabled={onScreen} keyboardVerticalOffset={top - insets.bottom} />
+			<KeyboardAvoidingView {...props} behavior="padding" enabled={onScreen && !WINDOW_RESIZES} keyboardVerticalOffset={top - insets.bottom} />
 		</View>
 	);
 };
