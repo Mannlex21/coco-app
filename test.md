@@ -1434,3 +1434,11 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] «¿Dónde se hace?»: con la calle vacía, al aceptar el pin la calle se llena sola; con otra calle escrita, pregunta «¿Cambiar la calle?» (No deja la dirección y conserva el pin).
 - [ ] Retocar calle, número o referencias después de poner el pin no lo borra; cambiar colonia, municipio o código postal sí.
 - [ ] Negocio: guardar o editar el negocio sin pin avisa «Mueve el mapa y marca el pin de tu negocio»; retocar calle o número no lo borra.
+
+## Pruebas pendientes en dispositivo (21-Dic-2026)
+
+- [ ] Perfil (cliente, negocio, repartidor, admin): encabezado sin hueco arriba, avatar con aro, punto de estado, teléfono con icono y etiqueta suave. iOS y Android.
+- [ ] Mandado: «¿Qué necesitas?» abre una hoja con una sola opción; al elegirla se cierra.
+- [ ] Nueva dirección: «Etiqueta» y «Tipo de lugar» son selectores únicos; con «Otra» pide el nombre.
+- [ ] Nueva dirección en Android: «Continuar» y «Guardar dirección» quedan sobre el teclado.
+- [ ] Repartidor aprobado sin zonas: Inicio muestra «Elige las zonas donde trabajas» y lleva a la pantalla de zonas; desaparece al agregar una.

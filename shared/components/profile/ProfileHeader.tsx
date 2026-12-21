@@ -4,10 +4,8 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	Image,
-	Platform,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppStore, useUser } from "@coco/shared/hooks";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -33,7 +31,6 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 	const statusBadge = badge ?? null;
 	const { colors } = useTheme();
 	const accent = useRoleColor();
-	const insets = useSafeAreaInsets();
 	const navigation = useNavigation<any>();
 
 	const { userData } = useUser();
@@ -65,21 +62,25 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 		return letters.toUpperCase() || "U";
 	};
 	const isBusiness = (appRole ?? user?.role) === "business";
+	// Tono suave del estado (fondo de la etiqueta); sin variante clara en la paleta, el gris de los campos.
+	const badgeTint = statusBadge
+		? { success: colors.successLight, warning: colors.warningLight, error: colors.errorLight, textSecondaryLight: colors.inputBg }[statusBadge.color]
+		: undefined;
 
 	return (
 		<View
 			style={[
 				styles.header,
 				{
-					backgroundColor: colors.backgroundLight, // ¡Ahora sí! usando backgroundLight
-					paddingTop:
-						Platform.OS === "ios" ? insets.top : insets.top - 10, // Ajuste para Android
+					backgroundColor: colors.backgroundLight,
+					// El margen superior del sistema ya lo pone la raíz de la app (SafeAreaView): no se suma aquí.
 					borderBottomColor: separatorColor,
 				},
 			]}
 		>
 			<View style={styles.profileHeaderContent}>
-				{/* Avatar */}
+				{/* Avatar con aro del color de la app y punto del estado */}
+				<View style={[styles.avatarRing, { borderColor: accent }]}>
 				<View
 					style={[
 						styles.avatarPlaceholder,
@@ -100,6 +101,10 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 						</Text>
 					)}
 				</View>
+				{statusBadge && (
+					<View style={[styles.statusDot, { backgroundColor: colors[statusBadge.color], borderColor: colors.backgroundLight }]} />
+				)}
+				</View>
 
 				{/* Información del Usuario: tocarla abre su página de información. */}
 				<TouchableOpacity
@@ -112,25 +117,28 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 					<Text style={[styles.userName, { color: textColor }]}>
 						{userData?.name || user?.name || "Usuario"}
 					</Text>
-					<Text style={[styles.userPhone, { color: subTextColor }]}>
-						{userData?.phone || user?.phone || "Sin teléfono"}
-					</Text>
+					<View style={styles.phoneRow}>
+						<Ionicons name="call-outline" size={14} color={subTextColor} />
+						<Text style={[styles.userPhone, { color: subTextColor }]}>
+							{userData?.phone || user?.phone || "Sin teléfono"}
+						</Text>
+					</View>
 
 					{/* Badge Verificado */}
 					{statusBadge && (
 						<View
 							style={[
 								styles.badge,
-								{ backgroundColor: colors[statusBadge.color] },
+								{ backgroundColor: badgeTint },
 							]}
 						>
 							<Ionicons
 								name={statusBadge.icon}
-								size={12}
-								color={colors.textOnPrimary}
+								size={14}
+								color={colors[statusBadge.color]}
 							/>
 							<Text
-								style={[styles.badgeText, { color: colors.textOnPrimary }]}
+								style={[styles.badgeText, { color: colors.textPrimaryLight }]}
 							>
 								{statusBadge.label}
 							</Text>
@@ -145,7 +153,8 @@ export const ProfileHeader = ({ badge }: { badge?: ProfileBadge | null }) => {
 const styles = StyleSheet.create({
 	header: {
 		paddingHorizontal: Spacing.md,
-		paddingBottom: Spacing.lg,
+		paddingTop: Spacing.sm,
+		paddingBottom: Spacing.md,
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
 	profileHeaderContent: {
@@ -153,6 +162,24 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		marginTop: Spacing.xs,
 	},
+	avatarRing: {
+		width: 74,
+		height: 74,
+		borderRadius: BorderRadius.full,
+		borderWidth: 2,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	statusDot: {
+		position: "absolute",
+		right: -2,
+		bottom: -2,
+		width: 20,
+		height: 20,
+		borderRadius: 10,
+		borderWidth: 3,
+	},
+	phoneRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 },
 	avatarPlaceholder: {
 		width: 64,
 		height: 64,
@@ -176,21 +203,20 @@ const styles = StyleSheet.create({
 	},
 	userPhone: {
 		fontSize: FontSize.sm,
-		marginTop: 1,
 	},
 	badge: {
 		flexDirection: "row",
 		alignItems: "center",
-		paddingVertical: 2,
+		paddingVertical: 4,
 		paddingHorizontal: Spacing.sm,
-		borderRadius: BorderRadius.sm,
+		borderRadius: BorderRadius.md,
 		marginTop: Spacing.xs,
 		alignSelf: "flex-start",
 	},
 	badgeText: {
-		fontSize: 10,
+		fontSize: 12,
 		fontWeight: FontWeight.bold,
-		marginLeft: 3,
+		marginLeft: 4,
 		textTransform: "uppercase",
 	},
 	avatarImage: {

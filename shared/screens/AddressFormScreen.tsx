@@ -1,8 +1,9 @@
-import { Chip } from "@coco/shared/components/Chip";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
+import { SingleSelectField } from "@coco/shared/components/SingleSelectField";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, BackHandler, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { Text } from "@coco/shared/components/Typography";
@@ -180,17 +181,15 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 		}
 	};
 
-	const chips = (options: string[][], value: string, onPick: (v: string) => void, icons?: typeof PRESET_ICONS) => (
-		<View style={styles.chips}>
-			{options.map(([id, text]) => (
-				<Chip key={id} label={text} icon={icons?.[id]} active={id === value} activeColor={accent} onPress={() => onPick(id)} />
-			))}
-		</View>
-	);
-
 	const labelChoice = (
 		<>
-			{chips(PRESETS.map((p) => [p, p]), preset, setPreset, PinField ? PRESET_ICONS : undefined)}
+			<SingleSelectField
+				label="Etiqueta"
+				options={PRESETS.map((p) => ({ value: p, label: p, icon: PRESET_ICONS[p] }))}
+				value={preset}
+				onChange={setPreset}
+				disabled={saving}
+			/>
 			{preset === "Otra" && (
 				<InputField
 					label="Nombre"
@@ -250,14 +249,20 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const details = !!PinField && step === "details";
 
 	return (
-		<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+		<SoftKeyboardAvoidingView style={{ flex: 1 }}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 				{details ? (
 					<>
 						<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} />
 						<Text style={[styles.address, { color: colors.textPrimaryLight }]}>{formatAddress({ ...parts, notes: "" })}</Text>
-						<Text style={[styles.heading, { color: colors.textSecondaryLight }]}>Tipo de lugar</Text>
-						{chips(PLACE_TYPES, parts.placeType, (placeType) => setParts({ ...parts, placeType }))}
+						<SingleSelectField
+							label="Tipo de lugar"
+							placeholder="Opcional"
+							options={PLACE_TYPES.map(([value, label]) => ({ value, label }))}
+							value={parts.placeType}
+							onChange={(placeType) => setParts({ ...parts, placeType })}
+							disabled={saving}
+						/>
 						<InputField
 							label="Instrucciones para el repartidor (opcional)"
 							placeholder="Ej. Portón azul, tocar el timbre"
@@ -268,7 +273,6 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 							maxLength={100}
 							editable={!saving}
 						/>
-						<Text style={[styles.heading, { color: colors.textSecondaryLight }]}>Etiqueta</Text>
 						{labelChoice}
 					</>
 				) : (
@@ -292,7 +296,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 					</>
 				),
 			)}
-		</KeyboardAvoidingView>
+		</SoftKeyboardAvoidingView>
 	);
 };
 
@@ -316,12 +320,10 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md },
-	chips: { flexDirection: "row", gap: Spacing.sm, marginBottom: Spacing.xs, marginLeft: 5 },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
 	footerRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
 	locate: { width: 48, minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	save: { flex: 1, width: "auto", maxWidth: 420 },
 	address: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold, lineHeight: 24, marginHorizontal: 5, marginTop: Spacing.md, marginBottom: Spacing.sm },
 	// Igual que las etiquetas de los campos (InputField).
-	heading: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginHorizontal: 5, marginTop: 10, marginBottom: 6 },
 });

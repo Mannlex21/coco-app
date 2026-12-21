@@ -1,6 +1,7 @@
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { OptionRow } from "@coco/shared/components/OptionRow";
 import { Chip } from "@coco/shared/components/Chip";
+import { SingleSelectField } from "@coco/shared/components/SingleSelectField";
 import { Stepper } from "@coco/shared/components/Stepper";
 import { SelectField } from "@coco/shared/components/SelectField";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
@@ -255,19 +256,15 @@ export const ErrandScreen = () => {
 				)}
 
 				<Block title="¿Qué necesitas?">
-					<View style={styles.wrap}>
-						{types!.filter((t) => t.active).map((t) => (
-							<Chip
-								key={t.id}
-								label={t.label}
-								active={t.id === type}
-								onPress={() => {
-									setType(t.id);
-									setFeeDelta(0);
-								}}
-							/>
-						))}
-					</View>
+					<SingleSelectField
+						title="¿Qué necesitas?"
+						options={types!.filter((t) => t.active).map((t) => ({ value: t.id, label: t.label }))}
+						value={type}
+						onChange={(id) => {
+							setType(id as ErrandType);
+							setFeeDelta(0);
+						}}
+					/>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						{info.description}
 					</Text>

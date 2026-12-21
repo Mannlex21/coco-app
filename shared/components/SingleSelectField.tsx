@@ -1,0 +1,78 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { OptionRow } from "@coco/shared/components/OptionRow";
+import { SelectField } from "@coco/shared/components/SelectField";
+import { Text } from "@coco/shared/components/Typography";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+
+export interface SingleSelectOption {
+	value: string;
+	label: string;
+	icon?: keyof typeof Ionicons.glyphMap;
+}
+
+interface Props {
+	label?: string;
+	title?: string;
+	placeholder?: string;
+	options: SingleSelectOption[];
+	value: string | null | undefined;
+	onChange: (value: string) => void;
+	disabled?: boolean;
+	error?: string | null;
+}
+
+/**
+ * Selector único: muestra lo elegido y, al tocarlo, abre una hoja desde abajo con la lista. Elegir una opción la aplica y
+ * cierra la hoja (sin «Listo»). Es la pareja de `MultiSelectField`; sustituye a las filas de chips cuando solo cabe una.
+ */
+export const SingleSelectField = ({ label, title, placeholder = "Selecciona una opción", options, value, onChange, disabled, error }: Props) => {
+	const { colors } = useTheme();
+	const [open, setOpen] = useState(false);
+	const chosen = options.find((o) => o.value === value);
+
+	return (
+		<View style={styles.field}>
+			<SelectField
+				label={label}
+				value={chosen?.label}
+				placeholder={placeholder}
+				disabled={disabled}
+				left={chosen?.icon ? <Ionicons name={chosen.icon} size={20} color={colors.textPrimaryLight} /> : undefined}
+				onPress={() => setOpen(true)}
+				accessibilityLabel={`${label ?? title ?? "Opción"}: ${chosen?.label ?? placeholder}`}
+				{...(error !== undefined && { error })}
+			/>
+			<AnimatedModal visible={open} onRequestClose={() => setOpen(false)} variant="sheet">
+				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title ?? label ?? placeholder}</Text>
+					<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+						{options.map((o) => (
+							<OptionRow
+								key={o.value}
+								type="radio"
+								label={o.label}
+								selected={o.value === value}
+								onPress={() => {
+									onChange(o.value);
+									setOpen(false);
+								}}
+							/>
+						))}
+					</ScrollView>
+				</View>
+			</AnimatedModal>
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	field: { marginHorizontal: 5, marginBottom: 5 },
+	sheet: { flexShrink: 1, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, padding: Spacing.lg, gap: Spacing.sm },
+	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, marginBottom: Spacing.xs },
+	body: { flexGrow: 0, flexShrink: 1 },
+	bodyContent: { gap: Spacing.sm },
+});

@@ -87,11 +87,22 @@ export const DashboardScreen = () => {
 				: noVehicles
 					? "Registra un vehículo en Perfil → Mis vehículos para ponerte En línea."
 					: null;
+	// Sin zonas donde trabajar no le llega ninguna oferta: se le avisa en Inicio hasta que agregue una.
+	const [zoneCount, setZoneCount] = useState<number | null>(null);
+	const reloadZones = useCallback(async () => {
+		if (!user?.id) return;
+		const { count, error } = await supabase
+			.from("driver_coverage")
+			.select("municipality_key", { count: "exact", head: true })
+			.eq("driver_id", user.id);
+		if (!error) setZoneCount(count ?? 0);
+	}, [supabase, user?.id]);
 	useFocusEffect(
 		useCallback(() => {
 			reloadApproval();
 			reloadVehicles().catch(() => null);
-		}, [reloadApproval, reloadVehicles]),
+			void reloadZones();
+		}, [reloadApproval, reloadVehicles, reloadZones]),
 	);
 
 	const [period, setPeriod] = useState<StatsPeriod>("today");
@@ -407,6 +418,20 @@ export const DashboardScreen = () => {
 
 	const banners = (
 		<>
+			{approval === "approved" && zoneCount === 0 && (
+				<TouchableOpacity
+					style={[styles.banner, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}
+					onPress={() => navigation.navigate("Coverage")}
+					activeOpacity={0.8}
+					accessibilityRole="button"
+				>
+					<Ionicons name="map-outline" size={22} color={colors.warning} />
+					<Text style={[styles.bannerText, { color: colors.textPrimaryLight }]}>
+						Elige las zonas donde trabajas para recibir ofertas
+					</Text>
+					<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+				</TouchableOpacity>
+			)}
 			{invitations > 0 && (
 				<TouchableOpacity
 					style={[
