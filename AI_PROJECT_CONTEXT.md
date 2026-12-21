@@ -906,3 +906,7 @@ Detalle de reglas, ajustes del administrador y ejemplos SQL en `COCO_PROJECT.md`
 - Aceptar tarjeta es opcional (`businesses.accepts_card`, `driver_payment_info.accepts_card`; interruptor en «Tarjetas y cuenta bancaria»). Migración 16600.
 - Mandados con tarjeta (`pay_errand_card`, apagado): se cobra la tarifa cuando un repartidor lo toma (15 min); sin pago no puede iniciar; el dinero de compras y la espera van en efectivo; solo se ofrece a repartidores que aceptan tarjeta; pagada la tarifa no hay contraofertas. El repartidor recibe la tarifa menos la comisión.
 - El adeudo con Coco se paga por SPEI o con tarjeta, a elección del negocio o repartidor; esa comisión la asume Coco. Admin → Cobranza puede apagar la tarjeta (`billing_card`, 16700).
+
+## Publicación en iOS (20-Dic-2026)
+
+Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el número de build de iOS es `iosBuilds.<app>` en `versions.json`. Sign in with Apple (`shared/components/AppleButton.tsx`, `shared/native/appleSignIn.ts`) y su revocación al eliminar la cuenta (función `apple-revoke`) están en las cuatro apps. `IS_EXPO_GO` se decide por el identificador del binario, no por `Constants.expoGoConfig`. Detalle y pendientes: «Publicación en iOS sin EAS» en `COCO_PROJECT.md`.

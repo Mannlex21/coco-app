@@ -1105,3 +1105,65 @@ Ningún diálogo muestra texto interno: `DialogProvider.showDialog` pasa el mens
 - **Calificaciones del repartidor (`14500`):** tarjeta en Inicio y pantalla de comentarios, anónimos para el repartidor.
 - **Avisos por app (`14000`):** cada app ve solo sus notificaciones.
 - **Interfaz:** botones centrados en todas las apps; deslizar para actualizar recarga todas las tarjetas de Inicio (negocio y repartidor); el teclado físico no agranda la barra inferior (`SoftKeyboardAvoidingView`); en teléfono, Inicio del repartidor: En línea, efectivo por entregar, calificación y lo demás.
+
+## Publicación en iOS sin EAS (20-Dic-2026)
+
+Las apps de iOS se compilan y se suben desde la Mac con `scripts/ios-release.sh`; EAS Build no interviene. Expo se usa solo para el servicio de notificaciones (ver «Notificaciones» abajo).
+
+### Identificadores y fichas
+
+| App | Bundle ID | Nombre en la ficha | Subtítulo |
+|---|---|---|---|
+| `app-client` | `com.mannlex21.cocoapp.client` | Coco Pedidos | Tiendas, comida y mandados |
+| `app-business` | `com.mannlex21.cocoapp.business` | Coco Negocios | Tu negocio, más pedidos |
+| `app-driver` | `com.mannlex21.cocoapp.driver` | Coco Reparto | Reparte y gana a tu ritmo |
+| `app-admin` | `com.mannlex21.cocoapp.admin` | Coco Admin | Panel de administración |
+
+- Team ID de Apple: `373Z6V5BM8`. El bundle ID de iOS **no admite `_`** (el de Android sí), por eso difiere del paquete de Android.
+- El nombre bajo el icono sale de `app.json` y es independiente del nombre de la ficha. El nombre y el subtítulo de la ficha solo se cambian al enviar una versión nueva; el bundle ID y el SKU no se pueden cambiar tras el primer build.
+- **Admin** va solo por TestFlight (no se envía a revisión). Cliente, Negocios y Repartidor se publican en la tienda.
+- Palabras clave sugeridas (≤ 100 caracteres): `comida,farmacia,abarrotes,panaderia,antojitos,domicilio,envios,fletes,delivery,citas,tuxpan,nayarit` (repartidor: `repartidor,entregas,mandados,moto,trabajo,ingresos,envios,delivery,tuxpan,nayarit`).
+
+### Subir una actualización
+
+```bash
+cd ~/Documents/Develop/Coco/coco-app
+APPLE_TEAM_ID=373Z6V5BM8 scripts/ios-release.sh <client|business|driver|admin> [--no-upload]
+git commit versions.json     # el script sube iosBuilds.<app> en cada corrida
+```
+
+El script regenera `ios/` con `expo prebuild --clean` (carpeta ignorada por git), archiva en Release y sube a App Store Connect. `--no-upload` solo genera el `.ipa` en `app-<app>/ios/build/release/export`. Para varias apps seguidas (no en paralelo: saturan la Mac y se pisan en `versions.json`): `for app in business driver admin; do APPLE_TEAM_ID=373Z6V5BM8 scripts/ios-release.sh $app || break; done`. Con `caffeinate -i` delante si la Mac puede suspenderse.
+
+- **Número de build:** `iosBuilds.<app>` en `versions.json` (lo lee `app.config.js` → `ios.buildNumber`). Es independiente de `builds.<app>`, que es el `versionCode` de Android.
+- **Versión visible:** `version` en `versions.json`, a mano. Apple exige una versión nueva cuando ya hay una publicada; un build con versión igual solo necesita un número de build mayor.
+- **TestFlight:** el build procesado llega solo a los grupos con distribución automática (Equipo y Clientes en Coco Pedidos). Los testers internos deben ser usuarios del equipo (Users and Access); para otras personas, un grupo externo (el primer build pasa por una revisión corta). Los builds caducan a los 90 días.
+- **Tienda:** en App Store Connect se crea la versión, se elige el build de TestFlight y se envía con **Add for Review**.
+- **No hay actualizaciones al aire** (no se usa `expo-updates`): todo cambio de código necesita build nuevo y, para la tienda, revisión. Las migraciones y funciones de Supabase se aplican al instante: no rompas lo que espera la versión que sigue instalada.
+- Los avisos «Upload Symbols Failed» de dSYM (Mapbox, React, Hermes) son inofensivos: solo restan detalle a los reportes de fallos.
+
+### Sign in with Apple
+
+- El botón oficial (`shared/components/AppleButton.tsx`, solo iOS) pide el token con *nonce* (`shared/native/appleSignIn.ts`) y entra con `supabase.auth.signInWithIdToken`. Se oculta en Expo Go. App Store lo exige porque se ofrece Google (regla 4.8).
+- Supabase → Authentication → Providers → Apple: activo, con los cuatro bundle ID en «Client IDs». El flujo nativo no necesita la clave secreta.
+- Apple da el nombre **solo la primera vez** y fuera del token: `useSessionBootstrap` lo guarda en `users.name` al crear la cuenta (`takeAppleName`).
+- Un correo con cuenta de contraseña no se vincula a Apple (trigger `block_cross_method_identity`, migración `11900`).
+- **Eliminar la cuenta** (regla 5.1.1(v)): en iPhone la app pide a Apple un código nuevo y la función `apple-revoke` lo canjea y revoca el acceso (`useUser.deleteAccount`). Si Apple falla, la cuenta se elimina igual y el error queda en el registro de la función. Si la persona cierra la hoja de Apple, no se elimina.
+- La llave de Sign in with Apple (Key ID `VZMQ93F2B6`, primaria `com.mannlex21.cocoapp.client`) cubre las cuatro apps porque los demás App ID están **agrupados** con el de cliente (Identifiers → Sign in with Apple → Edit). Secretos en Supabase: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (contenido del `.p8`). Desplegar con `npx supabase functions deploy apple-revoke` (con verificación de JWT).
+- Los `.p8` viven **fuera del repo** (`Coco/keys/`, y `*.p8` está en `.gitignore`). Apple los entrega una sola vez: conservar respaldo.
+
+### Notificaciones en iOS
+
+Las push pasan por el servicio de Expo (`send-push` → `exp.host`). Hace falta una llave APNs por app cargada en la cuenta de Expo (`npx eas-cli credentials --platform ios`, perfil *production*): es el servicio de notificaciones, no EAS Build. Apple permite solo **2 llaves APNs** por cuenta: las otras apps reutilizan la que ya existe («Use an existing push key»). La llave se crea con *Environment* **Sandbox & Production** y *Team Scoped (All Topics)*; no se puede cambiar después. Los builds de TestFlight y de la tienda usan APNs de producción.
+
+### Configuración de iOS (en `app.json` de cada app)
+
+- Permisos en español; sin micrófono ni sensor de movimiento (nadie graba audio), sin iPad (`supportsTablet: false`), `usesNonExemptEncryption: false`, `CFBundleDevelopmentRegion: es` (para que el botón de Apple salga en español).
+- **Repartidor:** `isIosBackgroundLocationEnabled` (modo `location`) y `showsBackgroundLocationIndicator` en `locationTask.ts`. Funciona con el permiso «al usar la app»; hay que probarlo en un iPhone con la app minimizada.
+- `IS_EXPO_GO` (`shared/native/expoGo.ts`) se decide por el identificador del binario (`host.exp.exponent`). `Constants.expoGoConfig` **no** sirve: el servidor de desarrollo lo manda también a un build propio.
+
+### Pendiente antes de enviar a revisión
+
+- **URL pública del aviso de privacidad** por app (los textos están en `shared/screens/legalTexts.ts`; la idea es publicarlos con GitHub Pages desde `docs/`).
+- Capturas de iPhone de 6.9", descripción, categoría, clasificación por edad, URL de soporte y cuestionario de privacidad.
+- **Cuenta de prueba para el revisor:** el revisor probablemente esté fuera de la zona de servicio. La cuenta debe tener una dirección dentro de la zona y negocios visibles, y las notas de revisión deben explicarlo.
+- Probar en TestFlight: Sign in with Apple, eliminar cuenta (la app debe desaparecer de Ajustes → Apple ID → Iniciar sesión con Apple), mapa, fotos, push y, en repartidor, ubicación con la app minimizada.

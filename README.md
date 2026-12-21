@@ -99,3 +99,4 @@ Pendiente:
 - [`AI_PROJECT_CONTEXT.md`](./AI_PROJECT_CONTEXT.md): arquitectura, convenciones y estado reales. Fuente de verdad técnica.
 - [`COCO_PROJECT.md`](./COCO_PROJECT.md): visión de producto, modelo de negocio, diseño.
   Donde difiere del código (Firebase vs Supabase), manda el código: el backend es solo Supabase.
+- Publicar o actualizar en iOS (TestFlight / App Store) sin EAS: `scripts/ios-release.sh <client|business|driver|admin>`; el procedimiento completo está en la sección «Publicación en iOS sin EAS» de `COCO_PROJECT.md`.
