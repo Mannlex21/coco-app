@@ -1463,4 +1463,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Detalle de pedido (cliente, negocio, repartidor, mandados), teléfono y tablet: recorrido como stepper, tarjetas sin fondo distinto, tablet en dos columnas, título en el header en teléfono.
 - [ ] Botones Cómo llegar (azul) / Llamar (naranja) / WhatsApp (verde): siempre en una línea y del mismo alto; en pantallas chicas solo ícono.
 - [ ] Barra de abajo del detalle: monto + botón en una fila; con «Más opciones» los tres juntos si caben, si no el monto sube arriba.
-- [ ] Detalle de pedido (negocio y repartidor): la tarjeta del negocio con logo y nombre arriba del recorrido, igual que en el carrito.
+- [ ] Detalle de pedido, tarjetas de contacto: cliente ve negocio y repartidor (llamar/WhatsApp, el repartidor desde que lo asignan, también en historial); negocio ve cliente (3 botones, solo en curso) y repartidor (desde que acepta, también en historial) y su propia tarjeta sin botones; repartidor ve negocio (siempre) y cliente (desde que acepta, solo en curso). El recorrido ya no trae botones.

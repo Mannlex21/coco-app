@@ -5,7 +5,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
-interface Props {
+export interface ContactButtonsProps {
 	/** Cada botón aparece solo si trae su acción. */
 	onRoute?: () => void;
 	onCall?: () => void;
@@ -21,7 +21,7 @@ const PAD_X = Spacing.sm;
  * Los colores son los mismos en todas las apps: no cambian con el rol. Si el ícono y el texto caben en una línea se muestran
  * juntos; si no (pantalla chica), queda solo el ícono para no crecer a lo alto.
  */
-export const ContactButtons = ({ onRoute, onCall, onWhatsapp, disabled }: Props) => {
+export const ContactButtons = ({ onRoute, onCall, onWhatsapp, disabled }: ContactButtonsProps) => {
 	const { colors } = useTheme();
 	const [rowWidth, setRowWidth] = useState(0);
 	const [textWidth, setTextWidth] = useState(0);

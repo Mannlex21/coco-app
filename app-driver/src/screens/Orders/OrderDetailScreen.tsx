@@ -450,7 +450,35 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					<OrderTrackingMap driverId={order.driverId} stops={trip?.stops} orderId={order.id} />
 				)}
 				{errand && mine && order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
-				{!errand && <BusinessIdentityCard logoUrl={order.businessLogoUrl} name={order.businessName} subtitle="Negocio" />}
+				{/* Negocio: siempre; cliente: desde que acepto y solo mientras dura el pedido. */}
+				{!errand && (
+					<BusinessIdentityCard
+						logoUrl={order.businessLogoUrl}
+						name={order.businessName}
+						subtitle="Negocio"
+						contact={{
+							onRoute: order.businessAddress || order.businessLocation ? () => setRouteTo(businessTarget) : undefined,
+							onCall: order.businessPhone ? () => call(order.businessPhone) : undefined,
+							onWhatsapp: order.businessPhone ? () => chat(order.businessPhone) : undefined,
+						}}
+					/>
+				)}
+				{!errand && mine && (
+					<BusinessIdentityCard
+						icon="person"
+						name={order.clientName}
+						subtitle="Cliente"
+						contact={
+							inFlight
+								? {
+										onRoute: () => setRouteTo(clientTarget),
+										onCall: order.clientPhone ? () => call(order.clientPhone) : undefined,
+										onWhatsapp: order.clientPhone ? () => chat(order.clientPhone) : undefined,
+									}
+								: undefined
+						}
+					/>
+				)}
 				{!errand && (
 					<RouteCard
 						steps={[
@@ -464,7 +492,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							{
 								key: "delivery",
 								label: "Entregar a",
-								name: mine ? order.clientName : undefined,
 								// Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa.
 								address: mine ? order.deliveryAddress : order.deliveryArea || "—",
 								extra: mine ? (
@@ -477,20 +504,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								done: order.status === "delivered",
 							},
 						]}
-						contacts={{
-							pickup: {
-								onRoute: order.businessAddress || order.businessLocation ? () => setRouteTo(businessTarget) : undefined,
-								onCall: order.businessPhone ? () => call(order.businessPhone) : undefined,
-								onWhatsapp: order.businessPhone ? () => chat(order.businessPhone) : undefined,
-							},
-							delivery: mine
-								? {
-										onRoute: () => setRouteTo(clientTarget),
-										onCall: order.clientPhone ? () => call(order.clientPhone) : undefined,
-										onWhatsapp: order.clientPhone ? () => chat(order.clientPhone) : undefined,
-									}
-								: undefined,
-						}}
 					>
 						{mine && !!order.driverId && showsLiveRoute(order, "driver") && (
 							<OrderTrackingMap driverId={order.driverId} stops={orderRouteStops(order, "driver", order.businessLocation)} />
@@ -500,52 +513,34 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						)}
 					</RouteCard>
 				)}
-				{errand && (
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
-						]}
+				{errand && mine && (
+					<BusinessIdentityCard
+						icon="person"
+						name={order.clientName}
+						subtitle="Cliente"
+						contact={
+							inFlight
+								? {
+										onRoute: () => setRouteTo(clientTarget),
+										onCall: order.clientPhone ? () => call(order.clientPhone) : undefined,
+										onWhatsapp: order.clientPhone ? () => chat(order.clientPhone) : undefined,
+									}
+								: undefined
+						}
 					>
-						{errand ? "CLIENTE" : "ENTREGAR A"}
-					</Text>
-					{mine && (
-						<Text
-							style={[
-								styles.strong,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
-							{order.clientName}
+						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
+						<DistanceText km={fromClient} state={locState} hasTarget={isValidGeo(order.deliveryLocation)} />
+					</BusinessIdentityCard>
+				)}
+				{errand && !mine && (
+					<Card colors={colors}>
+						<Text style={[styles.cardTitle, { color: colors.textSecondaryLight }]}>CLIENTE</Text>
+						{/* Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa. */}
+						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryArea || "—"}</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+							La dirección exacta y los datos del cliente se muestran cuando aceptas el pedido.
 						</Text>
-					)}
-					{/* Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa. */}
-					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
-						{mine ? order.deliveryAddress : order.deliveryArea || "—"}
-					</Text>
-					{mine && (
-						<>
-							<DistanceText km={fromClient} state={locState} hasTarget={isValidGeo(order.deliveryLocation)} />
-							<ContactButtons
-								onRoute={() => setRouteTo(clientTarget)}
-								onCall={order.clientPhone ? () => call(order.clientPhone) : undefined}
-								onWhatsapp={order.clientPhone ? () => chat(order.clientPhone) : undefined}
-							/>
-						</>
-					)}
-					{!mine && (
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontSize: FontSize.xs,
-							}}
-						>
-							La dirección exacta y los datos del cliente se muestran
-							cuando aceptas el pedido.
-						</Text>
-					)}
-				</Card>
+					</Card>
 				)}
 
 				</>}

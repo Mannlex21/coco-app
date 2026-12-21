@@ -1,3 +1,4 @@
+import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
 import { PaymentSummaryCard } from "@coco/shared/components/order/PaymentSummaryCard";
@@ -18,7 +19,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
-import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
@@ -68,7 +68,7 @@ export const OrderDetailScreen = () => {
 			{/* Con el pedido cargado, el encabezado lo dibuja Body: ahí vive la bandera de reporte. */}
 			{!order && <ScreenHeader title="Pedido" onBack={() => navigation.goBack()} />}
 			{order ? (
-				<Body order={order} bizName={biz?.name} bizPhone={biz?.phone} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
+				<Body order={order} bizName={biz?.name} bizPhone={biz?.phone} bizLogo={biz?.logoUrl} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
 			) : (
 				<Text style={{ color: colors.textSecondaryLight, textAlign: "center", padding: Spacing.xl }}>Cargando pedido…</Text>
 			)}
@@ -80,12 +80,13 @@ interface BodyProps {
 	order: Order;
 	bizName?: string;
 	bizPhone?: string;
+	bizLogo?: string;
 	timezone?: string;
 	refundDays?: number;
 	driver?: { name: string; phone: string };
 }
 
-const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyProps) => {
+const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver }: BodyProps) => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
@@ -309,7 +310,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.xl * 2 }}
 		>
 			<View style={{ gap: Spacing.xs }}>
-				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{isErrand ? errandLabel(order.errandType) : (bizName ?? "Negocio")}</Text>
+				{isErrand && <Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{errandLabel(order.errandType)}</Text>}
 				<OrderStatusBadge order={order} />
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 					{formatDateTime(order.createdAt)}
@@ -436,6 +437,30 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 
 			<OrderColumns
 				left={<>
+			{!isErrand && (
+				<BusinessIdentityCard
+					logoUrl={bizLogo}
+					name={bizName ?? "Negocio"}
+					subtitle="Negocio"
+					contact={{ onCall: () => call(bizPhone), onWhatsapp: () => whatsapp(bizPhone), disabled: !bizPhone }}
+				>
+					{!!order.cancelRequestedAt && order.status !== "cancelled" && order.status !== "delivered" && (
+						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>Esperando que el negocio confirme la cancelación.</Text>
+					)}
+					{!isService && open && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Para cambiar tu pedido, comunícate con el negocio.</Text>
+					)}
+				</BusinessIdentityCard>
+			)}
+			{/* Con repartidor asignado, y hasta el historial. */}
+			{!!driver && (
+				<BusinessIdentityCard
+					icon="person"
+					name={driver.name}
+					subtitle="Tu repartidor"
+					contact={{ onCall: () => call(driver.phone), onWhatsapp: () => whatsapp(driver.phone), disabled: !driver.phone }}
+				/>
+			)}
 			{!isErrand && (showRoute ? (
 				<RouteCard
 					steps={[
@@ -445,13 +470,8 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 							label: "Entregar en",
 							address: order.deliveryAddress,
 							done: order.status === "delivered",
-							extra: driver ? <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Tu repartidor: {driver.name}</Text> : undefined,
 						},
 					]}
-					contacts={{
-						business: { onCall: () => call(bizPhone), onWhatsapp: () => whatsapp(bizPhone), disabled: !bizPhone },
-						delivery: driver ? { onCall: () => call(driver.phone), onWhatsapp: () => whatsapp(driver.phone), disabled: !driver.phone } : undefined,
-					}}
 				>
 					{!!order.driverId && showsLiveRoute(order, "client") && <OrderTrackingMap driverId={order.driverId} stops={orderRouteStops(order, "client", null)} />}
 					{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
@@ -497,13 +517,6 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						{isErrand ? "El código está liberado: el repartidor ya puede entregar sin pedirlo." : "El negocio liberó el código: el repartidor ya puede entregarte el pedido sin pedírtelo."}
 					</Text>
-				</Section>
-			)}
-
-			{driver && !showRoute && (
-				<Section title="Tu repartidor">
-					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{driver.name}</Text>
-					<ContactButtons onCall={() => call(driver.phone)} onWhatsapp={() => whatsapp(driver.phone)} disabled={!driver.phone} />
 				</Section>
 			)}
 
@@ -637,19 +650,6 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 						{!!order.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Notas: {order.notes}</Text>}
 					</PaymentSummaryCard>
 				</>
-			)}
-			{!isErrand && !showRoute && (
-			<Section title="Contactar al negocio">
-				<ContactButtons onCall={() => call(bizPhone)} onWhatsapp={() => whatsapp(bizPhone)} disabled={!bizPhone} />
-				{!!order.cancelRequestedAt && order.status !== "cancelled" && order.status !== "delivered" && (
-					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>Esperando que el negocio confirme la cancelación.</Text>
-				)}
-				{!isService && open && (
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Para cambiar tu pedido, comunícate con el negocio.
-					</Text>
-				)}
-			</Section>
 			)}
 
 				</>}
