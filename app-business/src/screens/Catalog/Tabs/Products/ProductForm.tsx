@@ -6,6 +6,7 @@ import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
+import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 import { countOf } from "@coco/shared/utils/plural";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useEffect, useState } from "react";
@@ -381,9 +382,7 @@ export const ProductForm = () => {
 				</FormBlock>
 
 				<FormBlock weight={formData.kind === "service" ? 3.5 : 2.6}>
-				<Text style={[styles.fieldLabel, { color: subTextColor }]}>
-					Tipo de precio
-				</Text>
+				<FormGroupLabel style={{ marginHorizontal: 5, marginTop: 10, marginBottom: 8 }}>Tipo de precio</FormGroupLabel>
 				<View style={styles.chips}>
 					{choice("Precio fijo", formData.priceType === "fixed", () =>
 						setFormData({ ...formData, priceType: "fixed" }),

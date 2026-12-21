@@ -23,6 +23,7 @@ import {
 } from "@coco/shared/components";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
+import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 
 export const CrossSellItemsConfig = () => {
 	const navigation = useNavigation<any>();
@@ -125,14 +126,9 @@ export const CrossSellItemsConfig = () => {
 
 				{/* Dropdown de productos */}
 				<View style={styles.inputContainer}>
-					<Text
-						style={[
-							styles.label,
-							{ color: colors.textSecondaryLight },
-						]}
-					>
+					<FormGroupLabel style={{ marginBottom: 8, marginTop: 10 }}>
 						Producto Sugerido
-					</Text>
+					</FormGroupLabel>
 					{isEditing ? (
 						<Text style={[styles.priceText, { color: colors.textPrimaryLight }]}>
 							{selectedProductInfo?.name ?? editingItem.name}

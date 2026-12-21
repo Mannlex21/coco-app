@@ -26,6 +26,7 @@ import { User } from "@coco/shared/core/entities";
 import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { ScreenHeader, InputField, FloatingSaveButton, useSaveButtonClearance } from "@coco/shared/components";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 
 export const UserSetupScreen = () => {
 	const { user } = useAppStore();
@@ -234,9 +235,7 @@ export const UserSetupScreen = () => {
 
 	const renderSecurity = () => (
 		<>
-			<Text style={[styles.sectionTitle, { color: textColor }]}>
-				Inicio de sesión
-			</Text>
+			<FormSection title="Inicio de sesión" style={{ marginBottom: Spacing.sm }} />
 			<SettingRow
 				title="Contraseña"
 				description="Cambia la contraseña con la que inicias sesión."
@@ -248,9 +247,7 @@ export const UserSetupScreen = () => {
 
 	const renderPrivacy = () => (
 		<>
-			<Text style={[styles.sectionTitle, { color: textColor }]}>
-				Tus datos
-			</Text>
+			<FormSection title="Tus datos" style={{ marginBottom: Spacing.sm }} />
 			<SettingRow
 				title="Eliminar mi cuenta"
 				description="Borra tu cuenta y tu información de forma permanente."

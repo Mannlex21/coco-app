@@ -40,3 +40,4 @@ export * from "@coco/shared/components/MultiSelectField";
 export * from "@coco/shared/components/AlphabeticalList";
 export * from "@coco/shared/components/FilterButton";
 export * from "@coco/shared/components/CatalogCard";
+export * from "@coco/shared/components/FormHeadings";

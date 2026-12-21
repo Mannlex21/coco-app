@@ -32,6 +32,7 @@ import {
 	VisualizationPicker,
 } from "@coco/shared/components";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
+import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 
 interface RouteParams {
@@ -308,14 +309,9 @@ export const CrossSellAssociation = () => {
 
 				<FormBlock>
 				<View style={styles.inputContainer}>
-					<Text
-						style={[
-							styles.label,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
+					<FormGroupLabel style={{ marginBottom: 8 }}>
 						Producto Base
-					</Text>
+					</FormGroupLabel>
 					<View
 						style={[
 							styles.readOnlyBox,
