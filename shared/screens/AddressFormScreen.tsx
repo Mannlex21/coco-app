@@ -31,7 +31,8 @@ const PLACE_TYPES = [
 	["other", "Otro"],
 ];
 /** Lo que define dónde queda: si cambia, el punto marcado en el mapa ya no vale. */
-const placeOf = (p: AddressParts) => [p.state, p.municipality, p.postalCode, p.locality, p.street, p.extNumber].join("|");
+// Lo que fija el punto en el mapa: retocar calle o número no lo borra.
+const placeOf = (p: AddressParts) => [p.state, p.municipality, p.postalCode, p.locality].join("|");
 
 interface EditorProps {
 	editing?: SavedAddress;

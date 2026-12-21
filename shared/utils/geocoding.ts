@@ -22,3 +22,18 @@ export const findAddress = async (
 	const [lng, lat] = feature.geometry.coordinates;
 	return { location: { lat, lng }, isAddress: feature.properties.feature_type === "address" };
 };
+
+/**
+ * Calle del punto marcado, para quien no recuerda su dirección. Búsqueda temporal (gratis hasta el tope mensual): solo
+ * se ofrece a la persona, que decide si la usa; nunca se guarda sola. Sin calle cercana devuelve null.
+ */
+export const streetAt = async (at: GeoLocation, { signal }: { signal?: AbortSignal } = {}): Promise<string | null> => {
+	const res = await fetch(
+		`https://api.mapbox.com/search/geocode/v6/reverse?longitude=${at.lng}&latitude=${at.lat}&country=mx&language=es&types=street&limit=1&access_token=${MAPBOX_TOKEN}`,
+		{ signal },
+	);
+	if (!res.ok) throw new Error(`El buscador respondió ${res.status}`);
+	const name = (await res.json()).features?.[0]?.properties?.name;
+	// Los campos de calle de Coco no llevan el «Calle» del frente.
+	return typeof name === "string" && name.trim() ? name.trim().replace(/^calle\s+/i, "") : null;
+};
