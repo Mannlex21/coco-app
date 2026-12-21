@@ -1,7 +1,8 @@
 import { OptionRow } from "@coco/shared/components/OptionRow";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { Chip } from "@coco/shared/components/Chip";
 import { FieldError } from "@coco/shared/components/FieldError";
-import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ActivityIndicator, Animated, Image, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useRef, useState, type ComponentRef, type ReactNode, useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -183,10 +184,7 @@ export const ProductDetailView = ({
 	};
 
 	return (
-		<KeyboardAvoidingView
-			style={{ flex: 1, backgroundColor: colors.backgroundLight }}
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
-		>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<View style={{ flex: 1 }}>
 			<StorefrontStickyBar
 				name={product.name}
@@ -425,7 +423,7 @@ export const ProductDetailView = ({
 			</View>
 			{footer}
 			{viewing !== null && <ImageViewer images={images} start={viewing} onClose={() => setViewing(null)} />}
-		</KeyboardAvoidingView>
+		</SoftKeyboardAvoidingView>
 	);
 };
 
