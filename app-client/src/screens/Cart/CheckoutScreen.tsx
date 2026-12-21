@@ -590,7 +590,7 @@ const Block = ({ title, card, children }: { title: string; card?: boolean; child
 
 const styles = StyleSheet.create({
 	block: { gap: Spacing.sm },
-	card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: BorderRadius.lg, padding: Spacing.md },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md },
 	routeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	routeBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
 	flex: { flex: 1 },

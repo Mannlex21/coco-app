@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
 		borderRadius: BorderRadius.lg,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 	},
 	text: { flex: 1 },
 	title: { fontSize: FontSize.md, fontWeight: FontWeight.bold },

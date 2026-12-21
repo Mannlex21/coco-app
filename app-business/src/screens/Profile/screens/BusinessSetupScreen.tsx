@@ -909,7 +909,7 @@ const styles = StyleSheet.create({
 		marginVertical: 5,
 	},
 	// Bloque encerrado con título: separa temas distintos para que un texto de ayuda no parezca del campo de abajo.
-	section: { marginTop: Spacing.lg, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md, gap: Spacing.sm },
+	section: { marginTop: Spacing.lg, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.lg, gap: Spacing.sm },
 	sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	// Ayuda de un campo: pegada a él, más chica y con aire.
 	hint: { fontSize: FontSize.sm, lineHeight: 19, marginTop: 6 },

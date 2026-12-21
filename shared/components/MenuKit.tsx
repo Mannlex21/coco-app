@@ -65,7 +65,7 @@ export const MenuRow = ({ title, subtitle, leading, right, onPress, last, titleC
 };
 
 const styles = StyleSheet.create({
-	card: { borderWidth: 1, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, paddingVertical: 0, gap: 0 },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing.md, paddingVertical: 0, gap: 0 },
 	sectionTitle: {
 		fontSize: FontSize.sm,
 		fontWeight: FontWeight.bold,

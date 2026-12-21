@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
 	title: { flex: 1, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	scroll: { flexGrow: 0, flexShrink: 1 },
 	items: { gap: Spacing.sm },
-	item: { flexDirection: "row", alignItems: "center", gap: Spacing.md, borderWidth: StyleSheet.hairlineWidth, borderRadius: BorderRadius.lg, padding: Spacing.md },
+	item: { flexDirection: "row", alignItems: "center", gap: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md },
 	number: { width: 24, height: 24, borderRadius: BorderRadius.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 	numberText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 	itemText: { flex: 1, fontSize: FontSize.md },

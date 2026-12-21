@@ -124,7 +124,7 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 };
 
 const styles = StyleSheet.create({
-	card: { borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+	card: { borderRadius: BorderRadius.lg, borderWidth: 1, overflow: "hidden" },
 	list: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md },
 	cover: { width: "100%", aspectRatio: 16 / 9 },
 	listLogo: { width: 88, height: 88, borderRadius: BorderRadius.md },

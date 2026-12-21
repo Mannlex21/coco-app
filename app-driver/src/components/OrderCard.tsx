@@ -167,7 +167,7 @@ export const OrderCard = ({ order, onPress }: Props) => {
 const styles = StyleSheet.create({
 	card: {
 		borderRadius: BorderRadius.lg,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 		padding: Spacing.md,
 		gap: Spacing.xs,
 	},

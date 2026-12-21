@@ -119,7 +119,7 @@ export const ProductTile = ({ product, blocked, quantity = 0, onOpen, onAdd, onS
 };
 
 const styles = StyleSheet.create({
-	tile: { flex: 1, borderWidth: StyleSheet.hairlineWidth, borderRadius: BorderRadius.lg, overflow: "hidden" },
+	tile: { flex: 1, borderWidth: 1, borderRadius: BorderRadius.lg, overflow: "hidden" },
 	imageBox: { width: "100%", aspectRatio: 1, overflow: "hidden" },
 	imageBig: { aspectRatio: 16 / 10 },
 	image: { width: "100%", height: "100%" },

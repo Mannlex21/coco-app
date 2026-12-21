@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 	},
 	bannerTitle: {
 		fontSize: FontSize.md,
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
 		justifyContent: "space-between",
 		alignItems: "center",
 		marginBottom: Spacing.md,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 	},
 	cardLabel: {
 		fontSize: FontSize.xs,

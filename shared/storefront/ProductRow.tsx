@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
 		marginVertical: Spacing.xs,
 		padding: Spacing.md,
 		height: ROW_HEIGHT,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 		borderRadius: BorderRadius.lg,
 	},
 	inCell: { marginHorizontal: 0, marginVertical: 0 },

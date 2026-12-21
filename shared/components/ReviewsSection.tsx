@@ -97,6 +97,6 @@ const styles = StyleSheet.create({
 	barRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
 	track: { flex: 1, height: 6, borderRadius: 3, overflow: "hidden" },
 	fill: { height: 6, borderRadius: 3 },
-	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.xs },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.xs },
 	title: { fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

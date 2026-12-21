@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
 		flex: 0.48,
 		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 	},
 	// Tarjeta pequeña: solo el «>», centrado a lo alto en el borde derecho.
 	chevron: { position: "absolute", top: 0, bottom: 0, right: Spacing.sm, justifyContent: "center" },
