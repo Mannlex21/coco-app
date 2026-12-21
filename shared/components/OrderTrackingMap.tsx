@@ -11,6 +11,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { GeoLocation, RouteSnapshot } from "@coco/shared/core/entities";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { useRoadRoute } from "@coco/shared/hooks/useRoadRoute";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { MAPBOX_TOKEN } from "@coco/shared/utils/geocoding";
@@ -253,7 +254,8 @@ const TrackingView = ({ driver, trail, stale, history, pickup, destination, stop
 	const paper = colors.backgroundLight;
 	// La parada que sigue (la primera sin hacer) lleva el borde grueso; la línea punteada une las paradas en orden.
 	const next = route.find((r) => !r.done);
-	const plan = route.map((r) => [r.at.lng, r.at.lat]);
+	// Línea por calles entre las paradas; mientras llega, o si falla, la recta. En el historial no se pide (el recorrido ya es real).
+	const plan = useRoadRoute(route.map((r): Coordinate => [r.at.lng, r.at.lat]), !history);
 	const marker = (at: Partial<GeoLocation> | null | undefined, icon: React.ReactNode, fill: string) =>
 		isValidGeo(at) && (
 			<MarkerView coordinate={[at.lng, at.lat]} allowOverlap>

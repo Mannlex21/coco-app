@@ -911,3 +911,5 @@ Detalle de reglas, ajustes del administrador y ejemplos SQL en `COCO_PROJECT.md`
 ## Publicación en iOS (20-Dic-2026)
 
 Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el número de build de iOS es `iosBuilds.<app>` en `versions.json`. Sign in with Apple (`shared/components/AppleButton.tsx`, `shared/native/appleSignIn.ts`) y su revocación al eliminar la cuenta (función `apple-revoke`) están en las cuatro apps. `IS_EXPO_GO` se decide por el identificador del binario, no por `Constants.expoGoConfig`. Detalle y pendientes: «Publicación en iOS sin EAS» en `COCO_PROJECT.md`.
+
+**Ruta por calles del mapa (21-Dic-2026):** `shared/utils/routing.ts` pide la ruta al OSRM público (gratis, sin garantía, uso ligero) y `useRoadRoute` la dibuja entre las paradas; si falla queda la línea recta y la ruta se guarda en memoria por sesión. Para pasar a Mapbox Directions: `EXPO_PUBLIC_ROUTING_PROVIDER=mapbox` en los `.env` y compilar (cuenta contra la cuota de Mapbox). Otro servicio es un `RouteProvider` más en ese archivo.
