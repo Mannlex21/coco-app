@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from "@coco/shared/hooks/useDebouncedSearch";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React, { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
@@ -33,6 +34,7 @@ export const useProductsTab = () => {
 	const handleSearch = () => {
 		fetchProducts(searchTerm);
 	};
+	useDebouncedSearch(searchTerm, handleSearch);
 
 	const handleClearSearch = () => {
 		setSearchTerm("");

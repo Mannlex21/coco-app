@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from "@coco/shared/hooks/useDebouncedSearch";
 import { SelectionMark } from "@coco/shared/components/OptionRow";
 import React, { useState, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,6 +42,7 @@ export const SectionPicker = () => {
 	const handleSearch = () => {
 		fetch(searchTerm);
 	};
+	useDebouncedSearch(searchTerm, handleSearch);
 
 	const toggleSectionSelection = (sectionId: string) => {
 		const isSelected = selectedSectionIds?.includes(sectionId);
