@@ -4587,6 +4587,10 @@ export type Database = {
         Args: { p_lat: number; p_lng: number }
         Returns: boolean
       }
+      client_release_errand_pin: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       driver_report_pin_problem: {
         Args: { p_note: string; p_order: string }
         Returns: undefined

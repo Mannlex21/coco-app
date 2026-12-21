@@ -87,7 +87,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const navigation = useNavigation<any>();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
-	const { cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, cancelErrand, cancelOrder, reportErrand, respondCounteroffer } = useClientActions();
+	const { cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, releaseErrandPin, cancelErrand, cancelOrder, reportErrand, respondCounteroffer } = useClientActions();
 	const isErrand = order.kind === "errand";
 	const searching = isErrand && order.status === "accepted" && !order.driverId;
 	const { offers } = useCounteroffers(order.id, searching);
@@ -168,6 +168,17 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			confirmText: "Sí, cancelar",
 			cancelText: "No",
 			onConfirm: () => setModal("cancelErrand"),
+		});
+
+	const confirmReleasePin = () =>
+		showDialog({
+			title: "Liberar código",
+			message: "El repartidor podrá entregar sin pedir el código. Libéralo solo si ya recibiste todo o quien recibe no puede dártelo.",
+			type: "options",
+			intent: "warning",
+			confirmText: "Liberar",
+			cancelText: "Cancelar",
+			onConfirm: () => run(() => releaseErrandPin(order.id), "No se pudo liberar"),
 		});
 
 	const doCancel = (reason: string) =>
@@ -442,16 +453,23 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					<Text style={[styles.pin, { color: colors.clientBg }]}>{pin ?? "····"}</Text>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						{isErrand
-							? "Es la clave de la entrega: quien reciba se la da al repartidor. Si recibe otra persona, compártesela por WhatsApp. No lo hagas antes."
+							? "Es la clave de la entrega: quien reciba se la da al repartidor. Si recibe otra persona, compártesela por WhatsApp. Si nadie puede dársela, libéralo desde aquí. No lo hagas antes."
 							: "Si el repartidor te lo pide al entregar, dáselo. No lo compartas antes."}
 					</Text>
 					{isErrand && !!pin && (
-						<SecondaryButton
-							title="Compartir por WhatsApp"
-							onPress={() =>
-								void Share.share({ message: `El código de entrega de tu mandado Coco es ${pin}. Dáselo al repartidor cuando llegue.` })
-							}
-						/>
+						<View style={{ flexDirection: "row", gap: Spacing.sm }}>
+							<View style={{ flex: 1 }}>
+								<SecondaryButton title="Liberar código" onPress={confirmReleasePin} />
+							</View>
+							<View style={{ flex: 1 }}>
+								<SecondaryButton
+									title="Compartir"
+									onPress={() =>
+										void Share.share({ message: `El código de entrega de tu mandado Coco es ${pin}. Dáselo al repartidor cuando llegue.` })
+									}
+								/>
+							</View>
+						</View>
 					)}
 				</Section>
 			)}
@@ -459,7 +477,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			{pinReleased && (
 				<Section title="Código de entrega">
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						El negocio liberó el código: el repartidor ya puede entregarte el pedido sin pedírtelo.
+						{isErrand ? "El código está liberado: el repartidor ya puede entregar sin pedirlo." : "El negocio liberó el código: el repartidor ya puede entregarte el pedido sin pedírtelo."}
 					</Text>
 				</Section>
 			)}

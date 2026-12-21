@@ -865,7 +865,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										fontWeight: FontWeight.semibold,
 									}}
 								>
-									El negocio liberó el PIN: confirma la entrega sin código.
+									{errand ? "Liberaron el PIN: confirma la entrega sin código." : "El negocio liberó el PIN: confirma la entrega sin código."}
 								</Text>
 							</Card>
 						)}

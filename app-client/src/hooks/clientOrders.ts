@@ -517,5 +517,12 @@ export const useClientActions = () => {
 		return (data as string | null) ?? null;
 	};
 
-	return { createOrder, bookService, createErrand, cancelErrand, cancelOrder, reportErrand, respondCounteroffer, cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, reload };
+	// El cliente libera el código de su mandado: el repartidor entrega sin pedírselo a quien recibe.
+	const releaseErrandPin = async (orderId: string) => {
+		const { error } = await supabase.rpc("client_release_errand_pin", { p_order_id: orderId });
+		if (error) throw error;
+		await reload(orderId);
+	};
+
+	return { releaseErrandPin, createOrder, bookService, createErrand, cancelErrand, cancelOrder, reportErrand, respondCounteroffer, cancelService, reportService, reportDeposit, respondReschedule, rateOrder, fetchPin, reload };
 };
