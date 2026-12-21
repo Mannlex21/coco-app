@@ -241,7 +241,7 @@ export const ErrandScreen = () => {
 	return (
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Pedir un mandado" onBack={() => navigation.goBack()} />
-			<ScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+			<ScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.md }} keyboardShouldPersistTaps="handled">
 				{/* En tablet ancha: el mandado a la izquierda; el dinero y el resumen a la derecha. */}
 				<FormColumns gap={Spacing.lg}>
 				{!hasPhone && (
@@ -439,21 +439,6 @@ export const ErrandScreen = () => {
 								/>
 							);
 						})}
-				</Block>
-
-				<Block title="Verificación de PIN">
-					<View style={[styles.option, { borderColor: colors.borderLight, opacity: 0.55 }]}>
-						<Ionicons name="lock-closed-outline" size={22} color={colors.textSecondaryLight} />
-						<View style={{ flex: 1 }}>
-							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
-								PIN para quien recibe (próximamente)
-							</Text>
-							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-								Por ahora el mandado se entrega sin PIN. Pronto quien recibe podrá validarlo con el repartidor.
-							</Text>
-						</View>
-						<AppSwitch value={false} disabled />
-					</View>
 				</Block>
 
 				<Block title="Tarifa para el repartidor">
