@@ -4,7 +4,8 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { Text } from "@coco/shared/components/Typography";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FormSection } from "@coco/shared/components/FormHeadings";
+import { BorderRadius, FontSize, Spacing } from "@coco/shared/config/theme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
@@ -201,7 +202,7 @@ export const CardPaymentForm = ({ form, onSubmit, onClose, onBack }: FormProps) 
 						<Ionicons name="arrow-back" size={24} color={icon} />
 					</Pressable>
 				)}
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{form.title}</Text>
+				<FormSection title={form.title} style={styles.title} />
 				<Pressable
 					onPress={onClose}
 					disabled={paying}
@@ -263,7 +264,7 @@ export const CardPaymentModal = ({ form, onClose, onSubmit }: Props) => {
 const styles = StyleSheet.create({
 	sheet: { flexShrink: 1, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 	header: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.lg },
-	title: { flex: 1, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	title: { flex: 1 },
 	error: { fontSize: FontSize.sm, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
 	body: { flexShrink: 1 },
 	loading: { position: "absolute", top: Spacing.md, alignSelf: "center" },

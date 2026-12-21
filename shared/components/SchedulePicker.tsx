@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { MonthCalendar } from "@coco/shared/components/MonthCalendar";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -45,7 +46,7 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 
 	return (
 		<View style={[styles.sheet, { maxHeight, backgroundColor: colors.surfaceLight }]}>
-			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>¿Para cuándo lo quieres?</Text>
+			<FormSection title="¿Para cuándo lo quieres?" />
 			<ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>
 				<MonthCalendar
 					selected={day}
@@ -86,7 +87,6 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 
 const styles = StyleSheet.create({
 	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	slots: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
 	slot: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, borderRadius: BorderRadius.md, borderWidth: 1 },
 });

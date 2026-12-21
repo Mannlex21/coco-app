@@ -148,12 +148,6 @@ export const UserSetupScreen = () => {
 
 	const renderPersonal = () => (
 		<>
-			<Text style={[styles.setupSubtitle, { color: subTextColor }]}>
-				{
-					"Mantén tu información de contacto actualizada para que tus clientes y repartidores puedan comunicarse contigo."
-				}
-			</Text>
-
 			{/* AVATAR */}
 			<View style={styles.avatarContainer}>
 				<TouchableOpacity
@@ -194,6 +188,10 @@ export const UserSetupScreen = () => {
 				</Text>
 			</View>
 
+			<FormSection
+				title="Información personal"
+				subtitle="Mantén tu información de contacto actualizada para que tus clientes y repartidores puedan comunicarse contigo."
+			>
 			<FormColumns>
 			<InputField
 				label="Nombre completo"
@@ -229,6 +227,7 @@ export const UserSetupScreen = () => {
 				editable={false}
 			/>
 			</FormColumns>
+			</FormSection>
 
 		</>
 	);
@@ -391,12 +390,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.lg,
 		paddingTop: Spacing.lg,
 	},
-	setupSubtitle: {
-		textAlign: "justify",
-		fontSize: FontSize.md,
-		marginBottom: Spacing.xl,
-		lineHeight: 22,
-	},
 	avatarContainer: {
 		alignItems: "center",
 		marginBottom: Spacing.xl,
@@ -443,11 +436,6 @@ const styles = StyleSheet.create({
 		paddingVertical: Spacing.sm + 2,
 		paddingHorizontal: Spacing.md,
 		borderBottomWidth: 2,
-	},
-	sectionTitle: {
-		fontSize: FontSize.xl,
-		fontWeight: FontWeight.bold,
-		marginBottom: Spacing.sm,
 	},
 	settingRow: {
 		flexDirection: "row",

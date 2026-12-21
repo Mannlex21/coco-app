@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { Text } from "@coco/shared/components/Typography";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import {
 	BorderRadius,
 	FontSize,
@@ -175,7 +176,7 @@ export const CashDueCard = ({
 
 			<AnimatedModal visible={open} onRequestClose={() => !busy && setOpen(false)} variant="sheet">
 				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
-					<Text style={[styles.sheetTitle, { color: colors.textPrimaryLight }]}>{title}</Text>
+					<FormSection title={title} />
 					<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
 						{groups.map((group) => {
 							const pickable = group.lines.filter(selectable);

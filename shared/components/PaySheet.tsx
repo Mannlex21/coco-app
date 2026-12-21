@@ -9,6 +9,7 @@ import { OptionRow } from "@coco/shared/components/OptionRow";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { BottomNotice, useNotice } from "@coco/shared/components/StickyFooter";
 import { Text } from "@coco/shared/components/Typography";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -199,9 +200,7 @@ export const PaySheet = ({
 						{ backgroundColor: colors.surfaceLight, paddingBottom: insets.bottom + Spacing.md },
 					]}
 				>
-					<Text style={[strong, styles.title]}>
-						{transfer ? "Transferencia SPEI" : `Pagar $${balance.toFixed(2)}`}
-					</Text>
+					<FormSection title={transfer ? "Transferencia SPEI" : `Pagar $${balance.toFixed(2)}`} />
 					<ScrollView
 						style={styles.body}
 						contentContainerStyle={styles.list}
@@ -273,7 +272,6 @@ const styles = StyleSheet.create({
 		padding: Spacing.lg,
 		gap: Spacing.sm,
 	},
-	title: { fontSize: FontSize.lg },
 	body: { flexGrow: 0, flexShrink: 1 },
 	list: { gap: Spacing.sm },
 	bank: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: 2 },

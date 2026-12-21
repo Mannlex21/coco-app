@@ -5,9 +5,9 @@ import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
-import { Text } from "@coco/shared/components/Typography";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { ZoneMultiPicker } from "@coco/shared/components/ZonePicker";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 interface Props {
@@ -44,7 +44,7 @@ const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra }: Omit<
 	return (
 		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
 			<View style={styles.header}>
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Agregar zonas</Text>
+				<FormSection title="Agregar zonas" style={styles.headerTitle} />
 				<TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Cerrar">
 					<Ionicons name="close" size={24} color={colors.textSecondaryLight} />
 				</TouchableOpacity>
@@ -73,7 +73,7 @@ const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra }: Omit<
 const styles = StyleSheet.create({
 	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, flexShrink: 1 },
 	header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+	headerTitle: { flex: 1 },
 	body: { flexShrink: 1 },
 	bodyContent: { gap: Spacing.xs, paddingBottom: Spacing.sm },
 });

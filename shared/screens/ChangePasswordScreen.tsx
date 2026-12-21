@@ -16,6 +16,7 @@ import {
 import { useUser, useHasPassword } from "@coco/shared/hooks";
 import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 
 export const ChangePasswordScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
@@ -71,10 +72,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 						Tu cuenta entra con Google o Apple y no tiene contraseña de Coco.
 					</Text>
 				) : (
-				<>
-				<Text style={{ color: colors.textSecondaryLight }}>
-					Elige una contraseña nueva de al menos 6 caracteres.
-				</Text>
+				<FormSection title="Contraseña" subtitle="Elige una contraseña nueva de al menos 6 caracteres.">
 				<InputField
 					label="Contraseña actual"
 					value={current}
@@ -108,7 +106,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					editable={!loading}
 					{...keys.last(2, handleSave, loading)}
 				/>
-				</>
+				</FormSection>
 				)}
 			</View>
 			{hasPassword !== false && (
