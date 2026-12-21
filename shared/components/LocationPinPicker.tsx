@@ -1,6 +1,7 @@
 // No se exporta desde components/index: solo las apps que tienen @rnmapbox/maps pueden importarlo.
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Modal, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
+import { ActivityIndicator, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Mapbox, { Camera, FillLayer, LineLayer, MapView, ShapeSource } from "@coco/shared/native/mapbox";
@@ -267,7 +268,7 @@ export const PinField = ({ value, parts, onChange, disabled }: PinFieldProps) =>
 					{isValidGeo(value) ? "Editar pin" : "Poner pin"}
 				</Text>
 			</TouchableOpacity>
-			<Modal visible={open} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+			<GatedModal visible={open} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
 				<View style={[styles.editor, { backgroundColor: colors.backgroundLight, paddingTop: insets.top }]}>
 					<ScreenHeader title="Ajusta el pin" onBack={close} />
 					<View style={[styles.editorBody, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
@@ -282,7 +283,7 @@ export const PinField = ({ value, parts, onChange, disabled }: PinFieldProps) =>
 						/>
 					</View>
 				</View>
-			</Modal>
+			</GatedModal>
 		</View>
 	);
 };

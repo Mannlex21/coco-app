@@ -4,13 +4,13 @@ import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDriverStore } from "@/hooks/useDriverStore";
+import { isSharingLocation, useDriverStore } from "@/hooks/useDriverStore";
 import { locationProblem } from "@/services/locationTask";
 
 /** Franja mientras lleva un pedido y el cliente no puede verlo (GPS apagado o sin permiso). Tocarla lo activa. */
 export const LocationOffBanner = () => {
 	const { colors } = useTheme();
-	const onTheWay = useDriverStore((s) => s.orders.some((o) => o.status === "in_transit" && o.fulfillment === "delivery"));
+	const onTheWay = useDriverStore((s) => s.orders.some(isSharingLocation));
 	const active = usePlatformSettings("map_")?.map_enabled === 1 && onTheWay;
 	const [off, setOff] = useState(false);
 

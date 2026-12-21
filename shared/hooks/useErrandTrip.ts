@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { GeoLocation } from "../core/entities";
 import { useSupabaseContext } from "../providers/SupabaseContext";
 
 export interface ErrandStop {
@@ -7,6 +8,8 @@ export interface ErrandStop {
 	done: boolean;
 	/** El repartidor no ve direcciones antes de aceptar. */
 	address: string | null;
+	/** Punto en el mapa (si se marcó); tampoco lo ve el repartidor antes de aceptar. */
+	location: GeoLocation | null;
 }
 
 export interface ErrandTrip {

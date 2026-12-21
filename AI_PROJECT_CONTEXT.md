@@ -742,7 +742,8 @@ No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en c�
 
 - **La zona manda:** el municipio y la colonia salen de `address_parts` (`mx_zones`) y el envío de `municipality_fees` / `business_coverage`. El buscador y el mapa **nunca** cambian la zona elegida.
 - **Sin pagar Mapbox:** la búsqueda es temporal y solo centra el mapa (`shared/utils/geocoding.ts`); se guarda lo que la persona escribió y el pin que ella puso. No usar `permanent=true`.
-- **Piezas:** `LocationPinPicker` y `useAddressMap` (pin de la dirección), `OrderTrackingMap` (seguimiento en cliente y negocio), `app-driver/src/hooks/useLocationTracking.ts` y `services/locationTask.ts` (envío en segundo plano, solo con un pedido en camino).
+- **Piezas:** `LocationPinPicker` y `useAddressMap` (pin de la dirección), `OrderTrackingMap` (seguimiento en cliente y negocio), `app-driver/src/hooks/useLocationTracking.ts` y `services/locationTask.ts` (envío en segundo plano, solo con un pedido en camino o un mandado ya iniciado: `isSharingLocation` en `useDriverStore`).
+- **Mandados (migración 17600):** `errand_stops.location` guarda el punto de cada parada (`create_errand` lo toma de `p_pickup_location`, `p_places[].location` y la entrega); `order_is_tracked` decide cuándo se comparte ubicación (política de lectura, `driver_report_location`); `errand_trip` devuelve el punto de cada parada y `errand_trail` el recorrido (cliente, repartidor y admin). `OrderTrackingMap` recibe `stops` y `orderId` (opcionales) y dibuja paradas, línea punteada y recorrido; sin Directions API.
 - **Admin** (`platform_settings`): `map_enabled` apaga mapa, buscador y ubicación; `tracking_accuracy` 1–3 regula precisión y frecuencia.
 - **Base** (migraciones 15000–15500): la ubicación solo entra por `driver_report_location`; entregar lejos o sin ubicación reciente marca `orders.needs_review`, visible en admin.
 

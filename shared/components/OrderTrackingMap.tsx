@@ -1,8 +1,9 @@
 // No se exporta desde components/index: solo las apps que tienen @rnmapbox/maps pueden importarlo.
 import { useEffect, useRef, useState } from "react";
-import { Modal, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
+import { StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Camera, MapView, MarkerView } from "@coco/shared/native/mapbox";
+import { Camera, LineLayer, MapView, MarkerView, ShapeSource } from "@coco/shared/native/mapbox";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mapStyle } from "@coco/shared/components/LocationPinPicker";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
@@ -18,13 +19,35 @@ import { isValidGeo } from "@coco/shared/utils/maps";
 /** Sin un punto nuevo en este tiempo se avisa (la precisión baja manda cada 60 s). */
 const STALE_MS = 3 * 60_000;
 
+/** Parada de un mandado en el mapa. */
+export interface MapStop {
+	place: "client" | "place";
+	done: boolean;
+	location: Partial<GeoLocation> | null;
+}
+
+/** [lng, lat], como lo pide Mapbox. */
+type Coordinate = [number, number];
+
+/** Del recorrido solo se guardan los últimos puntos. */
+const MAX_TRAIL = 600;
+/** Un punto nuevo a menos de esto del anterior no se dibuja (el repartidor está parado). */
+const MIN_TRAIL_STEP_DEG = 0.00008;
+
 interface Props {
 	driverId: string;
 	pickup?: Partial<GeoLocation> | null;
 	destination?: Partial<GeoLocation> | null;
+	/** Mandado: todas las paradas en orden (sustituyen a recogida y destino). */
+	stops?: MapStop[];
+	/** Mandado: con él se dibuja también el camino que ya recorrió el repartidor. */
+	orderId?: string;
 }
 
-/** Recogida, destino y repartidor en vivo. No dibuja nada con el mapa apagado en admin o sin token. */
+/**
+ * Recogida, destino y repartidor en vivo; en un mandado, todas sus paradas (las hechas con palomita) unidas por una línea
+ * y el camino que ya recorrió el repartidor. No dibuja nada con el mapa apagado en admin o sin token.
+ */
 export const OrderTrackingMap = (props: Props) => {
 	const settings = usePlatformSettings("map_");
 	if (!MAPBOX_TOKEN || settings?.map_enabled !== 1) return null;
@@ -32,9 +55,10 @@ export const OrderTrackingMap = (props: Props) => {
 };
 
 /** Posición del repartidor que se desliza hacia cada punto nuevo en vez de saltar. */
-const useDriverPosition = (driverId: string) => {
+const useDriverPosition = (driverId: string, orderId?: string) => {
 	const supabase = useSupabaseContext();
 	const [shown, setShown] = useState<GeoLocation | null>(null);
+	const [trail, setTrail] = useState<Coordinate[]>([]);
 	const current = useRef<GeoLocation | null>(null);
 	/** Hora del último punto que mandó el repartidor. */
 	const [sentAt, setSentAt] = useState(0);
@@ -80,9 +104,26 @@ const useDriverPosition = (driverId: string) => {
 					stamp(data.updated_at);
 					moveTo({ lat: data.lat, lng: data.lng });
 				});
+		// Lo recorrido hasta ahora (la base); los puntos que llegan en vivo se le suman.
+		const loadTrail = () =>
+			orderId &&
+			supabase.rpc("errand_trail", { p_order: orderId }).then(({ data }) => {
+				if (!cancelled && Array.isArray(data)) setTrail((data as unknown as Coordinate[]).slice(-MAX_TRAIL));
+			});
+		const extendTrail = (lng: number, lat: number) =>
+			orderId &&
+			setTrail((all) => {
+				const last = all.at(-1);
+				if (last && Math.abs(last[0] - lng) < MIN_TRAIL_STEP_DEG && Math.abs(last[1] - lat) < MIN_TRAIL_STEP_DEG) return all;
+				return [...all, [lng, lat] as Coordinate].slice(-MAX_TRAIL);
+			});
 		void load();
+		void loadTrail();
 		// Por si se pierde un aviso en vivo (red móvil).
-		const poll = setInterval(() => void load(), 60_000);
+		const poll = setInterval(() => {
+			void load();
+			void loadTrail();
+		}, 60_000);
 		const channel = supabase
 			.channel(`driver-location-${driverId}-${Math.random().toString(36).slice(2)}`)
 			.on(
@@ -91,7 +132,10 @@ const useDriverPosition = (driverId: string) => {
 				(payload) => {
 					const row = payload.new as { lat?: number; lng?: number; updated_at?: string };
 					stamp(row.updated_at);
-					if (typeof row.lat === "number" && typeof row.lng === "number") moveTo({ lat: row.lat, lng: row.lng });
+					if (typeof row.lat === "number" && typeof row.lng === "number") {
+						moveTo({ lat: row.lat, lng: row.lng });
+						extendTrail(row.lng, row.lat);
+					}
 				},
 			)
 			.subscribe();
@@ -101,20 +145,20 @@ const useDriverPosition = (driverId: string) => {
 			clearInterval(poll);
 			void supabase.removeChannel(channel);
 		};
-	}, [supabase, driverId]);
+	}, [supabase, driverId, orderId]);
 
-	return { driver: shown, stale: !!shown && now - sentAt > STALE_MS };
+	return { driver: shown, trail, stale: !!shown && now - sentAt > STALE_MS };
 };
 
-const Tracking = ({ driverId, pickup, destination }: Props) => {
+const Tracking = ({ driverId, pickup, destination, stops, orderId }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
-	const position = useDriverPosition(driverId);
+	const position = useDriverPosition(driverId, orderId);
 	const [full, setFull] = useState(false);
 	const close = () => setFull(false);
-	const view = { ...position, pickup, destination };
+	const view = { ...position, pickup, destination, stops };
 
-	if (![pickup, destination, position.driver].some(isValidGeo)) {
+	if (![pickup, destination, position.driver, ...(stops ?? []).map((s) => s.location)].some(isValidGeo)) {
 		return <Text style={[styles.waiting, { color: colors.textSecondaryLight }]}>Esperando la ubicación del repartidor…</Text>;
 	}
 
@@ -124,27 +168,47 @@ const Tracking = ({ driverId, pickup, destination }: Props) => {
 			<TouchableOpacity style={[styles.expand, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]} onPress={() => setFull(true)} accessibilityRole="button">
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>Ampliar mapa</Text>
 			</TouchableOpacity>
-			<Modal visible={full} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+			<GatedModal visible={full} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
 				<View style={[styles.full, { backgroundColor: colors.backgroundLight, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
 					<ScreenHeader title="Repartidor" onBack={close} />
 					<TrackingView {...view} style={styles.full} />
 				</View>
-			</Modal>
+			</GatedModal>
 		</View>
 	);
 };
 
-type ViewProps = Pick<Props, "pickup" | "destination"> & {
+type ViewProps = Pick<Props, "pickup" | "destination" | "stops"> & {
 	driver: GeoLocation | null;
+	trail: Coordinate[];
 	stale: boolean;
 	style: StyleProp<ViewStyle>;
 };
 
+/** Paradas con punto; las que caen en el mismo lugar (ida y vuelta al cliente) comparten una marca con todos sus números. */
+const groupStops = (stops: MapStop[]) => {
+	const groups = new Map<string, { at: GeoLocation; numbers: number[]; place: MapStop["place"]; done: boolean }>();
+	stops.forEach((stop, i) => {
+		if (!isValidGeo(stop.location)) return;
+		const at = { lat: stop.location.lat, lng: stop.location.lng };
+		const key = `${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
+		const group = groups.get(key);
+		if (group) {
+			group.numbers.push(i + 1);
+			group.done &&= stop.done;
+		} else {
+			groups.set(key, { at, numbers: [i + 1], place: stop.place, done: stop.done });
+		}
+	});
+	return [...groups.values()];
+};
+
 /** El mapa en sí, con su propia cámara: se usa en el detalle del pedido y a pantalla completa. */
-const TrackingView = ({ driver, stale, pickup, destination, style }: ViewProps) => {
+const TrackingView = ({ driver, trail, stale, pickup, destination, stops, style }: ViewProps) => {
 	const { colors, isDark } = useTheme();
 	const camera = useRef<Camera>(null);
-	const points = [pickup, destination, driver].filter(isValidGeo);
+	const route = groupStops(stops ?? []);
+	const points = [pickup, destination, driver, ...route.map((r) => r.at)].filter(isValidGeo);
 	const [ready, setReady] = useState(false);
 	const hasDriver = !!driver;
 
@@ -170,6 +234,9 @@ const TrackingView = ({ driver, stale, pickup, destination, style }: ViewProps) 
 	// Un solo tono: el repartidor relleno y los puntos fijos en contorno.
 	const ink = colors.textPrimaryLight;
 	const paper = colors.backgroundLight;
+	// La parada que sigue (la primera sin hacer) lleva el borde grueso; la línea punteada une las paradas en orden.
+	const next = route.find((r) => !r.done);
+	const plan = route.map((r) => [r.at.lng, r.at.lat]);
 	const marker = (at: Partial<GeoLocation> | null | undefined, icon: React.ReactNode, fill: string) =>
 		isValidGeo(at) && (
 			<MarkerView coordinate={[at.lng, at.lat]} allowOverlap>
@@ -189,6 +256,37 @@ const TrackingView = ({ driver, stale, pickup, destination, style }: ViewProps) 
 				onDidFinishLoadingMap={() => setReady(true)}
 			>
 				<Camera ref={camera} defaultSettings={{ centerCoordinate: [points[0].lng, points[0].lat], zoomLevel: 14 }} />
+				{plan.length > 1 && (
+					<ShapeSource id="plan" shape={{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: plan } }}>
+						<LineLayer id="planLine" style={{ lineColor: ink, lineWidth: 2, lineOpacity: 0.45, lineDasharray: [2, 2] }} />
+					</ShapeSource>
+				)}
+				{trail.length > 1 && (
+					<ShapeSource id="trail" shape={{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: trail } }}>
+						<LineLayer id="trailLine" style={{ lineColor: ink, lineWidth: 4, lineCap: "round", lineJoin: "round" }} />
+					</ShapeSource>
+				)}
+				{route.map((r) => (
+					<MarkerView key={r.numbers.join("-")} coordinate={[r.at.lng, r.at.lat]} allowOverlap>
+						<View
+							style={[
+								styles.marker,
+								{ backgroundColor: r.done ? colors.success : paper, borderColor: r.done ? colors.success : ink },
+								r === next && styles.nextMarker,
+								r.done && styles.doneMarker,
+							]}
+						>
+							<Ionicons
+								name={r.done ? "checkmark" : r.place === "client" ? "home-outline" : "storefront-outline"}
+								size={r.done ? 20 : 16}
+								color={r.done ? colors.textOnPrimary : ink}
+							/>
+							<View style={[styles.badge, { backgroundColor: ink }]}>
+								<Text style={[styles.badgeText, { color: paper }]}>{r.numbers.join("·")}</Text>
+							</View>
+						</View>
+					</MarkerView>
+				))}
 				{marker(pickup, <Ionicons name="storefront-outline" size={16} color={ink} />, paper)}
 				{marker(destination, <Ionicons name="home-outline" size={16} color={ink} />, paper)}
 				{marker(driver, <MaterialCommunityIcons name="motorbike" size={20} color={paper} />, ink)}
@@ -208,6 +306,10 @@ const styles = StyleSheet.create({
 	full: { flex: 1 },
 	expand: { position: "absolute", bottom: Spacing.sm, alignSelf: "center", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: 999, borderWidth: 1 },
 	marker: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+	nextMarker: { borderWidth: 3 },
+	doneMarker: { opacity: 0.6 },
+	badge: { position: "absolute", top: -8, right: -8, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+	badgeText: { fontSize: 10, fontWeight: FontWeight.bold },
 	waiting: { fontSize: FontSize.sm },
 	notice: { position: "absolute", top: 8, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
 });

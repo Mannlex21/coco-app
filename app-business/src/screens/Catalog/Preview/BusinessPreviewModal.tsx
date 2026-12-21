@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Modal, RefreshControl, ScrollView, SectionList, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, SectionList, StyleSheet, TouchableOpacity, View } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
@@ -90,7 +91,7 @@ export const BusinessPreviewModal = ({ visible, business, onClose }: Props) => {
 				</View>
 			</AnimatedModal>
 
-			<Modal visible={fullScreen} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+			<GatedModal visible={fullScreen} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
 				{/* El catálogo se pide solo al abrir: no cuesta nada mientras la vista previa está cerrada. */}
 				{/* Otra ventana: sus márgenes (barra de navegación) se miden aquí dentro. */}
 				{fullScreen && (
@@ -98,7 +99,7 @@ export const BusinessPreviewModal = ({ visible, business, onClose }: Props) => {
 						<Preview business={business} onClose={close} />
 					</SafeAreaProvider>
 				)}
-			</Modal>
+			</GatedModal>
 		</>
 	);
 };

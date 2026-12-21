@@ -14,12 +14,13 @@ import { createToneChannels, getTone, saveTone, type ToneRole } from "./useTones
 // Debe coincidir con channelId de supabase/functions/send-push.
 const ANDROID_CHANNEL = "orders";
 
-// Con la app abierta tambien se muestra el aviso.
+// Con la app abierta tambien se muestra el aviso. Las ofertas de repartidor suenan con su propio tono dentro de la app
+// (useOfferSound de app-driver): si sonara tambien el aviso, sonarian dos veces.
 Notifications.setNotificationHandler({
-	handleNotification: async () => ({
+	handleNotification: async (notification) => ({
 		shouldShowBanner: true,
 		shouldShowList: true,
-		shouldPlaySound: true,
+		shouldPlaySound: notification.request.content.data?.type !== "order_offer",
 		shouldSetBadge: false,
 	}),
 });

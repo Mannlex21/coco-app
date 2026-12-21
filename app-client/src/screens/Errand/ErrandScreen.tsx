@@ -211,7 +211,7 @@ export const ErrandScreen = () => {
 				minVehicle,
 				requestId: requestId.current,
 				waitMax: info.allowsWait ? waitMax : undefined,
-				places: places.map((p) => ({ address: `${p.name}, ${formatAddress(p.parts)}`, municipality: zoneKeyOf(p.parts)! })),
+				places: places.map((p) => ({ address: `${p.name}, ${formatAddress(p.parts)}`, municipality: zoneKeyOf(p.parts)!, location: p.location ?? undefined })),
 				freight:
 					type === "freight"
 						? { items: cargo.trim(), count: Number(pieces), floors: Number(floors) || 0, helper }
@@ -506,7 +506,7 @@ export const ErrandScreen = () => {
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
 			<PickupSheet
 				visible={editing !== null}
-				pinnable={!editing}
+				pinnable
 				title={fromMe ? "¿Dónde se entrega?" : type === "document" ? "¿Dónde se recoge?" : "¿Dónde se hace?"}
 				// La primera vez solo se copia la zona de la dirección predeterminada: calle, números y referencias son de esa casa.
 				initial={

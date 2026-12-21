@@ -35,6 +35,7 @@ import { ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
 import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
 import { ErrandStops } from "@coco/shared/components/ErrandStops";
 import { useErrandTrip } from "@coco/shared/hooks/useErrandTrip";
+import { isValidGeo } from "@coco/shared/utils/maps";
 import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { useCounteroffers } from "@/hooks/useCounteroffers";
 import { useMarkOrderNotificationsRead } from "@coco/shared/hooks/useInbox";
@@ -116,6 +117,9 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 		if (!picked.canceled) setProofUri(picked.assets[0].uri);
 	};
 
+	// El mapa del mandado sale al iniciarlo (el repartidor va a la primera parada) y dura hasta entregarlo.
+	const trackErrand = isErrand && !!trip?.started_at && (order.status === "assigned" || order.status === "in_transit");
+	const hasStopPoints = !!trip?.stops.some((s) => isValidGeo(s.location));
 	const onTheWay = (isErrand || order.fulfillment === "delivery") && (order.status === "assigned" || order.status === "in_transit");
 	// Sin PIN si el negocio no lo pide o si lo liberó (el cliente no lo recordaba).
 	const showPin = onTheWay && order.pinRequired && !order.pinReleasedAt;
@@ -353,8 +357,15 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				</Section>
 			)}
 
-			{order.status === "in_transit" && !!order.driverId && (isErrand || order.fulfillment === "delivery") && (
-				<OrderTrackingMap driverId={order.driverId} pickup={order.pickupLocation} destination={order.deliveryLocation} />
+			{/* Pedido a domicilio: en camino. Mandado: desde que el repartidor lo inicia, con todas sus paradas. */}
+			{!!order.driverId && (isErrand ? trackErrand : order.status === "in_transit" && order.fulfillment === "delivery") && (
+				<OrderTrackingMap
+					driverId={order.driverId}
+					pickup={isErrand && hasStopPoints ? null : order.pickupLocation}
+					destination={isErrand && hasStopPoints ? null : order.deliveryLocation}
+					stops={isErrand ? trip?.stops : undefined}
+					orderId={isErrand ? order.id : undefined}
+				/>
 			)}
 
 			{searching && (

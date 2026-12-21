@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
 import {
-	Modal,
 	View,
 	TouchableOpacity,
 	TouchableWithoutFeedback,
@@ -9,6 +8,7 @@ import {
 	ScrollView,
 	useWindowDimensions,
 } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
@@ -92,7 +92,7 @@ export const CustomContextMenu = ({
 	};
 
 	return (
-		<Modal
+		<GatedModal
 			visible={visible}
 			transparent
 			animationType="none"
@@ -230,7 +230,7 @@ export const CustomContextMenu = ({
 					</TouchableWithoutFeedback>
 				</Animated.View>
 			</TouchableWithoutFeedback>
-		</Modal>
+		</GatedModal>
 	);
 };
 

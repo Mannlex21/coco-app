@@ -1263,6 +1263,7 @@ export type Database = {
         Row: {
           address: string
           done_at: string | null
+          location: Json | null
           order_id: string
           place: string
           position: number
@@ -1271,6 +1272,7 @@ export type Database = {
         Insert: {
           address: string
           done_at?: string | null
+          location?: Json | null
           order_id: string
           place: string
           position: number
@@ -1278,6 +1280,7 @@ export type Database = {
         Update: {
           address?: string
           done_at?: string | null
+          location?: Json | null
           order_id?: string
           place?: string
           position?: number
@@ -4648,6 +4651,7 @@ export type Database = {
       errand_driver_online: { Args: { p_pickup: string; p_delivery: string }; Returns: boolean }
       errand_extras_get: { Args: { p_order: string }; Returns: Json }
       errand_party: { Args: { p_order: string }; Returns: string }
+      errand_trail: { Args: { p_order: string }; Returns: Json }
       errand_trip: { Args: { p_order: string }; Returns: Json }
       errand_type_label: { Args: { p_type: string }; Returns: string }
       errand_wait: {

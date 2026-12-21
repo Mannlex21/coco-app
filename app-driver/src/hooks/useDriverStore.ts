@@ -130,6 +130,9 @@ export const useDriverStore = create<DriverState>((set) => ({
 // Oferta = pedido aceptado sin repartidor que la base le ofreció a este usuario.
 export const isOffer = (o: DriverOrder) =>
 	o.status === "accepted" && !o.driverId;
+/** El repartidor comparte su ubicación con el cliente: entrega en camino, o mandado ya iniciado (en cualquier parada). */
+export const isSharingLocation = (o: DriverOrder) =>
+	o.fulfillment === "delivery" && (o.status === "in_transit" || (o.kind === "errand" && o.status === "assigned" && !!o.startedAt));
 export const isActive = (o: DriverOrder) =>
 	o.status === "assigned" || o.status === "in_transit";
 export const isFinished = (o: DriverOrder) =>

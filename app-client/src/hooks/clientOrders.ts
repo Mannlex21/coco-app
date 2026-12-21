@@ -450,7 +450,7 @@ export const useClientActions = () => {
 		freight?: { items: string; count: number; floors: number; helper: boolean };
 		freightPhotos?: string[];
 		/** Lugares extra (varias paradas). */
-		places?: { address: string; municipality: string }[];
+		places?: { address: string; municipality: string; location?: { lat: number; lng: number } }[];
 		/** La tarifa se paga con tarjeta cuando un repartidor toma el mandado. */
 		card?: boolean;
 	}

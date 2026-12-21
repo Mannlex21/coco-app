@@ -272,6 +272,7 @@ export const mapOrder = (
 	errandPayment: (row.errand_payment as ErrandPayment | null) ?? undefined,
 	advanceCollectedAt: toOptionalDate(row.advance_collected_at),
 	cancelRequestedAt: toOptionalDate(row.cancel_requested_at),
+	startedAt: toOptionalDate(row.started_at),
 	subtotal: row.subtotal,
 	deliveryCost: row.delivery_cost,
 	driverFee: row.driver_fee ?? 0,

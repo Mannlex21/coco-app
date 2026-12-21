@@ -87,6 +87,8 @@ export const startLocationUpdates = async (level: number) => {
 			notificationBody: "Coco comparte tu ubicación hasta que lo entregues.",
 		},
 	});
+	// El primer punto del servicio tarda hasta un intervalo (30-60 s): se manda ya uno para que el cliente vea al repartidor al salir.
+	void sendPreciseLocation();
 	return true;
 };
 

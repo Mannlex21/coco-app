@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FlatList, Modal, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { FlatList, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useExclusiveGestures, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -16,12 +17,12 @@ const DISMISS_VELOCITY = 900;
 
 /** Fotos a pantalla completa: se deslizan entre sí, se amplían con dos dedos o doble toque y se cierran tocando lo oscuro o deslizando hacia abajo. */
 export const ImageViewer = (props: ViewerProps) => (
-	<Modal visible animationType="fade" onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
+	<GatedModal visible animationType="fade" onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
 		{/* Otra ventana: sus márgenes (barra de navegación) se miden aquí dentro, no con los de la pantalla. */}
 		<SafeAreaProvider>
 			<Viewer {...props} />
 		</SafeAreaProvider>
-	</Modal>
+	</GatedModal>
 );
 
 type ViewerProps = { images: string[]; start: number; onClose: () => void };

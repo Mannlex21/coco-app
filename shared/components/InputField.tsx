@@ -18,6 +18,7 @@ import {
 import { memo, useState, type ReactNode, type Ref } from "react";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import type { InputHandle } from "@coco/shared/hooks/useFormKeys";
+import { useRevealFocusedInput } from "@coco/shared/components/KeyboardRoot";
 
 const MoneySign = () => {
 	const { colors } = useTheme();
@@ -90,6 +91,7 @@ export const InputField = memo(
 		const [focused, setFocused] = useState(false);
 		const [revealed, setRevealed] = useState(false);
 		const isSecret = !!props.secureTextEntry;
+		const reveal = useRevealFocusedInput();
 
 		// El placeholder propio se recorta con puntos suspensivos; sin `value` (campo no controlado) va el nativo.
 		const showFakePlaceholder = !multiline && value === "";
@@ -142,6 +144,8 @@ export const InputField = memo(
 							{...props}
 							onFocus={(e) => {
 								setFocused(true);
+								// Con el teclado ya abierto (pasar de un campo a otro) el teclado no avisa nada.
+								reveal();
 								onFocus?.(e);
 							}}
 							onBlur={(e) => {

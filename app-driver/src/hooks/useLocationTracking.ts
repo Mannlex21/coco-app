@@ -2,13 +2,13 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useDialog } from "@coco/shared/providers";
-import { useDriverStore } from "@/hooks/useDriverStore";
+import { isSharingLocation, useDriverStore } from "@/hooks/useDriverStore";
 import { startLocationUpdates, stopLocationUpdates } from "@/services/locationTask";
 
-/** Comparte la ubicación solo mientras hay un pedido a domicilio en camino y el mapa está activado. */
+/** Comparte la ubicación solo mientras hay un pedido a domicilio en camino (o un mandado iniciado) y el mapa está activado. */
 export const useLocationTracking = () => {
 	const { showDialog } = useDialog();
-	const onTheWay = useDriverStore((s) => s.orders.some((o) => o.status === "in_transit" && o.fulfillment === "delivery"));
+	const onTheWay = useDriverStore((s) => s.orders.some(isSharingLocation));
 	const loaded = useDriverStore((s) => s.loaded);
 	const map = usePlatformSettings("map_");
 	const tracking = usePlatformSettings("tracking_");

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -43,7 +44,7 @@ export const ReceiptThumb = ({ src, label = "Comprobante" }: { src: string; labe
 				<Ionicons name="expand-outline" size={18} color={colors.textSecondaryLight} />
 			</Pressable>
 
-			<Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+			<GatedModal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
 				<View style={[styles.overlay, { backgroundColor: colors.scrim }]}>
 					<Pressable style={styles.close} onPress={() => setOpen(false)} hitSlop={12}>
 						<Ionicons name="close" size={28} color={colors.textOnPrimary} />
@@ -59,7 +60,7 @@ export const ReceiptThumb = ({ src, label = "Comprobante" }: { src: string; labe
 						/>
 					)}
 				</View>
-			</Modal>
+			</GatedModal>
 		</>
 	);
 };

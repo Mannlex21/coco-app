@@ -112,6 +112,7 @@ export interface Order {
 	errandPayment?: ErrandPayment;
 	advanceCollectedAt?: Date; // el repartidor ya recogió el dinero con el cliente
 	cancelRequestedAt?: Date; // el cliente pidió cancelar de común acuerdo
+	startedAt?: Date; // mandado: el repartidor lo inició (va a la primera parada)
 
 	subtotal: number;
 	deliveryCost: number; // lo que paga el cliente por el envío (0 si es gratis)

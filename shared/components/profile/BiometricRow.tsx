@@ -1,7 +1,8 @@
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { InputField } from "@coco/shared/components/InputField";
 import { useState } from "react";
-import { ActivityIndicator, Modal, StyleSheet, TouchableOpacity, View  } from "react-native";
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View  } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { MenuRow } from "@coco/shared/components/MenuKit";
@@ -83,7 +84,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 				}
 				last={last}
 			/>
-			<Modal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
+			<GatedModal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
 				<View style={[styles.backdrop, { backgroundColor: colors.scrim }]}>
 					<View style={[styles.card, { backgroundColor: colors.surfaceLight }]}>
 						<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
@@ -113,7 +114,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 						</View>
 					</View>
 				</View>
-			</Modal>
+			</GatedModal>
 		</>
 	);
 };

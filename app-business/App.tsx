@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StatusBar } from "expo-status-bar";
+import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider, ToastProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
@@ -77,16 +78,18 @@ function AppContent() {
 						<DialogProvider>
 						<ToastProvider>
 							<AddressMapContext.Provider value={PinField}>
-							<NavigationContainer theme={CocoAppTheme}>
-								{user ? (
-									<MainNavigator />
-								) : (
-									<AuthStack
-										isRegistering={isRegistering}
-										setIsRegistering={setIsRegistering}
-									/>
-								)}
-							</NavigationContainer>
+							<KeyboardRoot>
+								<NavigationContainer theme={CocoAppTheme}>
+									{user ? (
+										<MainNavigator />
+									) : (
+										<AuthStack
+											isRegistering={isRegistering}
+											setIsRegistering={setIsRegistering}
+										/>
+									)}
+								</NavigationContainer>
+							</KeyboardRoot>
 							</AddressMapContext.Provider>
 						</ToastProvider>
 						</DialogProvider>

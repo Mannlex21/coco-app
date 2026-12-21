@@ -10,6 +10,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StatusBar } from "expo-status-bar";
+import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
@@ -70,15 +71,17 @@ function AppContent() {
 					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 					<ContextMenuProvider>
 						<DialogProvider>
-							<NavigationContainer theme={CocoAppTheme}>
-								{user ? (
-								<BiometricGate>
-									<MainNavigator />
-								</BiometricGate>
-							) : (
-								<AuthStack />
-							)}
-							</NavigationContainer>
+							<KeyboardRoot>
+								<NavigationContainer theme={CocoAppTheme}>
+									{user ? (
+									<BiometricGate>
+										<MainNavigator />
+									</BiometricGate>
+								) : (
+									<AuthStack />
+								)}
+								</NavigationContainer>
+							</KeyboardRoot>
 						</DialogProvider>
 					</ContextMenuProvider>
 				</SafeAreaView>

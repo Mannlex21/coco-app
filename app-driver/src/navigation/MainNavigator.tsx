@@ -26,6 +26,7 @@ import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen"
 import { LocationOffBanner } from "@/components/LocationOffBanner";
 import { useDriverSync } from "@/hooks/useDriverSync";
 import { useLocationTracking } from "@/hooks/useLocationTracking";
+import { TONE_SOUNDS, useOfferSound } from "@/hooks/useOfferSound";
 import { isOffer, isActive, useDriverStore } from "@/hooks/useDriverStore";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
@@ -48,12 +49,6 @@ import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
 import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 
-const TONE_SOUNDS = {
-	repartidor_1_sube: require("../../assets/sounds/repartidor_1_sube.wav"),
-	repartidor_2_alerta: require("../../assets/sounds/repartidor_2_alerta.wav"),
-	repartidor_3_sirena: require("../../assets/sounds/repartidor_3_sirena.wav"),
-};
-
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -67,6 +62,7 @@ const TabNavigator = () => {
 	const navigation = useNavigation<any>();
 	useDriverSync();
 	useLocationTracking();
+	useOfferSound();
 	// Canal Android de las ofertas, con su propio sonido (el aviso lo manda send-push con channelId "offers").
 	useEffect(() => {
 		if (Platform.OS !== "android" || !PUSH_SUPPORTED) return;

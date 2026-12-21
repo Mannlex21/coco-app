@@ -1417,3 +1417,14 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Repartidor: En línea sin ahorro de batería no pregunta; con ahorro sí.
 - [ ] Repartidor: permiso «Solo esta vez», salir y volver: «Volver a activar».
 - [ ] Repartidor y negocio: hoja de efectivo con el total arriba de los botones.
+
+## Pruebas pendientes en dispositivo: mapa del mandado (20-Dic-2026, requiere migración 17600 y build)
+
+- [ ] Pedir un mandado de varias paradas y marcar el punto de cada lugar en el mapa (también los extra).
+- [ ] Repartidor toca «Iniciar mandado»: el cliente ve el mapa en menos de 15 s, con todas las paradas numeradas y el repartidor.
+- [ ] Cada parada completada se ve opaca, verde y con palomita; la siguiente lleva el borde grueso; la línea punteada une las paradas.
+- [ ] Se dibuja el camino ya recorrido del repartidor y crece en vivo; al reabrir el pedido sigue ahí.
+- [ ] Ida y vuelta al mismo domicilio: una sola marca con «1·3».
+- [ ] Mandado anterior sin puntos extra: el mapa muestra recogida y destino como antes.
+- [ ] Repartidor: la ubicación se comparte desde «Iniciar mandado» (no solo en la última parada) y se apaga al entregar.
+- [ ] Pedido normal a domicilio: el mapa sigue saliendo solo «en camino».

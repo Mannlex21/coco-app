@@ -16,7 +16,7 @@ import { AddressField, AddressParts, formatAddress, validateAddressFields } from
 export interface PickupPlace {
 	name: string;
 	parts: AddressParts;
-	/** Punto marcado en el mapa (solo el primer lugar lo guarda el mandado). */
+	/** Punto marcado en el mapa: es el de la parada en el mapa que ve el cliente mientras el repartidor hace el mandado. */
 	location?: GeoLocation | null;
 }
 

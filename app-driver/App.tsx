@@ -9,6 +9,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StatusBar } from "expo-status-bar";
+import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { AddressLocatorContext } from "@coco/shared/hooks/useAddressLocator";
@@ -78,16 +79,18 @@ function AppContent() {
 						<DialogProvider>
 							<AddressLocatorContext.Provider value={addressLocator}>
 							<AddressMapContext.Provider value={PinField}>
-								<NavigationContainer theme={CocoAppTheme}>
-									{user ? (
-										<MainNavigator />
-									) : (
-										<AuthStack
-											isRegistering={isRegistering}
-											setIsRegistering={setIsRegistering}
-										/>
-									)}
-								</NavigationContainer>
+								<KeyboardRoot>
+									<NavigationContainer theme={CocoAppTheme}>
+										{user ? (
+											<MainNavigator />
+										) : (
+											<AuthStack
+												isRegistering={isRegistering}
+												setIsRegistering={setIsRegistering}
+											/>
+										)}
+									</NavigationContainer>
+								</KeyboardRoot>
 							</AddressMapContext.Provider>
 							</AddressLocatorContext.Provider>
 						</DialogProvider>

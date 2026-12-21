@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { GatedModal } from "@coco/shared/components/GatedModal";
 import Svg, { Circle, Path } from "react-native-svg";
 import Animated, {
 	Easing,
@@ -245,9 +246,9 @@ const LoaderModal = ({ visible, root, children }: { visible: boolean; root: bool
 	// `visible` además de `shown`: el velo raíz aparece en el mismo cuadro en que se quita el splash.
 	if (root) return shown || visible ? <View style={styles.rootVeil}>{children}</View> : null;
 	return (
-		<Modal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
+		<GatedModal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
 			{children}
-		</Modal>
+		</GatedModal>
 	);
 };
 

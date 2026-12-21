@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
 	Animated,
 	Easing,
 	Keyboard,
 	Modal,
-	Platform,
 	Pressable,
 	StyleSheet,
 	View,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaProvider, type EdgeInsets } from "react-native-safe-area-context";
 import { Spacing } from "../config/theme";
+import { closingElsewhere, finishDismissing, forget, notify, startDismissing, track, waitForClosing, type Presence } from "./modalGate";
 import { useTheme } from "../hooks/useTheme";
 
 interface AnimatedModalProps {
@@ -74,6 +74,16 @@ export const AnimatedModal = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	const [mounted, setMounted] = useState(visible);
+	const me = useRef(Symbol("AnimatedModal")).current;
+	const presence = useRef<Presence>({ visible, mounted, dismissing: false }).current;
+	// Antes de cualquier efecto: los demás modales ven si éste se está cerrando (ver modalGate).
+	useLayoutEffect(() => {
+		presence.visible = visible;
+		presence.mounted = mounted;
+		track(me, presence);
+	});
+	useEffect(() => () => forget(me), [me]);
+	const dismissed = () => finishDismissing(presence);
 	// Al cerrar, muchas pantallas ya vaciaron lo que se muestra: se conserva lo último visto para que baje completo.
 	const shown = useRef(children);
 	if (visible) shown.current = children;
@@ -94,8 +104,11 @@ export const AnimatedModal = ({
 	useEffect(() => {
 		if (visible) {
 			// Reabierto antes de terminar de cerrar: la ventana sigue ahí y `onShow` no se repite.
-			if (mounted) enter();
-			else setMounted(true);
+			if (mounted) return enter();
+			if (!closingElsewhere(me)) return setMounted(true);
+			return waitForClosing(() => {
+				if (!closingElsewhere(me)) setMounted(true);
+			});
 		} else {
 			Animated.timing(progress, {
 				toValue: 0,
@@ -103,7 +116,12 @@ export const AnimatedModal = ({
 				easing: Easing.in(Easing.cubic),
 				useNativeDriver: true,
 			}).start(({ finished }) => {
-				if (finished) setMounted(false);
+				if (!finished) return;
+				setMounted(false);
+				startDismissing(presence, () => {
+					dismissed();
+					notify();
+				});
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps

@@ -405,7 +405,7 @@ No existe un patrón Repository: las pantallas usan **hooks** que hablan con Sup
 
 ### 10.4 Mapa y seguimiento del repartidor
 
-Implementado (18-Dic), pendiente de probar en teléfono. El cliente pone un pin al guardar su dirección (la zona sigue saliendo del selector); cliente y negocio ven al repartidor **solo mientras el pedido va en camino**. El admin puede apagar el mapa y elegir la precisión del rastreo. No se paga a Mapbox por guardar resultados de búsqueda. Detalle técnico en `AI_PROJECT_CONTEXT.md` §7.9.
+Implementado (18-Dic), pendiente de probar en teléfono. El cliente pone un pin al guardar su dirección (la zona sigue saliendo del selector); cliente y negocio ven al repartidor **solo mientras el pedido va en camino**. **Mandados (20-Dic):** el cliente ve el mapa desde que el repartidor toca «Iniciar mandado», con todas las paradas numeradas (las hechas, con palomita y opacas), una línea punteada entre ellas y el recorrido real del repartidor; los lugares extra también marcan pin (migración 17600). El admin puede apagar el mapa y elegir la precisión del rastreo. No se paga a Mapbox por guardar resultados de búsqueda. Detalle técnico en `AI_PROJECT_CONTEXT.md` §7.9.
 
 ### 10.5 Costos de infraestructura
 
