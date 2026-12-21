@@ -9,6 +9,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
+import { isValidGeo } from "@coco/shared/utils/maps";
 import type { GeoLocation } from "@coco/shared/core/entities";
 import { AddressField, AddressParts, formatAddress, validateAddressFields } from "@coco/shared/utils/address";
 
@@ -54,7 +55,9 @@ const Sheet = ({ title, pinnable, initial, onClose, onAccept }: Omit<Props, "vis
 		const nameProblem = name.trim().length < 3 ? "Escribe el nombre del lugar" : undefined;
 		setNameError(nameProblem);
 		setErrors(found);
-		if (!form.report({ name: nameProblem, ...found })) return;
+		// Con mapa el lugar debe tener su pin: la parada se dibuja en el mapa que ve el cliente.
+		const pinProblem = pinnable && PinField && !isValidGeo(location) ? "Mueve el mapa y marca el pin del lugar." : undefined;
+		if (!form.report({ name: nameProblem, ...found, pin: pinProblem })) return;
 		onAccept({ name: name.trim(), parts, location });
 		onClose();
 	};

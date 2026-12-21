@@ -164,7 +164,9 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 		const nameProblem = name.length < 2 ? "Escribe un nombre para la dirección." : undefined;
 		setNameError(nameProblem);
 		setFieldErrors(found);
-		if (!validation.report({ name: nameProblem, ...found })) return;
+		// Con mapa el pin es obligatorio: sin él el repartidor no puede ver la parada en el mapa del cliente.
+		const pinProblem = PinField && !pin ? "Mueve el mapa y marca el pin en tu puerta." : undefined;
+		if (!validation.report({ name: nameProblem, ...found, pin: pinProblem })) return;
 		setSaving(true);
 		try {
 			if (editing) await update(editing.id, name, parts, location);

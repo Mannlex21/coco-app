@@ -38,6 +38,8 @@ import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
+import { isValidGeo } from "@coco/shared/utils/maps";
+import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { newRequestId } from "@coco/shared/utils/uuid";
 import { emptyAddress, formatAddress, zoneKeyOf } from "@coco/shared/utils/address";
 import { PaymentMethod } from "@/components/PaymentMethod";
@@ -61,6 +63,7 @@ export const ErrandScreen = () => {
 	const waitSettings = usePlatformSettings("wait_");
 	const user = useAppStore((s) => s.user);
 	const address = useAddressStore(selectCurrentAddress);
+	const PinField = useAddressMap();
 
 	const pay = usePlatformSettings("pay_");
 	const [methodChoice, setMethodChoice] = useState<"cash" | "card">("cash");
@@ -150,7 +153,10 @@ export const ErrandScreen = () => {
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
 
 	const freight = type === "freight";
-	const addressMissing = !address && "Elige o agrega tu dirección de entrega";
+	const addressMissing =
+		(!address && "Elige o agrega tu dirección de entrega") ||
+		// Con mapa la parada del cliente necesita su pin; las direcciones viejas pueden no tenerlo.
+		(!!PinField && !!address && !isValidGeo(address.location) && "Tu dirección no tiene pin. Edítala y márcalo en el mapa");
 	const addressFirst = fromMe || roundTrip;
 	// En el orden de la pantalla: al enviar se sube al primero que falte.
 	const { errorOf, validate } = form.check({

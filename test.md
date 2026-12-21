@@ -1428,3 +1428,6 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Mandado anterior sin puntos extra: el mapa muestra recogida y destino como antes.
 - [ ] Repartidor: la ubicación se comparte desde «Iniciar mandado» (no solo en la última parada) y se apaga al entregar.
 - [ ] Pedido normal a domicilio: el mapa sigue saliendo solo «en camino».
+
+- [ ] Pin obligatorio: guardar una dirección nueva (o editar una) sin mover el pin avisa «Mueve el mapa y marca el pin»; cliente nuevo igual en su primera dirección.
+- [ ] Mandado: un lugar sin pin no se acepta; con una dirección vieja sin pin el mandado avisa «Tu dirección no tiene pin» y no se envía.
