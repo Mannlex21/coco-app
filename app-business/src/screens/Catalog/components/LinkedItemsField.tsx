@@ -43,7 +43,7 @@ export const LinkedItemsField = ({
 	items,
 	disabled,
 	addDisabled,
-	orderLabel = "Ordenar",
+	orderLabel = "Organizar",
 	onAdd,
 	onOrder,
 	onRemove,

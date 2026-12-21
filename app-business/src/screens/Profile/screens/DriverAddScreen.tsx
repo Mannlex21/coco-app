@@ -1,3 +1,4 @@
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
@@ -143,23 +144,7 @@ export const DriverAddScreen = () => {
 
 				{others.length > 0 && (
 					<View style={styles.othersSection}>
-						<Text
-							style={[
-								styles.othersTitle,
-								{ color: colors.businessBg },
-							]}
-						>
-							De mis otros negocios
-						</Text>
-						<Text
-							style={[
-								styles.othersHint,
-								{ color: colors.textSecondaryLight },
-							]}
-						>
-							Sin código. El repartidor también deberá aceptar la
-							invitación a este negocio.
-						</Text>
+						<FormSection title="De mis otros negocios" subtitle="Sin código. El repartidor también deberá aceptar la invitación a este negocio." />
 						{others.map((d) => (
 							<View
 								key={d.driverId}

@@ -543,7 +543,7 @@ export const ProductForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock weight={0.9}>
+				<FormBlock title="Datos básicos" weight={0.9}>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label={isService ? "Nombre del servicio" : "Nombre del artículo"}
@@ -561,7 +561,7 @@ export const ProductForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock weight={formData.showImage ? 3.9 : 1}>
+				<FormBlock title="Imágenes" weight={formData.showImage ? 3.9 : 1}>
 				<SegmentedChoice
 					label="Mostrar imagen"
 					value={formData.showImage ? "yes" : "no"}
@@ -588,7 +588,7 @@ export const ProductForm = () => {
 				)}
 				</FormBlock>
 
-				<FormBlock weight={formData.kind === "service" ? 3.5 : 2.6}>
+				<FormBlock title="Precio" weight={formData.kind === "service" ? 3.5 : 2.6}>
 				<FormGroupLabel style={{ marginHorizontal: 5, marginTop: 10, marginBottom: 8 }}>Tipo de precio</FormGroupLabel>
 				<View style={styles.chips}>
 					{choice("Precio fijo", formData.priceType === "fixed", () =>
@@ -672,7 +672,7 @@ export const ProductForm = () => {
 				)}
 				</FormBlock>
 
-				<FormBlock weight={1.5}>
+				<FormBlock title="Información" weight={1.5}>
 				<InputField
 					label="Descripción"
 					maxLength={500}
@@ -686,7 +686,7 @@ export const ProductForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock weight={1}>
+				<FormBlock title="Estado" weight={1}>
 				<View style={[styles.divider]}>
 					<ToggleField
 						label="Disponibilidad"

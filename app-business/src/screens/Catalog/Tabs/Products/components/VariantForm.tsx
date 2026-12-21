@@ -102,7 +102,7 @@ export const VariantForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock weight={1.1}>
+				<FormBlock title="Datos básicos" weight={1.1}>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label="Nombre de la variante"
@@ -119,7 +119,7 @@ export const VariantForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock weight={1.9}>
+				<FormBlock title="Imagen" weight={1.9}>
 				<ImageField
 					label="Foto de la variante (opcional)"
 					uri={form.imageUrl}
@@ -128,7 +128,7 @@ export const VariantForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock weight={1.1}>
+				<FormBlock title="Precio" weight={1.1}>
 				<View ref={validation.field("price")} collapsable={false}>
 					<InputField money
 						label="Precio (opcional)"
@@ -147,7 +147,7 @@ export const VariantForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock weight={1.1}>
+				<FormBlock title="Inventario" weight={1.1}>
 				<InputField
 					label="Inventario (opcional)"
 					placeholder="Sin control"
@@ -159,7 +159,7 @@ export const VariantForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock weight={1}>
+				<FormBlock title="Estado" weight={1}>
 				<ToggleField
 					label="Disponibilidad"
 					activeDescription="Los clientes pueden elegir esta variante"

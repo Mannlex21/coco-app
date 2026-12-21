@@ -218,7 +218,7 @@ export const SectionForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock>
+				<FormBlock title="Datos básicos">
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label="Nombre de la sección"
@@ -237,7 +237,7 @@ export const SectionForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock side="right">
+				<FormBlock title="Contenido" side="right">
 				<LinkedItemsField
 					label={kind === "service" ? "Servicios de la sección" : "Productos de la sección"}
 					emptyText={`Todavía no hay ${plural}. Agrega uno existente o crea uno nuevo.`}
@@ -254,7 +254,7 @@ export const SectionForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock>
+				<FormBlock title="Información">
 				<InputField
 					label="Descripción (Opcional)"
 					maxLength={200}
@@ -271,7 +271,7 @@ export const SectionForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock>
+				<FormBlock title="Estado">
 				<View style={[styles.divider]}>
 					<ToggleField
 						label="Disponibilidad"
@@ -286,7 +286,7 @@ export const SectionForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock>
+				<FormBlock title="Presentación">
 				<View style={[styles.divider]}>
 					<VisualizationPicker
 						type={formData.visualizationType}
@@ -314,7 +314,7 @@ export const SectionForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock side="right">
+				<FormBlock title="Horario" side="right">
 				<View style={[styles.divider]}>
 					<WeeklyScheduleField
 						label="Horario de la sección"

@@ -1,3 +1,4 @@
+import { FormSection } from "./FormHeadings";
 import { Children, isValidElement } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Spacing } from "../config/theme";
@@ -11,7 +12,15 @@ export const ColumnBreak = () => null;
  * Bloque de un formulario con su peso aproximado (1 ≈ 100 px de alto). Sin `<ColumnBreak />`, en tablet el
  * formulario reparte sus bloques en dos columnas contiguas para que queden parejas; en teléfono no cambia nada.
  */
-export const FormBlock = ({ children }: { weight?: number; /** Fuerza la columna en tablet (p. ej. una lista que crece va a la derecha); sin ella se reparte por peso. */ side?: "left" | "right"; children: React.ReactNode }) => <>{children}</>;
+export const FormBlock = ({ title, subtitle, children }: {
+	weight?: number;
+	/** Fuerza la columna en tablet (p. ej. una lista que crece va a la derecha); sin ella se reparte por peso. */
+	side?: "left" | "right";
+	/** Título de la sección (`FormSection`); sin él el bloque no dibuja encabezado. */
+	title?: string;
+	subtitle?: string;
+	children: React.ReactNode;
+}) => (title ? <FormSection title={title} subtitle={subtitle}>{children}</FormSection> : <>{children}</>);
 
 /** Ancho mínimo para dos columnas: una tablet de 8" en vertical (~600) quedaría apretada. */
 const MIN_TWO_COLUMN_WIDTH = 720;
