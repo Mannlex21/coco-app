@@ -64,6 +64,20 @@ export class StorageRepository {
 	}
 
 	/**
+	 * Copia a nuestro almacenamiento una imagen que vive en otro sitio (la foto de la cuenta de Google). Devuelve la URL nueva, o
+	 * null si la imagen ya es nuestra, no es una URL o la copia falló (se reintenta en el siguiente inicio de sesión).
+	 */
+	async adoptRemoteImage(url: string, entity: EntityType, entityId: string, subPath: string[], customFileName?: string): Promise<string | null> {
+		if (!/^https?:\/\//i.test(url)) return null;
+		const own = this.supabase.storage.from(BUCKET).getPublicUrl("").data.publicUrl;
+		if (url.startsWith(own)) return null;
+		// Google entrega la foto en 96 px: se pide más grande.
+		const source = /googleusercontent\.com/.test(url) ? url.replace(/=s\d+(-c)?$/, "=s400-c") : url;
+		const result = await this.uploadImage(source, entity, entityId, subPath, customFileName);
+		return result.url;
+	}
+
+	/**
 	 * Sube un archivo organizándolo por Entidad > ID > Subcarpetas
 	 * @param fileUri - URI local de la imagen
 	 * @param entity - 'customers' | 'drivers' | 'merchants'
