@@ -3,12 +3,12 @@ import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
-import { InputField, ToggleField } from "@coco/shared/components";
+import { InputField } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { SALE_UNITS, amountLabel } from "@coco/shared/core/productOptions";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { PhotoPicker, pickSquarePhoto } from "@/screens/Catalog/components/PhotoPicker";
-import { buildVariants, type OptionsForm, type VariantRow } from "../productOptionsForm";
+import type { OptionsForm } from "../productOptionsForm";
 
 interface Props {
 	value: OptionsForm;
@@ -24,17 +24,11 @@ const ATTACHMENT_IDEAS = ["Receta médica", "Diseño", "Foto", "Documento a impr
 const decimal = (t: string) => decimalInput(t);
 const integer = (t: string) => t.replace(/\D/g, "");
 
-/** Venta por unidad, mayoreo, variantes, encargo y archivo adjunto (solo productos). */
+/** Venta por unidad, mayoreo, encargo y archivo adjunto (solo productos). Las variantes van aparte, en el formulario. */
 export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices }: Props) => {
 	const { colors } = useTheme();
 	const set = (patch: Partial<OptionsForm>) => onChange({ ...value, ...patch });
 	const step = amountLabel(value.saleUnit, Number(value.unitStep) || 0);
-	const variants = value.hasVariants ? buildVariants(value) : [];
-	const setVariant = (row: VariantRow, patch: Partial<VariantRow>) =>
-		set({ variants: variants.map((v) => (v === row ? { ...v, ...patch } : v)) });
-	// La foto se pone por valor del último atributo (el color, si hay dos).
-	const photoKey = (v: VariantRow) => v.value2 ?? v.value1;
-	const photoValues = [...new Set(variants.map(photoKey))];
 
 	const chip = (label: string, active: boolean, onPress: () => void) => (
 		<Chip key={label} label={label} active={active} onPress={onPress} disabled={disabled} />
@@ -95,81 +89,6 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 			))}
 			{canEditPrices && value.tiers.length < MAX_TIERS && (
 				<View style={styles.row}>{chip("+ Agregar precio por mayoreo", false, () => set({ tiers: [...value.tiers, { min: "", price: "" }] }))}</View>
-			)}
-
-			<ToggleField
-				label="Tiene variantes"
-				activeDescription="Tallas, colores u otras opciones con su propio inventario"
-				inactiveDescription="Un solo tipo"
-				value={value.hasVariants}
-				onValueChange={(hasVariants) => set({ hasVariants })}
-				disabled={disabled}
-			/>
-			{value.hasVariants && (
-				<>
-					<View style={styles.line}>
-						<View style={styles.name}>
-							<InputField label="Atributo 1" value={value.name1} onChangeText={(name1) => set({ name1 })} maxLength={20} editable={!disabled} />
-						</View>
-						<View style={styles.flex}>
-							<InputField label="Valores (con comas)" placeholder="CH, M, G" value={value.values1} onChangeText={(values1) => set({ values1 })} editable={!disabled} />
-						</View>
-					</View>
-					<View style={styles.line}>
-						<View style={styles.name}>
-							<InputField label="Atributo 2" value={value.name2} onChangeText={(name2) => set({ name2 })} maxLength={20} editable={!disabled} />
-						</View>
-						<View style={styles.flex}>
-							<InputField label="Valores (opcional)" placeholder="Rojo, Azul" value={value.values2} onChangeText={(values2) => set({ values2 })} editable={!disabled} />
-						</View>
-					</View>
-					{variants.map((v) => (
-						<View key={`${v.value1}|${v.value2}`} style={[styles.variant, { borderColor: colors.borderLight }]}>
-							<View style={styles.variantHead}>
-								<Text style={{ flex: 1, color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-									{[v.value1, v.value2].filter(Boolean).join(" · ")}
-								</Text>
-								{chip(v.isAvailable ? "A la venta" : "Pausada", v.isAvailable, () => setVariant(v, { isAvailable: !v.isAvailable }))}
-							</View>
-							<View style={styles.line}>
-								<View style={styles.flex}>
-									<InputField money
-										label="Precio (opcional)"
-										placeholder="El del producto"
-										value={v.price}
-										onChangeText={(t) => setVariant(v, { price: decimal(t) })}
-										keyboardType="decimal-pad"
-										maxLength={MONEY_INPUT_LENGTH}
-										editable={!disabled && canEditPrices}
-									/>
-								</View>
-								<View style={styles.flex}>
-									<InputField
-										label="Inventario"
-										placeholder="Sin control"
-										value={v.stock}
-										onChangeText={(t) => setVariant(v, { stock: integer(t) })}
-										keyboardType="number-pad"
-										maxLength={6}
-										editable={!disabled}
-									/>
-								</View>
-							</View>
-						</View>
-					))}
-					{photoValues.length > 0 && (
-						<>
-							{title("Foto por opción (opcional)")}
-							<View style={styles.row}>
-								{photoValues.map((key) => {
-									const uri = variants.find((v) => photoKey(v) === key)?.imageUrl;
-									const apply = (imageUrl?: string) => set({ variants: variants.map((v) => (photoKey(v) === key ? { ...v, imageUrl } : v)) });
-									return <PhotoPicker key={key} label={key} uri={uri} disabled={disabled} onPick={apply} onRemove={() => apply(undefined)} />;
-								})}
-							</View>
-						</>
-					)}
-				</>
 			)}
 
 			<InputField
@@ -259,8 +178,5 @@ const styles = StyleSheet.create({
 	row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, marginHorizontal: 5, marginBottom: 5 },
 	line: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	flex: { flex: 1 },
-	name: { width: 110 },
-	variant: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.sm, marginBottom: Spacing.sm },
-	variantHead: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	add: { width: 72, height: 72, borderRadius: BorderRadius.md, borderWidth: 1, borderStyle: "dashed", alignItems: "center", justifyContent: "center" },
 });

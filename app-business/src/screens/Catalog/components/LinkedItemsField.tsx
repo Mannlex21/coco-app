@@ -1,4 +1,4 @@
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -13,6 +13,8 @@ export interface LinkedItem {
 	id: string;
 	title: string;
 	subtitle?: string;
+	/** Miniatura opcional (p. ej. la foto de una variante). */
+	imageUrl?: string;
 }
 
 interface Props {
@@ -21,6 +23,10 @@ interface Props {
 	addLabel: string;
 	items: LinkedItem[];
 	disabled?: boolean;
+	/** Desactiva solo el botón de agregar (p. ej. al llegar al máximo). */
+	addDisabled?: boolean;
+	/** Texto del botón de ordenar; por omisión «Ordenar». */
+	orderLabel?: string;
 	onAdd: () => void;
 	onOrder: () => void;
 	// Quita el ítem de la lista (no lo borra del catálogo).
@@ -36,6 +42,8 @@ export const LinkedItemsField = ({
 	addLabel,
 	items,
 	disabled,
+	addDisabled,
+	orderLabel = "Ordenar",
 	onAdd,
 	onOrder,
 	onRemove,
@@ -76,6 +84,9 @@ export const LinkedItemsField = ({
 								},
 							]}
 						>
+							{!!item.imageUrl && (
+								<Image source={{ uri: item.imageUrl }} style={styles.thumb} resizeMode="cover" />
+							)}
 							<TouchableOpacity
 								style={styles.info}
 								activeOpacity={onPressItem ? 0.6 : 1}
@@ -127,7 +138,7 @@ export const LinkedItemsField = ({
 					>
 						<Ionicons name="swap-vertical" size={20} color={colors.businessBg} />
 						<Text style={[styles.actionText, { color: colors.businessBg }]}>
-							Ordenar
+							{orderLabel}
 						</Text>
 					</TouchableOpacity>
 				)}
@@ -135,9 +146,10 @@ export const LinkedItemsField = ({
 					style={[
 						styles.action,
 						{ borderColor: colors.businessBg, backgroundColor: colors.businessBg },
+						(addDisabled || disabled) && styles.actionDisabled,
 					]}
 					onPress={onAdd}
-					disabled={disabled}
+					disabled={disabled || addDisabled}
 					activeOpacity={0.8}
 				>
 					<Ionicons name="add" size={20} color={colors.textOnPrimary} />
@@ -162,6 +174,7 @@ const styles = StyleSheet.create({
 	},
 	info: { flex: 1, gap: 2 },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+	thumb: { width: 40, height: 40, borderRadius: BorderRadius.sm },
 	actions: { flexDirection: "row", gap: Spacing.sm },
 	action: {
 		flex: 1,
@@ -173,5 +186,6 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 		borderRadius: BorderRadius.md,
 	},
+	actionDisabled: { opacity: 0.4 },
 	actionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 });
