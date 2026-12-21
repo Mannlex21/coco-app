@@ -1,3 +1,4 @@
+import { fuzzyMatches } from "@coco/shared/utils/fuzzy";
 import { SelectField } from "@coco/shared/components/SelectField";
 import React, { useState, useMemo } from "react";
 import {
@@ -65,9 +66,7 @@ export const CustomDropdown = ({
 	// Filtro en tiempo real por el label
 	const filteredOptions = useMemo(() => {
 		if (!searchQuery.trim()) return options;
-		return options.filter((option) =>
-			option.label.toLowerCase().includes(searchQuery.toLowerCase()),
-		);
+		return options.filter((option) => fuzzyMatches(searchQuery, option.label));
 	}, [searchQuery, options]);
 
 	return (

@@ -1,3 +1,4 @@
+import { fuzzyMatches } from "@coco/shared/utils/fuzzy";
 import { Chip } from "@coco/shared/components/Chip";
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { SelectField } from "@coco/shared/components/SelectField";
@@ -209,7 +210,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 								<View style={styles.chips}>
 									{(f.type === "picker"
 										? f.options
-												.filter((o) => o.value === values[f.key] || o.label.toLowerCase().includes(search.trim().toLowerCase()))
+												.filter((o) => o.value === values[f.key] || !search.trim() || fuzzyMatches(search, o.label))
 												.sort((a) => (a.value === values[f.key] ? -1 : 0))
 												.slice(0, 8)
 										: f.options

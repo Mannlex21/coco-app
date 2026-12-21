@@ -1,3 +1,4 @@
+import { fuzzyMatches } from "@coco/shared/utils/fuzzy";
 import { OptionRow } from "@coco/shared/components/OptionRow";
 import { SelectField } from "@coco/shared/components/SelectField";
 import React, { useMemo, useState } from "react";
@@ -38,8 +39,8 @@ export const MultiDropdown = ({ placeholder = "Selecciona una o varias", options
 	const selected = useMemo(() => new Set(values), [values]);
 	const allSelected = options.length > 0 && options.every((o) => selected.has(o.value));
 	const filtered = useMemo(() => {
-		const q = query.trim().toLowerCase();
-		return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+		const q = query.trim();
+		return q ? options.filter((o) => fuzzyMatches(q, o.label)) : options;
 	}, [query, options]);
 
 	const summary = (() => {

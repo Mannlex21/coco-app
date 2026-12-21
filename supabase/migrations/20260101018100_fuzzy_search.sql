@@ -87,8 +87,46 @@ BEGIN
   ORDER BY max(l.s) DESC, l.bid;
 END $$;
 
-REVOKE ALL ON FUNCTION public.fuzzy_text(text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.fuzzy_score(text, text) FROM PUBLIC, anon, authenticated;
+-- Buscadores del catálogo del negocio (productos y servicios, secciones, opciones y grupos de modificadores): devuelve los
+-- ids que se parecen a lo escrito, del más al menos parecido. SECURITY INVOKER: las políticas de cada tabla siguen mandando.
+CREATE OR REPLACE FUNCTION public.search_catalog_ids(p_business uuid, p_kind text, p_term text) RETURNS uuid[]
+  LANGUAGE plpgsql STABLE SET search_path = ''
+  AS $$
+DECLARE
+  t text := public.fuzzy_text(p_term);
+  ids uuid[];
+BEGIN
+  IF length(t) < 1 THEN
+    RETURN ARRAY[]::uuid[];
+  END IF;
+
+  IF p_kind = 'products' THEN
+    SELECT coalesce(array_agg(x.id ORDER BY x.s DESC), ARRAY[]::uuid[]) INTO ids FROM (
+      SELECT p.id, greatest(public.fuzzy_score(t, public.fuzzy_text(p.name)), 0.5 * public.fuzzy_score(t, public.fuzzy_text(p.description))) AS s,
+             greatest(public.fuzzy_score(t, public.fuzzy_text(p.name)), public.fuzzy_score(t, public.fuzzy_text(p.description))) AS r
+      FROM public.products p WHERE p.business_id = p_business) x WHERE x.r >= 0.4;
+  ELSIF p_kind = 'sections' THEN
+    SELECT coalesce(array_agg(x.id ORDER BY x.s DESC), ARRAY[]::uuid[]) INTO ids FROM (
+      SELECT p.id, greatest(public.fuzzy_score(t, public.fuzzy_text(p.name)), 0.5 * public.fuzzy_score(t, public.fuzzy_text(p.description))) AS s,
+             greatest(public.fuzzy_score(t, public.fuzzy_text(p.name)), public.fuzzy_score(t, public.fuzzy_text(p.description))) AS r
+      FROM public.sections p WHERE p.business_id = p_business) x WHERE x.r >= 0.4;
+  ELSIF p_kind = 'modifier_options' THEN
+    SELECT coalesce(array_agg(x.id ORDER BY x.s DESC), ARRAY[]::uuid[]) INTO ids FROM (
+      SELECT p.id, public.fuzzy_score(t, public.fuzzy_text(p.name)) AS s
+      FROM public.modifier_options p WHERE p.business_id = p_business) x WHERE x.s >= 0.4;
+  ELSIF p_kind = 'modifier_groups' THEN
+    SELECT coalesce(array_agg(x.id ORDER BY x.s DESC), ARRAY[]::uuid[]) INTO ids FROM (
+      SELECT p.id, greatest(public.fuzzy_score(t, public.fuzzy_text(p.name)), public.fuzzy_score(t, public.fuzzy_text(p.internal_name))) AS s
+      FROM public.modifier_groups p WHERE p.business_id = p_business) x WHERE x.s >= 0.4;
+  ELSE
+    RAISE EXCEPTION 'Catálogo desconocido: %', p_kind;
+  END IF;
+  RETURN ids;
+END $$;
+
+-- fuzzy_text y fuzzy_score son puras y las usan los índices y las consultas del negocio: quedan ejecutables.
+REVOKE ALL ON FUNCTION public.search_catalog_ids(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.search_catalog_ids(uuid, text, text) TO authenticated;
 REVOKE ALL ON FUNCTION public.search_businesses_and_products(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.search_businesses_and_products(text) TO authenticated;
 

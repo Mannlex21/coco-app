@@ -1451,3 +1451,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] iOS y Android: la barra de abajo sube sobre el teclado en detalle de pedido (negocio y repartidor), configurar negocio, contraseña, mi información, zonas del negocio y formularios de negocio.
 - [ ] Mapa del mandado: la línea punteada entre paradas sigue las calles (OSRM público); sin internet o si falla, queda la línea recta.
 - [ ] Buscador de Inicio: «tacoos», «taco», «TACOS» y sin acentos encuentran lo mismo; una palabra suelta de un nombre largo también; el negocio sale una sola vez y los más parecidos primero.
+- [ ] Buscadores del catálogo (productos, secciones, opciones y grupos de modificadores, selectores de productos) y de la tienda: tolerantes a letras de más, acentos y mayúsculas; los selectores de lista también (zonas, giros…).

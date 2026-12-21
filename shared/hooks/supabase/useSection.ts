@@ -1,3 +1,4 @@
+import { catalogSearchIds } from "./catalogSearch";
 import type { Enums } from "@coco/shared/core/database.types";
 import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback } from "react";
@@ -95,9 +96,7 @@ export const useSection = () => {
 					.order("position", { ascending: true });
 
 				if (searchQuery.trim() !== "") {
-					query = query.or(
-						`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`,
-					);
+					query = query.in("id", await catalogSearchIds(supabase, activeBusiness.id, "sections", searchQuery));
 				}
 
 				const { data, error: supabaseError } = await query;
