@@ -1460,3 +1460,7 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Espacio al final de las listas con la barra flotante: ya no queda un hueco grande.
 - [ ] Ayuda y soporte (cliente, negocio, repartidor) y cuenta suspendida abren WhatsApp con el +52 323 100 0781.
 - [ ] iOS/Android: vigilar que los avisos de una cuenta con varios roles lleguen solo a la app que corresponde (anotar tipo de aviso, app y hora si se cruzan).
+- [ ] Detalle de pedido (cliente, negocio, repartidor, mandados), teléfono y tablet: recorrido como stepper, tarjetas sin fondo distinto, tablet en dos columnas, título en el header en teléfono.
+- [ ] Botones Cómo llegar (azul) / Llamar (naranja) / WhatsApp (verde): siempre en una línea y del mismo alto; en pantallas chicas solo ícono.
+- [ ] Barra de abajo del detalle: monto + botón en una fila; con «Más opciones» los tres juntos si caben, si no el monto sube arriba.
+- [ ] Tienda (cliente y vista previa del negocio): el encabezado usa la misma tarjeta del carrito; revisar que no se vea doble borde con la hoja redondeada y que el título flotante aparezca bien al hacer scroll.
