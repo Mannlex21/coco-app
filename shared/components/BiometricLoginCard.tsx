@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Easing, StyleSheet, TouchableOpacity, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { BiometricIcon } from "@coco/shared/components/BiometricIcon";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -97,7 +97,7 @@ export const BiometricLoginCard = ({ onOther, onRegister }: { onOther: () => voi
 					{busy ? (
 						<ActivityIndicator color={colors.textOnPrimary} />
 					) : (
-						<Ionicons name="finger-print" size={32} color={colors.textOnPrimary} />
+						<BiometricIcon size={32} color={colors.textOnPrimary} />
 					)}
 					<Text numberOfLines={1} style={[styles.buttonText, { color: colors.textOnPrimary }]}>
 						Entrar como {remembered.name}

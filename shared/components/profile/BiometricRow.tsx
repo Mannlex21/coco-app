@@ -3,7 +3,7 @@ import { InputField } from "@coco/shared/components/InputField";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View  } from "react-native";
 import { GatedModal } from "@coco/shared/components/GatedModal";
-import { Ionicons } from "@expo/vector-icons";
+import { BiometricIcon } from "@coco/shared/components/BiometricIcon";
 import { Text } from "@coco/shared/components/Typography";
 import { MenuRow } from "@coco/shared/components/MenuKit";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -11,7 +11,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useHasPassword } from "@coco/shared/hooks/useHasPassword";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { authenticateBiometric, useBiometricAvailable, useBiometricStore } from "@coco/shared/hooks/useBiometricLock";
+import { authenticateBiometric, biometricName, useBiometricAvailable, useBiometricKind, useBiometricStore } from "@coco/shared/hooks/useBiometricLock";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
@@ -28,6 +28,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 	const user = useAppStore((s) => s.user);
 	const hasPassword = useHasPassword();
 	const available = useBiometricAvailable();
+	const name = biometricName(useBiometricKind());
 	const enabled = useBiometricStore((s) => !!user && s.enabledFor === user.id);
 	const [asking, setAsking] = useState(false);
 	const [password, setPassword] = useState("");
@@ -58,7 +59,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 			const { error } = await supabase.auth.signInWithPassword({ email: user.email ?? "", password });
 			if (error) throw new Error("La contraseña es incorrecta.");
 			// Al activar se comprueba que la huella funcione antes de dejarla como única llave.
-			if (!enabled && !(await authenticateBiometric("Confirma tu huella"))) {
+			if (!enabled && !(await authenticateBiometric(`Confirma con ${name}`))) {
 				setAsking(false);
 				return;
 			}
@@ -74,8 +75,8 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 	return (
 		<>
 			<MenuRow
-				title="Entrar con huella"
-				leading={<Ionicons name="finger-print" size={22} color={colors.textSecondaryLight} />}
+				title={`Entrar con ${name}`}
+				leading={<BiometricIcon size={22} color={colors.textSecondaryLight} />}
 				right={
 					<AppSwitch
 						value={enabled}
@@ -88,7 +89,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 				<View style={[styles.backdrop, { backgroundColor: colors.scrim }]}>
 					<View style={[styles.card, { backgroundColor: colors.surfaceLight }]}>
 						<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-							{enabled ? "Desactivar huella" : "Activar huella"}
+							{enabled ? `Desactivar ${name}` : `Activar ${name}`}
 						</Text>
 						<Text style={{ color: colors.textSecondaryLight }}>Escribe tu contraseña para confirmar.</Text>
 						<InputField

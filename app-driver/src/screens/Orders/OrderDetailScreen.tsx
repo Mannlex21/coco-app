@@ -1,3 +1,4 @@
+import { OrderStatusCard } from "@coco/shared/components/order/OrderStatusCard";
 import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
@@ -338,36 +339,23 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						: insets.bottom + Spacing.xl },
 				]}
 			>
-				<View style={styles.rowBetween}>
-					<OrderStatusBadge order={order} />
-					<Text
-						style={{
-							color: colors.textSecondaryLight,
-							fontSize: FontSize.sm,
-						}}
-					>
-						{formatTimeAgo(order.createdAt)}
-					</Text>
-				</View>
+				<OrderStatusCard
+					badge={<OrderStatusBadge order={order} />}
+					meta={<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{formatTimeAgo(order.createdAt)}</Text>}
+				>
+					{order.status === "cancelled" && (
+						<>
+							<Text style={[styles.strong, { color: colors.error }]}>Cancelado{owner ? ` por ${owner}` : ""}</Text>
+							{order.cancellationReason ? <Text style={{ color: colors.textSecondaryLight }}>{order.cancellationReason}</Text> : null}
+						</>
+					)}
+				</OrderStatusCard>
 
 				{!!order.scheduledFor && (
 					<Card colors={colors}>
 						<Text style={[styles.strong, { color: colors.warning }]}>
 							Encargo: entregar el {formatScheduled(order.scheduledFor)}
 						</Text>
-					</Card>
-				)}
-
-				{order.status === "cancelled" && (
-					<Card colors={colors}>
-						<Text style={[styles.strong, { color: colors.error }]}>
-							Cancelado{owner ? ` por ${owner}` : ""}
-						</Text>
-						{order.cancellationReason ? (
-							<Text style={{ color: colors.textSecondaryLight }}>
-								{order.cancellationReason}
-							</Text>
-						) : null}
 					</Card>
 				)}
 

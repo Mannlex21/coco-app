@@ -34,7 +34,8 @@ import { CardDue } from "@/screens/Orders/components/CardDue";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
-import { OrderStatusCard } from "@/components/OrderStatusCard";
+import { OrderStatusCard } from "@coco/shared/components/order/OrderStatusCard";
+import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { RatingModal, ReasonModal } from "@/components/OrderModals";
 import { useClientActions } from "@/hooks/clientOrders";
 import { ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
@@ -310,7 +311,10 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.xl * 2 }}
 		>
 			{isErrand && <Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{errandLabel(order.errandType)}</Text>}
-			<OrderStatusCard order={order}>
+			<OrderStatusCard
+				badge={<OrderStatusBadge order={order} />}
+				meta={<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{formatDateTime(order.createdAt)}</Text>}
+			>
 			{order.status === "pending" && order.expiresAt && (
 				<Note icon="time-outline" color={colors.warning}>
 					{isService

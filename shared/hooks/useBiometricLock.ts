@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -95,6 +96,28 @@ export const authenticateBiometric = async (promptMessage: string): Promise<bool
 		return false;
 	}
 };
+
+/** Qué usa el teléfono para desbloquear: Face ID (solo iPhone con reconocimiento facial) o huella (Android y Touch ID). */
+export type BiometricKind = "face" | "fingerprint";
+
+/** En Android siempre «huella»; en iOS, Face ID si el aparato tiene reconocimiento facial y huella (Touch ID) si no. */
+export const useBiometricKind = (): BiometricKind => {
+	const [kind, setKind] = useState<BiometricKind>("fingerprint");
+	useEffect(() => {
+		if (Platform.OS !== "ios") return;
+		let alive = true;
+		LocalAuthentication.supportedAuthenticationTypesAsync()
+			.then((types) => alive && setKind(types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION) ? "face" : "fingerprint"))
+			.catch(() => {});
+		return () => {
+			alive = false;
+		};
+	}, []);
+	return kind;
+};
+
+/** Nombre para los textos: «Face ID» o «huella». */
+export const biometricName = (kind: BiometricKind) => (kind === "face" ? "Face ID" : "huella");
 
 /** `null` mientras se consulta; `false` si el teléfono no puede usar huella (la opción no se muestra). */
 export const useBiometricAvailable = (): boolean | null => {
