@@ -1433,3 +1433,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Mandado: un lugar sin pin no se acepta; con una dirección vieja sin pin el mandado avisa «Tu dirección no tiene pin» y no se envía.
 - [ ] «¿Dónde se hace?»: con la calle vacía, al aceptar el pin la calle se llena sola; con otra calle escrita, pregunta «¿Cambiar la calle?» (No deja la dirección y conserva el pin).
 - [ ] Retocar calle, número o referencias después de poner el pin no lo borra; cambiar colonia, municipio o código postal sí.
+- [ ] Negocio: guardar o editar el negocio sin pin avisa «Mueve el mapa y marca el pin de tu negocio»; retocar calle o número no lo borra.

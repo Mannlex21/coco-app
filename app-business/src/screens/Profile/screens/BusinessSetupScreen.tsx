@@ -48,7 +48,7 @@ import {
 } from "@coco/shared/components";
 
 type FormErrors = Partial<
-	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost" | "category" | "vehicles", string>
+	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost" | "category" | "vehicles" | "pin", string>
 >;
 const FORM_ERROR_KEY: Partial<Record<string, keyof FormErrors>> = {
 	name: "name",
@@ -254,6 +254,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		if (hasDelivery && ownPricing && (Number.isNaN(Number(form.deliveryCost)) || Number(form.deliveryCost) < 0)) {
 			found.deliveryCost = "Escribe un costo válido";
 		}
+		// Con mapa el pin es obligatorio: de él salen la recogida del repartidor y el mapa del cliente.
+		if (PinField && !pin) found.pin = "Mueve el mapa y marca el pin de tu negocio.";
 		setErrors(found);
 		if (!validation.report({ ...found, ...addressProblems })) return;
 
@@ -567,8 +569,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				<AddressFields
 					value={addressParts}
 					onChange={(v) => {
-						// Otra dirección (cambiar las referencias no cuenta): el punto marcado ya no vale.
-						if (formatAddress({ ...v, notes: "" }) !== formatAddress({ ...addressParts, notes: "" })) setPin(null);
+						// Otra zona (retocar calle, número o referencias no cuenta): el punto marcado ya no vale.
+						if ([v.state, v.municipality, v.locality, v.postalCode].join("|") !== [addressParts.state, addressParts.municipality, addressParts.locality, addressParts.postalCode].join("|")) setPin(null);
 						setAddressParts(v);
 						setAddressErrors({});
 					}}
