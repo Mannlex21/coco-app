@@ -11,6 +11,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { GeoLocation, RouteSnapshot } from "@coco/shared/core/entities";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { useRoadRoute } from "@coco/shared/hooks/useRoadRoute";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { MAPBOX_TOKEN } from "@coco/shared/utils/geocoding";
@@ -29,6 +30,9 @@ export interface MapStop {
 /** [lng, lat], como lo pide Mapbox. */
 type Coordinate = [number, number];
 
+/** Acercamiento del mapa cuando sigue al repartidor. */
+const FOLLOW_ZOOM = 16;
+
 /** Del recorrido solo se guardan los últimos puntos. */
 const MAX_TRAIL = 600;
 /** Un punto nuevo a menos de esto del anterior no se dibuja (el repartidor está parado). */
@@ -36,17 +40,16 @@ const MIN_TRAIL_STEP_DEG = 0.00008;
 
 interface Props {
 	driverId: string;
-	pickup?: Partial<GeoLocation> | null;
-	destination?: Partial<GeoLocation> | null;
-	/** Mandado: todas las paradas en orden (sustituyen a recogida y destino). */
+	/** Todas las paradas en orden (en un pedido a domicilio, el negocio y el cliente; en un mandado, las suyas). */
 	stops?: MapStop[];
 	/** Mandado: con él se dibuja también el camino que ya recorrió el repartidor. */
 	orderId?: string;
 }
 
 /**
- * Recogida, destino y repartidor en vivo; en un mandado, todas sus paradas (las hechas con palomita) unidas por una línea
- * y el camino que ya recorrió el repartidor. No dibuja nada con el mapa apagado en admin o sin token.
+ * Repartidor en vivo y todas las paradas del pedido (las hechas con palomita) unidas por una línea que sigue las calles;
+ * en un mandado, también el camino que ya recorrió el repartidor. Es el mismo mapa para cliente, negocio y repartidor.
+ * No dibuja nada con el mapa apagado en admin o sin token.
  */
 export const OrderTrackingMap = (props: Props) => {
 	const settings = usePlatformSettings("map_");
@@ -150,12 +153,12 @@ const useDriverPosition = (driverId: string, orderId?: string) => {
 	return { driver: shown, trail, stale: !!shown && now - sentAt > STALE_MS };
 };
 
-const Tracking = ({ driverId, pickup, destination, stops, orderId }: Props) => {
+const Tracking = ({ driverId, stops, orderId }: Props) => {
 	const { colors } = useTheme();
 	const position = useDriverPosition(driverId, orderId);
-	const view = { ...position, pickup, destination, stops };
+	const view = { ...position, stops };
 
-	if (![pickup, destination, position.driver, ...(stops ?? []).map((s) => s.location)].some(isValidGeo)) {
+	if (![position.driver, ...(stops ?? []).map((s) => s.location)].some(isValidGeo)) {
 		return <Text style={[styles.waiting, { color: colors.textSecondaryLight }]}>Esperando la ubicación del repartidor…</Text>;
 	}
 
@@ -170,14 +173,14 @@ const ExpandableMap = ({ view, title }: { view: Omit<ViewProps, "style">; title:
 	const close = () => setFull(false);
 	return (
 		<View>
-			<TrackingView {...view} style={[styles.box, { borderColor: colors.borderLight }]} />
+			<TrackingView {...view} interactive={false} style={[styles.box, { borderColor: colors.borderLight }]} />
 			<TouchableOpacity style={[styles.expand, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]} onPress={() => setFull(true)} accessibilityRole="button">
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>Ampliar mapa</Text>
 			</TouchableOpacity>
 			<GatedModal visible={full} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
 				<View style={[styles.full, { backgroundColor: colors.backgroundLight, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
 					<ScreenHeader title={title} onBack={close} />
-					<TrackingView {...view} style={styles.full} />
+					<TrackingView {...view} interactive style={styles.full} />
 				</View>
 			</GatedModal>
 		</View>
@@ -193,12 +196,14 @@ export const RouteSnapshotMap = ({ snapshot }: { snapshot: RouteSnapshot }) => {
 	return <ExpandableMap title="Recorrido" view={{ driver: null, trail: snapshot.trail, stale: false, history: true, stops }} />;
 };
 
-type ViewProps = Pick<Props, "pickup" | "destination" | "stops"> & {
+type ViewProps = Pick<Props, "stops"> & {
 	driver: GeoLocation | null;
 	trail: Coordinate[];
 	stale: boolean;
 	/** Recorrido ya terminado: sin aviso de «sin ubicación» y el encuadre incluye todo el camino. */
 	history?: boolean;
+	/** Con el mapa chico la persona no lo mueve (no estorba al desplazar la pantalla); a pantalla completa sí. */
+	interactive?: boolean;
 	style: StyleProp<ViewStyle>;
 };
 
@@ -221,20 +226,27 @@ const groupStops = (stops: MapStop[]) => {
 };
 
 /** El mapa en sí, con su propia cámara: se usa en el detalle del pedido y a pantalla completa. */
-const TrackingView = ({ driver, trail, stale, history, pickup, destination, stops, style }: ViewProps) => {
+const TrackingView = ({ driver, trail, stale, history, interactive, stops, style }: ViewProps) => {
 	const { colors, isDark } = useTheme();
 	const camera = useRef<Camera>(null);
 	const route = groupStops(stops ?? []);
-	const points = [pickup, destination, driver, ...route.map((r) => r.at), ...(history ? trail.map(([lng, lat]) => ({ lat, lng })) : [])].filter(isValidGeo);
+	const points = [driver, ...route.map((r) => r.at), ...(history ? trail.map(([lng, lat]) => ({ lat, lng })) : [])].filter(isValidGeo);
 	const [ready, setReady] = useState(false);
 	const hasDriver = !!driver;
 
-	// Encuadra al abrir y cuando aparece el repartidor; después la persona mueve el mapa a gusto.
+	// Línea por calles entre las paradas; mientras llega, o si falla, la recta. En el historial no se pide (el recorrido ya es real).
+	const plan = useRoadRoute(route.map((r): Coordinate => [r.at.lng, r.at.lat]), !history);
+	const [follow, setFollow] = useState(false);
+
+	// Encuadra la ruta completa al abrir, cuando aparece el repartidor y cuando llega la línea por calles; después la persona
+	// mueve el mapa a gusto (el mapa chico no se mueve: siempre muestra todo).
 	useEffect(() => {
-		if (!ready || points.length === 0) return;
-		const lats = points.map((p) => p.lat);
-		const lngs = points.map((p) => p.lng);
-		if (points.length === 1) {
+		if (!ready || follow) return;
+		const all = [...points.map((p): Coordinate => [p.lng, p.lat]), ...plan];
+		if (all.length === 0) return;
+		const lats = all.map((p) => p[1]);
+		const lngs = all.map((p) => p[0]);
+		if (all.length === 1) {
 			camera.current?.setCamera({ centerCoordinate: [lngs[0], lats[0]], zoomLevel: 15, animationDuration: 0 });
 		} else {
 			camera.current?.fitBounds(
@@ -244,16 +256,23 @@ const TrackingView = ({ driver, trail, stale, history, pickup, destination, stop
 				400,
 			);
 		}
-		// Solo al montar el mapa y al aparecer el repartidor.
+		// Solo al montar el mapa, al aparecer el repartidor y al cambiar la ruta.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ready, hasDriver]);
+	}, [ready, hasDriver, plan.length, follow]);
+
+	// «Seguir»: la cámara va con el repartidor mientras se mueve.
+	const driverLng = driver?.lng;
+	const driverLat = driver?.lat;
+	useEffect(() => {
+		if (!ready || !follow || driverLng == null || driverLat == null) return;
+		camera.current?.setCamera({ centerCoordinate: [driverLng, driverLat], zoomLevel: FOLLOW_ZOOM, animationDuration: 600 });
+	}, [ready, follow, driverLng, driverLat]);
 
 	// Un solo tono: el repartidor relleno y los puntos fijos en contorno.
 	const ink = colors.textPrimaryLight;
 	const paper = colors.backgroundLight;
 	// La parada que sigue (la primera sin hacer) lleva el borde grueso; la línea punteada une las paradas en orden.
 	const next = route.find((r) => !r.done);
-	const plan = route.map((r) => [r.at.lng, r.at.lat]);
 	const marker = (at: Partial<GeoLocation> | null | undefined, icon: React.ReactNode, fill: string) =>
 		isValidGeo(at) && (
 			<MarkerView coordinate={[at.lng, at.lat]} allowOverlap>
@@ -269,6 +288,8 @@ const TrackingView = ({ driver, trail, stale, history, pickup, destination, stop
 				scaleBarEnabled={false}
 				rotateEnabled={false}
 				pitchEnabled={false}
+				scrollEnabled={!!interactive}
+				zoomEnabled={!!interactive}
 				requestDisallowInterceptTouchEvent
 				onDidFinishLoadingMap={() => setReady(true)}
 			>
@@ -304,10 +325,21 @@ const TrackingView = ({ driver, trail, stale, history, pickup, destination, stop
 						</View>
 					</MarkerView>
 				))}
-				{marker(pickup, <Ionicons name="storefront-outline" size={16} color={ink} />, paper)}
-				{marker(destination, <Ionicons name="home-outline" size={16} color={ink} />, paper)}
 				{marker(driver, <MaterialCommunityIcons name="motorbike" size={20} color={paper} />, ink)}
 			</MapView>
+			{interactive && !!driver && (
+				<TouchableOpacity
+					style={[styles.follow, { backgroundColor: follow ? ink : colors.surfaceLight, borderColor: colors.borderStrong }]}
+					onPress={() => setFollow((v) => !v)}
+					accessibilityRole="button"
+					accessibilityLabel={follow ? "Dejar de seguir al repartidor" : "Seguir al repartidor"}
+				>
+					<Ionicons name={follow ? "navigate" : "navigate-outline"} size={18} color={follow ? paper : ink} />
+					<Text style={{ color: follow ? paper : ink, fontWeight: FontWeight.semibold, fontSize: FontSize.sm }}>
+						{follow ? "Siguiendo" : "Seguir"}
+					</Text>
+				</TouchableOpacity>
+			)}
 			{!history && (!driver || stale) && (
 				<View pointerEvents="none" style={[styles.notice, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}>
 					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>Sin ubicación reciente del repartidor</Text>
@@ -328,5 +360,6 @@ const styles = StyleSheet.create({
 	badge: { position: "absolute", top: -8, right: -8, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, alignItems: "center", justifyContent: "center" },
 	badgeText: { fontSize: 10, fontWeight: FontWeight.bold },
 	waiting: { fontSize: FontSize.sm },
+	follow: { position: "absolute", top: Spacing.sm, right: Spacing.sm, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: 999, borderWidth: 1 },
 	notice: { position: "absolute", top: 8, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
 });

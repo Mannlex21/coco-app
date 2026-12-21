@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
 	emptyTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, textAlign: "center" },
 	emptyText: { fontSize: FontSize.md, textAlign: "center" },
 	retry: { alignSelf: "stretch", marginTop: Spacing.sm },
-	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.sm },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.sm },
 	sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 	sectionTitle: {
 		fontSize: FontSize.sm,

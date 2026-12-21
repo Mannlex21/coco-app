@@ -69,7 +69,7 @@ export const CatalogCard = ({ layout = "list", image, imageSize = 88, imageOverl
 };
 
 const styles = StyleSheet.create({
-	card: { borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden", marginBottom: Spacing.sm },
+	card: { borderRadius: BorderRadius.lg, borderWidth: 1, overflow: "hidden", marginBottom: Spacing.sm },
 	list: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md },
 	picture: { overflow: "hidden", alignItems: "center", justifyContent: "center" },
 	cover: { width: "100%", aspectRatio: 16 / 9 },

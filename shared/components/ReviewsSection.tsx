@@ -16,7 +16,7 @@ const Stars = ({ value, size = 14 }: { value: number; size?: number }) => {
 					key={n}
 					name={n <= Math.round(value) ? "star" : "star-outline"}
 					size={size}
-					color={n <= Math.round(value) ? colors.warning : colors.textSecondaryLight}
+					color={n <= Math.round(value) ? colors.textPrimaryLight : colors.textSecondaryLight}
 				/>
 			))}
 		</View>
@@ -97,6 +97,6 @@ const styles = StyleSheet.create({
 	barRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
 	track: { flex: 1, height: 6, borderRadius: 3, overflow: "hidden" },
 	fill: { height: 6, borderRadius: 3 },
-	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.xs },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.xs },
 	title: { fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

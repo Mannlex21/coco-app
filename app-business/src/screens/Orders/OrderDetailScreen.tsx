@@ -1,3 +1,8 @@
+import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
+import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
+import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
+import { RouteCard } from "@coco/shared/components/order/RouteCard";
+import { cashReturnPending, orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
 import { InputField } from "@coco/shared/components/InputField";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useNotice } from "@coco/shared/components/StickyFooter";
@@ -14,7 +19,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { NoteButton } from "@coco/shared/components/NoteButton";
-import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
 import { whatsappUrl, type MapTarget } from "@coco/shared/utils/maps";
@@ -197,6 +201,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const searching = order.status === "accepted" && searchRemaining !== null && searchRemaining > 0;
 	// Recoger en el negocio y las citas no llevan repartidor: las cierra el propio negocio.
 	const hasDriver = order.fulfillment === "delivery";
+	// El cliente se contacta mientras el pedido sigue en curso (ya aceptado y sin entregar).
+	const clientReachable = order.status === "accepted" || order.status === "assigned" || order.status === "in_transit";
 	const isService = order.fulfillment === "service";
 	// Citas: apartado. Encargos (entrega programada): anticipo.
 	const hasDeposit = order.depositAmount > 0;
@@ -603,112 +609,97 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					/>
 				)}
 
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
-						]}
-					>
-						CLIENTE
-					</Text>
-					<Text
-						style={[
-							styles.strong,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
-						{order.clientName}
-					</Text>
-					{/* La dirección y el teléfono del cliente se muestran al aceptar. */}
-					{isPending && (
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Verás su teléfono y dirección al aceptar.
-						</Text>
-					)}
-					{!isPending && (hasDriver || order.servicePlace === "at_client") && (
-						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
-					)}
-					{order.status === "in_transit" && !!order.driverId && order.fulfillment === "delivery" && (
-						<OrderTrackingMap driverId={order.driverId} pickup={business?.location} destination={order.deliveryLocation} />
-					)}
-					{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
-					{!isPending && <ContactButtons
-						role="business"
-						onRoute={
-							hasDriver || order.servicePlace === "at_client"
-								? () => setRouteTo({ location: order.deliveryLocation, text: order.deliveryAddress })
+				<OrderColumns
+				left={<>
+				<BusinessIdentityCard logoUrl={business?.logoUrl} name={business?.name ?? "Tu negocio"} subtitle="Tu negocio" />
+				{/* Sus botones solo mientras dura el pedido; ya entregado o cancelado queda solo la tarjeta. */}
+				<BusinessIdentityCard
+					icon="person"
+					name={order.clientName}
+					subtitle="Cliente"
+					contact={
+						clientReachable
+							? {
+									onRoute: hasDriver || order.servicePlace === "at_client" ? () => setRouteTo({ location: order.deliveryLocation, text: order.deliveryAddress }) : undefined,
+									onCall: order.clientPhone ? () => Linking.openURL(`tel:${order.clientPhone}`) : undefined,
+									onWhatsapp: order.clientPhone ? () => Linking.openURL(whatsappUrl(order.clientPhone!)) : undefined,
+								}
+							: undefined
+					}
+				>
+					{isPending && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Verás su teléfono y dirección al aceptar.</Text>}
+					{!hasDriver && !isPending && order.servicePlace === "at_client" && <Text style={{ color: colors.textPrimaryLight }}>{order.deliveryAddress}</Text>}
+				</BusinessIdentityCard>
+				{/* Desde que un repartidor acepta y hasta el historial. */}
+				{!!order.driverId && (
+					<BusinessIdentityCard
+						icon="bicycle"
+						name={order.driverName || "Repartidor"}
+						subtitle={order.driverType === "independent" ? "Repartidor independiente" : "Repartidor del negocio"}
+						contact={
+							order.driverPhone
+								? {
+										onCall: () => Linking.openURL(`tel:${order.driverPhone}`),
+										onWhatsapp: () => Linking.openURL(whatsappUrl(order.driverPhone!)),
+									}
 								: undefined
 						}
-						onCall={order.clientPhone ? () => Linking.openURL(`tel:${order.clientPhone}`) : undefined}
-						onWhatsapp={order.clientPhone ? () => Linking.openURL(whatsappUrl(order.clientPhone!)) : undefined}
-					/>}
-				</Card>
-
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
+					>
+						{cashDue > 0 && (
+							<Text style={{ color: order.cashHandedAt ? colors.success : colors.warning, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
+								{order.cashReportOpenAt
+									? "Hay un reporte de dinero abierto. El administrador lo está revisando."
+									: order.cashHandedAt
+										? `El repartidor dice que ya te entregó ${formatMoney(cashDue)}. Confirma cuando lo tengas.`
+										: `Te debe ${formatMoney(cashDue)} en efectivo (lo cobrado menos su tarifa).`}
+							</Text>
+						)}
+						{canReleasePin && canAdvance && (
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								La entrega pide el PIN del cliente. Si no lo recuerda, libéralo para que el repartidor confirme sin código.
+							</Text>
+						)}
+						{pinOnTheWay && order.pinReleasedAt && (
+							<Text style={{ color: colors.success, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
+								PIN liberado: el repartidor entrega sin código.
+							</Text>
+						)}
+					</BusinessIdentityCard>
+				)}
+				{hasDriver && (
+					<RouteCard
+						steps={[
+							{ key: "pickup", label: "Recoger en", address: business?.address, done: order.status === "in_transit" || order.status === "delivered" },
+							{ key: "client", label: "Entregar a", address: isPending ? undefined : order.deliveryAddress, done: order.status === "delivered" },
 						]}
 					>
-						PRODUCTOS
-					</Text>
-					{order.items.length === 0 ? (
-						<Text style={{ color: colors.textSecondaryLight }}>
-							Cargando productos…
-						</Text>
-					) : (
-						order.items.map((item) => (
-							<View key={item.id} style={styles.itemRow}>
-								<Text
-									style={[
-										styles.qty,
-										{ color: colors.businessBg },
-									]}
-								>
-									{item.quantity}×
-								</Text>
-								<View style={styles.flex}>
-									<Text
-										style={{
-											color: colors.textPrimaryLight,
-											fontSize: FontSize.md,
-											fontWeight: FontWeight.medium,
-										}}
-									>
-										{item.productName}
-									</Text>
-									{item.modifiers.map((m, i) => (
-										<Text
-											key={`${item.id}-${i}`}
-											style={{
-												color: colors.textSecondaryLight,
-												fontSize: FontSize.sm,
-											}}
-										>
-											+ {m.name}
-											{m.price > 0
-												? ` (${formatMoney(m.price)})`
-												: ""}
-										</Text>
-									))}
-									<NoteButton title={`Instrucciones: ${item.productName}`} value={item.note ?? ""} />
-									<ItemAttachments item={item} />
-								</View>
-								<Text
-									style={{
-										color: colors.textPrimaryLight,
-										fontSize: FontSize.md,
-									}}
-								>
-									{formatMoney(item.subtotal)}
-								</Text>
-							</View>
-						))
-					)}
+						{showsLiveRoute(order, "business") && (
+							<OrderTrackingMap driverId={order.driverId!} stops={orderRouteStops(order, "business", business?.location)} />
+						)}
+						{order.status === "delivered" && !cashReturnPending(order) && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
+					</RouteCard>
+				)}
+
+				</>}
+				right={<>
+				<OrderItemsCard
+					items={order.items.map((item) => ({
+						id: item.id,
+						quantity: item.quantity,
+						name: item.productName,
+						price: formatMoney(item.subtotal),
+						modifiers: item.modifiers.map((m) => `${m.name}${m.price > 0 ? ` (${formatMoney(m.price)})` : ""}`),
+						extra: (
+							<>
+								<NoteButton title={`Instrucciones: ${item.productName}`} value={item.note ?? ""} />
+								<ItemAttachments item={item} />
+							</>
+						),
+					}))}
+				>
+					{order.items.length === 0 && <Text style={{ color: colors.textSecondaryLight }}>Cargando productos…</Text>}
 					<NoteButton title="Notas del pedido" value={order.notes ?? ""} />
-				</Card>
+				</OrderItemsCard>
 
 				<Card colors={colors}>
 					<AmountRow
@@ -782,82 +773,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Text>
 				</Card>
 
-				{order.driverId && (
-					<Card colors={colors}>
-						<Text
-							style={[
-								styles.cardTitle,
-								{ color: colors.textSecondaryLight },
-							]}
-						>
-							REPARTIDOR
-						</Text>
-						<Text
-							style={[
-								styles.strong,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
-							{order.driverName || "Repartidor"}
-						</Text>
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontSize: FontSize.sm,
-							}}
-						>
-							{order.driverType === "independent"
-								? "Repartidor independiente"
-								: "Repartidor del negocio"}
-						</Text>
-						{cashDue > 0 && (
-							<Text
-								style={{
-									color: order.cashHandedAt ? colors.success : colors.warning,
-									fontSize: FontSize.sm,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								{order.cashReportOpenAt
-									? "Hay un reporte de dinero abierto. El administrador lo está revisando."
-									: order.cashHandedAt
-										? `El repartidor dice que ya te entregó ${formatMoney(cashDue)}. Confirma cuando lo tengas.`
-										: `Te debe ${formatMoney(cashDue)} en efectivo (lo cobrado menos su tarifa).`}
-							</Text>
-						)}
-						{order.driverPhone ? (
-							<ContactButtons
-								role="business"
-								onCall={() => Linking.openURL(`tel:${order.driverPhone}`)}
-								onWhatsapp={() => Linking.openURL(whatsappUrl(order.driverPhone!))}
-							/>
-						) : null}
-						{canReleasePin && canAdvance && (
-							<>
-								<Text
-									style={{
-										color: colors.textSecondaryLight,
-										fontSize: FontSize.sm,
-									}}
-								>
-									La entrega pide el PIN del cliente. Si no lo recuerda, libéralo
-									para que el repartidor confirme sin código.
-								</Text>
-							</>
-						)}
-						{pinOnTheWay && order.pinReleasedAt && (
-							<Text
-								style={{
-									color: colors.success,
-									fontSize: FontSize.sm,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								PIN liberado: el repartidor entrega sin código.
-							</Text>
-						)}
-					</Card>
-				)}
+				</>}
+				/>
 
 				{isMine && (
 					<Card colors={colors}>

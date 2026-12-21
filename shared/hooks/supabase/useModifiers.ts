@@ -1,3 +1,4 @@
+import { catalogSearchIds } from "./catalogSearch";
 import { useCallback, useEffect, useState } from "react";
 import { TABLES } from "@coco/shared/constants";
 import type { Modifier } from "@coco/shared/core/entities/Modifier";
@@ -42,7 +43,7 @@ export const useModifiers = () => {
 					)
 					.eq("business_id", activeBusiness.id)
 					.order("name", { ascending: true });
-				if (search.trim() !== "") query = query.ilike("name", `%${search.trim()}%`);
+				if (search.trim() !== "") query = query.in("id", await catalogSearchIds(supabase, activeBusiness.id, "modifier_options", search));
 
 				const { data, error: err } = await query;
 				if (err) throw err;

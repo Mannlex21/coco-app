@@ -1,0 +1,55 @@
+import { StyleSheet, View } from "react-native";
+import { OrderCard } from "@coco/shared/components/order/OrderCard";
+import { Text } from "@coco/shared/components/Typography";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
+import { useTheme } from "@coco/shared/hooks/useTheme";
+import { countOf } from "@coco/shared/utils/plural";
+
+export interface OrderLine {
+	id: string;
+	quantity: number;
+	name: string;
+	/** Precio ya formateado; sin él no se muestra. */
+	price?: string;
+	modifiers?: string[];
+	note?: string | null;
+	/** Contenido propio bajo el artículo (instrucciones, adjuntos…). */
+	extra?: React.ReactNode;
+}
+
+/** «Productos» del pedido: cantidad, nombre, extras y precio, una línea por artículo. */
+export const OrderItemsCard = ({ items, title = "Productos", children }: { items: OrderLine[]; title?: string; children?: React.ReactNode }) => {
+	const { colors } = useTheme();
+	const accent = useRoleColor();
+	const count = items.reduce((n, i) => n + i.quantity, 0);
+	return (
+		<OrderCard title={title} subtitle={countOf(count, "artículo", "artículos")}>
+			<View>
+				{items.map((item, i) => (
+					<View key={item.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight }]}>
+						<Text style={[styles.qty, { color: accent }]}>{item.quantity}×</Text>
+						<View style={styles.flex}>
+							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>{item.name}</Text>
+							{item.modifiers?.map((m, k) => (
+								<Text key={k} style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+									+ {m}
+								</Text>
+							))}
+							{!!item.note && <Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm, fontStyle: "italic" }}>“{item.note}”</Text>}
+							{item.extra}
+						</View>
+						{!!item.price && <Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg, fontWeight: FontWeight.medium }}>{item.price}</Text>}
+					</View>
+				))}
+			</View>
+			{children}
+		</OrderCard>
+	);
+};
+
+const styles = StyleSheet.create({
+	flex: { flex: 1 },
+	row: { flexDirection: "row", gap: Spacing.sm, paddingVertical: Spacing.md },
+	qty: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold, minWidth: 28 },
+});

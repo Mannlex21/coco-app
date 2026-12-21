@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 	},
 	totalsTitle: {
 		fontSize: FontSize.md,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
 		flex: 0.48,
 		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 	},
 	iconMargin: {
 		marginBottom: Spacing.xs,

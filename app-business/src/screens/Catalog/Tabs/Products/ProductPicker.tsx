@@ -41,8 +41,10 @@ export const ProductPicker = () => {
 	const borderColor = colors.borderLight;
 	const bgApp = colors.backgroundLight;
 
+	// Espera a que se deje de escribir: cada búsqueda va a la base.
 	useEffect(() => {
-		fetchProducts(searchTerm);
+		const timer = setTimeout(() => fetchProducts(searchTerm), searchTerm ? 300 : 0);
+		return () => clearTimeout(timer);
 	}, [searchTerm, fetchProducts]);
 
 	const toggleProductSelection = (product: Product) => {

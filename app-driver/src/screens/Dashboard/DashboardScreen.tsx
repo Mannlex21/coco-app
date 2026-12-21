@@ -52,7 +52,7 @@ import { splitColumns } from "@coco/shared/utils/splitColumns";
 
 const PERIODS: { id: StatsPeriod; label: string }[] = [
 	{ id: "today", label: "Hoy" },
-	{ id: "week", label: "Semana" },
+	{ id: "week", label: "7 días" },
 	{ id: "month", label: "Mes" },
 ];
 
@@ -403,7 +403,7 @@ export const DashboardScreen = () => {
 				<View style={{ flex: 1, gap: 4 }}>
 					<View style={{ flexDirection: "row" }}>
 						{[1, 2, 3, 4, 5].map((s) => (
-							<Ionicons key={s} name={s <= Math.round(rating?.average ?? 0) ? "star" : "star-outline"} size={14} color={colors.warning} />
+							<Ionicons key={s} name={s <= Math.round(rating?.average ?? 0) ? "star" : "star-outline"} size={14} color={colors.textPrimaryLight} />
 						))}
 					</View>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
@@ -532,7 +532,7 @@ export const DashboardScreen = () => {
 };
 
 const styles = StyleSheet.create({
-	ratingCard: { borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.md, gap: Spacing.sm },
+	ratingCard: { borderRadius: BorderRadius.lg, borderWidth: 1, padding: Spacing.md, gap: Spacing.sm },
 	ratingTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	ratingRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	ratingHero: { fontSize: FontSize.xxl * 1.5, fontWeight: FontWeight.black, marginRight: Spacing.sm },
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.title, fontWeight: FontWeight.black },
 	card: {
 		borderRadius: BorderRadius.lg,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 		padding: Spacing.md,
 	},
 	rowBetween: {
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
 	stat: {
 		flex: 1,
 		borderRadius: BorderRadius.lg,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 		padding: Spacing.md,
 	},
 	statValue: { fontSize: FontSize.xxl, fontWeight: FontWeight.black },

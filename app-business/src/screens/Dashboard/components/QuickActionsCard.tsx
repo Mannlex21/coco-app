@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
 		borderRadius: BorderRadius.lg,
 		padding: Spacing.md,
 		marginBottom: Spacing.md,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 	},
 	sectionTitle: {
 		fontSize: FontSize.md,
@@ -150,8 +150,8 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		padding: Spacing.md,
-		borderRadius: BorderRadius.sm,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderRadius: BorderRadius.md,
+		borderWidth: 1,
 		marginBottom: Spacing.sm,
 	},
 	iconWrapper: {

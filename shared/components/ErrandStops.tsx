@@ -1,7 +1,8 @@
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { RouteStepper, type RouteStep } from "./order/RouteStepper";
 import { Text } from "./Typography";
-import { FontSize, FontWeight, Spacing } from "../config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "../config/theme";
 import { useTheme } from "../hooks/useTheme";
 import type { ErrandStop, ErrandTrip } from "../hooks/useErrandTrip";
 
@@ -9,43 +10,33 @@ import type { ErrandStop, ErrandTrip } from "../hooks/useErrandTrip";
 export const stopTitle = (stop: ErrandStop, viewer: "client" | "driver") =>
 	stop.place === "place" ? "Lugar" : viewer === "client" ? "Tu dirección" : "Con el cliente";
 
-/** Paradas del mandado en orden, con la actual resaltada. `onRoute` abre el mapa (repartidor). */
+/** Paradas del mandado en orden, como stepper y con la actual resaltada. `onRoute` abre el mapa (repartidor). */
 export const ErrandStops = ({ trip, viewer, onRoute }: { trip: ErrandTrip; viewer: "client" | "driver"; onRoute?: (address: string) => void }) => {
 	const { colors } = useTheme();
 	const current = trip.started_at ? trip.stops.find((s) => !s.done)?.position : undefined;
 
-	return (
-		<View>
-			{trip.stops.map((stop, i) => {
-				const active = stop.position === current;
-				const tone = stop.done ? colors.success : active ? (viewer === "client" ? colors.clientBg : colors.driverBg) : colors.textSecondaryLight;
-				return (
-					<View key={stop.position} style={styles.row}>
-						<View style={styles.rail}>
-							<Ionicons name={stop.done ? "checkmark-circle" : active ? "radio-button-on" : "ellipse-outline"} size={20} color={tone} />
-							{i < trip.stops.length - 1 && <View style={[styles.line, { backgroundColor: colors.borderLight }]} />}
-						</View>
-						<View style={styles.body}>
-							<Text style={{ color: tone, fontSize: FontSize.xs, fontWeight: FontWeight.bold }}>
-								{i + 1}. {stopTitle(stop, viewer)}
-							</Text>
-							{!!stop.address && <Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>{stop.address}</Text>}
-						</View>
-						{onRoute && !!stop.address && !stop.done && (
-							<TouchableOpacity onPress={() => onRoute(stop.address!)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cómo llegar">
-								<Ionicons name="navigate-circle-outline" size={28} color={colors.driverBg} />
-							</TouchableOpacity>
-						)}
-					</View>
-				);
-			})}
-		</View>
-	);
+	const steps: RouteStep[] = trip.stops.map((stop, i) => ({
+		key: String(stop.position),
+		label: `Parada ${i + 1}`,
+		name: stopTitle(stop, viewer),
+		address: stop.address ?? undefined,
+		done: stop.done,
+		extra:
+			onRoute && !!stop.address && !stop.done ? (
+				<TouchableOpacity
+					style={[styles.route, { backgroundColor: colors.infoLight }]}
+					onPress={() => onRoute(stop.address!)}
+					accessibilityRole="button"
+					accessibilityLabel="Cómo llegar"
+				>
+					<Ionicons name="navigate-outline" size={16} color={colors.info} />
+					<Text style={{ color: colors.info, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>Cómo llegar</Text>
+				</TouchableOpacity>
+			) : undefined,
+	}));
+	return <RouteStepper steps={steps} selected={current === undefined ? undefined : String(current)} />;
 };
 
 const styles = StyleSheet.create({
-	row: { flexDirection: "row", gap: Spacing.sm },
-	rail: { alignItems: "center", width: 20 },
-	line: { flex: 1, width: 2, marginVertical: 2 },
-	body: { flex: 1, paddingBottom: Spacing.sm },
+	route: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, alignSelf: "flex-start", marginTop: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: BorderRadius.md },
 });

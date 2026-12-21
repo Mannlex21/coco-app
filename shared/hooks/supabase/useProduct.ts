@@ -1,3 +1,4 @@
+import { catalogSearchIds } from "./catalogSearch";
 import { mapProduct, mapSection } from "@coco/shared/core/mappers";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
@@ -129,9 +130,7 @@ export const useProduct = () => {
 					.order("created_at", { ascending: true });
 
 				if (searchQuery.trim() !== "") {
-					query = query.or(
-						`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`,
-					);
+					query = query.in("id", await catalogSearchIds(supabase, activeBusiness.id, "products", searchQuery));
 				}
 
 				const { data, error: supabaseError } = await query;

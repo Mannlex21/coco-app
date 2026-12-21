@@ -8,6 +8,7 @@ import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import React, { useMemo, useState } from "react";
 import {
+	ActivityIndicator,
 	FlatList,
 	RefreshControl,
 	ScrollView,
@@ -106,14 +107,16 @@ export const HomeScreen = () => {
 	}, [businesses, categoryGroups]);
 
 	// Coincide el nombre del negocio, su giro o algo de su catálogo (esto último lo busca la base).
-	const { matches, searching } = useBusinessSearch(search);
+	const { matches, rank, searching } = useBusinessSearch(search);
 	const term = plain(search);
 	const visible = businesses.filter(
 		(b) =>
 			(!category || b.category === category) &&
-			(!term || plain(b.name).includes(term) || plain(categoryLabel(b.category)).includes(term) || matches.has(b.id)) &&
+			(!term || plain(b.name).includes(term) || plain(categoryLabel(b.category)).includes(term) || rank.has(b.id)) &&
 			filters.every((f) => matchesFilter(b, f, liked)),
 	);
+	// Con búsqueda, primero los más parecidos a lo escrito (los que aún no responde la base, al final).
+	if (term) visible.sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
 
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
@@ -195,6 +198,8 @@ export const HomeScreen = () => {
 				refreshControl={
 					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
 				}
+				// Mientras la base responde la búsqueda la lista puede quedar en blanco: se avisa que sigue buscando.
+				ListHeaderComponent={searching ? <ActivityIndicator style={styles.searching} color={colors.clientBg} /> : undefined}
 				ListEmptyComponent={
 					loading || searching ? undefined : (
 						<EmptyState
@@ -230,6 +235,7 @@ export const HomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
+	searching: { paddingVertical: Spacing.lg },
 	columnRow: { gap: Spacing.md },
 	container: { flex: 1 },
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },

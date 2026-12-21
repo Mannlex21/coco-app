@@ -276,5 +276,5 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.lg },
 	body: { flexGrow: 0, flexShrink: 1 },
 	list: { gap: Spacing.sm },
-	bank: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: 2 },
+	bank: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: 2 },
 });

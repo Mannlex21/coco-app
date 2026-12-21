@@ -227,7 +227,7 @@ const Action = ({ label, tone, disabled, onPress }: { label: string; tone: strin
 );
 
 const styles = StyleSheet.create({
-	card: { borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.md, gap: Spacing.sm },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.sm },
 	strong: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	sub: { fontSize: FontSize.sm },
 	row: { flexDirection: "row", gap: Spacing.sm },

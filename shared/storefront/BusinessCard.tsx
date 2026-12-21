@@ -51,13 +51,13 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 			accessibilityRole="button"
 			accessibilityLabel={liked ? "Quitar Me gusta" : "Me gusta"}
 		>
-			<Ionicons name={liked ? "heart" : "heart-outline"} size={20} color={liked ? colors.error : colors.textSecondaryLight} />
+			<Ionicons name={liked ? "heart" : "heart-outline"} size={20} color={liked ? colors.textPrimaryLight : colors.textSecondaryLight} />
 		</TouchableOpacity>
 	);
 
 	const rating = (
 		<View style={styles.inline}>
-			<Ionicons name="star" size={13} color={colors.warning} />
+			<Ionicons name="star" size={13} color={colors.textPrimaryLight} />
 			<Text style={[styles.small, { color: colors.textPrimaryLight }]}>{business.rating ? business.rating.toFixed(1) : "Nuevo"}</Text>
 		</View>
 	);
@@ -124,7 +124,7 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 };
 
 const styles = StyleSheet.create({
-	card: { borderRadius: BorderRadius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+	card: { borderRadius: BorderRadius.lg, borderWidth: 1, overflow: "hidden" },
 	list: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md },
 	cover: { width: "100%", aspectRatio: 16 / 9 },
 	listLogo: { width: 88, height: 88, borderRadius: BorderRadius.md },

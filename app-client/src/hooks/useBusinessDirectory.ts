@@ -68,22 +68,29 @@ export const useBusinessDirectory = () => {
 };
 
 /**
- * Productos, servicios y secciones que se llaman como lo escrito, por negocio (la base no distingue acentos).
- * Espera a que se deje de escribir.
+ * Negocios que se parecen a lo escrito (nombre, descripción, productos, servicios y secciones), por relevancia y con
+ * tolerancia a errores de dedo, acentos y mayúsculas: la búsqueda la hace la base. Espera a que se deje de escribir.
  */
 export const useBusinessSearch = (term: string) => {
 	const supabase = useSupabaseContext();
-	const [found, setFound] = useState<{ term: string; matches: Map<string, string> }>({ term: "", matches: new Map() });
+	const [found, setFound] = useState<{ term: string; matches: Map<string, string>; rank: Map<string, number> }>({ term: "", matches: new Map(), rank: new Map() });
 	const wanted = term.trim();
 
 	useEffect(() => {
 		if (wanted.length < 2) return;
 		let cancelled = false;
 		const timer = setTimeout(async () => {
-			const { data, error } = await supabase.rpc("client_search", { p_term: wanted });
+			const { data, error } = await supabase.rpc("search_businesses_and_products", { p_term: wanted });
 			if (cancelled) return;
 			if (error) console.error("Error buscando productos:", error);
-			setFound({ term: wanted, matches: new Map((data ?? []).map((r) => [r.business_id, r.matches.join(", ")])) });
+			const rows = data ?? [];
+			setFound({
+				term: wanted,
+				// Solo los negocios que coincidieron por algo de su catálogo llevan «Tiene: …».
+				matches: new Map(rows.filter((r) => r.matches.length > 0).map((r) => [r.business_id, r.matches.join(", ")])),
+				// Posición por relevancia: la base ya los devuelve del más al menos parecido.
+				rank: new Map(rows.map((r, i) => [r.business_id, i])),
+			});
 		}, 300);
 		return () => {
 			cancelled = true;
@@ -95,6 +102,8 @@ export const useBusinessSearch = (term: string) => {
 	return {
 		/** Por negocio, lo que coincidió. Vacío mientras llega la respuesta de lo que se está escribiendo. */
 		matches: current ? found.matches : new Map<string, string>(),
+		/** Posición de cada negocio encontrado (0 = el más relevante). */
+		rank: current ? found.rank : new Map<string, number>(),
 		searching: wanted.length >= 2 && !current,
 	};
 };

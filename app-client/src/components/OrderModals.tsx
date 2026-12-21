@@ -88,7 +88,7 @@ const Stars = ({ value, onChange, testID }: { value: number; onChange: (v: numbe
 					accessibilityState={{ selected: n === value }}
 					testID={`${testID}-${n}`}
 				>
-					<Ionicons name={n <= value ? "star" : "star-outline"} size={36} color={n <= value ? colors.warning : colors.textSecondaryLight} />
+					<Ionicons name={n <= value ? "star" : "star-outline"} size={36} color={n <= value ? colors.textPrimaryLight : colors.textSecondaryLight} />
 				</TouchableOpacity>
 			))}
 		</View>

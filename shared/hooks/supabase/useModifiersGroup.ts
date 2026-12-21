@@ -1,3 +1,4 @@
+import { catalogSearchIds } from "./catalogSearch";
 import { useState, useEffect, useCallback } from "react";
 import { TABLES } from "@coco/shared/constants";
 import { Modifier } from "@coco/shared/core/entities/Modifier";
@@ -50,9 +51,7 @@ export const useModifiersGroup = () => {
 					.eq("business_id", activeBusiness.id);
 
 				if (searchQuery.trim() !== "") {
-					query = query.or(
-						`name.ilike.%${searchQuery}%,internal_name.ilike.%${searchQuery}%`,
-					);
+					query = query.in("id", await catalogSearchIds(supabase, activeBusiness.id, "modifier_groups", searchQuery));
 				}
 
 				const { data, error: supabaseError } = await query;

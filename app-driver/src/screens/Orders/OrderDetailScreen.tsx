@@ -1,3 +1,10 @@
+import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
+import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
+import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
+import { PaymentSummaryCard } from "@coco/shared/components/order/PaymentSummaryCard";
+import { RouteCard } from "@coco/shared/components/order/RouteCard";
+import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
+import { cashReturnPending, orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
 import { locationProblem } from "@/services/locationTask";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
@@ -386,7 +393,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
+				<OrderColumns
+				left={<>
 				{errand && <ErrandExtras orderId={order.id} status={order.status} />}
+
 
 				{errand && (
 					<Card colors={colors}>
@@ -436,191 +446,161 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
+				{errand && mine && !!order.driverId && (order.status === "assigned" || order.status === "in_transit") && !!trip?.stops.some((s) => isValidGeo(s.location)) && (
+					<OrderTrackingMap driverId={order.driverId} stops={trip?.stops} orderId={order.id} />
+				)}
+				{errand && mine && order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
+				{/* Negocio: siempre; cliente: desde que acepto y solo mientras dura el pedido. */}
 				{!errand && (
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
-						]}
-					>
-						RECOGER EN
-					</Text>
-					<Text
-						style={[styles.strong, { color: colors.textPrimaryLight }]}
-					>
-						{order.businessName}
-					</Text>
-					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
-						{order.businessAddress || "Sin dirección"}
-					</Text>
-					<DistanceText km={fromBusiness} state={locState} hasTarget={isValidGeo(order.businessLocation)} />
-					<ContactButtons
-						role="driver"
-						onRoute={
-							order.businessAddress || order.businessLocation
-								? () => setRouteTo(businessTarget)
+					<BusinessIdentityCard
+						logoUrl={order.businessLogoUrl}
+						name={order.businessName}
+						subtitle="Negocio"
+						contact={{
+							onRoute: order.businessAddress || order.businessLocation ? () => setRouteTo(businessTarget) : undefined,
+							onCall: order.businessPhone ? () => call(order.businessPhone) : undefined,
+							onWhatsapp: order.businessPhone ? () => chat(order.businessPhone) : undefined,
+						}}
+					/>
+				)}
+				{!errand && mine && (
+					<BusinessIdentityCard
+						icon="person"
+						name={order.clientName}
+						subtitle="Cliente"
+						contact={
+							inFlight
+								? {
+										onRoute: () => setRouteTo(clientTarget),
+										onCall: order.clientPhone ? () => call(order.clientPhone) : undefined,
+										onWhatsapp: order.clientPhone ? () => chat(order.clientPhone) : undefined,
+									}
 								: undefined
 						}
-						onCall={order.businessPhone ? () => call(order.businessPhone) : undefined}
-						onWhatsapp={order.businessPhone ? () => chat(order.businessPhone) : undefined}
 					/>
-				</Card>
 				)}
-
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
+				{!errand && (
+					<RouteCard
+						steps={[
+							{
+								key: "pickup",
+								label: "Recoger en",
+								address: order.businessAddress || "Sin dirección",
+								extra: <DistanceText km={fromBusiness} state={locState} hasTarget={isValidGeo(order.businessLocation)} />,
+								done: order.status === "in_transit" || order.status === "delivered",
+							},
+							{
+								key: "delivery",
+								label: "Entregar a",
+								// Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa.
+								address: mine ? order.deliveryAddress : order.deliveryArea || "—",
+								extra: mine ? (
+									<DistanceText km={fromClient} state={locState} hasTarget={isValidGeo(order.deliveryLocation)} />
+								) : (
+									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+										La dirección exacta y los datos del cliente se muestran cuando aceptas el pedido.
+									</Text>
+								),
+								done: order.status === "delivered",
+							},
 						]}
 					>
-						{errand ? "CLIENTE" : "ENTREGAR A"}
-					</Text>
-					{mine && (
-						<Text
-							style={[
-								styles.strong,
-								{ color: colors.textPrimaryLight },
-							]}
-						>
-							{order.clientName}
+						{mine && !!order.driverId && showsLiveRoute(order, "driver") && (
+							<OrderTrackingMap driverId={order.driverId} stops={orderRouteStops(order, "driver", order.businessLocation)} />
+						)}
+						{mine && order.status === "delivered" && !cashReturnPending(order) && !!order.routeSnapshot && (
+							<RouteSnapshotMap snapshot={order.routeSnapshot} />
+						)}
+					</RouteCard>
+				)}
+				{errand && mine && (
+					<BusinessIdentityCard
+						icon="person"
+						name={order.clientName}
+						subtitle="Cliente"
+						contact={
+							inFlight
+								? {
+										onRoute: () => setRouteTo(clientTarget),
+										onCall: order.clientPhone ? () => call(order.clientPhone) : undefined,
+										onWhatsapp: order.clientPhone ? () => chat(order.clientPhone) : undefined,
+									}
+								: undefined
+						}
+					>
+						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryAddress}</Text>
+						<DistanceText km={fromClient} state={locState} hasTarget={isValidGeo(order.deliveryLocation)} />
+					</BusinessIdentityCard>
+				)}
+				{errand && !mine && (
+					<Card colors={colors}>
+						<Text style={[styles.cardTitle, { color: colors.textSecondaryLight }]}>CLIENTE</Text>
+						{/* Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa. */}
+						<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>{order.deliveryArea || "—"}</Text>
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
+							La dirección exacta y los datos del cliente se muestran cuando aceptas el pedido.
 						</Text>
-					)}
-					{/* Antes de aceptar solo la zona (colonia, municipio, estado), sin mapa. */}
-					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md }}>
-						{mine ? order.deliveryAddress : order.deliveryArea || "—"}
-					</Text>
-					{mine && (
-						<>
-							<DistanceText km={fromClient} state={locState} hasTarget={isValidGeo(order.deliveryLocation)} />
-							<ContactButtons
-								role="driver"
-								onRoute={() => setRouteTo(clientTarget)}
-								onCall={order.clientPhone ? () => call(order.clientPhone) : undefined}
-								onWhatsapp={order.clientPhone ? () => chat(order.clientPhone) : undefined}
-							/>
-						</>
-					)}
-					{!mine && (
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontSize: FontSize.xs,
-							}}
-						>
-							La dirección exacta y los datos del cliente se muestran
-							cuando aceptas el pedido.
-						</Text>
-					)}
-				</Card>
+					</Card>
+				)}
 
+				</>}
+				right={<>
 				{/* Los productos se ven solo después de aceptar. */}
 				{!errand && mine && (
-				<Card colors={colors}>
-					<Text
-						style={[
-							styles.cardTitle,
-							{ color: colors.textSecondaryLight },
-						]}
+					<OrderItemsCard
+						items={order.items.map((i) => ({
+							id: i.id,
+							quantity: i.quantity,
+							name: i.productName,
+							price: formatMoney(i.subtotal),
+							modifiers: i.modifiers.map((m) => m.name),
+							note: i.note,
+						}))}
 					>
-						PRODUCTOS
-					</Text>
-					{order.items.length === 0 ? (
-						<Text style={{ color: colors.textSecondaryLight }}>
-							Cargando productos…
-						</Text>
-					) : (
-						order.items.map((item) => (
-							<View key={item.id} style={styles.itemRow}>
-								<Text
-									style={[
-										styles.qty,
-										{ color: colors.driverBg },
-									]}
-								>
-									{item.quantity}×
-								</Text>
-								<View style={{ flex: 1 }}>
-									<Text
-										style={{
-											color: colors.textPrimaryLight,
-											fontSize: FontSize.md,
-											fontWeight: FontWeight.medium,
-										}}
-									>
-										{item.productName}
-									</Text>
-									{item.modifiers.map((m, i) => (
-										<Text
-											key={`${item.id}-${i}`}
-											style={{
-												color: colors.textSecondaryLight,
-												fontSize: FontSize.sm,
-											}}
-										>
-											+ {m.name}
-										</Text>
-									))}
-									{item.note ? (
-										<Text
-											style={{
-												color: colors.textPrimaryLight,
-												fontSize: FontSize.sm,
-												fontStyle: "italic",
-											}}
-										>
-											“{item.note}”
-										</Text>
-									) : null}
-								</View>
+						{order.items.length === 0 && <Text style={{ color: colors.textSecondaryLight }}>Cargando productos…</Text>}
+						{!!order.notes && (
+							<View style={[styles.notes, { backgroundColor: colors.inputBg }]}>
+								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>Nota del cliente</Text>
+								<Text style={{ color: colors.textPrimaryLight }}>{order.notes}</Text>
 							</View>
-						))
-					)}
-					{mine && order.notes ? (
-						<View
-							style={[
-								styles.notes,
-								{ backgroundColor: colors.backgroundLight },
-							]}
-						>
-							<Text
-								style={{
-									color: colors.textSecondaryLight,
-									fontSize: FontSize.xs,
-								}}
-							>
-								Nota del cliente
-							</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>
-								{order.notes}
-							</Text>
-						</View>
-					) : null}
-					{mine && order.driverNotes ? (
-						<View
-							style={[
-								styles.notes,
-								{ backgroundColor: colors.backgroundLight },
-							]}
-						>
-							<Text
-								style={{
-									color: colors.textSecondaryLight,
-									fontSize: FontSize.xs,
-								}}
-							>
-								Nota para el repartidor
-							</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>
-								{order.driverNotes}
-							</Text>
-						</View>
-					) : null}
-				</Card>
+						)}
+						{!!order.driverNotes && (
+							<View style={[styles.notes, { backgroundColor: colors.inputBg }]}>
+								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>Nota para el repartidor</Text>
+								<Text style={{ color: colors.textPrimaryLight }}>{order.driverNotes}</Text>
+							</View>
+						)}
+					</OrderItemsCard>
 				)}
 
-				{showMoneyCard && (
+				{!errand && !offer && showMoneyCard && (
+					<PaymentSummaryCard
+						rows={[
+							{ label: "Subtotal", value: formatMoney(order.subtotal) },
+							{ label: order.freeShipping ? "Envío (gratis para el cliente)" : "Envío", value: order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost) },
+							driverShare(order) > 0 && { label: order.paymentMethod === "card" ? "Tarifa del repartidor (Coco te la abona)" : "Tarifa del repartidor (te la quedas)", value: formatMoney(driverShare(order)) },
+							driverShare(order) > 0 && order.paymentMethod === "cash" && { label: "Entregas al negocio", value: formatMoney(cashToBusiness(order)) },
+							driverShare(order) > 0 && businessOwesDriver(order) > 0 && { label: "El negocio te debe", value: formatMoney(businessOwesDriver(order)), bold: true },
+						]}
+						highlight={{
+							label: order.paymentMethod === "card" && toCollect === 0 ? "Pagado con tarjeta: cobras" : "Cobrar en efectivo",
+							value: formatMoney(toCollect),
+							caption: order.paymentMethod === "card" ? "El cliente ya pagó: no cobres nada." : order.paymentStatus === "paid" ? "Cobrado" : "Se cobra al cliente al entregar.",
+							tone: order.paymentMethod === "card" ? "success" : "warning",
+						}}
+					>
+						{cashDue && (
+							<Text style={{ color: order.cashHandedAt ? colors.success : colors.warning, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
+								{order.cashReportOpenAt
+									? "Reportaste un problema con el efectivo. El administrador lo está revisando."
+									: order.cashHandedAt
+										? `Marcaste el efectivo como entregado. Falta que ${order.businessName} confirme que lo recibió.`
+										: `Aún debes entregar ${formatMoney(cashToBusiness(order))} a ${order.businessName}.`}
+							</Text>
+						)}
+					</PaymentSummaryCard>
+				)}
+				{(errand || offer) && showMoneyCard && (
 				<Card colors={colors}>
 					{errand ? (
 						<>
@@ -850,7 +830,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 											confirma la entrega sin código.
 										</Text>
 										<ContactButtons
-											role="driver"
 											onCall={() => call(order.businessPhone)}
 											onWhatsapp={() => chat(order.businessPhone)}
 										/>
@@ -872,6 +851,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						)}
 					</>
 				)}
+				</>}
+				/>
 			</ScrollView>
 
 			{/* Los botones de acción quedan flotando abajo; el scroll termina justo encima. */}

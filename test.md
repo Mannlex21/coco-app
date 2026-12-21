@@ -1449,3 +1449,19 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Android: barras de guardar sobre el teclado en formularios de negocio (productos, secciones, modificadores, horario, depósito, trabajadores, repartidores), vehículos del repartidor y pantallas con botón flotante (contraseña, mi información, zonas).
 - [ ] Cliente: «Liberar código» en su mandado en camino; el repartidor recibe aviso y entrega sin PIN.
 - [ ] iOS y Android: la barra de abajo sube sobre el teclado en detalle de pedido (negocio y repartidor), configurar negocio, contraseña, mi información, zonas del negocio y formularios de negocio.
+- [ ] Mapa del mandado: la línea punteada entre paradas sigue las calles (OSRM público); sin internet o si falla, queda la línea recta.
+- [ ] Buscador de Inicio: «tacoos», «taco», «TACOS» y sin acentos encuentran lo mismo; una palabra suelta de un nombre largo también; el negocio sale una sola vez y los más parecidos primero.
+- [ ] Buscadores del catálogo (productos, secciones, opciones y grupos de modificadores, selectores de productos) y de la tienda: tolerantes a letras de más, acentos y mayúsculas; los selectores de lista también (zonas, giros…).
+- [ ] Mapa de pedido a domicilio: cliente, negocio y repartidor ven la misma ruta (negocio → cliente) desde que el repartidor acepta; el mapa chico se ve completo y no se mueve; «Ampliar mapa» lo deja mover y trae «Seguir» para ir con el repartidor.
+- [ ] Efectivo con repartidor independiente: negocio y repartidor ven una tercera parada (volver al negocio) y el mapa sigue tras entregar hasta que el repartidor entrega el dinero; el cliente nunca la ve ni en su historial.
+- [ ] Repartidor: ve su ruta en pedidos y mandados desde que acepta, y el recorrido ya hecho en los entregados.
+- [ ] Repartidor → «Tus entregas»: «7 días» suma las entregas de los últimos 7 días (antes la semana de calendario mostraba solo el lunes).
+- [ ] Inicio del cliente: al buscar sale un indicador mientras llega la respuesta; las estrellas son oscuras y el corazón blanco y negro.
+- [ ] Espacio al final de las listas con la barra flotante: ya no queda un hueco grande.
+- [ ] Ayuda y soporte (cliente, negocio, repartidor) y cuenta suspendida abren WhatsApp con el +52 323 100 0781.
+- [ ] iOS/Android: vigilar que los avisos de una cuenta con varios roles lleguen solo a la app que corresponde (anotar tipo de aviso, app y hora si se cruzan).
+- [ ] Detalle de pedido (cliente, negocio, repartidor, mandados), teléfono y tablet: recorrido como stepper, tarjetas sin fondo distinto, tablet en dos columnas, título en el header en teléfono.
+- [ ] Botones Cómo llegar (azul) / Llamar (naranja) / WhatsApp (verde): siempre en una línea y del mismo alto; en pantallas chicas solo ícono.
+- [ ] Barra de abajo del detalle: monto + botón en una fila; con «Más opciones» los tres juntos si caben, si no el monto sube arriba.
+- [ ] Bordes: todas las tarjetas (Inicio del negocio y del repartidor, Checkout, storefront, pedidos) con el mismo grosor y esquinas; los campos con borde más oscuro.
+- [ ] Detalle de pedido, tarjetas de contacto: cliente ve negocio y repartidor (llamar/WhatsApp, el repartidor desde que lo asignan, también en historial); negocio ve cliente (3 botones, solo en curso) y repartidor (desde que acepta, también en historial) y su propia tarjeta sin botones; repartidor ve negocio (siempre) y cliente (desde que acepta, solo en curso). El recorrido ya no trae botones.

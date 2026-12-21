@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from "@coco/shared/hooks/useDebouncedSearch";
 import { useTabBarClearance, FAB_CLEARANCE } from "@coco/shared/hooks/useTabBarClearance";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -52,6 +53,8 @@ export const ModifiersTab = () => {
 			),
 		[modifiers, filters],
 	);
+
+	useDebouncedSearch(searchTerm, () => refetch(searchTerm));
 
 	// Al volver de crear o editar un modificador la lista se actualiza.
 	useFocusEffect(

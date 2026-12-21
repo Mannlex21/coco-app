@@ -1,6 +1,6 @@
 // Barra de acciones fija abajo (lineamiento §7.5): resumen (monto y contador), «⋯» y un solo botón principal.
 import { useEffect, useState } from "react";
-import { LayoutChangeEvent, StyleSheet, TouchableOpacity, View } from "react-native";
+import { LayoutChangeEvent, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
@@ -52,8 +52,12 @@ const clock = (total: number) => {
 	return h ? `${h}:${pad(m)}:${pad(total % 60)}` : `${m}:${pad(total % 60)}`;
 };
 
+/** Ancho mínimo para ver juntos monto, «Más opciones» y el botón principal; en una pantalla más chica el monto va arriba. */
+const INLINE_WITH_OPTIONS = 400;
+
 export const ActionBar = ({ amount, deadline, primary, actions = [], children, onLayout, notice }: Props) => {
 	const { colors } = useTheme();
+	const { width } = useWindowDimensions();
 	const insets = useSafeAreaInsets();
 	const seconds = useSecondsLeft(deadline);
 	const [open, setOpen] = useState(false);
@@ -65,12 +69,21 @@ export const ActionBar = ({ amount, deadline, primary, actions = [], children, o
 		setTimeout(action.onPress, 200);
 	};
 
+	// Monto a la izquierda y botón a la derecha, si caben (con la cuenta regresiva el monto sigue arriba).
+	const inline = !!amount && !!primary && seconds === 0 && (options.length === 0 || width >= INLINE_WITH_OPTIONS);
+	const amountBlock = amount && (
+		<View>
+			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{amount.label}</Text>
+			<Text style={[styles.amount, { color: colors.textPrimaryLight }]}>{amount.value}</Text>
+		</View>
+	);
+
 	const content = (
 		<View
 			onLayout={onLayout}
 			style={[styles.bar, { backgroundColor: colors.backgroundLight, borderTopColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}
 		>
-			{(!!amount || seconds > 0) && (
+			{!inline && (!!amount || seconds > 0) && (
 				<View style={styles.summary}>
 					<View style={styles.flex}>
 						{amount && (
@@ -91,6 +104,7 @@ export const ActionBar = ({ amount, deadline, primary, actions = [], children, o
 			{children}
 			{primary ? (
 				<View style={styles.row}>
+					{inline && amountBlock}
 					{options.length > 0 && (
 						<TouchableOpacity
 							style={[styles.more, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}

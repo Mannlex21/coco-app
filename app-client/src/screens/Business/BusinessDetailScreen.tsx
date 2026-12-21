@@ -276,7 +276,7 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 					<Ionicons
 						name={liked ? "heart" : "heart-outline"}
 						size={22}
-						color={colors.clientBg}
+						color={colors.textPrimaryLight}
 					/>
 				),
 				onPress: toggleLike,
@@ -322,7 +322,6 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 						icon={liked ? "heart" : "heart-outline"}
 						label={liked ? "Quitar de Me gusta" : "Me gusta"}
 						onPress={toggleLike}
-						tint={liked ? "error" : undefined}
 					/>
 					<StorefrontRoundButton icon="ellipsis-horizontal" label="Más opciones" onPress={openMenu} />
 				</>

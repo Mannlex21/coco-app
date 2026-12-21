@@ -1,3 +1,4 @@
+import { FUZZY_MIN, fuzzyScore } from "@coco/shared/utils/fuzzy";
 import type { CatalogProduct, CatalogSection } from "./useBusinessCatalog";
 
 export type ProductGroupRow = { id: string; layout: "list" | "grid" | "carousel" | "big"; products: CatalogProduct[] };
@@ -20,11 +21,16 @@ export const buildStorefrontData = (sections: CatalogSection[], query: string, k
 		? sections.map((s) => ({ ...s, products: s.products.filter((p) => p.kind === kind) }))
 		: sections;
 	const small = isSmallStore(ofKind);
-	const term = query.trim().toLowerCase();
+	const term = query.trim();
 	return ofKind
 		.map((s) => {
+			// Con lo escrito: los que se parecen (tolera errores de dedo y acentos), los más parecidos primero.
 			const products = term
-				? s.products.filter((p) => `${p.name} ${p.description}`.toLowerCase().includes(term))
+				? s.products
+						.map((p) => ({ p, name: fuzzyScore(term, p.name), description: fuzzyScore(term, p.description) }))
+						.filter((x) => Math.max(x.name, x.description) >= FUZZY_MIN)
+						.sort((a, b) => Math.max(b.name, 0.5 * b.description) - Math.max(a.name, 0.5 * a.description))
+						.map((x) => x.p)
 				: s.products;
 			const layout: "list" | "grid" | "carousel" | "big" = small
 				? "big"

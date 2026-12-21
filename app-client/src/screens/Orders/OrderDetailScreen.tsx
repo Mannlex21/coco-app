@@ -1,3 +1,9 @@
+import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
+import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
+import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
+import { PaymentSummaryCard } from "@coco/shared/components/order/PaymentSummaryCard";
+import { RouteCard } from "@coco/shared/components/order/RouteCard";
+import { orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
 import { ActionBar } from "@coco/shared/components/ActionBar";
 import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
@@ -13,7 +19,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
-import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
@@ -37,7 +42,6 @@ import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { ErrandStops } from "@coco/shared/components/ErrandStops";
 import { useErrandTrip } from "@coco/shared/hooks/useErrandTrip";
-import { isValidGeo } from "@coco/shared/utils/maps";
 import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { useCounteroffers } from "@/hooks/useCounteroffers";
 import { useMarkOrderNotificationsRead } from "@coco/shared/hooks/useInbox";
@@ -64,7 +68,7 @@ export const OrderDetailScreen = () => {
 			{/* Con el pedido cargado, el encabezado lo dibuja Body: ahí vive la bandera de reporte. */}
 			{!order && <ScreenHeader title="Pedido" onBack={() => navigation.goBack()} />}
 			{order ? (
-				<Body order={order} bizName={biz?.name} bizPhone={biz?.phone} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
+				<Body order={order} bizName={biz?.name} bizPhone={biz?.phone} bizLogo={biz?.logoUrl} timezone={biz?.timezone} refundDays={biz?.depositRefundDays} driver={driver} />
 			) : (
 				<Text style={{ color: colors.textSecondaryLight, textAlign: "center", padding: Spacing.xl }}>Cargando pedido…</Text>
 			)}
@@ -76,12 +80,13 @@ interface BodyProps {
 	order: Order;
 	bizName?: string;
 	bizPhone?: string;
+	bizLogo?: string;
 	timezone?: string;
 	refundDays?: number;
 	driver?: { name: string; phone: string };
 }
 
-const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyProps) => {
+const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver }: BodyProps) => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
@@ -121,7 +126,6 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 
 	// El mapa del mandado sale al iniciarlo (el repartidor va a la primera parada) y dura hasta entregarlo.
 	const trackErrand = isErrand && !!trip?.started_at && (order.status === "assigned" || order.status === "in_transit");
-	const hasStopPoints = !!trip?.stops.some((s) => isValidGeo(s.location));
 	const onTheWay = (isErrand || order.fulfillment === "delivery") && (order.status === "assigned" || order.status === "in_transit");
 	// Sin PIN si el negocio no lo pide o si lo liberó (el cliente no lo recordaba).
 	const showPin = onTheWay && order.pinRequired && !order.pinReleasedAt;
@@ -275,6 +279,8 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 	const whatsapp = (phone?: string) => phone && Linking.openURL(`https://wa.me/52${phone.replace(/\D/g, "").slice(-10)}`);
 
 	const canRate = order.status === "delivered" && !rated && (!isErrand || !!order.driverId);
+	// Pedido a domicilio: recorrido con negocio, entrega, mapa y contacto del negocio y del repartidor.
+	const showRoute = !isErrand && order.fulfillment === "delivery";
 	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService;
 	// Reportar va en la bandera del encabezado (como en negocio y repartidor), no en la barra de abajo.
 	const reportModal = canReportErrand ? "errandReport" : canReport ? "report" : null;
@@ -304,7 +310,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.xl * 2 }}
 		>
 			<View style={{ gap: Spacing.xs }}>
-				<Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{isErrand ? errandLabel(order.errandType) : (bizName ?? "Negocio")}</Text>
+				{isErrand && <Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{errandLabel(order.errandType)}</Text>}
 				<OrderStatusBadge order={order} />
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 					{formatDateTime(order.createdAt)}
@@ -370,18 +376,9 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				</Section>
 			)}
 
-			{/* Pedido a domicilio: en camino. Mandado: desde que el repartidor lo inicia, con todas sus paradas. */}
-			{!!order.driverId && (isErrand ? trackErrand : order.status === "in_transit" && order.fulfillment === "delivery") && (
-				<OrderTrackingMap
-					driverId={order.driverId}
-					pickup={isErrand && hasStopPoints ? null : order.pickupLocation}
-					destination={isErrand && hasStopPoints ? null : order.deliveryLocation}
-					stops={isErrand ? trip?.stops : undefined}
-					orderId={isErrand ? order.id : undefined}
-				/>
-			)}
-
-			{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
+			{/* Mandado: desde que el repartidor lo inicia, con todas sus paradas. */}
+			{isErrand && !!order.driverId && trackErrand && <OrderTrackingMap driverId={order.driverId} stops={trip?.stops} orderId={order.id} />}
+			{isErrand && order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
 
 			{searching && (
 				<Section title="Contraofertas">
@@ -438,7 +435,48 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				</Section>
 			)}
 
-			{isErrand ? null : order.fulfillment !== "service" || order.servicePlace === "at_client" ? (
+			<OrderColumns
+				left={<>
+			{!isErrand && (
+				<BusinessIdentityCard
+					logoUrl={bizLogo}
+					name={bizName ?? "Negocio"}
+					subtitle="Negocio"
+					contact={{ onCall: () => call(bizPhone), onWhatsapp: () => whatsapp(bizPhone), disabled: !bizPhone }}
+				>
+					{!!order.cancelRequestedAt && order.status !== "cancelled" && order.status !== "delivered" && (
+						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>Esperando que el negocio confirme la cancelación.</Text>
+					)}
+					{!isService && open && (
+						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Para cambiar tu pedido, comunícate con el negocio.</Text>
+					)}
+				</BusinessIdentityCard>
+			)}
+			{/* Con repartidor asignado, y hasta el historial. */}
+			{!!driver && (
+				<BusinessIdentityCard
+					icon="person"
+					name={driver.name}
+					subtitle="Tu repartidor"
+					contact={{ onCall: () => call(driver.phone), onWhatsapp: () => whatsapp(driver.phone), disabled: !driver.phone }}
+				/>
+			)}
+			{!isErrand && (showRoute ? (
+				<RouteCard
+					steps={[
+						{ key: "business", label: "Recoger en", name: bizName ?? "Negocio", done: order.status === "in_transit" || order.status === "delivered" },
+						{
+							key: "delivery",
+							label: "Entregar en",
+							address: order.deliveryAddress,
+							done: order.status === "delivered",
+						},
+					]}
+				>
+					{!!order.driverId && showsLiveRoute(order, "client") && <OrderTrackingMap driverId={order.driverId} stops={orderRouteStops(order, "client", null)} />}
+					{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
+				</RouteCard>
+			) : order.fulfillment !== "service" || order.servicePlace === "at_client" ? (
 				<Section title={order.fulfillment === "pickup" ? "Recoges en" : order.fulfillment === "service" ? "Dirección de la cita" : "Entrega en"}>
 					<Text style={{ color: colors.textPrimaryLight }}>{order.deliveryAddress}</Text>
 				</Section>
@@ -446,7 +484,7 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				<Section title="Dirección del negocio">
 					<Text style={{ color: colors.textPrimaryLight }}>{order.deliveryAddress}</Text>
 				</Section>
-			)}
+			))}
 
 			{showPin && (
 				<Section title="Código de entrega">
@@ -479,13 +517,6 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						{isErrand ? "El código está liberado: el repartidor ya puede entregar sin pedirlo." : "El negocio liberó el código: el repartidor ya puede entregarte el pedido sin pedírtelo."}
 					</Text>
-				</Section>
-			)}
-
-			{driver && (
-				<Section title="Tu repartidor">
-					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{driver.name}</Text>
-					<ContactButtons role="client" onCall={() => call(driver.phone)} onWhatsapp={() => whatsapp(driver.phone)} disabled={!driver.phone} />
 				</Section>
 			)}
 
@@ -563,7 +594,9 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				</Section>
 			)}
 
-			{isErrand ? (
+				</>}
+				right={<>
+				{isErrand && (
 				<Section title="Pago">
 					<View style={styles.sumRow}>
 						<Text style={{ color: colors.textSecondaryLight }}>Tarifa del repartidor</Text>
@@ -587,67 +620,40 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 						</Text>
 					)}
 				</Section>
-			) : (
+				)}
+			{!isErrand && (
 				<>
-			<Section title="Artículos">
-				{order.items.map((i) => (
-					<View key={i.id} style={{ gap: 2 }}>
-						<View style={styles.sumRow}>
-							<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
-								{i.quantity} × {i.productName}
-							</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(i.subtotal)}</Text>
-						</View>
-						{i.modifiers.length > 0 && (
-							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{i.modifiers.map((m) => m.name).join(", ")}</Text>
-						)}
-						{!!i.note && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, fontStyle: "italic" }}>«{i.note}»</Text>}
-					</View>
-				))}
-				<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
-				<View style={styles.sumRow}>
-					<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
-					<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(order.subtotal)}</Text>
-				</View>
-				{order.fulfillment === "delivery" && (
-					<View style={styles.sumRow}>
-						<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
-						<Text style={{ color: colors.textPrimaryLight }}>{order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost)}</Text>
-					</View>
-				)}
-				{isPreorder && !!order.depositPaidAt && (
-					<View style={styles.sumRow}>
-						<Text style={{ color: colors.textSecondaryLight }}>Anticipo pagado</Text>
-						<Text style={{ color: colors.success }}>-{formatMoney(order.depositAmount)}</Text>
-					</View>
-				)}
-				<View style={styles.sumRow}>
-					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{order.totalIsEstimate && order.status !== "delivered" ? " aproximado" : ""}</Text>
-					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(order.total)}</Text>
-				</View>
-				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-					{paymentNote(order)}
-				</Text>
-				{!!order.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Notas: {order.notes}</Text>}
-			</Section>
-
+					<OrderItemsCard
+						title="Artículos"
+						items={order.items.map((i) => ({
+							id: i.id,
+							quantity: i.quantity,
+							name: i.productName,
+							price: formatMoney(i.subtotal),
+							modifiers: i.modifiers.map((m) => m.name),
+							note: i.note,
+						}))}
+					/>
+					<PaymentSummaryCard
+						rows={[
+							{ label: "Subtotal", value: formatMoney(order.subtotal) },
+							order.fulfillment === "delivery" && { label: "Envío", value: order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost) },
+							isPreorder && !!order.depositPaidAt && { label: "Anticipo pagado", value: `-${formatMoney(order.depositAmount)}`, tone: "success" },
+						]}
+						highlight={{
+							label: `Total${order.totalIsEstimate && order.status !== "delivered" ? " aproximado" : ""}`,
+							value: formatMoney(order.total),
+							caption: paymentNote(order),
+							tone: order.paymentMethod === "cash" ? "warning" : "success",
+						}}
+					>
+						{!!order.notes && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Notas: {order.notes}</Text>}
+					</PaymentSummaryCard>
 				</>
 			)}
 
-			{!isErrand && (
-			<Section title="Contactar al negocio">
-				<ContactButtons role="client" onCall={() => call(bizPhone)} onWhatsapp={() => whatsapp(bizPhone)} disabled={!bizPhone} />
-				{!!order.cancelRequestedAt && order.status !== "cancelled" && order.status !== "delivered" && (
-					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>Esperando que el negocio confirme la cancelación.</Text>
-				)}
-				{!isService && open && (
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Para cambiar tu pedido, comunícate con el negocio.
-					</Text>
-				)}
-			</Section>
-			)}
-
+				</>}
+			/>
 		</ScrollView>
 		{hasFooter && (
 			<ActionBar

@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from "@coco/shared/hooks/useDebouncedSearch";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import React from "react";
 import { useNavigation } from "@react-navigation/native";
@@ -30,6 +31,7 @@ export const useModifiersGroupTab = () => {
 	const handleSearch = () => {
 		refetch(searchTerm);
 	};
+	useDebouncedSearch(searchTerm, handleSearch);
 
 	const handleClearSearch = () => {
 		setSearchTerm("");

@@ -4339,6 +4339,18 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      search_catalog_ids: {
+        Args: { p_business: string; p_kind: string; p_term: string }
+        Returns: string[]
+      }
+      search_businesses_and_products: {
+        Args: { p_term: string }
+        Returns: {
+          business_id: string
+          score: number
+          matches: string[]
+        }[]
+      }
       client_search: {
         Args: { p_term: string }
         Returns: {

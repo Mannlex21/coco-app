@@ -1,3 +1,4 @@
+import { cashReturnPending } from "@coco/shared/utils/orderRoute";
 import { create } from "zustand";
 import type {
 	GeoLocation,
@@ -130,9 +131,15 @@ export const useDriverStore = create<DriverState>((set) => ({
 // Oferta = pedido aceptado sin repartidor que la base le ofreció a este usuario.
 export const isOffer = (o: DriverOrder) =>
 	o.status === "accepted" && !o.driverId;
-/** El repartidor comparte su ubicación con el cliente: entrega en camino, o mandado ya iniciado (en cualquier parada). */
+/**
+ * El repartidor comparte su ubicación (con el cliente y el negocio): pedido aceptado o en camino, mandado ya iniciado
+ * (en cualquier parada) y, si regresa el efectivo al negocio, hasta entregarlo. Igual que `order_tracking_live` en la base.
+ */
 export const isSharingLocation = (o: DriverOrder) =>
-	o.fulfillment === "delivery" && (o.status === "in_transit" || (o.kind === "errand" && o.status === "assigned" && !!o.startedAt));
+	o.fulfillment === "delivery" &&
+	(o.kind === "errand"
+		? o.status === "in_transit" || (o.status === "assigned" && !!o.startedAt)
+		: o.status === "assigned" || o.status === "in_transit" || cashReturnPending(o));
 export const isActive = (o: DriverOrder) =>
 	o.status === "assigned" || o.status === "in_transit";
 export const isFinished = (o: DriverOrder) =>
