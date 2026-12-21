@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, View, type KeyboardAvoidingViewProps } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, useWindowDimensions, View, type KeyboardAvoidingViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { markKeyboardHandled } from "./KeyboardRoot";
 
@@ -38,38 +38,32 @@ const IosAvoiding = (props: Props) => {
 
 const AndroidAvoiding = ({ style, children }: Props) => {
 	const insets = useSafeAreaInsets();
-	const ref = useRef<ComponentRef<typeof View>>(null);
+	const { height: windowHeight } = useWindowDimensions();
+	/** Alto de la ventana sin teclado: si con teclado baja, la ventana se encogió y ya cedió esa parte. */
+	const baseHeight = useRef(windowHeight);
 	/** Dónde empieza el teclado en pantalla (null: no hay teclado en pantalla). */
-	const keyboardTop = useRef<number | null>(null);
-	const [lift, setLift] = useState(0);
-
-	const measure = useCallback(() => {
-		const top = keyboardTop.current;
-		if (top === null) return setLift(0);
-		ref.current?.measureInWindow((_x, y, _w, height) => {
-			// Lo que el teclado tapa del borde de abajo, menos el margen que la barra ya reserva para la barra del sistema.
-			setLift(Math.max(0, Math.round(y + height - top - insets.bottom)));
-		});
-	}, [insets.bottom]);
+	const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
 
 	useEffect(() => {
-		const show = Keyboard.addListener("keyboardDidShow", (e) => {
-			keyboardTop.current = e.endCoordinates.height > MIN_KEYBOARD_HEIGHT ? e.endCoordinates.screenY : null;
-			measure();
-		});
-		const hide = Keyboard.addListener("keyboardDidHide", () => {
-			keyboardTop.current = null;
-			setLift(0);
-		});
+		const show = Keyboard.addListener("keyboardDidShow", (e) =>
+			setKeyboardTop(e.endCoordinates.height > MIN_KEYBOARD_HEIGHT ? e.endCoordinates.screenY : null),
+		);
+		const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardTop(null));
 		return () => {
 			show.remove();
 			hide.remove();
 		};
-	}, [measure]);
+	}, []);
 
-	// Si la ventana cambia de tamaño al salir el teclado (Expo Go) se vuelve a medir con el tamaño nuevo.
+	if (keyboardTop === null) baseHeight.current = windowHeight;
+	// `windowHeight` no cuenta las barras del sistema, así que no sirve de borde de abajo: se usa el alto real de la pantalla.
+	// El teclado tapa de ahí hasta su borde de arriba; se resta lo que la ventana ya se encogió y el margen que la barra reserva.
+	const shrunk = Math.max(0, baseHeight.current - windowHeight);
+	const screenHeight = Dimensions.get("screen").height;
+	const lift = keyboardTop === null ? 0 : Math.max(0, Math.round(screenHeight - keyboardTop - shrunk - insets.bottom));
+
 	return (
-		<View ref={ref} style={{ flex: 1 }} onLayout={measure} collapsable={false}>
+		<View style={{ flex: 1 }}>
 			<View style={[{ flex: 1 }, style, { paddingBottom: lift }]}>{children}</View>
 		</View>
 	);

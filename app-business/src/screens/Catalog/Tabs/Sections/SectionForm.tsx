@@ -213,7 +213,6 @@ export const SectionForm = () => {
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				enableOnAndroid={true}
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>

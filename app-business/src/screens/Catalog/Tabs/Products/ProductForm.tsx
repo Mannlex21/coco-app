@@ -538,7 +538,6 @@ export const ProductForm = () => {
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				enableOnAndroid={true}
 				extraScrollHeight={Spacing.md}
 				showsVerticalScrollIndicator={false}
 			>
