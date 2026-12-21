@@ -6,6 +6,20 @@ const MARGIN = 16;
 
 const RevealContext = createContext<() => void>(() => {});
 
+/** Pantallas montadas dentro de `SoftKeyboardAvoidingView`: esas ya suben su barra de abajo sobre el teclado por su cuenta. */
+let handledScreens = 0;
+
+/**
+ * Una pantalla con barra fija abajo avisa que ella sola maneja el teclado (devuelve cómo avisar que ya no). Si además la raíz
+ * subiera toda la pantalla, la barra subiría dos veces y quedaría lejos del teclado.
+ */
+export const markKeyboardHandled = () => {
+	handledScreens += 1;
+	return () => {
+		handledScreens -= 1;
+	};
+};
+
 /** Pide subir la pantalla si el campo enfocado quedó bajo el teclado (lo llama cada campo al enfocarse). */
 export const useRevealFocusedInput = () => useContext(RevealContext);
 
@@ -34,6 +48,7 @@ const IosKeyboardRoot = ({ children }: { children: ReactNode }) => {
 
 	const reveal = useCallback(() => {
 		const shown = keyboard.current;
+		if (handledScreens > 0) return;
 		const input = TextInput.State.currentlyFocusedInput();
 		const content = inner.current;
 		if (!shown || !input || !content) return;

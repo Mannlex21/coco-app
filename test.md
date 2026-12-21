@@ -1469,3 +1469,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] iOS con Face ID: Perfil ("Entrar con Face ID"), pantalla «Entrar como …», bloqueo de Admin y avisos dicen Face ID con ícono de rostro; en Android y iPhone con Touch ID siguen diciendo huella.
 - [ ] Estado del pedido en cliente, negocio y repartidor: tarjeta con estado y fecha/tiempo; cancelado muestra el motivo dentro de la tarjeta.
 - [ ] Cuenta nueva con Google: al entrar, la foto de perfil se copia a nuestro almacenamiento (la URL de `users.avatar_url` ya no es de Google) y se ve; al cambiarla en «Mi información» la nueva la reemplaza. Con Apple no hay foto.
+- [ ] iOS: en formularios con botón fijo abajo (producto, sección, modificadores, horario…), al enfocar un campo el botón queda justo sobre el teclado, sin hueco; revisar también que el campo enfocado no quede tapado por la barra.

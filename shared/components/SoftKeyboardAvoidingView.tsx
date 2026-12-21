@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, View, type KeyboardAvoidingViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { markKeyboardHandled } from "./KeyboardRoot";
 
 /** Menos que esto no es un teclado en pantalla (con teclado físico solo sale, si acaso, una barrita). */
 const MIN_KEYBOARD_HEIGHT = 120;
@@ -21,6 +22,9 @@ export const SoftKeyboardAvoidingView = (props: Omit<KeyboardAvoidingViewProps, 
 	const ref = useRef<ComponentRef<typeof View>>(null);
 	const [top, setTop] = useState(0);
 	const [onScreen, setOnScreen] = useState(Platform.OS === "ios");
+
+	// En iOS la raíz no debe subir también la pantalla: la barra de abajo subiría dos veces.
+	useEffect(() => (Platform.OS === "ios" ? markKeyboardHandled() : undefined), []);
 
 	useEffect(() => {
 		if (Platform.OS === "ios") return;
