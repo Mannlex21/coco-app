@@ -91,7 +91,7 @@ export const BusinessIdentityCard = ({ logoUrl, icon, name, subtitle, logoSize =
 };
 
 const styles = StyleSheet.create({
-	card: { padding: Spacing.md, gap: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: BorderRadius.lg },
+	card: { padding: Spacing.md, gap: Spacing.sm, borderWidth: 1, borderRadius: BorderRadius.lg },
 	row: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
 	link: { flex: 1, flexDirection: "row", alignItems: "center", gap: Spacing.md },
 	logo: { borderRadius: BorderRadius.md, overflow: "hidden" },
