@@ -13,7 +13,15 @@
       "backgroundColor": "#FFFFFF"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.mannlex21.cocoapp.client",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "es"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -32,17 +40,39 @@
     },
     "plugins": [
       "expo-asset",
-      "expo-image-picker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Coco usa tus fotos para adjuntar archivos a tus pedidos, comprobantes y tu foto de perfil.",
+          "cameraPermission": "Coco usa la cámara para que tomes fotos de tus mandados.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Coco usa tu ubicación para llenar tu dirección de entrega."
+          "locationWhenInUsePermission": "Coco usa tu ubicación para llenar tu dirección de entrega.",
+          "locationAlwaysAndWhenInUsePermission": "Coco usa tu ubicación para llenar tu dirección de entrega.",
+          "locationAlwaysPermission": "Coco usa tu ubicación para llenar tu dirección de entrega.",
+          "motionUsagePermission": false
         }
       ],
       "expo-status-bar",
       "expo-notifications",
-      "expo-secure-store",
-      "@rnmapbox/maps"
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Coco usa Face ID para que entres a tu cuenta más rápido."
+        }
+      ],
+      "@rnmapbox/maps",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Coco usa Face ID para que entres a tu cuenta más rápido."
+        }
+      ],
+      "expo-apple-authentication"
     ],
     "owner": "mannlex21",
     "extra": {

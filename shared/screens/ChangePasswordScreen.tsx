@@ -67,7 +67,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 				{hasPassword === false ? (
 					// Las entradas se ocultan para cuentas solo de Google; esto cubre un acceso directo a la ruta.
 					<Text style={{ color: colors.textSecondaryLight }}>
-						Tu cuenta entra con Google y no tiene contraseña de Coco.
+						Tu cuenta entra con Google o Apple y no tiene contraseña de Coco.
 					</Text>
 				) : (
 				<>

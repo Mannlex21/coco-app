@@ -13,7 +13,15 @@
 			"backgroundColor": "#FFFFFF"
 		},
 		"ios": {
-			"supportsTablet": true
+			"supportsTablet": false,
+			"bundleIdentifier": "com.mannlex21.cocoapp.business",
+			"config": {
+				"usesNonExemptEncryption": false
+			},
+			"usesAppleSignIn": true,
+			"infoPlist": {
+				"CFBundleDevelopmentRegion": "es"
+			}
 		},
 		"android": {
 			"adaptiveIcon": {
@@ -33,7 +41,14 @@
 		"plugins": [
 			"expo-asset",
 			"expo-font",
-			"expo-image-picker",
+			[
+				"expo-image-picker",
+				{
+					"photosPermission": "Coco Negocios usa tus fotos para las imágenes de tu negocio y productos, y para adjuntar comprobantes.",
+					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos.",
+					"microphonePermission": false
+				}
+			],
 			[
 				"expo-notifications",
 				{
@@ -44,15 +59,30 @@
 					]
 				}
 			],
-			"expo-secure-store",
+			[
+				"expo-secure-store",
+				{
+					"faceIDPermission": "Coco usa Face ID para que entres a tu cuenta más rápido."
+				}
+			],
 			[
 				"expo-location",
 				{
-					"locationWhenInUsePermission": "Coco usa tu ubicación para marcar en el mapa dónde está tu negocio."
+					"locationWhenInUsePermission": "Coco usa tu ubicación para marcar en el mapa dónde está tu negocio.",
+					"locationAlwaysAndWhenInUsePermission": "Coco usa tu ubicación para marcar en el mapa dónde está tu negocio.",
+					"locationAlwaysPermission": "Coco usa tu ubicación para marcar en el mapa dónde está tu negocio.",
+					"motionUsagePermission": false
 				}
 			],
 			"@rnmapbox/maps",
-			"expo-status-bar"
+			"expo-status-bar",
+			[
+				"expo-local-authentication",
+				{
+					"faceIDPermission": "Coco usa Face ID para que entres a tu cuenta más rápido."
+				}
+			],
+			"expo-apple-authentication"
 		],
 		"extra": {
 			"eas": {

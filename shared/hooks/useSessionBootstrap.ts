@@ -7,6 +7,7 @@ import type {
 } from "@supabase/supabase-js";
 // Sin red y con el token vencido, supabase-js no logra renovarlo y avisa "sin sesión" aunque la sesión sigue
 // guardada: si la hay (hasStoredSession), no es un cierre de sesión real.
+import { takeAppleName } from "@coco/shared/native/appleSignIn";
 import { hasStoredSession } from "@coco/shared/utils/storedSession";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusiness } from "@coco/shared/hooks/supabase/useBusiness";
@@ -75,6 +76,14 @@ export function useSessionBootstrap(
 					// Un fallo de consulta no dice nada del rol: se conserva la sesión.
 					if (!useAppStore.getState().user) setSessionLoadFailed(true);
 					return;
+				}
+
+				// Cuenta nueva de Apple: su nombre no viene en el token (ver appleSignIn.ts).
+				const appleName = takeAppleName();
+				if (dbUser && appleName && !dbUser.name) {
+					const { error: nameError } = await supabase.from("users").update({ name: appleName }).eq("id", supabaseUser.id);
+					if (nameError) console.error("No se pudo guardar el nombre de Apple:", nameError);
+					dbUser.name = appleName;
 				}
 
 				// Una cuenta puede usar varias apps: cada app agrega su rol al entrar. Solo las cuentas de

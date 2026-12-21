@@ -11,7 +11,7 @@ import {
 	ScrollView,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { CocoWordmark, GoogleButton, PrimaryButton, BiometricLoginCard, FadeSlide, useQuickLogin } from "@coco/shared/components";
+import { CocoWordmark, GoogleButton, AppleButton, PrimaryButton, BiometricLoginCard, FadeSlide, useQuickLogin } from "@coco/shared/components";
 import {
 	FontSize,
 	FontWeight,
@@ -84,7 +84,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			let errorMessage = "Revisa tus datos o regístrate.";
 
 			if (error.message === "Invalid login credentials") {
-				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google, usa «Continuar con Google».";
+				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google o Apple, usa su botón.";
 			} else if (error.message === "Email not confirmed") {
 				showDialog({
 					title: "Confirma tu correo",
@@ -199,6 +199,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 					</View>
 
 					<GoogleButton />
+					<AppleButton />
 
 					<TouchableOpacity
 						style={styles.registerBtn}

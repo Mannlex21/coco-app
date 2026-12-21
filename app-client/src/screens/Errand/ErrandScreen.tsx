@@ -92,6 +92,35 @@ export const ErrandScreen = () => {
 	const keys = useFormKeys();
 	const form = useFormErrors();
 
+	// Todos los hooks van antes del «return» de carga: con menos hooks en el primer render React falla al llegar
+	// los datos y la app se cierra.
+	// Si la consulta falla no se frena el pedido.
+	const driverOnline = useCallback(
+		async (from: string, to: string | null) => {
+			// Sin municipio en la dirección, create_errand da su propio error.
+			if (!to) return true;
+			const { data, error } = await supabase.rpc("errand_driver_online", { p_pickup: from, p_delivery: to });
+			return !!error || data !== false;
+		},
+		[supabase],
+	);
+
+	// El aviso se quita cuando se conecta alguno, o al cambiar de lugar.
+	const [noDriverRoute, setNoDriverRoute] = useState<string | null>(null);
+	const route = `${pickupKey}>${address?.municipalityKey}`;
+	const hideNotice = form.notice.hide;
+	useEffect(() => {
+		if (!noDriverRoute) return;
+		const clear = () => {
+			setNoDriverRoute(null);
+			hideNotice();
+		};
+		if (route !== noDriverRoute) return clear();
+		const [from, to] = noDriverRoute.split(">");
+		const timer = setInterval(() => driverOnline(from, to).then((ok) => ok && clear()), 15000);
+		return () => clearInterval(timer);
+	}, [noDriverRoute, route, driverOnline, hideNotice]);
+
 	const info = types?.find((t) => t.id === type);
 
 	if (!settings || !info) {
@@ -142,33 +171,6 @@ export const ErrandScreen = () => {
 		const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6 });
 		if (!picked.canceled) setPhotos((all) => [...all, picked.assets[0].uri].slice(0, 3));
 	};
-
-	// Si la consulta falla no se frena el pedido.
-	const driverOnline = useCallback(
-		async (from: string, to: string | null) => {
-			// Sin municipio en la dirección, create_errand da su propio error.
-			if (!to) return true;
-			const { data, error } = await supabase.rpc("errand_driver_online", { p_pickup: from, p_delivery: to });
-			return !!error || data !== false;
-		},
-		[supabase],
-	);
-
-	// El aviso se quita cuando se conecta alguno, o al cambiar de lugar.
-	const [noDriverRoute, setNoDriverRoute] = useState<string | null>(null);
-	const route = `${pickupKey}>${address?.municipalityKey}`;
-	const hideNotice = form.notice.hide;
-	useEffect(() => {
-		if (!noDriverRoute) return;
-		const clear = () => {
-			setNoDriverRoute(null);
-			hideNotice();
-		};
-		if (route !== noDriverRoute) return clear();
-		const [from, to] = noDriverRoute.split(">");
-		const timer = setInterval(() => driverOnline(from, to).then((ok) => ok && clear()), 15000);
-		return () => clearInterval(timer);
-	}, [noDriverRoute, route, driverOnline, hideNotice]);
 
 	const submit = async () => {
 		if (!validate() || !address || !pickup || !pickupKey) return;

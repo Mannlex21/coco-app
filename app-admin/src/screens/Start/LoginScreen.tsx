@@ -11,7 +11,7 @@ import {
 	ScrollView,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { CocoWordmark, GoogleButton, PrimaryButton, BiometricLoginCard, FadeSlide, useQuickLogin } from "@coco/shared/components";
+import { CocoWordmark, GoogleButton, AppleButton, PrimaryButton, BiometricLoginCard, FadeSlide, useQuickLogin } from "@coco/shared/components";
 import {
 	FontSize,
 	FontWeight,
@@ -88,7 +88,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 			let errorMessage = "Revisa tus datos e inténtalo de nuevo.";
 
 			if (error.message === "Invalid login credentials") {
-				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google, usa «Continuar con Google».";
+				errorMessage = "El correo o la contraseña son incorrectos. Si te registraste con Google o Apple, usa su botón.";
 			} else if (error.message === "Email not confirmed") {
 				showDialog({
 					title: "Confirma tu correo",
@@ -186,6 +186,7 @@ export const LoginScreen: React.FC<LoginProps> = ({ onRegister, onForgotPassword
 					</View>
 
 					<GoogleButton />
+					<AppleButton />
 
 					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
 						¿Ya tienes cuenta de cliente, negocio o repartidor? Entra con ella: un administrador debe aprobar tu acceso.

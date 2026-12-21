@@ -13,10 +13,11 @@ module.exports = ({ config }) => {
 	const local = path.join(__dirname, "google-services.json");
 	const googleServicesFile =
 		process.env.GOOGLE_SERVICES_JSON ?? (fs.existsSync(local) ? local : undefined);
-	const { version } = versionFor(config.slug);
+	const { version, iosBuild } = versionFor(config.slug);
 	return withIosGoogle({
 		...config,
 		version,
 		android: { ...config.android, googleServicesFile },
+		ios: { ...config.ios, buildNumber: String(iosBuild) },
 	});
 };

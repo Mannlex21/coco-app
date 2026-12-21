@@ -6,13 +6,14 @@ const path = require("path");
 
 const FILE = path.join(__dirname, "versions.json");
 
-/** slug de Expo ("app-client") o nombre de la app ("client") -> { version, build } */
+/** slug de Expo ("app-client") o nombre de la app ("client") -> { version, build, iosBuild } */
+// "iosBuilds.<app>" es el número de build de iOS: lo sube scripts/ios-release.sh antes de cada subida.
 exports.versionFor = (slugOrName) => {
 	const name = String(slugOrName).replace(/^app-/, "");
 	try {
-		const { version, builds } = JSON.parse(fs.readFileSync(FILE, "utf8"));
-		return { version: version ?? "1.0.0", build: Number(builds?.[name]) || 0 };
+		const { version, builds, iosBuilds } = JSON.parse(fs.readFileSync(FILE, "utf8"));
+		return { version: version ?? "1.0.0", build: Number(builds?.[name]) || 0, iosBuild: Number(iosBuilds?.[name]) || 1 };
 	} catch {
-		return { version: "1.0.0", build: 0 };
+		return { version: "1.0.0", build: 0, iosBuild: 1 };
 	}
 };
