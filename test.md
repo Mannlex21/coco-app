@@ -1458,3 +1458,5 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Repartidor → «Tus entregas»: «7 días» suma las entregas de los últimos 7 días (antes la semana de calendario mostraba solo el lunes).
 - [ ] Inicio del cliente: al buscar sale un indicador mientras llega la respuesta; las estrellas son oscuras y el corazón blanco y negro.
 - [ ] Espacio al final de las listas con la barra flotante: ya no queda un hueco grande.
+- [ ] Ayuda y soporte (cliente, negocio, repartidor) y cuenta suspendida abren WhatsApp con el +52 323 100 0781.
+- [ ] iOS/Android: vigilar que los avisos de una cuenta con varios roles lleguen solo a la app que corresponde (anotar tipo de aviso, app y hora si se cruzan).
