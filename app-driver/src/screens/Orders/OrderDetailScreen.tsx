@@ -38,6 +38,7 @@ import { isOffer, useDriverStore } from "@/hooks/useDriverStore";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { OfferInfo } from "@/components/OfferInfo";
 import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { cashProblemChoices } from "@coco/shared/utils/cashReport";
 import { CounterOfferSheet } from "@/components/CounterOfferSheet";
 import { ErrandStops } from "@coco/shared/components/ErrandStops";
@@ -74,6 +75,11 @@ const CANCELLED_BY_LABEL = {
 	system: "el sistema",
 } as const;
 
+const PIN_PROBLEMS = [
+	{ id: "none", label: "Quien recibe no tiene el PIN" },
+	{ id: "unreachable", label: "No puedo contactar al cliente" },
+	{ id: "other", label: "Otro motivo" },
+];
 const RELEASE_REASONS = [
 	{ id: "emergency", label: "Tuve una emergencia" },
 	{ id: "vehicle", label: "Problema con mi vehículo" },
@@ -117,6 +123,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		confirmDelivery,
 		releaseOrder,
 		reportProblem,
+		reportPinProblem,
 		counterOffer,
 		withdrawCounterOffer,
 		collectAdvance,
@@ -141,6 +148,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [footerHeight, setFooterHeight] = useState(0);
 	const [releasing, setReleasing] = useState(false);
 	const [reporting, setReporting] = useState(false);
+	const [reportingPin, setReportingPin] = useState(false);
 	const [reportingCash, setReportingCash] = useState(false);
 	const [paid, setPaid] = useState("");
 	const [pin, setPin] = useState("");
@@ -821,6 +829,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									flush
 									error={pinMissing && pin.length < 4 ? "Escribe el PIN de 4 dígitos" : null}
 								/>
+								{errand ? (
+									<>
+										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+											Pide el PIN a quien recibe. Si no te lo puede dar, avisa a soporte para que lo libere.
+										</Text>
+										<SecondaryButton title="No puedo confirmar con PIN" onPress={() => setReportingPin(true)} />
+									</>
+								) : null}
 								{!errand && order.businessPhone ? (
 									<>
 										<Text
@@ -1034,6 +1050,27 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							note ? `${label}: ${note}` : label,
 						);
 						navigation.goBack();
+					});
+				}}
+			/>
+			<ChoiceSheet
+				visible={reportingPin}
+				title="¿Por qué no puedes confirmar con PIN?"
+				choices={PIN_PROBLEMS}
+				notePlaceholder="Cuéntale a soporte (obligatorio si es otro motivo)"
+				noteRequiredFor="other"
+				confirmLabel="Avisar a soporte"
+				onCancel={() => setReportingPin(false)}
+				onConfirm={(choice, note) => {
+					setReportingPin(false);
+					run(async () => {
+						const label = PIN_PROBLEMS.find((p) => p.id === choice)?.label ?? "";
+						await reportPinProblem(order.id, note ? `${label}: ${note}` : label);
+						showDialog({
+							title: "Reporte enviado",
+							message: "Soporte revisará el PIN. Te avisaremos cuando lo libere; mientras tanto, no cierres el mandado.",
+							intent: "success",
+						});
 					});
 				}}
 			/>

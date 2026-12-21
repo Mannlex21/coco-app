@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -83,7 +84,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title="Apartado y anticipos"
 				subtitle={business?.name}
@@ -255,6 +256,6 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 			<StickyFooter notice={validation.notice} bar>
 				<PrimaryButton title="Guardar" loading={saving} onPress={handleSave} />
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };

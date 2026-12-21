@@ -1,4 +1,5 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
@@ -52,7 +53,7 @@ export const StaffAddScreen = () => {
 	};
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }}>
 				<ScreenHeader title="Agregar trabajador" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			</View>
@@ -79,7 +80,7 @@ export const StaffAddScreen = () => {
 			<StickyFooter notice={validation.notice} bar>
 				<PrimaryButton title="Enviar invitación" onPress={handleSend} loading={sending} />
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

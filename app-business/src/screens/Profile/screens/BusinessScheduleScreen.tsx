@@ -1,4 +1,5 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import React, { useState } from "react";
@@ -102,7 +103,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title="Horarios de Atención"
 				onBack={() => navigation.goBack()}
@@ -272,7 +273,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 					marginBottom={Math.max(insets.bottom, 12)}
 				/>
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

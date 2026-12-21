@@ -5,7 +5,7 @@ import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, listPayouts, listSettings, registerPayout, setSetting, type Payout, reviewLoadReport,
-	resolveErrandReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
+	releasePin, resolveErrandReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Body, Card, Empty, ErrorState, InfoLine, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
@@ -134,6 +134,27 @@ export const BillingScreen = ({ navigation }: any) => {
 							<InfoLine label="Detalle" value={r.note} />
 							<InfoLine label="Fecha" value={fmtDateTime(r.happened_at)} />
 							{!!r.photo && <ReceiptThumb src={r.photo} label="Foto" />}
+							{r.kind === "errand" && r.note.startsWith("PIN: ") && (
+								<ActionBar>
+									<ActionButton
+										label="Liberar PIN"
+										icon="lock-open-outline"
+										tone="success"
+										filled
+										disabled={busy}
+										onPress={() =>
+											confirm({
+												title: "Liberar PIN",
+												message: "El repartidor podrá confirmar la entrega sin código y se avisa al cliente. Confirma antes que hablaste con quien recibe.",
+												intent: "primary",
+												confirmText: "Liberar",
+												action: () => releasePin(r.id),
+												onDone: reload,
+											})
+										}
+									/>
+								</ActionBar>
+							)}
 							{(r.kind === "errand" || r.kind === "order") && (
 								<ActionBar>
 									<ActionButton

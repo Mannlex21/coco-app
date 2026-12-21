@@ -1,4 +1,5 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useToast } from "@coco/shared/providers/ToastContext";
@@ -192,7 +193,7 @@ export const CrossSellAssociation = () => {
 	}
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title={title || "Grupo de sugerencias"}
 				fontSizeTitle={FontSize.xl}
@@ -357,7 +358,7 @@ export const CrossSellAssociation = () => {
 					}
 				/>
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

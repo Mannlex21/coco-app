@@ -1,4 +1,5 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useToast } from "@coco/shared/providers/ToastContext";
@@ -200,7 +201,7 @@ export const SectionForm = () => {
 	}
 
 	return (
-		<View style={{ flex: 1, backgroundColor: bgApp }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: bgApp }}>
 			<ScreenHeader
 				title={title || "Formulario Sección"}
 				onBack={() => navigation.goBack()}
@@ -351,7 +352,7 @@ export const SectionForm = () => {
 					marginBottom={Math.max(insets.bottom, 12)}
 				/>
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

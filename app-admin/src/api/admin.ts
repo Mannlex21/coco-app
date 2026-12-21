@@ -830,6 +830,8 @@ export interface DriverReport {
 
 export const listDriverReports = () => call<DriverReport[]>("app_admin_driver_reports");
 
+/** Libera el PIN del mandado de un reporte «PIN: …» y lo cierra: el repartidor entrega sin código. */
+export const releasePin = (reportId: string) => call<void>("app_admin_release_pin", { p_report: reportId });
 export const resolveErrandReport = (id: string, cancel: boolean) =>
 	call<void>("app_admin_resolve_errand_report", { p_id: id, p_cancel: cancel });
 

@@ -1,4 +1,5 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
@@ -81,7 +82,7 @@ export const DriverSettingsScreen = () => {
 	};
 
 	return (
-		<View
+		<SoftKeyboardAvoidingView
 			style={[
 				styles.container,
 				{ backgroundColor: colors.backgroundLight },
@@ -133,7 +134,7 @@ export const DriverSettingsScreen = () => {
 					style={styles.button}
 				/>
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

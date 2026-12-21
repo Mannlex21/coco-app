@@ -184,6 +184,12 @@ export const useDriverActions = () => {
 		await refreshOrder(orderId);
 	};
 
+	// Mandado con PIN que no se puede dar: el reporte llega a soporte, que puede liberarlo.
+	const reportPinProblem = async (orderId: string, note: string) => {
+		const { error } = await supabase.rpc("driver_report_pin_problem", { p_order: orderId, p_note: note });
+		if (error) throw error;
+	};
+
 	const reportProblem = async (
 		orderId: string,
 		kind: ProblemKind,
@@ -274,6 +280,7 @@ export const useDriverActions = () => {
 		acceptOffer,
 		startDelivery,
 		confirmDelivery,
+		reportPinProblem,
 		counterOffer,
 		withdrawCounterOffer,
 		collectAdvance,

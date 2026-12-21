@@ -1,4 +1,5 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
@@ -100,7 +101,7 @@ export const ModifierForm = () => {
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: bgApp }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: bgApp }}>
 			<ScreenHeader
 				title={modifier ? "Editar modificador" : "Nuevo modificador"}
 				onBack={() => navigation.goBack()}
@@ -201,7 +202,7 @@ export const ModifierForm = () => {
 					</Text>
 				</TouchableOpacity>
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

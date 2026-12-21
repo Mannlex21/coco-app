@@ -1443,5 +1443,7 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Nueva dirección en Android: «Continuar» y «Guardar dirección» quedan sobre el teclado.
 - [ ] Repartidor aprobado sin zonas: Inicio muestra «Elige las zonas donde trabajas» y lleva a la pantalla de zonas; desaparece al agregar una.
 - [ ] Android: «Pedir un mandado», con el teclado abierto el botón «Pedir mandado» queda completo sobre el teclado (también Carrito, Checkout y Nueva dirección).
-- [ ] Mandado que termina con el cliente (p. ej. «Comprar o recoger»): el cliente ve el PIN y el repartidor debe escribirlo para entregar; «Llevar o enviar» sigue sin PIN.
+- [ ] Todo mandado lleva PIN: el cliente lo ve y puede «Compartir por WhatsApp»; el repartidor debe escribirlo para entregar.
 - [ ] Pedido entregado (mandado o a domicilio) con mapa activo: el detalle del cliente y del negocio muestra el recorrido guardado con «Ampliar mapa».
+- [ ] Repartidor: «No puedo confirmar con PIN» envía el reporte; en Admin → Cobranza aparece con «Liberar PIN»; al liberarlo el repartidor entrega sin código y el cliente recibe el aviso.
+- [ ] Android: barras de guardar sobre el teclado en formularios de negocio (productos, secciones, modificadores, horario, depósito, trabajadores, repartidores), vehículos del repartidor y pantallas con botón flotante (contraseña, mi información, zonas).

@@ -1,4 +1,5 @@
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
@@ -101,7 +102,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 
 	if (editing) {
 		return (
-			<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 				<ScreenHeader
 					title={editing === "new" ? "Nuevo vehículo" : "Editar vehículo"}
 					onBack={() => setEditing(null)}
@@ -115,7 +116,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 			<StickyFooter notice={notice} bar>
 				<PrimaryButton title="Guardar vehículo" loading={busy} onPress={handleSave} />
 			</StickyFooter>
-			</View>
+			</SoftKeyboardAvoidingView>
 		);
 	}
 

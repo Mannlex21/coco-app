@@ -6,6 +6,7 @@ import {
 	Image,
 	Linking,
 	ScrollView,
+	Share,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -33,6 +34,7 @@ import { RatingModal, ReasonModal } from "@/components/OrderModals";
 import { useClientActions } from "@/hooks/clientOrders";
 import { ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
 import { ChoiceSheet } from "@coco/shared/components/ChoiceSheet";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { ErrandStops } from "@coco/shared/components/ErrandStops";
 import { useErrandTrip } from "@coco/shared/hooks/useErrandTrip";
 import { isValidGeo } from "@coco/shared/utils/maps";
@@ -439,8 +441,18 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 				<Section title="Código de entrega">
 					<Text style={[styles.pin, { color: colors.clientBg }]}>{pin ?? "····"}</Text>
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Si el repartidor te lo pide al entregar, dáselo. No lo compartas antes.
+						{isErrand
+							? "Es la clave de la entrega: quien reciba se la da al repartidor. Si recibe otra persona, compártesela por WhatsApp. No lo hagas antes."
+							: "Si el repartidor te lo pide al entregar, dáselo. No lo compartas antes."}
 					</Text>
+					{isErrand && !!pin && (
+						<SecondaryButton
+							title="Compartir por WhatsApp"
+							onPress={() =>
+								void Share.share({ message: `El código de entrega de tu mandado Coco es ${pin}. Dáselo al repartidor cuando llegue.` })
+							}
+						/>
+					)}
 				</Section>
 			)}
 

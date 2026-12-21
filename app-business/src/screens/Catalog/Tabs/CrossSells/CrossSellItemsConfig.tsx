@@ -1,4 +1,5 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
@@ -103,7 +104,7 @@ export const CrossSellItemsConfig = () => {
 	const isPriceEditable = !!selectedProductId;
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title={isEditing ? "Editar sugerencia" : "Agregar sugerencia"}
 				onBack={() => navigation.goBack()}
@@ -202,7 +203,7 @@ export const CrossSellItemsConfig = () => {
 					}
 				/>
 			</StickyFooter>
-		</View>
+		</SoftKeyboardAvoidingView>
 	);
 };
 
