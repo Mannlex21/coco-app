@@ -1,5 +1,5 @@
 import { ActionBar } from "@coco/shared/components/ActionBar";
-import { OrderTrackingMap } from "@coco/shared/components/OrderTrackingMap";
+import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
 import { useEffect, useState } from "react";
 import {
@@ -367,6 +367,8 @@ const Body = ({ order, bizName, bizPhone, timezone, refundDays, driver }: BodyPr
 					orderId={isErrand ? order.id : undefined}
 				/>
 			)}
+
+			{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
 
 			{searching && (
 				<Section title="Contraofertas">

@@ -2389,6 +2389,7 @@ export type Database = {
           refund_evidence_url: string | null
           report_available_at: string | null
           request_id: string | null
+          route_snapshot: Json | null
           scheduled_for: string | null
           service_place: string | null
           shipping_credit: number
@@ -2476,6 +2477,7 @@ export type Database = {
           refund_evidence_url?: string | null
           report_available_at?: string | null
           request_id?: string | null
+          route_snapshot?: Json | null
           scheduled_for?: string | null
           service_place?: string | null
           shipping_credit?: number
@@ -2562,6 +2564,7 @@ export type Database = {
           refund_evidence_url?: string | null
           report_available_at?: string | null
           request_id?: string | null
+          route_snapshot?: Json | null
           scheduled_for?: string | null
           service_place?: string | null
           shipping_credit?: number

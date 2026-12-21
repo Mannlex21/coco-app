@@ -45,6 +45,12 @@ export interface OrderItem {
 	subtotal: number; // (unitPrice + modificadores) * quantity
 }
 
+/** Copia del recorrido al entregar: paradas y camino del repartidor ([lng, lat]), para verlo en el historial. */
+export interface RouteSnapshot {
+	stops: { place: "client" | "place"; done: boolean; location: GeoLocation | null }[];
+	trail: [number, number][];
+}
+
 export interface Order {
 	id: string;
 	kind: OrderKind;
@@ -113,6 +119,7 @@ export interface Order {
 	advanceCollectedAt?: Date; // el repartidor ya recogió el dinero con el cliente
 	cancelRequestedAt?: Date; // el cliente pidió cancelar de común acuerdo
 	startedAt?: Date; // mandado: el repartidor lo inició (va a la primera parada)
+	routeSnapshot?: RouteSnapshot; // al entregar: paradas y camino recorrido, para el historial
 
 	subtotal: number;
 	deliveryCost: number; // lo que paga el cliente por el envío (0 si es gratis)

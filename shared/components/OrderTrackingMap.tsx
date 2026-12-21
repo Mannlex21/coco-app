@@ -9,7 +9,7 @@ import { mapStyle } from "@coco/shared/components/LocationPinPicker";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import type { GeoLocation } from "@coco/shared/core/entities";
+import type { GeoLocation, RouteSnapshot } from "@coco/shared/core/entities";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -152,16 +152,22 @@ const useDriverPosition = (driverId: string, orderId?: string) => {
 
 const Tracking = ({ driverId, pickup, destination, stops, orderId }: Props) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
 	const position = useDriverPosition(driverId, orderId);
-	const [full, setFull] = useState(false);
-	const close = () => setFull(false);
 	const view = { ...position, pickup, destination, stops };
 
 	if (![pickup, destination, position.driver, ...(stops ?? []).map((s) => s.location)].some(isValidGeo)) {
 		return <Text style={[styles.waiting, { color: colors.textSecondaryLight }]}>Esperando la ubicación del repartidor…</Text>;
 	}
 
+	return <ExpandableMap view={view} title="Repartidor" />;
+};
+
+/** El mapa en el detalle del pedido con «Ampliar mapa», que lo abre a pantalla completa. */
+const ExpandableMap = ({ view, title }: { view: Omit<ViewProps, "style">; title: string }) => {
+	const { colors } = useTheme();
+	const insets = useSafeAreaInsets();
+	const [full, setFull] = useState(false);
+	const close = () => setFull(false);
 	return (
 		<View>
 			<TrackingView {...view} style={[styles.box, { borderColor: colors.borderLight }]} />
@@ -170,7 +176,7 @@ const Tracking = ({ driverId, pickup, destination, stops, orderId }: Props) => {
 			</TouchableOpacity>
 			<GatedModal visible={full} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
 				<View style={[styles.full, { backgroundColor: colors.backgroundLight, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-					<ScreenHeader title="Repartidor" onBack={close} />
+					<ScreenHeader title={title} onBack={close} />
 					<TrackingView {...view} style={styles.full} />
 				</View>
 			</GatedModal>
@@ -178,10 +184,21 @@ const Tracking = ({ driverId, pickup, destination, stops, orderId }: Props) => {
 	);
 };
 
+/** Recorrido de un pedido ya entregado (copia guardada al entregar): paradas y camino, sin repartidor en vivo. */
+export const RouteSnapshotMap = ({ snapshot }: { snapshot: RouteSnapshot }) => {
+	const settings = usePlatformSettings("map_");
+	if (!MAPBOX_TOKEN || settings?.map_enabled !== 1) return null;
+	const stops: MapStop[] = snapshot.stops.map((s) => ({ place: s.place, done: true, location: s.location }));
+	if (snapshot.trail.length < 2 && !stops.some((s) => isValidGeo(s.location))) return null;
+	return <ExpandableMap title="Recorrido" view={{ driver: null, trail: snapshot.trail, stale: false, history: true, stops }} />;
+};
+
 type ViewProps = Pick<Props, "pickup" | "destination" | "stops"> & {
 	driver: GeoLocation | null;
 	trail: Coordinate[];
 	stale: boolean;
+	/** Recorrido ya terminado: sin aviso de «sin ubicación» y el encuadre incluye todo el camino. */
+	history?: boolean;
 	style: StyleProp<ViewStyle>;
 };
 
@@ -204,11 +221,11 @@ const groupStops = (stops: MapStop[]) => {
 };
 
 /** El mapa en sí, con su propia cámara: se usa en el detalle del pedido y a pantalla completa. */
-const TrackingView = ({ driver, trail, stale, pickup, destination, stops, style }: ViewProps) => {
+const TrackingView = ({ driver, trail, stale, history, pickup, destination, stops, style }: ViewProps) => {
 	const { colors, isDark } = useTheme();
 	const camera = useRef<Camera>(null);
 	const route = groupStops(stops ?? []);
-	const points = [pickup, destination, driver, ...route.map((r) => r.at)].filter(isValidGeo);
+	const points = [pickup, destination, driver, ...route.map((r) => r.at), ...(history ? trail.map(([lng, lat]) => ({ lat, lng })) : [])].filter(isValidGeo);
 	const [ready, setReady] = useState(false);
 	const hasDriver = !!driver;
 
@@ -291,7 +308,7 @@ const TrackingView = ({ driver, trail, stale, pickup, destination, stops, style 
 				{marker(destination, <Ionicons name="home-outline" size={16} color={ink} />, paper)}
 				{marker(driver, <MaterialCommunityIcons name="motorbike" size={20} color={paper} />, ink)}
 			</MapView>
-			{(!driver || stale) && (
+			{!history && (!driver || stale) && (
 				<View pointerEvents="none" style={[styles.notice, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}>
 					<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.sm }}>Sin ubicación reciente del repartidor</Text>
 				</View>

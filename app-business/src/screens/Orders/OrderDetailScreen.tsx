@@ -15,7 +15,7 @@ import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { NoteButton } from "@coco/shared/components/NoteButton";
 import { ContactButtons } from "@coco/shared/components/ContactButtons";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
-import { OrderTrackingMap } from "@coco/shared/components/OrderTrackingMap";
+import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
 import { whatsappUrl, type MapTarget } from "@coco/shared/utils/maps";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { paymentNote } from "@coco/shared/constants";
@@ -631,6 +631,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					{order.status === "in_transit" && !!order.driverId && order.fulfillment === "delivery" && (
 						<OrderTrackingMap driverId={order.driverId} pickup={business?.location} destination={order.deliveryLocation} />
 					)}
+					{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
 					{!isPending && <ContactButtons
 						role="business"
 						onRoute={
