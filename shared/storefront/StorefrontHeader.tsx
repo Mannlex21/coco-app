@@ -3,7 +3,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
-import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { FULFILLMENT_LABELS } from "@coco/shared/constants";
@@ -41,7 +40,7 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 	const coverHeight = isTablet ? 220 : 108;
 	const avatarSize = isTablet ? 80 : 56;
 	// La fila de foto y título arranca justo donde termina la portada (la hoja sube SHEET_RADIUS y su relleno superior lo compensa).
-	const titleY = coverHeight + topInset + Spacing.md;
+	const titleY = coverHeight + topInset;
 	useEffect(() => {
 		onTitleY?.(titleY);
 	}, [onTitleY, titleY]);
@@ -86,61 +85,87 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 				</View>
 			</View>
 			<View style={[styles.info, { backgroundColor: colors.backgroundLight }]}>
-				<BusinessIdentityCard
-					logoUrl={business.logoUrl}
-					name={business.name}
-					subtitle={categoryLabel(business.category)}
-					logoSize={avatarSize}
-					onLogoPress={canView(business.logoUrl) ? () => setViewing(business.logoUrl!) : undefined}
-					onLogoFail={() => onFail(business.logoUrl)}
-				>
-					{!!business.description && (
-						<Text numberOfLines={2} style={{ color: colors.textSecondaryLight }}>
-							{business.description}
-						</Text>
-					)}
-					<View style={styles.chips}>
-						<Chip
-							label={business.isOpen ? "Abierto" : "Cerrado"}
-							fg={business.isOpen ? colors.success : colors.error}
-							bg={business.isOpen ? colors.successLight : colors.errorLight}
+				<View style={styles.identity}>
+					{/* Foto de perfil: dentro de la hoja, con el mismo margen arriba y a la izquierda y el mismo redondeo que la hoja. */}
+					<TouchableOpacity
+						activeOpacity={0.9}
+						disabled={!canView(business.logoUrl)}
+						onPress={() => setViewing(business.logoUrl!)}
+						accessibilityRole="imagebutton"
+						accessibilityLabel="Ver la foto del negocio en pantalla completa"
+						style={[
+							styles.avatar,
+							{
+								borderColor: colors.surfaceLight,
+								width: avatarSize,
+								height: avatarSize,
+								borderRadius: SHEET_RADIUS,
+								backgroundColor: colors.backgroundLight,
+							},
+						]}
+					>
+						<BusinessImage
+							kind="logo"
+							uri={business.logoUrl}
+							style={StyleSheet.absoluteFill}
+							onFail={() => onFail(business.logoUrl)}
 						/>
-						{modes.map((m) => (
-							<Chip key={m} label={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
-						))}
-						{modes.includes("delivery") && (
-							<Chip
-								label={shippingSummary(business, feeHints[business.id], deliverySettings)}
-								fg={colors.textPrimaryLight}
-								bg={colors.inputBg}
-							/>
-						)}
-						{sellsProducts && business.minOrder > 0 && (
-							<Chip
-								label={`Mínimo ${formatMoney(business.minOrder)}`}
-								fg={colors.textPrimaryLight}
-								bg={colors.inputBg}
-							/>
-						)}
-						{sellsProducts && (
-							<Chip
-								label={`${business.prepTimeMinutes} min de preparación`}
-								fg={colors.textPrimaryLight}
-								bg={colors.inputBg}
-							/>
-						)}
-						{sellsServices &&
-							business.depositRequired &&
-							pay?.pay_service_transfer !== 0 &&
-							business.depositAmount > 0 && (
-								<Chip
-									label={`Apartado hasta ${formatMoney(business.depositAmount)}`}
-									fg={colors.textPrimaryLight}
-									bg={colors.inputBg}
-								/>
-							)}
+					</TouchableOpacity>
+					<View style={styles.identityText}>
+						<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>
+							{business.name}
+						</Text>
+						<Text numberOfLines={1} style={{ color: colors.textSecondaryLight }}>
+							{categoryLabel(business.category)}
+						</Text>
 					</View>
-				</BusinessIdentityCard>
+				</View>
+				{!!business.description && (
+					<Text numberOfLines={2} style={{ color: colors.textSecondaryLight }}>
+						{business.description}
+					</Text>
+				)}
+				<View style={styles.chips}>
+					<Chip
+						label={business.isOpen ? "Abierto" : "Cerrado"}
+						fg={business.isOpen ? colors.success : colors.error}
+						bg={business.isOpen ? colors.successLight : colors.errorLight}
+					/>
+					{modes.map((m) => (
+						<Chip key={m} label={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
+					))}
+					{modes.includes("delivery") && (
+						<Chip
+							label={shippingSummary(business, feeHints[business.id], deliverySettings)}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
+					)}
+					{sellsProducts && business.minOrder > 0 && (
+						<Chip
+							label={`Mínimo ${formatMoney(business.minOrder)}`}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
+					)}
+					{sellsProducts && (
+						<Chip
+							label={`${business.prepTimeMinutes} min de preparación`}
+							fg={colors.textPrimaryLight}
+							bg={colors.inputBg}
+						/>
+					)}
+					{sellsServices &&
+						business.depositRequired &&
+						pay?.pay_service_transfer !== 0 &&
+						business.depositAmount > 0 && (
+							<Chip
+								label={`Apartado hasta ${formatMoney(business.depositAmount)}`}
+								fg={colors.textPrimaryLight}
+								bg={colors.inputBg}
+							/>
+						)}
+				</View>
 				{!business.isOpen && sellsProducts && (
 					<Text style={{ color: colors.warning, marginTop: Spacing.sm, fontSize: FontSize.sm }}>
 						Por ahora está cerrado: puedes ver el menú, pero no hacer pedidos.
@@ -194,5 +219,16 @@ const styles = StyleSheet.create({
 		borderTopLeftRadius: SHEET_RADIUS,
 		borderTopRightRadius: SHEET_RADIUS,
 	},
+	avatar: {
+		width: 80,
+		height: 80,
+		borderRadius: BorderRadius.xl,
+		overflow: "hidden",
+		// Borde para que se separe de la portada (sobre todo cuando ambas son las imágenes por defecto); sin sombra.
+		borderWidth: 2,
+	},
+	identity: { flexDirection: "row", alignItems: "center", gap: Spacing.md, marginBottom: Spacing.xs },
+	identityText: { flex: 1, gap: 2 },
+	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
 });

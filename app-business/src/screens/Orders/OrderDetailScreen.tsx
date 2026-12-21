@@ -1,3 +1,4 @@
+import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
 import { RouteCard } from "@coco/shared/components/order/RouteCard";
@@ -609,12 +610,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 
 				<OrderColumns
 				left={<>
+				<BusinessIdentityCard logoUrl={business?.logoUrl} name={business?.name ?? "Tu negocio"} subtitle="Tu negocio" />
 				<RouteCard
 					title={hasDriver ? "Recorrido" : "Cliente"}
 					steps={
 						hasDriver
 							? [
-									{ key: "pickup", label: "Recoger en", name: business?.name, address: business?.address, done: order.status === "in_transit" || order.status === "delivered" },
+									{ key: "pickup", label: "Recoger en", address: business?.address, done: order.status === "in_transit" || order.status === "delivered" },
 									{
 										key: "client",
 										label: "Entregar a",

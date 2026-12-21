@@ -1,3 +1,4 @@
+import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
 import { PaymentSummaryCard } from "@coco/shared/components/order/PaymentSummaryCard";
@@ -449,13 +450,13 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					<OrderTrackingMap driverId={order.driverId} stops={trip?.stops} orderId={order.id} />
 				)}
 				{errand && mine && order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
+				{!errand && <BusinessIdentityCard logoUrl={order.businessLogoUrl} name={order.businessName} subtitle="Negocio" />}
 				{!errand && (
 					<RouteCard
 						steps={[
 							{
 								key: "pickup",
 								label: "Recoger en",
-								name: order.businessName,
 								address: order.businessAddress || "Sin dirección",
 								extra: <DistanceText km={fromBusiness} state={locState} hasTarget={isValidGeo(order.businessLocation)} />,
 								done: order.status === "in_transit" || order.status === "delivered",
