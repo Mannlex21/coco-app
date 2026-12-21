@@ -166,7 +166,6 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 				<KeyboardAwareScrollView
 					contentContainerStyle={[styles.content, { paddingBottom: saveClearance }]}
 					keyboardShouldPersistTaps="handled"
-					enableOnAndroid
 					showsVerticalScrollIndicator={false}
 				>
 					<Text style={{ color: colors.textSecondaryLight }}>

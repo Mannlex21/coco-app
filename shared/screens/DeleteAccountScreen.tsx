@@ -26,6 +26,7 @@ import {
 import { useUser, useHasPassword } from "@coco/shared/hooks";
 import type { DeletionSummary } from "@coco/shared/hooks/supabase/useUser";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 
 const CONFIRM_WORD = "ELIMINAR";
 
@@ -118,14 +119,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 			>
 				<View style={styles.hero}>
 					<Ionicons name="warning" size={44} color={colors.error} />
-					<Text
-						style={[
-							styles.title,
-							{ color: colors.textPrimaryLight },
-						]}
-					>
-						Esta acción no se puede deshacer
-					</Text>
+					<FormSection title="Esta acción no se puede deshacer" />
 				</View>
 
 				{(!summary || hasPassword === null) && !loadError && (
@@ -140,14 +134,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 
 				{summary && hasPassword !== null && (
 					<>
-						<Text
-							style={[
-								styles.section,
-								{ color: accent },
-							]}
-						>
-							Qué se elimina
-						</Text>
+						<FormSection title="Qué se elimina" />
 						<Item
 							icon="person-outline"
 							text="Tu perfil: nombre, teléfono, correo y foto, y tu acceso a Coco."
@@ -166,14 +153,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 						{(summary.businessesKept > 0 ||
 							summary.ordersKept > 0) && (
 							<>
-								<Text
-									style={[
-										styles.section,
-										{ color: accent },
-									]}
-								>
-									Qué se conserva
-								</Text>
+								<FormSection title="Qué se conserva" />
 								{summary.ordersKept > 0 && (
 									<Item
 										icon="receipt-outline"
@@ -218,16 +198,13 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 							</View>
 						) : (
 							<>
-								<Text
-									style={[
-										styles.section,
-										{ color: accent },
-									]}
-								>
-									{hasPassword
-										? "Confirma con tu contraseña"
-										: `Escribe ${CONFIRM_WORD} para confirmar`}
-								</Text>
+								<FormSection
+									title={
+										hasPassword
+											? "Confirma con tu contraseña"
+											: `Escribe ${CONFIRM_WORD} para confirmar`
+									}
+								/>
 								<InputField
 									label={hasPassword ? "Contraseña" : CONFIRM_WORD}
 									value={password}
@@ -257,17 +234,6 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.sm },
 	hero: { alignItems: "center", gap: Spacing.sm, marginVertical: Spacing.md },
-	title: {
-		fontSize: FontSize.lg,
-		fontWeight: FontWeight.bold,
-		textAlign: "center",
-	},
-	section: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		textTransform: "uppercase",
-		marginTop: Spacing.md,
-	},
 	item: { flexDirection: "row", gap: Spacing.md, alignItems: "flex-start" },
 	itemText: { flex: 1, fontSize: FontSize.md, lineHeight: 21 },
 	blockBox: {

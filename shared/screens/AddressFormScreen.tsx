@@ -18,6 +18,7 @@ import { useAddressLocator } from "@coco/shared/hooks/useAddressLocator";
 import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { isValidGeo } from "@coco/shared/utils/maps";
 import { SavedAddress, useAddresses } from "@coco/shared/hooks/useAddresses";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 
 const PRESETS = ["Casa", "Trabajo", "Otra"];
 const PRESET_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -253,33 +254,45 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 				{details ? (
 					<>
-						<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} />
-						<Text style={[styles.address, { color: colors.textPrimaryLight }]}>{formatAddress({ ...parts, notes: "" })}</Text>
-						<SingleSelectField
-							label="Tipo de lugar"
-							placeholder="Opcional"
-							options={PLACE_TYPES.map(([value, label]) => ({ value, label }))}
-							value={parts.placeType}
-							onChange={(placeType) => setParts({ ...parts, placeType })}
-							disabled={saving}
-						/>
-						<InputField
-							label="Instrucciones para el repartidor (opcional)"
-							placeholder="Ej. Portón azul, tocar el timbre"
-							value={parts.notes}
-							onChangeText={(notes) => setParts({ ...parts, notes })}
-							{...keys.field(5)}
-							multiline
-							maxLength={100}
-							editable={!saving}
-						/>
-						{labelChoice}
+						<FormSection title="Ubicación en el mapa">
+							<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} />
+							<Text style={[styles.address, { color: colors.textPrimaryLight }]}>{formatAddress({ ...parts, notes: "" })}</Text>
+						</FormSection>
+						<FormSection title="Detalles de entrega">
+							<SingleSelectField
+								label="Tipo de lugar"
+								placeholder="Opcional"
+								options={PLACE_TYPES.map(([value, label]) => ({ value, label }))}
+								value={parts.placeType}
+								onChange={(placeType) => setParts({ ...parts, placeType })}
+								disabled={saving}
+							/>
+							<InputField
+								label="Instrucciones para el repartidor (opcional)"
+								placeholder="Ej. Portón azul, tocar el timbre"
+								value={parts.notes}
+								onChangeText={(notes) => setParts({ ...parts, notes })}
+								{...keys.field(5)}
+								multiline
+								maxLength={100}
+								editable={!saving}
+							/>
+						</FormSection>
+						<FormSection title="Nombre de la dirección">
+							{labelChoice}
+						</FormSection>
 					</>
 				) : (
 					<>
 						{intro}
-						{!PinField && labelChoice}
-						<AddressFields value={parts} onChange={changeParts} errors={fieldErrors} editable={!saving} hideNotes={!!PinField} />
+						{!PinField && (
+							<FormSection title="Nombre de la dirección">
+								{labelChoice}
+							</FormSection>
+						)}
+						<FormSection title="Dirección">
+							<AddressFields value={parts} onChange={changeParts} errors={fieldErrors} editable={!saving} hideNotes={!!PinField} />
+						</FormSection>
 					</>
 				)}
 			</ScrollView>

@@ -36,6 +36,7 @@ import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoader";
 import { isNetworkError } from "@coco/shared/utils/friendlyError";
@@ -246,16 +247,16 @@ export const ErrandScreen = () => {
 				<FormColumns gap={Spacing.lg}>
 				{!hasPhone && (
 					<View ref={form.field("phone")} collapsable={false}>
-						<Block title="Tu teléfono">
+						<FormSection title="Tu teléfono">
 							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
 								Agregar teléfono
 							</Text>
 							<FieldError flush message={errorOf("phone")} />
-						</Block>
+						</FormSection>
 					</View>
 				)}
 
-				<Block title="¿Qué necesitas?">
+				<FormSection title="¿Qué necesitas?">
 					<SingleSelectField
 						title="¿Qué necesitas?"
 						options={types!.filter((t) => t.active).map((t) => ({ value: t.id, label: t.label }))}
@@ -268,10 +269,10 @@ export const ErrandScreen = () => {
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						{info.description}
 					</Text>
-				</Block>
+				</FormSection>
 
 				<View ref={form.field("description")} collapsable={false}>
-				<Block title="Describe el mandado">
+				<FormSection title="Describe el mandado">
 					<InputField
 						label="Describe el mandado"
 						showLabel={false}
@@ -284,20 +285,20 @@ export const ErrandScreen = () => {
 						maxLength={500}
 						error={errorOf("description")}
 					/>
-				</Block>
+				</FormSection>
 				</View>
 
 				{(fromMe || roundTrip) && (
 					<View ref={form.field("address")} collapsable={false}>
-						<Block title={roundTrip ? "Pasa contigo y regresa a" : "Se recoge en"}>
+						<FormSection title={roundTrip ? "Pasa contigo y regresa a" : "Se recoge en"}>
 							<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
 							<FieldError flush message={errorOf("address")} />
-						</Block>
+						</FormSection>
 					</View>
 				)}
 
 				<View ref={form.field("pickup")} collapsable={false}>
-					<Block title={fromMe ? "Se entrega en" : type === "document" ? "Se recoge en" : "Se hace en"}>
+					<FormSection title={fromMe ? "Se entrega en" : type === "document" ? "Se recoge en" : "Se hace en"}>
 						<PlaceCard name={pickup?.name} detail={pickupText} empty="Agregar lugar" onPress={() => setEditing(0)} />
 						{places.map((place, i) => (
 							<View key={i} style={{ gap: Spacing.xs }}>
@@ -322,31 +323,31 @@ export const ErrandScreen = () => {
 								: "Solo lo verán repartidores que trabajan en esta zona y en la de entrega."}
 						</Text>
 						<FieldError flush message={errorOf("pickup")} />
-					</Block>
+					</FormSection>
 				</View>
 
 				{!fromMe && !roundTrip && (
 					<View ref={form.field("address")} collapsable={false}>
-						<Block title="Se entrega en">
+						<FormSection title="Se entrega en">
 							<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
 							<FieldError flush message={errorOf("address")} />
-						</Block>
+						</FormSection>
 					</View>
 				)}
 
 				{type === "freight" && freightVehicles.length > 0 && (
-					<Block title="Vehículo mínimo">
+					<FormSection title="Vehículo mínimo">
 						<View ref={form.field("vehicle")} collapsable={false} style={styles.wrap}>
 							{freightVehicles.map((v) => (
 								<Chip key={v.id} label={v.label} active={v.id === minVehicle} onPress={() => setVehicle(v.id)} />
 							))}
 						</View>
 						<FieldError flush message={errorOf("vehicle")} />
-					</Block>
+					</FormSection>
 				)}
 
 				{info.allowsWait && (
-					<Block title="¿Cuánto puede esperar?">
+					<FormSection title="¿Cuánto puede esperar?">
 						<View style={styles.wrap}>
 							{waitOptions.map((m) => (
 								<Chip key={m} label={`${m} min`} active={m === waitMax} onPress={() => setWaitMax(m)} />
@@ -355,11 +356,11 @@ export const ErrandScreen = () => {
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							{waitIncluded} min incluidos; cada 10 min extra cuesta {formatMoney(waitSettings?.wait_block_price ?? 10)}. Nunca se cobra más de lo que elijas sin tu permiso.
 						</Text>
-					</Block>
+					</FormSection>
 				)}
 
 				{type === "freight" && (
-					<Block title="La carga">
+					<FormSection title="La carga">
 						<View ref={form.field("cargo")} collapsable={false}>
 							<InputField label="Qué es" containerStyle={styles.flush} value={cargo} onChangeText={setCargo} placeholder="Ej. refrigerador y una cama" maxLength={300} {...keys.next(1)} error={errorOf("cargo")} />
 						</View>
@@ -402,12 +403,12 @@ export const ErrandScreen = () => {
 								))}
 							</View>
 						)}
-					</Block>
+					</FormSection>
 				)}
 
 				<ColumnBreak />
 
-				<Block title="Dinero del mandado (opcional)">
+				<FormSection title="Dinero del mandado (opcional)">
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						Si hay que pagar algo (compras, trámites), indica cuánto. Máximo {formatMoney(maxAdvance)}.
 					</Text>
@@ -439,9 +440,9 @@ export const ErrandScreen = () => {
 								/>
 							);
 						})}
-				</Block>
+				</FormSection>
 
-				<Block title="Tarifa para el repartidor">
+				<FormSection title="Tarifa para el repartidor">
 					<Stepper
 						value={formatMoney(fee)}
 						onMinus={() => setFeeDelta((d) => Math.max(0, d - FEE_STEP))}
@@ -454,9 +455,9 @@ export const ErrandScreen = () => {
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, textAlign: "center" }}>
 						Mínimo {formatMoney(minFee)}. Una tarifa más alta se toma más rápido; el repartidor puede proponerte otra.
 					</Text>
-				</Block>
+				</FormSection>
 
-				<Block title="Forma de pago">
+				<FormSection title="Forma de pago">
 					<PaymentMethod
 						type="errand"
 						hint="Le pagas en efectivo al repartidor."
@@ -464,9 +465,9 @@ export const ErrandScreen = () => {
 						value={paymentMethod}
 						onChange={setMethodChoice}
 					/>
-				</Block>
+				</FormSection>
 
-				<Block title="Resumen">
+				<FormSection title="Resumen">
 					<View style={styles.sumRow}>
 						<Text style={{ color: colors.textSecondaryLight }}>Tarifa</Text>
 						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(fee)}</Text>
@@ -484,7 +485,7 @@ export const ErrandScreen = () => {
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 						Si nadie lo toma en {settings.errand_open_minutes ?? 30} min, el mandado se cancela solo.
 					</Text>
-				</Block>
+				</FormSection>
 				</FormColumns>
 			</ScrollView>
 
@@ -513,16 +514,6 @@ export const ErrandScreen = () => {
 			/>
 			<CocoLoader overlay visible={submitting} color={colors.clientBg} label="Publicando tu mandado…" />
 		</SoftKeyboardAvoidingView>
-	);
-};
-
-const Block = ({ title, children }: { title: string; children: React.ReactNode }) => {
-	const { colors } = useTheme();
-	return (
-		<View style={{ gap: Spacing.sm }}>
-			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{title}</Text>
-			{children}
-		</View>
 	);
 };
 

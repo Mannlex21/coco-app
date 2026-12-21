@@ -6,6 +6,7 @@ import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { Text } from "@coco/shared/components/Typography";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusinessPaymentInfo } from "@coco/shared/hooks/supabase/useBusinessPaymentInfo";
@@ -51,7 +52,7 @@ export const BankAccountSection = ({ businessId }: { businessId?: string }) => {
 
 	return (
 		<View style={styles.section}>
-			<Text style={title}>Cuenta para recibir transferencias</Text>
+			<FormSection title="Cuenta para recibir transferencias" />
 			{!!name && <Text style={muted}>{name}</Text>}
 			<Pressable
 				onPress={edit}
@@ -84,7 +85,7 @@ export const BankAccountSection = ({ businessId }: { businessId?: string }) => {
 						contentContainerStyle={styles.form}
 						keyboardShouldPersistTaps="handled"
 					>
-						<Text style={title}>Cuenta bancaria</Text>
+						<FormSection title="Cuenta bancaria" />
 						<InputField
 							label="Banco"
 							placeholder="Ej. BBVA"

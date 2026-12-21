@@ -19,10 +19,16 @@ import { memo, useState, type ReactNode, type Ref } from "react";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import type { InputHandle } from "@coco/shared/hooks/useFormKeys";
 import { useRevealFocusedInput } from "@coco/shared/components/KeyboardRoot";
+import { decimalInput } from "@coco/shared/utils/numberInput";
 
 const MoneySign = () => {
 	const { colors } = useTheme();
 	return <Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>$</Text>;
+};
+
+const PercentSign = () => {
+	const { colors } = useTheme();
+	return <Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>%</Text>;
 };
 
 interface InputFieldProps extends TextInputProps {
@@ -40,6 +46,8 @@ interface InputFieldProps extends TextInputProps {
 	left?: ReactNode;
 	/** Campo de dinero: muestra «$» a la izquierda. */
 	money?: boolean;
+	/** Campo de porcentaje: muestra «%» a la izquierda y filtra el texto a número válido. */
+	percent?: boolean;
 	/** Botón dentro del marco, después del texto. */
 	right?: ReactNode;
 	/** Sin el margen exterior, cuando la pantalla ya separa. */
@@ -76,7 +84,8 @@ export const InputField = memo(
 			lines,
 			height: lineHeight = 48,
 			money,
-			left = money ? <MoneySign /> : undefined,
+			percent,
+			left = money ? <MoneySign /> : percent ? <PercentSign /> : undefined,
 			right,
 			flush,
 			containerStyle,
@@ -84,6 +93,7 @@ export const InputField = memo(
 			style,
 			onFocus,
 			onBlur,
+			onChangeText,
 			...props
 		} = allProps;
 		const { colors } = useTheme();
@@ -97,6 +107,9 @@ export const InputField = memo(
 		const showFakePlaceholder = !multiline && value === "";
 		const height = multiline ? (lines ? multilineHeight(lines) : 100) : lineHeight;
 		const borderColor = error || invalid ? colors.error : focused ? accent : colors.borderStrong;
+
+		// El campo de porcentaje filtra a número válido (dígitos y un punto) antes de pasarlo al padre.
+		const handleChangeText = percent ? (text: string) => onChangeText?.(decimalInput(text, 3, 2)) : onChangeText;
 
 		return (
 			<View style={[!flush && styles.container, containerStyle]}>
@@ -138,6 +151,7 @@ export const InputField = memo(
 							placeholder={showFakePlaceholder ? "" : placeholder}
 							placeholderTextColor={colors.textSecondaryLight}
 							value={value}
+							onChangeText={handleChangeText}
 							multiline={multiline}
 							editable={editable}
 							{...(isSecret && { autoCapitalize: "none", autoCorrect: false })}

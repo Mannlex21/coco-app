@@ -20,6 +20,7 @@ import { SectionForm } from "@/screens/Catalog/Tabs/Sections/SectionForm";
 import { ProductForm } from "@/screens/Catalog/Tabs/Products/ProductForm";
 import { ProductPicker } from "@/screens/Catalog/Tabs/Products/ProductPicker";
 import { ModifierForm } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierForm";
+import { VariantForm } from "@/screens/Catalog/Tabs/Products/components/VariantForm";
 import { ModifierPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierPicker";
 import { ModifierGroupForm } from "@/screens/Catalog/Tabs/ModifiersGroup/ModifierGroupForm";
 import { AddItemScreen } from "@/screens/Catalog/components/AddItemScreen";
@@ -288,6 +289,12 @@ export const MainNavigator = () => {
 				name="ModifierForm"
 				component={ModifierForm}
 				options={getScreenOptions("Seleccionar modificador", "modal")}
+			/>
+
+			<RootStack.Screen
+				name="VariantForm"
+				component={VariantForm}
+				options={getScreenOptions("Variante", "modal")}
 			/>
 
 			<RootStack.Screen

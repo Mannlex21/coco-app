@@ -1,3 +1,4 @@
+import { FormSubsection } from "@coco/shared/components/FormHeadings";
 import { OptionRow } from "@coco/shared/components/OptionRow";
 import { Stepper } from "@coco/shared/components/Stepper";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
@@ -98,13 +99,7 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 			<ScrollView ref={form.scrollRef} style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md, paddingVertical: Spacing.sm }}>
 				{product.groups.map((g) => (
 					<View key={g.id} ref={form.field(g.id)} collapsable={false} style={{ gap: Spacing.xs }}>
-						<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>
-							{g.name}
-							<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.regular }}>
-								{g.minSelectable > 0 ? " · Obligatorio" : " · Opcional"}
-								{g.maxSelectable > 1 ? ` · hasta ${g.maxSelectable}` : ""}
-							</Text>
-						</Text>
+						<FormSubsection title={g.name} subtitle={`${g.minSelectable > 0 ? "Obligatorio" : "Opcional"}${g.maxSelectable > 1 ? ` · hasta ${g.maxSelectable}` : ""}`} />
 						{g.minSelectable > 0 && <FieldError flush message={errorOf(g.id)} />}
 						{g.choices.map((c) => {
 							const on = (picked[g.id] ?? []).includes(c.id);

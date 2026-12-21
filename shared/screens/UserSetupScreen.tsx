@@ -26,6 +26,7 @@ import { User } from "@coco/shared/core/entities";
 import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { ScreenHeader, InputField, FloatingSaveButton, useSaveButtonClearance } from "@coco/shared/components";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 
 export const UserSetupScreen = () => {
 	const { user } = useAppStore();
@@ -147,12 +148,6 @@ export const UserSetupScreen = () => {
 
 	const renderPersonal = () => (
 		<>
-			<Text style={[styles.setupSubtitle, { color: subTextColor }]}>
-				{
-					"Mantén tu información de contacto actualizada para que tus clientes y repartidores puedan comunicarse contigo."
-				}
-			</Text>
-
 			{/* AVATAR */}
 			<View style={styles.avatarContainer}>
 				<TouchableOpacity
@@ -193,6 +188,10 @@ export const UserSetupScreen = () => {
 				</Text>
 			</View>
 
+			<FormSection
+				title="Información personal"
+				subtitle="Mantén tu información de contacto actualizada para que tus clientes y repartidores puedan comunicarse contigo."
+			>
 			<FormColumns>
 			<InputField
 				label="Nombre completo"
@@ -228,15 +227,14 @@ export const UserSetupScreen = () => {
 				editable={false}
 			/>
 			</FormColumns>
+			</FormSection>
 
 		</>
 	);
 
 	const renderSecurity = () => (
 		<>
-			<Text style={[styles.sectionTitle, { color: textColor }]}>
-				Inicio de sesión
-			</Text>
+			<FormSection title="Inicio de sesión" style={{ marginBottom: Spacing.sm }} />
 			<SettingRow
 				title="Contraseña"
 				description="Cambia la contraseña con la que inicias sesión."
@@ -248,9 +246,7 @@ export const UserSetupScreen = () => {
 
 	const renderPrivacy = () => (
 		<>
-			<Text style={[styles.sectionTitle, { color: textColor }]}>
-				Tus datos
-			</Text>
+			<FormSection title="Tus datos" style={{ marginBottom: Spacing.sm }} />
 			<SettingRow
 				title="Eliminar mi cuenta"
 				description="Borra tu cuenta y tu información de forma permanente."
@@ -394,12 +390,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.lg,
 		paddingTop: Spacing.lg,
 	},
-	setupSubtitle: {
-		textAlign: "justify",
-		fontSize: FontSize.md,
-		marginBottom: Spacing.xl,
-		lineHeight: 22,
-	},
 	avatarContainer: {
 		alignItems: "center",
 		marginBottom: Spacing.xl,
@@ -446,11 +436,6 @@ const styles = StyleSheet.create({
 		paddingVertical: Spacing.sm + 2,
 		paddingHorizontal: Spacing.md,
 		borderBottomWidth: 2,
-	},
-	sectionTitle: {
-		fontSize: FontSize.xl,
-		fontWeight: FontWeight.bold,
-		marginBottom: Spacing.sm,
 	},
 	settingRow: {
 		flexDirection: "row",

@@ -5,13 +5,11 @@ import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import { ScrollView, View, StyleSheet  } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
-import { Text } from "@coco/shared/components/Typography";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	BorderRadius,
-	FontSize,
-	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
 
@@ -67,11 +65,7 @@ export const ChoiceSheet = ({
 			<View
 				style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}
 			>
-				<Text
-					style={[styles.title, { color: colors.textPrimaryLight }]}
-				>
-					{title}
-				</Text>
+				<FormSection title={title} />
 				{/* Con el teclado abierto la hoja se encoge y esto se desplaza; los botones siguen visibles. */}
 				<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
 				{choices.map((c) => {
@@ -121,9 +115,4 @@ const styles = StyleSheet.create({
 	},
 	body: { flexGrow: 0, flexShrink: 1 },
 	bodyContent: { gap: Spacing.sm },
-	title: {
-		fontSize: FontSize.lg,
-		fontWeight: FontWeight.bold,
-		marginBottom: Spacing.xs,
-	},
 });

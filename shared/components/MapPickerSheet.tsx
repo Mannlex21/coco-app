@@ -2,11 +2,11 @@ import { Platform, View, TouchableOpacity, StyleSheet } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { Text } from "@coco/shared/components/Typography";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	BorderRadius,
 	FontSize,
-	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
 import {
@@ -44,9 +44,7 @@ export const MapPickerSheet = ({ target, onClose, onOpen }: Props) => {
 	return (
 		<AnimatedModal visible={!!target} onRequestClose={onClose} variant="sheet">
 			<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-					Cómo llegar con…
-				</Text>
+				<FormSection title="Cómo llegar con…" />
 				{apps.map((app) => (
 					<TouchableOpacity
 						key={app.id}
@@ -81,11 +79,6 @@ const styles = StyleSheet.create({
 		borderTopRightRadius: BorderRadius.xl,
 		padding: Spacing.lg,
 		gap: Spacing.sm,
-	},
-	title: {
-		fontSize: FontSize.lg,
-		fontWeight: FontWeight.bold,
-		marginBottom: Spacing.xs,
 	},
 	option: {
 		borderWidth: 1,

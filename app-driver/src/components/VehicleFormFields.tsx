@@ -14,6 +14,7 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useCatalogs } from "@coco/shared/hooks/supabase";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { AnimatedModal, InputField, SecondaryButton } from "@coco/shared/components";
+import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 import type { VehicleForm } from "@/hooks/useVehicles";
 
 // El tipo se elige al abrir el formulario (el primero que ofrezca la base, prefiriendo moto).
@@ -49,7 +50,7 @@ export const VehicleFormFields = ({ form, setForm, busy }: Props) => {
 	const selected = options.find((t) => t.id === form.type);
 	return (
 		<>
-			<Text style={[styles.label, { color: colors.textSecondaryLight }]}>Tipo de vehículo</Text>
+			<FormGroupLabel>Tipo de vehículo</FormGroupLabel>
 			{/* Botón con el tipo elegido; la lista completa se abre en una hoja inferior. */}
 			<TouchableOpacity
 				style={[styles.option, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}

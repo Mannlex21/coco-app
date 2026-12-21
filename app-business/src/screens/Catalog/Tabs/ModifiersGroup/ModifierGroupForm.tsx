@@ -229,12 +229,11 @@ export const ModifierGroupForm = () => {
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				enableOnAndroid={true}
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock weight={1.1}>
+				<FormBlock title="Datos básicos" weight={1.1}>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label="Nombre visible para el cliente"
@@ -257,7 +256,7 @@ export const ModifierGroupForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock weight={1.1}>
+				<FormBlock title="Identificación interna" weight={1.1}>
 				<View ref={validation.field("internalName")} collapsable={false}>
 					<InputField
 						label="Nombre interno"
@@ -276,7 +275,7 @@ export const ModifierGroupForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock side="right">
+				<FormBlock title="Modificadores" side="right">
 				<LinkedItemsField
 					label="Modificadores del grupo"
 					emptyText="Todavía no hay modificadores. Agrega uno existente o crea uno nuevo."
@@ -294,7 +293,7 @@ export const ModifierGroupForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock weight={1.2}>
+				<FormBlock title="Reglas de selección" weight={1.2}>
 				<View ref={validation.field("range")} collapsable={false}>
 					<View style={styles.rowInputs}>
 						<View style={{ flex: 1 }}>
@@ -333,7 +332,7 @@ export const ModifierGroupForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock weight={1}>
+				<FormBlock title="Estado" weight={1}>
 				<View style={styles.divider}>
 					<ToggleField
 						label="Disponibilidad"

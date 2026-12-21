@@ -7,8 +7,9 @@ import { InputField, PrimaryButton, ScreenHeader, ToggleField } from "@coco/shar
 import { Chip } from "@coco/shared/components/Chip";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { Text } from "@coco/shared/components/Typography";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { useBusiness, useBusinessPaymentInfo, usePlatformSettings } from "@coco/shared/hooks/supabase";
 import { feeRule } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
@@ -178,13 +179,10 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 					</>
 				)}
 				{hasProducts && (
-					<View style={{ gap: Spacing.sm }}>
-						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
-							Anticipo en encargos
-						</Text>
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Para lo que se pide con anticipación; al entregar se cobra el resto.
-						</Text>
+					<FormSection
+						title="Anticipo en encargos"
+						subtitle="Para lo que se pide con anticipación; al entregar se cobra el resto."
+					>
 						<View style={{ flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm }}>
 							{[0, 20, 30, 50].map((p) => (
 								<Chip
@@ -199,7 +197,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 								/>
 							))}
 						</View>
-					</View>
+					</FormSection>
 				)}
 				{needsBank && (
 					<View ref={validation.field("clabe")} collapsable={false}>
@@ -227,9 +225,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 							gap: 4,
 						}}
 					>
-						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>
-							Comisión de la plataforma
-						</Text>
+						<FormSection title="Comisión de la plataforma" />
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							{fees ? `${feeRule(fees, "business")} ` : ""}
 							Una inasistencia en la que conservas el apartado cuenta como cita. Se suma a tu adeudo con la

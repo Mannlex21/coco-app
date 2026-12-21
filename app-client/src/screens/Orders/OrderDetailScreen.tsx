@@ -34,6 +34,7 @@ import { CardDue } from "@/screens/Orders/components/CardDue";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { OrderStatusCard } from "@coco/shared/components/order/OrderStatusCard";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { RatingModal, ReasonModal } from "@/components/OrderModals";
 import { useClientActions } from "@/hooks/clientOrders";
@@ -309,14 +310,11 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 			style={styles.flex}
 			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.xl * 2 }}
 		>
-			<View style={{ gap: Spacing.xs }}>
-				{isErrand && <Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{errandLabel(order.errandType)}</Text>}
-				<OrderStatusBadge order={order} />
-				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-					{formatDateTime(order.createdAt)}
-				</Text>
-			</View>
-
+			{isErrand && <Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{errandLabel(order.errandType)}</Text>}
+			<OrderStatusCard
+				badge={<OrderStatusBadge order={order} />}
+				meta={<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{formatDateTime(order.createdAt)}</Text>}
+			>
 			{order.status === "pending" && order.expiresAt && (
 				<Note icon="time-outline" color={colors.warning}>
 					{isService
@@ -332,6 +330,8 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 					{order.cancelledBy === "business" ? " (Cancelado por el negocio)" : order.cancelledBy === "client" ? " (Cancelado por ti)" : ""}
 				</Note>
 			)}
+			</OrderStatusCard>
+
 			{order.paymentMethod === "card" && !order.cardPaidAt && order.status === (isErrand ? "assigned" : "pending") && (
 				<CardDue order={order} />
 			)}

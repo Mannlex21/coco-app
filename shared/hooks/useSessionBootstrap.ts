@@ -1,3 +1,4 @@
+import { adoptRemoteAvatar } from "@coco/shared/utils/adoptRemoteAvatar";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import type {
@@ -156,6 +157,7 @@ export function useSessionBootstrap(
 							>) ?? {},
 					};
 					setUser(domainUser);
+					void adoptRemoteAvatar(supabase, supabaseUser.id, dbUser.avatar_url, domainUser.role);
 					if (loadBusiness) {
 						await loadActiveBusiness(
 							dbUser.last_active_business_id,

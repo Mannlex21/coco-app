@@ -2,6 +2,7 @@ import { FieldError } from "@coco/shared/components/FieldError";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ActionBar } from "@coco/shared/components/ActionBar";
+import { FormSection, FormSubsection } from "@coco/shared/components/FormHeadings";
 import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { isValidGeo } from "@coco/shared/utils/maps";
 import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
@@ -78,7 +79,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const isTablet = useIsTablet();
 	const insets = useSafeAreaInsets();
 
-	const textColor = colors.textPrimaryLight;
 	const subTextColor = colors.textSecondaryLight;
 	const borderColor = colors.borderLight;
 
@@ -425,16 +425,13 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				enableOnAndroid={true}
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
 				<View style={[styles.section, { borderColor }]}>
-				<Text style={[styles.sectionTitle, { color: textColor }]}>Datos del negocio</Text>
-				<Text style={[styles.label, { color: subTextColor, marginTop: 0, marginBottom: 0 }]}>
-					Portada y logo
-				</Text>
+				<FormSection title="Datos del negocio" />
+				<FormSubsection title="Portada y logo" />
 				<TouchableOpacity
 					style={[
 						styles.cover,
@@ -559,9 +556,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				</View>
 
 				<View style={[styles.section, { borderColor }]}>
-				<Text style={[styles.sectionTitle, { color: textColor }]}>
-					Dirección del negocio
-				</Text>
+				<FormSection title="Dirección del negocio" />
 				{!business?.addressParts && !!business?.address && (
 					<Text style={[styles.hint, { color: subTextColor }]}>
 						Dirección actual: {business.address}. Complétala con los campos de abajo.
@@ -584,9 +579,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 				<ColumnBreak />
 				<View style={[styles.section, { borderColor }]}>
-					<Text style={[styles.sectionTitle, { color: textColor }]}>
-						Categoría
-					</Text>
+					<FormSection title="Categoría" />
 					<CustomDropdown
 						placeholder="Grupo"
 						colors={colors}
@@ -623,9 +616,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				</View>
 
 				<View style={[styles.section, { borderColor, gap: 0 }]}>
-					<Text style={[styles.sectionTitle, { color: textColor }]}>
-						Tipo de negocio
-					</Text>
+					<FormSection title="Tipo de negocio" />
 					<View style={styles.chipWrapper}>
 						{chip("Vendo productos", hasProducts, toggleProducts)}
 						{chip("Doy servicios con cita", hasService, toggleServices)}
@@ -639,9 +630,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					</Text>
 					{hasProducts && (
 						<>
-							<Text style={[styles.label, { color: subTextColor, marginTop: 22 }]}>
-								Cómo entregas tus productos
-							</Text>
+							<FormSubsection title="Cómo entregas tus productos" style={{ marginTop: 22, marginBottom: 8 }} />
 							<View style={styles.chipWrapper}>
 								{(["delivery", "pickup"] as FulfillmentMode[]).map((m) =>
 									chip(FULFILLMENT_LABELS[m], modes.includes(m), () => {
@@ -655,14 +644,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					)}
 					{hasService && (
 						<>
-							<Text
-								style={[
-									styles.label,
-									{ color: subTextColor, marginTop: 22 },
-								]}
-							>
-								Dónde atiendes
-							</Text>
+							<FormSubsection title="Dónde atiendes" style={{ marginTop: 22, marginBottom: 8 }} />
 							<View style={styles.chipWrapper}>
 								{(
 									Object.keys(
@@ -680,9 +662,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								)}
 							</View>
 							<FieldError flush message={errors.places} />
-							<Text style={[styles.label, { color: subTextColor, marginTop: 22 }]}>
-								Cada cuánto puede empezar una cita
-							</Text>
+							<FormSubsection title="Cada cuánto puede empezar una cita" style={{ marginTop: 22, marginBottom: 8 }} />
 							<View style={styles.chipWrapper}>
 								{[...new Set([15, 30, 45, 60, 90, 120, slotMinutes])]
 									.sort((a, b) => a - b)
@@ -709,14 +689,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					)}
 					{hasDelivery && (
 						<>
-							<Text
-								style={[
-									styles.label,
-									{ color: subTextColor, marginTop: 22 },
-								]}
-							>
-								Vehículos para tus entregas
-							</Text>
+							<FormSubsection title="Vehículos para tus entregas" style={{ marginTop: 22, marginBottom: 8 }} />
 							<MultiDropdown
 								placeholder="Elige uno o varios"
 								allLabel="Todos"
@@ -739,7 +712,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				{hasDelivery && (
 					<>
 					<View style={[styles.section, { borderColor }]}>
-						<Text style={[styles.sectionTitle, { color: textColor }]}>Envío a domicilio</Text>
+						<FormSection title="Envío a domicilio" />
 						<ToggleField
 							label="Cobrar mis propias tarifas de envío"
 							value={ownPricing}
@@ -787,7 +760,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						)}
 					</View>
 					<View style={[styles.section, { borderColor }]}>
-						<Text style={[styles.sectionTitle, { color: textColor }]}>Envío gratis</Text>
+						<FormSection title="Envío gratis" />
 						<View style={styles.chipWrapper}>
 							{chip("Sin envío gratis", !freeOn, () => setFreeOn(false))}
 							{chip("Envío gratis desde un monto", freeOn, () => setFreeOn(true))}
@@ -834,7 +807,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						style={[styles.section, { borderColor, flexDirection: "row", alignItems: "center", gap: Spacing.md }]}
 					>
 						<View style={{ flex: 1 }}>
-							<Text style={[styles.sectionTitle, { color: textColor }]}>Apartado y anticipos</Text>
+							<FormSection title="Apartado y anticipos" />
 							<Text style={[styles.hint, { color: subTextColor }]}>Cuánto cobras por adelantado en este negocio.</Text>
 						</View>
 						<Ionicons name="chevron-forward" size={18} color={subTextColor} />
@@ -843,7 +816,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 
 				{hasProducts && (
 				<View style={[styles.section, { borderColor }]}>
-				<Text style={[styles.sectionTitle, { color: textColor }]}>Pedidos</Text>
+				<FormSection title="Pedidos" />
 				<InputField money
 					label="Pedido mínimo (MXN, 0 = sin mínimo)"
 					placeholder="0"

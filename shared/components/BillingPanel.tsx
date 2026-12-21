@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import type { CardForm } from "@coco/shared/components/CardPaymentModal";
 import { PaySheet, toSavedCard, type Card } from "@coco/shared/components/PaySheet";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
@@ -107,7 +108,7 @@ export const BillingPanel = ({
 	// Título y explicación siempre visibles; la tarjeta es solo el estatus.
 	const layout = (status: React.ReactNode, extra?: React.ReactNode) => (
 		<View style={styles.panel}>
-			<Text style={strong}>Estado de tu cuenta</Text>
+			<FormSection title="Estado de tu cuenta" />
 			{fees && (
 				<Text style={sub}>
 					{feeRule(fees, businessId ? "business" : "driver")}

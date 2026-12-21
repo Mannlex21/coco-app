@@ -112,12 +112,11 @@ export const ModifierForm = () => {
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				enableOnAndroid={true}
 				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock weight={1.1}>
+				<FormBlock title="Datos básicos" weight={1.1}>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label="Nombre del modificador"
@@ -134,7 +133,7 @@ export const ModifierForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock weight={1.9}>
+				<FormBlock title="Imagen" weight={1.9}>
 				<ImageField
 					label="Foto (opcional)"
 					uri={form.imageUrl}
@@ -144,7 +143,7 @@ export const ModifierForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock weight={1.1}>
+				<FormBlock title="Precio" weight={1.1}>
 				<View ref={validation.field("price")} collapsable={false}>
 					<InputField money
 						label="Precio extra (MXN)"
@@ -163,7 +162,7 @@ export const ModifierForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock weight={1}>
+				<FormBlock title="Estado" weight={1}>
 				<ToggleField
 					label="Disponibilidad"
 					activeDescription="Los clientes pueden ver este modificador"

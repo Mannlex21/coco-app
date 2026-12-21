@@ -52,7 +52,7 @@ export const DashboardScreen = () => {
 	// Tarjetas en el orden de siempre; en tablet se reparten en columnas contiguas (2, o 3 si hay mucho ancho).
 	const cards = [
 		<StatusCard key="status" />,
-		canOrders && <NoDriversNotice key="drivers" />,
+		canOrders && <NoDriversNotice key="drivers" style={{ marginBottom: Spacing.md }} />,
 		<FeeOfferBanner key="offer" refreshKey={refreshKey} />,
 		canOrders && <PendingOrdersCard key="pending" />,
 		canOrders && <BusinessCashDue key="cash" />,

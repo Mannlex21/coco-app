@@ -1,13 +1,13 @@
+import { BiometricIcon } from "@coco/shared/components/BiometricIcon";
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { AppState, StyleSheet, TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { authenticateBiometric, LOCK_AFTER_MS, signOutKeepingBiometric, useBiometricStore } from "@coco/shared/hooks/useBiometricLock";
+import { authenticateBiometric, LOCK_AFTER_MS, signOutKeepingBiometric, useBiometricKind, useBiometricStore } from "@coco/shared/hooks/useBiometricLock";
 import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
@@ -21,6 +21,7 @@ export const BiometricGate = ({ children }: { children: ReactNode }) => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((s) => s.user?.id);
 	const { ready, enabledFor, locked } = useBiometricStore();
+	const kind = useBiometricKind();
 	const active = !!userId && enabledFor === userId;
 	const covered = active && (locked || !ready);
 	const prompting = useRef(false);
@@ -66,14 +67,14 @@ export const BiometricGate = ({ children }: { children: ReactNode }) => {
 			{children}
 			{covered && (
 				<View style={[StyleSheet.absoluteFill, styles.lock, { backgroundColor: colors.backgroundLight }]}>
-					<Ionicons name="finger-print" size={72} color={accent} />
+					<BiometricIcon size={72} color={accent} />
 					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Coco está bloqueada</Text>
 					<Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>
-						Usa tu huella para entrar a tu sesión.
+						Usa {kind === "face" ? "Face ID" : "tu huella"} para entrar a tu sesión.
 					</Text>
 					{ready && (
 						<>
-							<PrimaryButton title="Usar huella" onPress={tryUnlock} style={styles.button} />
+							<PrimaryButton title={kind === "face" ? "Usar Face ID" : "Usar huella"} onPress={tryUnlock} style={styles.button} />
 							<TouchableOpacity onPress={signOut} hitSlop={10} accessibilityRole="button">
 								<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>Cerrar sesión</Text>
 							</TouchableOpacity>

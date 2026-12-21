@@ -1,3 +1,4 @@
+import { OrderStatusCard } from "@coco/shared/components/order/OrderStatusCard";
 import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
@@ -385,21 +386,25 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					/>
 				)}
 
-				<View style={styles.statusRow}>
-					<OrderStatusBadge order={order} />
-					{isPending ? (
-						<OrderCountdown expiresAt={order.proposedFor ? undefined : order.expiresAt} />
-					) : (
-						<Text
-							style={{
-								color: colors.textSecondaryLight,
-								fontSize: FontSize.sm,
-							}}
-						>
-							{formatTimeAgo(order.createdAt, undefined, timezone)}
-						</Text>
+				<OrderStatusCard
+					badge={<OrderStatusBadge order={order} />}
+					meta={
+						isPending ? (
+							<OrderCountdown expiresAt={order.proposedFor ? undefined : order.expiresAt} />
+						) : (
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{formatTimeAgo(order.createdAt, undefined, timezone)}</Text>
+						)
+					}
+				>
+					{order.status === "cancelled" && (
+						<>
+							<Text style={[styles.strong, { color: missed ? colors.warning : colors.error }]}>
+								{missed ? "No aceptado a tiempo" : `Cancelado por ${order.cancelledBy ? CANCELLED_BY_LABEL[order.cancelledBy] : "el sistema"}`}
+							</Text>
+							{order.cancellationReason ? <Text style={{ color: colors.textPrimaryLight }}>{order.cancellationReason}</Text> : null}
+						</>
 					)}
-				</View>
+				</OrderStatusCard>
 
 				{canCancelOrders && !!order.cancelRequestedAt && ["accepted", "assigned", "in_transit"].includes(order.status) && (
 					<View style={{ gap: Spacing.sm }}>
@@ -415,39 +420,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						</View>
 					</View>
 				)}
-				{order.status === "cancelled" && (
-					<Card
-						colors={colors}
-						tint={missed ? colors.warningLight : colors.errorLight}
-					>
-						<Text
-							style={[
-								styles.cardTitle,
-								{
-									color: missed
-										? colors.warning
-										: colors.error,
-								},
-							]}
-						>
-							{missed
-								? "NO ACEPTADO A TIEMPO"
-								: `Cancelado por ${
-										order.cancelledBy
-											? CANCELLED_BY_LABEL[
-													order.cancelledBy
-												]
-											: "el sistema"
-									}`}
-						</Text>
-						{order.cancellationReason ? (
-							<Text style={{ color: colors.textPrimaryLight }}>
-								{order.cancellationReason}
-							</Text>
-						) : null}
-					</Card>
-				)}
-
 				{isService && order.scheduledFor && (
 					<Card colors={colors}>
 						<Text
