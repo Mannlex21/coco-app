@@ -1477,6 +1477,7 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 
 ## Pruebas pendientes en dispositivo (23-Dic-2026)
 
+
 - [ ] Android e iOS, crear negocio e información del negocio: al enfocar los campos de abajo queda visible el campo, sin hueco sobre el teclado, sin dos saltos; al cerrar el teclado no regresa al inicio.
 - [ ] Android: registro, acceso y una hoja con campos (cancelar pedido): el teclado no tapa el campo enfocado.
 - [ ] Repartidor: eliminar la cuenta con un pedido ya entregado; quitar un vehículo ya usado.

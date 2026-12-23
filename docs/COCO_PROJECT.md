@@ -1168,6 +1168,30 @@ Las push pasan por el servicio de Expo (`send-push` → `exp.host`). Hace falta 
 - **Cuenta de prueba para el revisor:** el revisor probablemente esté fuera de la zona de servicio. La cuenta debe tener una dirección dentro de la zona y negocios visibles, y las notas de revisión deben explicarlo.
 - Probar en TestFlight: Sign in with Apple, eliminar cuenta (la app debe desaparecer de Ajustes → Apple ID → Iniciar sesión con Apple), mapa, fotos, push y, en repartidor, ubicación con la app minimizada.
 
+## Rubros regulados: farmacias y alcohol (decidido 23-Dic-2026)
+
+**Farmacias: se podrán registrar.** **No se venden** alcohol ni medicamentos con receta o controlados (decidido 23-Dic).
+
+### Reglas para farmacias
+
+- Antes de aprobarla, el administrador pide el **aviso de funcionamiento ante COFEPRIS** y guarda copia.
+- Solo venta libre y cuidado personal. **No** se publican medicamentos con receta ni controlados, tabaco ni cannabis.
+- La prohibición está en los términos de cliente y negocio (`shared/screens/legalTexts.ts`) y la app ya no sugiere «Receta médica» como archivo. **No hay bloqueo automático**: productos y mandados se revisan a mano.
+
+### Respuesta a la revisión de Apple (punto 6, guía 2.1)
+
+```
+6. Regulated industry: Coco Pedidos is a marketplace and does not sell or dispense medicines itself. Pharmacies are independent local businesses, reviewed and approved by our administrators before appearing in the app, and are responsible for holding the licenses required in Mexico. Alcoholic beverages, prescription-only and controlled medicines, tobacco and cannabis may not be listed. Only over-the-counter and personal care products are allowed.
+```
+
+Riesgo: Apple puede pedir documentos o exigir que publique una empresa y no una persona (guía 5.1.1).
+
+### Alcohol (base lista, apagado)
+
+La migración `19200` deja en la base el permiso por negocio (`businesses.alcohol_allowed`, apagado), la marca del producto (`products.is_alcohol`), `orders.has_alcohol` y la declaración de mayoría de edad. Ninguna app lo usa.
+
+Para activarlo: las pantallas están en la rama local `feat/alcohol-apps`; además, cambiar los términos, confirmar licencia y horarios municipales, subir la clasificación por edad en ambas tiendas y avisar a la revisión de Apple.
+
 ## Ajustes del 23-Dic-2026 (migraciones `18900`, `19000` y `19100`, aplicadas en app-coco; apps sin probar en teléfono)
 
 - **Recorrido real (`18900`):** la copia del recorrido al entregar tomaba mal las muestras; se corrigió y se reconstruyeron las de pedidos entregados. El historial ya no dibuja la línea recta planeada.

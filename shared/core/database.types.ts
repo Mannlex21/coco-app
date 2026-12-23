@@ -553,6 +553,7 @@ export type Database = {
       }
       businesses: {
         Row: {
+          alcohol_allowed: boolean
           accepts_card: boolean
           address: string
           address_parts: Json | null
@@ -606,6 +607,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alcohol_allowed?: boolean
           accepts_card?: boolean
           address: string
           address_parts?: Json | null
@@ -658,6 +660,7 @@ export type Database = {
           weeklyDebt?: number | null
         }
         Update: {
+          alcohol_allowed?: boolean
           accepts_card?: boolean
           address?: string
           address_parts?: Json | null
@@ -2336,6 +2339,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          has_alcohol: boolean
           accepted_at: string | null
           address_id: string | null
           advance_collected_at: string | null
@@ -2424,6 +2428,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          has_alcohol?: boolean
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
@@ -2511,6 +2516,7 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
+          has_alcohol?: boolean
           accepted_at?: string | null
           address_id?: string | null
           advance_collected_at?: string | null
@@ -2987,6 +2993,7 @@ export type Database = {
       }
       products: {
         Row: {
+          is_alcohol: boolean
           allow_note: boolean
           attachment_count: string
           attachment_kind: string | null
@@ -3020,6 +3027,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          is_alcohol?: boolean
           allow_note?: boolean
           attachment_count?: string
           attachment_kind?: string | null
@@ -3052,6 +3060,7 @@ export type Database = {
           variant_names?: string[]
         }
         Update: {
+          is_alcohol?: boolean
           allow_note?: boolean
           attachment_count?: string
           attachment_kind?: string | null
@@ -3392,6 +3401,7 @@ export type Database = {
       }
       users: {
         Row: {
+          adult_confirmed_at: string | null
           avatar_url: string | null
           created_at: string
           email: string | null
@@ -3407,6 +3417,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          adult_confirmed_at?: string | null
           avatar_url?: string | null
           created_at?: string
           email?: string | null
@@ -3421,6 +3432,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          adult_confirmed_at?: string | null
           avatar_url?: string | null
           created_at?: string
           email?: string | null
@@ -4174,6 +4186,18 @@ export type Database = {
           status: string
         }[]
       }
+      alcohol_confirmation_needed: {
+        Args: { p_products: string[] }
+        Returns: boolean
+      }
+      app_admin_alcohol: {
+        Args: { p_allowed?: boolean; p_business: string }
+        Returns: boolean
+      }
+      confirm_adult: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       app_admin_warn_business: {
         Args: { p_business: string; p_link?: string; p_message: string }
         Returns: undefined
@@ -4399,6 +4423,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           accepts_card: boolean
+          alcohol_allowed: boolean
           address: string
           address_parts: Json | null
           approved_at: string | null
