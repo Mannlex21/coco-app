@@ -11,6 +11,7 @@
 //   2. la clave de cuenta de servicio de FCM v1 cargada en EAS (eas credentials).
 // Sin la segunda, Expo responde InvalidCredentials y se registra en los logs de esta funcion.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isWebToken, sendToBrowsers } from "./webPush.ts";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 const EXPO_RECEIPTS_URL = "https://exp.host/--/api/v2/push/getReceipts";
@@ -136,7 +137,8 @@ Deno.serve(async (req) => {
 	if (error) return new Response(error.message, { status: 500 });
 
 	const isOffer = payload.data?.type === "order_offer";
-	const tokens = (rows ?? []).map((r) => r.token as string);
+	const all = (rows ?? []).map((r) => r.token as string);
+	const tokens = all.filter((t) => !isWebToken(t));
 	// Tono elegido en ese teléfono: el de negocio vale para todos sus avisos; el de repartidor, para las ofertas.
 	const tones = new Map((rows ?? []).map((r) => [r.token as string, r.tone as string | null]));
 	const toneOf = (token: string) => {
@@ -183,8 +185,16 @@ Deno.serve(async (req) => {
 	// Token invalido (app desinstalada): se elimina para no volver a intentarlo.
 	if (dead.length > 0) await supabase.from("push_tokens").delete().in("token", dead);
 
+	const gone = await sendToBrowsers(
+		all.filter(isWebToken),
+		{ id: crypto.randomUUID(), title: payload.title, body: payload.body, data: payload.data ?? {} },
+		isOffer ? 120 : 86400,
+	);
+	// De una en una: el JSON lleva comillas y comas que rompen el filtro `in`.
+	for (const token of gone) await supabase.from("push_tokens").delete().eq("token", token);
+
 	// La base llama a esta función de forma asíncrona (pg_net), así que esperar aquí no retrasa a nadie.
 	await settleReceipts().catch((e) => console.error("settleReceipts", e));
 
-	return Response.json({ sent: tokens.length - dead.length, removed: dead.length });
+	return Response.json({ sent: all.length - dead.length - gone.length, removed: dead.length + gone.length });
 });

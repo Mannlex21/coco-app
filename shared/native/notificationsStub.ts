@@ -44,6 +44,3 @@ export const fakeNotifications = {
 			() => response,
 		),
 };
-
-/** Aviso del sistema además del de la app. Solo la web lo necesita (ver `notifications.web.ts`). */
-export const listenSystemNotifications = (): (() => void) => () => {};

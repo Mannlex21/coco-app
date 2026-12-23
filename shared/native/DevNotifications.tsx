@@ -8,7 +8,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { IS_EXPO_GO } from "./expoGo";
-import { emitDevNotification, listenSystemNotifications, onDevNotification, openDevNotification, type DevNotification } from "./notifications";
+import { emitDevNotification, onDevNotification, openDevNotification, type DevNotification } from "./notifications";
 
 const SHOW_MS = 4000;
 
@@ -17,7 +17,6 @@ export const useDevNotificationFeed = (userId: string | undefined) => {
 	const supabase = useSupabaseContext();
 	useEffect(() => {
 		if (!(IS_EXPO_GO || Platform.OS === "web") || !userId) return;
-		const stopSystem = listenSystemNotifications();
 		const channel = supabase
 			.channel(`dev-push:${userId}:${Math.random().toString(36).slice(2)}`)
 			.on("postgres_changes", { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${userId}` }, (payload) => {
@@ -27,10 +26,7 @@ export const useDevNotificationFeed = (userId: string | undefined) => {
 				emitDevNotification({ id: row.id, title: row.title, body: row.body, data: row.data ?? {} });
 			})
 			.subscribe();
-		return () => {
-			stopSystem();
-			void supabase.removeChannel(channel);
-		};
+		return () => void supabase.removeChannel(channel);
 	}, [supabase, userId]);
 };
 

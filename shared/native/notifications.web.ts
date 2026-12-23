@@ -1,33 +1,54 @@
-// Web: sin push. Con la app abierta llegan por tiempo real (`useDevNotificationFeed`) y, si la pestaña está escondida,
-// además como notificación del navegador.
-import { fakeNotifications, onDevNotification, openDevNotification } from "./notificationsStub";
+// Web: con la app abierta los avisos llegan por tiempo real (`useDevNotificationFeed`); con la pestaña cerrada o escondida,
+// por Web Push. El «token» que se registra es la suscripción del navegador en JSON.
+import { fakeNotifications, openDevNotification } from "./notificationsStub";
 
 export * from "./notificationsStub";
 
-export const Notifications: typeof import("expo-notifications") = fakeNotifications as any;
+const BASE = process.env.EXPO_BASE_URL ?? "";
+const VAPID_PUBLIC_KEY = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
-export const listenSystemNotifications = () => {
-	// Safari de iPhone no tiene `Notification` fuera de una app instalada.
-	if (typeof Notification === "undefined") return () => {};
+/**
+ * Falso en desarrollo (el service worker solo se publica al exportar), sin HTTPS y en Safari de iPhone fuera de una app
+ * instalada.
+ */
+export const PUSH_SUPPORTED =
+	!__DEV__ && !!VAPID_PUBLIC_KEY && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+const permission = () => ({ status: Notification.permission === "default" ? "undetermined" : Notification.permission });
+
+export const Notifications: typeof import("expo-notifications") = {
+	...fakeNotifications,
+	getPermissionsAsync: async () => permission(),
 	// El navegador solo deja pedir el permiso después de un toque.
-	const ask = () => {
-		if (Notification.permission === "default") void Notification.requestPermission();
-	};
-	window.addEventListener("pointerdown", ask, { once: true });
-	const sub = onDevNotification((n) => {
-		if (!document.hidden || Notification.permission !== "granted") return;
+	requestPermissionsAsync: () =>
+		new Promise((resolve) => {
+			if (Notification.permission !== "default") return resolve(permission());
+			window.addEventListener("click", () => void Notification.requestPermission().then(() => resolve(permission())), {
+				once: true,
+			});
+		}),
+	getExpoPushTokenAsync: async () => {
+		await navigator.serviceWorker.register(`${BASE}/sw.js`);
+		const registration = await navigator.serviceWorker.ready;
+		const subscription =
+			(await registration.pushManager.getSubscription()) ??
+			(await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: VAPID_PUBLIC_KEY }));
+		return { data: JSON.stringify(subscription) };
+	},
+} as any;
+
+// Toque en una notificación: con la app abierta llega como mensaje; al abrirla, en la dirección.
+if (PUSH_SUPPORTED) {
+	navigator.serviceWorker.addEventListener("message", (event) => event.data?.push && openDevNotification(event.data.push));
+	const url = new URL(window.location.href);
+	const opened = url.searchParams.get("push");
+	if (opened) {
+		url.searchParams.delete("push");
+		window.history.replaceState(null, "", url);
 		try {
-			const shown = new Notification(n.title, { body: n.body, tag: n.id });
-			shown.onclick = () => {
-				window.focus();
-				openDevNotification(n);
-			};
+			openDevNotification(JSON.parse(opened));
 		} catch {
-			// Chrome de Android exige un service worker: queda solo el aviso dentro de la app.
+			// Dirección alterada: se ignora.
 		}
-	});
-	return () => {
-		window.removeEventListener("pointerdown", ask);
-		sub.remove();
-	};
-};
+	}
+}

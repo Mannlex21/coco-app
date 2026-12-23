@@ -24,6 +24,18 @@ La invoca la base de datos (`public.send_push`), no las apps.
 - Opcional: `npx supabase secrets set EXPO_ACCESS_TOKEN=<token>` si la cuenta de Expo tiene la seguridad mejorada de push. Las ofertas (`channelId "offers"`) caducan a los 2 min (`ttl`); el resto, a las 24 h.
 - Desde la app: Perfil → Notificaciones → "Enviar notificación de prueba" (`send_test_push()`).
 
+## Navegadores (Web Push)
+
+En este orden:
+
+1. `npx web-push generate-vapid-keys` (una sola vez; la privada no se sube al repositorio).
+2. `npx supabase secrets set VAPID_PUBLIC_KEY=<publica> VAPID_PRIVATE_KEY=<privada>`
+3. `npx supabase functions deploy send-push --no-verify-jwt`
+4. Aplica la migración `20260101019300_web_push.sql`.
+5. Agrega `EXPO_PUBLIC_VAPID_PUBLIC_KEY=<publica>` al `.env` de cada app y publica la web (`npm run deploy:web`).
+
+En iPhone solo llegan si la página se instala como app, que aún no está preparado.
+
 ## Comprobar
 
 ```sql

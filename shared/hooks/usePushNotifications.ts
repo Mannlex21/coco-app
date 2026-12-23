@@ -3,8 +3,7 @@ import { AppState, Platform } from "react-native";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { useDevNotificationFeed } from "@coco/shared/native/DevNotifications";
-import { IS_EXPO_GO } from "@coco/shared/native/expoGo";
-import { Notifications } from "@coco/shared/native/notifications";
+import { Notifications, PUSH_SUPPORTED } from "@coco/shared/native/notifications";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -25,8 +24,7 @@ Notifications.setNotificationHandler({
 	}),
 });
 
-/** En Expo Go y en web no hay push (ni canales ni token); en cualquier build sí. */
-export const PUSH_SUPPORTED = !IS_EXPO_GO && Platform.OS !== "web";
+export { PUSH_SUPPORTED };
 
 // Token de este dispositivo, para borrarlo al cerrar sesion.
 let currentToken: string | null = null;
@@ -112,7 +110,7 @@ export const usePushNotifications = (onOpen: (data: PushData) => void, toneRole?
 				if (!token || cancelled) return;
 				const { error } = await supabase.rpc("register_push_token", {
 					p_token: token,
-					p_platform: Platform.OS === "ios" ? "ios" : "android",
+					p_platform: Platform.OS === "ios" || Platform.OS === "web" ? Platform.OS : "android",
 					p_app: useAppStore.getState().appRole ?? undefined,
 				});
 				if (error) throw error;
