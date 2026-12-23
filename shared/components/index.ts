@@ -26,6 +26,7 @@ export * from "@coco/shared/components/VisualizationPicker";
 export * from "./NumberStepper";
 export * from "./MonthCalendar";
 export * from "./ServiceSlotPicker";
+export * from "./TimeSelect";
 export { FloatingTabBar } from "./FloatingTabBar";
 export * from "@coco/shared/components/ReviewsSection";
 export * from "@coco/shared/components/SessionRetryScreen";

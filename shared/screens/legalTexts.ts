@@ -33,7 +33,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "6. Conducta",
-				body: "No puedes usar Coco para actividades ilegales, publicar contenido engañoso u ofensivo, ni intentar vulnerar la plataforma. Podemos limitar o suspender cuentas que lo hagan.",
+				body: "No puedes usar Coco para actividades ilegales, publicar contenido engañoso u ofensivo, ni intentar vulnerar la plataforma. No toleramos contenido ofensivo ni usuarios abusivos: puedes reportar una reseña o bloquear a su autor, y revisamos los reportes en menos de 24 horas. Podemos quitar contenido y limitar o suspender cuentas.",
 			},
 			{
 				heading: "7. Cambios y contacto",
@@ -105,7 +105,7 @@ export const DRIVER_LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "6. Conducta",
-				body: "No puedes usar Coco para actividades ilegales, engañar a clientes o negocios, ni intentar vulnerar la plataforma. Podemos limitar o suspender cuentas que lo hagan.",
+				body: "No puedes usar Coco para actividades ilegales, engañar a clientes o negocios, ni intentar vulnerar la plataforma. No toleramos contenido ofensivo ni usuarios abusivos: puedes reportar una reseña o bloquear a su autor, y revisamos los reportes en menos de 24 horas. Podemos quitar contenido y limitar o suspender cuentas.",
 			},
 			{
 				heading: "7. Cambios y contacto",

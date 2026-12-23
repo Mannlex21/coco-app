@@ -8,6 +8,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessStaff } from "@coco/shared/hooks/supabase/useBusinessStaff";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { EmptyState, ScreenHeader } from "@coco/shared/components";
+import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 
 const STATUS_LABEL: Record<string, string> = {
 	pending: "pendiente",
@@ -79,7 +80,7 @@ export const StaffActivityScreen = () => {
 							<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>{item.actorName}</Text>
 							<Text style={{ color: colors.textPrimaryLight }}>{describe(item)}</Text>
 							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
-								{item.createdAt.toLocaleString("es-MX")}
+								{formatDateTimeIn(item.createdAt, { day: "numeric", month: "numeric", year: "numeric" })}
 							</Text>
 						</View>
 					)}

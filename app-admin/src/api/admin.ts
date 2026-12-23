@@ -357,6 +357,23 @@ export const listClientReports = (status: ReportStatus | null, offset = 0) =>
 		p_offset: offset,
 	});
 
+export interface ReviewReport {
+	review_id: string;
+	business_name: string | null;
+	author_name: string | null;
+	title: string | null;
+	comment: string | null;
+	reasons: string;
+	reports: number;
+	created_at: string;
+}
+
+export const listReviewReports = (offset = 0) =>
+	call<ReviewReport[]>("app_admin_review_reports", { p_limit: PAGE_SIZE, p_offset: offset });
+
+export const resolveReviewReport = (reviewId: string, remove: boolean) =>
+	call<void>("app_admin_resolve_review_report", { p_review_id: reviewId, p_remove: remove });
+
 export const listCashReports = (status: CashReport["status"] | null, offset = 0) =>
 	call<CashReport[]>("app_admin_cash_reports", {
 		p_status: status,

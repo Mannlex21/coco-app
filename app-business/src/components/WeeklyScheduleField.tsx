@@ -6,16 +6,15 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
 	BorderRadius,
 	FontSize,
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
-import { InputField, ToggleField } from "@coco/shared/components";
+import { TimeSelect, ToggleField } from "@coco/shared/components";
 import { WEEK_DAYS } from "@coco/shared/utils/weeklySchedule";
-import { formatTimeInput, isValidTime } from "@/screens/Profile/utils/time";
+import { isValidTime } from "@/screens/Profile/utils/time";
 
 const DEFAULT_SCHEDULE: WeeklySchedule = {
 	days: [1, 2, 3, 4, 5],
@@ -48,7 +47,6 @@ export const WeeklyScheduleField = ({
 	onChange,
 }: Props) => {
 	const { colors } = useTheme();
-	const keys = useFormKeys();
 
 	const toggleDay = (day: number) => {
 		if (!value) return;
@@ -108,35 +106,19 @@ export const WeeklyScheduleField = ({
 					</View>
 					<View style={styles.times}>
 						<View style={styles.time}>
-							<InputField
+							<TimeSelect
 								label="Entrada"
+								title="Hora de entrada"
 								value={value.start}
-								onChangeText={(t) =>
-									onChange({
-										...value,
-										start: formatTimeInput(t),
-									})
-								}
-								placeholder="09:00"
-								keyboardType="number-pad"
-								maxLength={5}
-								{...keys.next(0)}
+								onChange={(start) => onChange({ ...value, start })}
 							/>
 						</View>
 						<View style={styles.time}>
-							<InputField
+							<TimeSelect
 								label="Salida"
+								title="Hora de salida"
 								value={value.end}
-								onChangeText={(t) =>
-									onChange({
-										...value,
-										end: formatTimeInput(t),
-									})
-								}
-								placeholder="17:00"
-								keyboardType="number-pad"
-								maxLength={5}
-								{...keys.last(1)}
+								onChange={(end) => onChange({ ...value, end })}
 							/>
 						</View>
 					</View>
@@ -146,7 +128,7 @@ export const WeeklyScheduleField = ({
 							{ color: colors.textSecondaryLight },
 						]}
 					>
-						Formato 24 horas. Si la salida es menor que la entrada,
+						Si la salida es menor que la entrada,
 						cruza la medianoche. Se usa la zona horaria de tu
 						negocio (Horarios de atención).
 					</Text>

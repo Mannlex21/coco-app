@@ -574,7 +574,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					editable={!loading}
 					singleColumn
 				/>
-				{PinField && <PinField value={pin} parts={addressParts} onChange={setPin} />}
+				{PinField && <PinField value={pin} parts={addressParts} onChange={(v) => { setPin(v); clearError("pin"); }} />}
+				{PinField && <FieldError flush message={errors.pin} />}
 				</View>
 
 				<ColumnBreak />

@@ -1,4 +1,5 @@
 import type { WeeklySchedule } from "@coco/shared/core/entities";
+import { formatClock } from "./calendar";
 
 // Orden de la semana para mostrar (lunes primero); el valor es el día de la base (0 = domingo).
 export const WEEK_DAYS = [
@@ -13,13 +14,13 @@ export const WEEK_DAYS = [
 
 const DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
-// "Lun, Mar, Mié · 09:00–17:00"
+// "Lun, Mar, Mié · 9:00 am–5:00 pm"
 export const formatSchedule = (schedule: WeeklySchedule | null) => {
 	if (!schedule) return "Sin horario fijo";
 	const days = WEEK_DAYS.filter((d) => schedule.days.includes(d.value))
 		.map((d) => DAY_NAMES[d.value])
 		.join(", ");
-	return `${days} · ${schedule.start}–${schedule.end}`;
+	return `${days} · ${formatClock(schedule.start)}–${formatClock(schedule.end)}`;
 };
 
 /** Misma regla que public.is_on_shift: ¿el horario cubre este momento en la zona dada? Sin horario = siempre. */

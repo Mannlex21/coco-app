@@ -131,7 +131,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const [offerVisible, setOfferVisible] = useState(false);
 	const [searchingVisible, setSearchingVisible] = useState(false);
 	const [routeTo, setRouteTo] = useState<MapTarget | null>(null);
-	const [barHeight, setBarHeight] = useState(0);
 	// Con una propuesta de horario en espera el plazo original ya no corre: manda el de la propuesta.
 	const remaining = useOrderCountdown(order?.proposedFor ? undefined : order?.expiresAt);
 	// Espera de la oferta a independientes y tiempo para poder reportar al repartidor en camino.
@@ -364,10 +363,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				contentContainerStyle={[
 					styles.content,
 					{
-						// Aire bajo el último dato: la barra flotante de botones o la del sistema (tablet).
-						paddingBottom: hasBar
-							? barHeight + Spacing.xl
-							: insets.bottom + Spacing.xl * 2,
+						// La barra de botones va debajo, no encima: solo sin ella se deja libre la del sistema.
+						paddingBottom: hasBar ? Spacing.md : insets.bottom + Spacing.lg,
 					},
 				]}
 			>
@@ -894,7 +891,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				return (
 					<ActionBar
 						notice={notice}
-						onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
 						amount={
 							cash
 								? { label: "Efectivo por recibir", value: formatMoney(cashDue) }

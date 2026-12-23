@@ -20,8 +20,9 @@ import { useOrders } from "@coco/shared/hooks/supabase/useOrders";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { EmptyState, MonthCalendar, NumberStepper } from "@coco/shared/components";
-import { dayKey, dayKeyIn, formatLongDate, todayIn } from "@coco/shared/utils/calendar";
+import { addDays, dayKey, dayKeyIn, formatLongDate, todayIn } from "@coco/shared/utils/calendar";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
+import { BlockButton, BlockList, useServiceBlocks } from "@/screens/Orders/components/AgendaBlocks";
 import { OrderStatusBadge } from "@/screens/Orders/components/OrderStatusBadge";
 import {
 	AGENDA_TABS,
@@ -32,6 +33,12 @@ import {
 	type AgendaTab,
 } from "@/screens/Orders/agendaUi";
 import { formatAppointment, formatMoney } from "@/screens/Orders/orderUi";
+
+/** Fila de la lista: una cita, o (en el calendario) la fecha, los apartados y el aviso de día vacío. */
+interface Row {
+	id: string;
+	order?: Order;
+}
 
 /** Agenda de citas: calendario, próximos (rango de días ajustable), historial y casos especiales. */
 export const AgendaScreen = () => {
@@ -50,14 +57,17 @@ export const AgendaScreen = () => {
 	// El calendario trabaja con el día en la zona del negocio, no en la del teléfono.
 	const [day, setDay] = useState<Date>(() => todayIn(timezone));
 	const appointments = useMemo(() => orders.filter(isAppointment), [orders]);
+	const { blocks, reload } = useServiceBlocks(business?.id, loadings.refresh);
+	// Punto en los días con al menos una cita: las de la app y las apartadas por fuera.
 	const marked = useMemo(
 		() =>
 			new Set(
-				appointments
-					.filter((o) => o.status !== "cancelled")
-					.map((o) => dayKeyIn(o.scheduledFor!, timezone)),
+				[
+					...appointments.filter((o) => o.status !== "cancelled").map((o) => o.scheduledFor!),
+					...blocks.map((b) => b.startsAt),
+				].map((at) => dayKeyIn(at, timezone)),
 			),
-		[appointments, timezone],
+		[appointments, blocks, timezone],
 	);
 
 	const visible = useMemo(() => {
@@ -73,6 +83,33 @@ export const AgendaScreen = () => {
 	}, [appointments, tab, days, day, timezone]);
 
 	const pending = appointments.filter((o) => o.status === "pending").length;
+
+	// Sin apartado mínimo los clientes no pueden agendar, así que no hay horario que proteger.
+	const protects = !!business && !needsDeposit;
+	const shownBlocks = protects
+		? blocks.filter((b) =>
+				tab === "calendar"
+					? dayKeyIn(b.startsAt, timezone) === dayKey(day)
+					: tab === "upcoming" && b.startsAt >= new Date() && b.startsAt <= addDays(new Date(), days),
+			)
+		: [];
+	const blockList = <BlockList blocks={shownBlocks} timezone={timezone} reload={reload} />;
+
+	// En el calendario la fecha y «Apartar horario» son la primera fila, que se queda fija arriba al desplazar.
+	const rows: Row[] = visible.map((order) => ({ id: order.id, order }));
+	if (tab === "calendar") {
+		if (rows.length === 0 && shownBlocks.length === 0) rows.push({ id: "empty" });
+		rows.unshift({ id: "day" }, { id: "blocks" });
+	}
+
+	const empty = (
+		<EmptyState
+			isFiltering={false}
+			colors={colors}
+			title={EMPTY_AGENDA[tab].title}
+			description={EMPTY_AGENDA[tab].description}
+		/>
+	);
 
 	const header = (
 		<View>
@@ -136,43 +173,50 @@ export const AgendaScreen = () => {
 			</View>
 
 			<FlatList
-				data={visible}
-				keyExtractor={(o) => o.id}
+				// Cada pestaña su lista: la fila fija del calendario no se arrastra a las otras.
+				key={tab}
+				data={rows}
+				keyExtractor={(row) => row.id}
+				// El índice 0 es el calendario (encabezado); el 1, la fila de la fecha.
+				stickyHeaderIndices={tab === "calendar" ? [1] : undefined}
 				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
 				refreshControl={<RefreshControl refreshing={loadings.refresh} onRefresh={onRefresh} colors={[colors.businessBg]} />}
 				ListHeaderComponent={
 					tab === "calendar" ? (
 						<View style={styles.pad}>
 							<MonthCalendar selected={day} onSelect={setDay} marked={marked} />
-							<Text style={[styles.dayTitle, { color: colors.textPrimaryLight }]}>{formatLongDate(day)}</Text>
 						</View>
 					) : tab === "upcoming" ? (
-						<View style={styles.pad}>
-							<NumberStepper
-								label="Mostrar próximos (días)"
-								description="Incluye las solicitudes por confirmar y las citas que faltan por cerrar."
-								value={days}
-								min={1}
-								max={60}
-								onChange={setDays}
-							/>
-						</View>
+						<>
+							<View style={styles.pad}>
+								<NumberStepper
+									label="Mostrar próximos (días)"
+									description="Incluye las solicitudes por confirmar y las citas que faltan por cerrar."
+									value={days}
+									min={1}
+									max={60}
+									onChange={setDays}
+								/>
+							</View>
+							{blockList}
+						</>
 					) : undefined
 				}
-				renderItem={({ item }) => (
-					<AppointmentCard
-						order={item}
-						onPress={() => navigation.navigate("OrderDetail", { orderId: item.id })}
-					/>
-				)}
-				ListEmptyComponent={
-					<EmptyState
-						isFiltering={false}
-						colors={colors}
-						title={EMPTY_AGENDA[tab].title}
-						description={EMPTY_AGENDA[tab].description}
-					/>
-				}
+				renderItem={({ item }) => {
+					if (item.id === "day") {
+						return (
+							<View style={[styles.pad, { backgroundColor: colors.backgroundLight }]}>
+								<Text style={[styles.dayTitle, { color: colors.textPrimaryLight }]}>{formatLongDate(day)}</Text>
+								{protects && <BlockButton business={business} timezone={timezone} day={day} reload={reload} />}
+							</View>
+						);
+					}
+					if (item.id === "blocks") return blockList;
+					if (!item.order) return empty;
+					const { id } = item.order;
+					return <AppointmentCard order={item.order} onPress={() => navigation.navigate("OrderDetail", { orderId: id })} />;
+				}}
+				ListEmptyComponent={empty}
 			/>
 		</View>
 	);

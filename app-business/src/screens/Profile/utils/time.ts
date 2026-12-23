@@ -12,11 +12,3 @@ export const TIMEZONE_OPTIONS = [
 
 export const isValidTime = (value: string) =>
 	/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-
-// Escribe "0900" y lo muestra como "09:00".
-export const formatTimeInput = (raw: string) => {
-	const digits = raw.replace(/\D/g, "").slice(0, 4);
-	return digits.length > 2
-		? `${digits.slice(0, 2)}:${digits.slice(2)}`
-		: digits;
-};

@@ -74,3 +74,6 @@ credentials/
 
 # Cuentas de prueba: llevan contraseñas, se quedan en local.
 supabase/seeds/create_test_*.sql
+
+# Respaldos de scripts/limpiar-datos.mjs (datos personales, nunca subir)
+respaldos/

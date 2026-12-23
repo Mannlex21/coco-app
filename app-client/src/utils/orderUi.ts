@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import type { Ionicons } from "@expo/vector-icons";
 import { NO_DRIVER_CANCEL_REASON, type Order, type OrderStatus } from "@coco/shared/core/entities";
 import type { ColorPalette } from "@coco/shared/config/theme";
+import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -10,28 +11,10 @@ export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();
 
 // "sáb 12 dic, 16:00"
-export const formatAppointment = (date: Date, timeZone?: string) => {
-	const options = {
-		weekday: "short",
-		day: "numeric",
-		month: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	} as const;
-	try {
-		return date.toLocaleString("es-MX", { ...options, timeZone });
-	} catch {
-		return date.toLocaleString("es-MX", options);
-	}
-};
+export const formatAppointment = (date: Date, timeZone?: string) =>
+	formatDateTimeIn(date, { weekday: "short", day: "numeric", month: "short" }, timeZone);
 
-export const formatDateTime = (date: Date) =>
-	date.toLocaleString("es-MX", {
-		day: "numeric",
-		month: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+export const formatDateTime = (date: Date) => formatDateTimeIn(date, { day: "numeric", month: "short" });
 
 interface StatusMeta {
 	label: string;

@@ -108,12 +108,29 @@ export const zonedWeekday = (date: Date, timeZone?: string) => {
 	return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 };
 
-/** Hora de una cita en la zona del negocio (si el dispositivo no la soporta, en la local). */
+// ── Horas: un solo formato en todas las apps, "4:00 pm" ─────────────────────
+
+const clockLabel = (h: number, m: number) => `${h % 12 || 12}:${pad(m)} ${h < 12 ? "am" : "pm"}`;
+
+/** "16:30" (como se guardan los horarios) → "4:30 pm". */
+export const formatClock = (hhmm: string) => {
+	const [h, m] = hhmm.split(":").map(Number);
+	return clockLabel(h, m);
+};
+
+/** Hora de `date` en la zona `timeZone` (sin zona, la del teléfono). */
 export const formatTimeIn = (date: Date, timeZone?: string) => {
-	const options = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
+	const { h, mi } = zonedParts(date, timeZone);
+	return clockLabel(h, mi);
+};
+
+/** Fecha (según `options`) y hora: "sáb, 12 dic, 4:00 pm". */
+export const formatDateTimeIn = (date: Date, options: Intl.DateTimeFormatOptions, timeZone?: string) => {
+	let day: string;
 	try {
-		return date.toLocaleTimeString("es-MX", { ...options, timeZone });
+		day = date.toLocaleDateString("es-MX", { ...options, timeZone });
 	} catch {
-		return date.toLocaleTimeString("es-MX", options);
+		day = date.toLocaleDateString("es-MX", options);
 	}
+	return `${day}, ${formatTimeIn(date, timeZone)}`;
 };
