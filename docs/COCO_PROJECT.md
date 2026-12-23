@@ -1170,7 +1170,7 @@ Las push pasan por el servicio de Expo (`send-push` → `exp.host`). Hace falta 
 
 ## Rubros regulados: farmacias y alcohol (decidido 23-Dic-2026)
 
-**Farmacias: se podrán registrar.** **No se venden** alcohol ni medicamentos con receta o controlados (decidido 23-Dic).
+**Farmacias: se podrán registrar.** Hoy **no se venden** alcohol ni medicamentos con receta o controlados (decidido 23-Dic); **se prevé venderlos a futuro** (ver abajo).
 
 ### Reglas para farmacias
 
@@ -1186,11 +1186,33 @@ Las push pasan por el servicio de Expo (`send-push` → `exp.host`). Hace falta 
 
 Riesgo: Apple puede pedir documentos o exigir que publique una empresa y no una persona (guía 5.1.1).
 
+### A futuro: medicamentos con receta (no activo)
+
+Antes de permitirlo (información de fuentes no oficiales: confirmar con un gestor sanitario):
+
+- Cada farmacia con aviso de funcionamiento o licencia sanitaria y responsable sanitario.
+- Receta: ya se puede exigir como archivo del producto, pero la farmacia debe revisar la original al entregar y registrarla o retenerla cuando corresponda (antibióticos).
+- Controlados (psicotrópicos): se recomienda dejarlos fuera.
+- Apple: publicar probablemente con cuenta de empresa (guía 5.1.1). Google Play: declaración de apps de salud y revisar su política de farmacias.
+- Cambiar los términos (`legalTexts.ts`), el aviso de privacidad (las recetas son datos de salud) y la declaración a la revisión.
+- En la app: hoy no hay validación de receta ni permiso por farmacia; habría que construirlo (como el de alcohol).
+
 ### Alcohol (base lista, apagado)
 
 La migración `19200` deja en la base el permiso por negocio (`businesses.alcohol_allowed`, apagado), la marca del producto (`products.is_alcohol`), `orders.has_alcohol` y la declaración de mayoría de edad. Ninguna app lo usa.
 
 Para activarlo: las pantallas están en la rama local `feat/alcohol-apps`; además, cambiar los términos, confirmar licencia y horarios municipales, subir la clasificación por edad en ambas tiendas y avisar a la revisión de Apple.
+
+## Revisión de Apple: Coco Pedidos 1.0 (23-Dic-2026)
+
+Rechazada por **guía 2.1 (falta información)**, sin fallas señaladas. Para reenviar:
+
+1. Build de cliente con reportar y bloquear reseñas (la 7 no los tenía; usar la 11 o posterior).
+2. Video en un iPhone: abrir la app, registro, acceso, pedido, reportar y bloquear una reseña (de otra cuenta) y eliminar una cuenta desechable.
+3. Mismo texto en inglés en **App Review Information → Notes** y en **Reply to App Review** (ahí va el video): video, propósito y público, acceso con la cuenta de prueba, servicios externos (Supabase, Apple, Google, Mapbox, OSRM, Expo/APNs, Mercado Pago), diferencias por región (ninguna; opera en México), rubro regulado (punto 6, abajo) y compras dentro de la app (ninguna).
+4. La contraseña de la cuenta de prueba no se guarda en el repositorio: está en App Store Connect.
+
+Recomendado: limitar la disponibilidad a México (Pricing and Availability).
 
 ## Ajustes del 23-Dic-2026 (migraciones `18900`, `19000` y `19100`, aplicadas en app-coco; apps sin probar en teléfono)
 
