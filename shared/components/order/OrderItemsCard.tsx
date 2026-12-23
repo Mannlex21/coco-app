@@ -19,12 +19,17 @@ export interface OrderLine {
 }
 
 /** «Productos» del pedido: cantidad, nombre, extras y precio, una línea por artículo. */
-export const OrderItemsCard = ({ items, title = "Productos", children }: { items: OrderLine[]; title?: string; children?: React.ReactNode }) => {
+export const OrderItemsCard = ({ items, title = "Productos", alcohol, children }: { items: OrderLine[]; title?: string; /** El pedido lleva alcohol. */ alcohol?: boolean; children?: React.ReactNode }) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
 	const count = items.reduce((n, i) => n + i.quantity, 0);
 	return (
 		<OrderCard title={title} subtitle={countOf(count, "artículo", "artículos")}>
+			{alcohol && (
+				<Text style={{ color: colors.error, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
+					Lleva alcohol: entrégalo solo a un mayor de 18 años y pide su identificación.
+				</Text>
+			)}
 			<View>
 				{items.map((item, i) => (
 					<View key={item.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight }]}>

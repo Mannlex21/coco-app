@@ -36,6 +36,7 @@ export const isDraft = (product: Product) => product.sectionIds.length === 0;
 
 export interface ProductOptionsInput {
 	saleUnit: SaleUnit;
+	isAlcohol: boolean;
 	unitStep: number;
 	priceTiers: PriceTier[];
 	variantNames: string[];
@@ -287,6 +288,7 @@ export const useProduct = () => {
 
 			const payload: any = {
 				sale_unit: options.saleUnit,
+				is_alcohol: options.isAlcohol,
 				unit_step: options.unitStep,
 				price_tiers: options.priceTiers,
 				variant_names: options.variantNames,

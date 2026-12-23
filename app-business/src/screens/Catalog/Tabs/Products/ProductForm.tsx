@@ -1,3 +1,4 @@
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
@@ -143,6 +144,7 @@ export const ProductForm = () => {
 	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const { saveProduct, getProductById, loadings } = useProduct();
+	const activeBusiness = useAppStore((s) => s.activeBusiness);
 	const { modifierGroups, refetch: fetchModifierGroups } =
 		useModifiersGroup();
 
@@ -703,6 +705,7 @@ export const ProductForm = () => {
 				{formData.kind === "product" && isActive("options") && (
 					<>
 						<ProductOptionsFields
+							alcoholAllowed={activeBusiness?.alcoholAllowed}
 							value={options}
 							onChange={(next) => {
 								setOptions(next);

@@ -533,6 +533,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				{/* Los productos se ven solo después de aceptar. */}
 				{!errand && mine && (
 					<OrderItemsCard
+						alcohol={order.hasAlcohol}
 						items={order.items.map((i) => ({
 							id: i.id,
 							quantity: i.quantity,
@@ -878,9 +879,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				const deliver = () =>
 					confirm(
 						"Confirmar entrega",
-						order.paymentMethod === "card" && toCollect === 0
+						(order.hasAlcohol ? "Lleva alcohol: confirma que revisaste la identificación de un mayor de 18 años. " : "") +
+							(order.paymentMethod === "card" && toCollect === 0
 							? `¿Entregaste ${errand ? "el mandado" : "el pedido"}? Ya está pagado con tarjeta.`
-							: `¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
+							: `¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`),
 						async () => {
 							const ok = await confirmDelivery(order.id, pinNeeded ? pin : undefined);
 							if (!ok) {

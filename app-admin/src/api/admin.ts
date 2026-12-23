@@ -476,6 +476,10 @@ export async function listCatalogs() {
 export const setBusinessStatus = (id: string, status: BusinessStatus) =>
 	call<void>("app_admin_set_business_status", { p_id: id, p_status: status });
 
+/** Sin `allowed` solo consulta si el negocio puede vender alcohol. */
+export const businessAlcohol = (id: string, allowed?: boolean) =>
+	call<boolean>("app_admin_alcohol", { p_business: id, ...(allowed === undefined ? {} : { p_allowed: allowed }) });
+
 export const reinstateBusiness = (id: string) =>
 	call<void>("app_admin_reinstate_business", { p_id: id });
 

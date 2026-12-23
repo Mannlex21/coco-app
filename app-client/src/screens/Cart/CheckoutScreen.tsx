@@ -256,6 +256,26 @@ export const CheckoutScreen = () => {
 		});
 	};
 
+	/** true: falta que declare su edad; el pedido sigue cuando la confirma. */
+	const askAge = async () => {
+		const { data, error } = await supabase.rpc("alcohol_confirmation_needed", { p_products: cart.map((i) => i.productId) });
+		if (error) throw error;
+		if (!data) return false;
+		showDialog({
+			title: "¿Eres mayor de 18 años?",
+			message: "Tu pedido lleva alcohol. Al continuar declaras que eres mayor de edad; al recibirlo te pedirán una identificación.",
+			type: "options",
+			confirmText: "Sí, soy mayor",
+			cancelText: "No",
+			onConfirm: async () => {
+				const { error: confirmError } = await supabase.rpc("confirm_adult");
+				if (confirmError) return form.notice.show("error", "No se pudo guardar tu confirmación. Inténtalo de nuevo.");
+				void submit();
+			},
+		});
+		return true;
+	};
+
 	const submit = async () => {
 		if (blocker) {
 			form.notice.show(blocker.startsWith("Calculando") ? "info" : "error", blocker);
@@ -267,6 +287,12 @@ export const CheckoutScreen = () => {
 		}
 		if (!validate() || !fulfillment) return;
 		Keyboard.dismiss();
+		try {
+			if (!isService && (await askAge())) return;
+		} catch {
+			form.notice.show("error", "No se pudo revisar tu pedido. Revisa tu conexión e inténtalo de nuevo.");
+			return;
+		}
 		if (paymentMethod === "card") {
 			setPaying(true);
 			return;

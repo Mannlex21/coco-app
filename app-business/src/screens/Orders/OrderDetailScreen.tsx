@@ -652,6 +652,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</>}
 				right={<>
 				<OrderItemsCard
+					alcohol={order.hasAlcohol}
 					items={order.items.map((item) => ({
 						id: item.id,
 						quantity: item.quantity,

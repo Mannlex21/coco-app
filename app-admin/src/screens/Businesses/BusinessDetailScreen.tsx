@@ -5,6 +5,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
 	adjustBalance,
+	businessAlcohol,
 	getBusinessDetail,
 	getBusinessStaff,
 	listLedger,
@@ -48,6 +49,7 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 	const [transferring, setTransferring] = useState(false);
 	const [warning, setWarning] = useState<{ link?: string } | null>(null);
 	const [suspending, setSuspending] = useState<StaffMemberAdmin | null>(null);
+	const { data: alcohol, reload: reloadAlcohol } = useAdminData(() => businessAlcohol(id), [id]);
 	const { data: team, reload: reloadTeam } = useAdminData(() => getBusinessStaff(id), [id]);
 	const { data: ledger, reload: reloadLedger } = useAdminData(() => listLedger(id), [id]);
 	const { data: b, loading, error, refreshing, refresh, reload } = useAdminData(() => getBusinessDetail(id), [id]);
@@ -133,6 +135,29 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 						</ActionBar>
 						<ActionBar>
 							<ActionButton label="Dar promoción" icon="pricetag-outline" disabled={busy} onPress={() => setPromoting(true)} />
+						</ActionBar>
+					</Card>
+
+					<SectionTitle>Venta de alcohol</SectionTitle>
+					<Card>
+						<InfoLine label="Autorizado" value={alcohol ? "Sí" : "No"} />
+						<ActionBar>
+							<ActionButton
+								label={alcohol ? "Retirar permiso" : "Autorizar"}
+								icon="wine-outline"
+								tone={alcohol ? "error" : "success"}
+								disabled={busy || alcohol === undefined || alcohol === null}
+								onPress={() =>
+									confirm({
+										title: "Venta de alcohol",
+										message: alcohol
+											? `${b.name} ya no podrá vender sus productos con alcohol.`
+											: `Autoriza solo si ya revisaste la licencia vigente de ${b.name} para vender alcohol.`,
+										action: () => businessAlcohol(id, !alcohol),
+										onDone: reloadAlcohol,
+									})
+								}
+							/>
 						</ActionBar>
 					</Card>
 
