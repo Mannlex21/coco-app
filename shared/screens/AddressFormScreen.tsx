@@ -190,6 +190,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 				value={preset}
 				onChange={setPreset}
 				disabled={saving}
+				error={null}
 			/>
 			{preset === "Otra" && (
 				<InputField
@@ -266,11 +267,13 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 								value={parts.placeType}
 								onChange={(placeType) => setParts({ ...parts, placeType })}
 								disabled={saving}
+								error={null}
 							/>
 							<InputField
 								label="Instrucciones para el repartidor (opcional)"
 								placeholder="Ej. Portón azul, tocar el timbre"
 								value={parts.notes}
+								error={undefined}
 								onChangeText={(notes) => setParts({ ...parts, notes })}
 								{...keys.field(5)}
 								multiline

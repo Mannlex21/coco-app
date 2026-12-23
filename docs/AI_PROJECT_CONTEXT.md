@@ -69,8 +69,7 @@ coco-app/
 ├── package.json                 # workspaces + firebase raíz
 ├── package-lock.json
 ├── tsconfig.json                # extends expo/tsconfig.base (vacío)
-├── COCO_PROJECT.md              # visión de producto (parcialmente desfasada)
-├── AI_PROJECT_CONTEXT.md        # este archivo
+├── docs/                        # COCO_PROJECT.md (visión de producto), AI_PROJECT_CONTEXT.md (este archivo), test.md
 ├── README.md                    # mínimo ("# coco-app")
 │
 ├── shared/                      # paquete @coco/shared

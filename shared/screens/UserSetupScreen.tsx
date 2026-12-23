@@ -224,6 +224,7 @@ export const UserSetupScreen = () => {
 			<InputField
 				label="Correo electrónico"
 				value={user?.email ?? ""}
+				error={undefined}
 				editable={false}
 			/>
 			</FormColumns>

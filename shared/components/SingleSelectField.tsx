@@ -70,7 +70,7 @@ export const SingleSelectField = ({ label, title, placeholder = "Selecciona una 
 };
 
 const styles = StyleSheet.create({
-	field: { marginHorizontal: 5, marginBottom: 5 },
+	field: { margin: 5 },
 	sheet: { flexShrink: 1, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, padding: Spacing.lg, gap: Spacing.sm },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, marginBottom: Spacing.xs },
 	body: { flexGrow: 0, flexShrink: 1 },

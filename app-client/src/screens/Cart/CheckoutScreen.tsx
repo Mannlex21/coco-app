@@ -320,16 +320,17 @@ export const CheckoutScreen = () => {
 		<View style={styles.flex}>
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
-			<ScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
-				<CartBusinessCard business={business} isService={isService} />
+			<ScrollView ref={form.scrollRef} contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg }} keyboardShouldPersistTaps="handled">
+				<Block>
+					<CartBusinessCard business={business} isService={isService} />
+				</Block>
 
 				{!hasPhone && (
 					<View ref={form.field("phone")} collapsable={false}>
-						<Block title="Tu teléfono">
+						<Block title="Tu teléfono" error={errorOf("phone")}>
 							<Text accessibilityRole="button" onPress={() => navigation.navigate("UserSetup")} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
 								Agregar teléfono
 							</Text>
-							<FieldError flush message={errorOf("phone")} />
 						</Block>
 					</View>
 				)}
@@ -346,7 +347,7 @@ export const CheckoutScreen = () => {
 
 				{fulfillment === "service" && (
 					<View ref={form.field("at")} collapsable={false}>
-						<Block title="Tu cita">
+						<Block title="Tu cita" error={errorOf("at")}>
 							{business.servicePlaces.length > 1 && (
 								<SegmentedChoice
 									value={servicePlace!}
@@ -363,14 +364,13 @@ export const CheckoutScreen = () => {
 							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 								Duración estimada: {duration} min
 							</Text>
-							<FieldError flush message={errorOf("at")} />
 						</Block>
 					</View>
 				)}
 
 				{scheduled && (
 					<View ref={form.field("when")} collapsable={false}>
-						<Block title="Tu encargo">
+						<Block title="Tu encargo" error={errorOf("when")}>
 							<SelectField
 								value={when ? formatAppointment(when, business.timezone) : null}
 								placeholder="Elegir fecha y hora"
@@ -380,7 +380,6 @@ export const CheckoutScreen = () => {
 							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 								Se pide con {leadHours} h de anticipación como mínimo.
 							</Text>
-							<FieldError flush message={errorOf("when")} />
 						</Block>
 					</View>
 				)}
@@ -388,7 +387,7 @@ export const CheckoutScreen = () => {
 
 				{needsAddress && (
 					<View ref={form.field("address")} collapsable={false}>
-						<Block title={fulfillment === "service" ? "Dirección de la cita" : "Entregar en"}>
+						<Block title={fulfillment === "service" ? "Dirección de la cita" : "Entregar en"} error={errorOf("address")}>
 							<SelectField
 								left={<Ionicons name="location-outline" size={20} color={colors.clientBg} />}
 								onPress={() => setAddressOpen(true)}
@@ -406,7 +405,6 @@ export const CheckoutScreen = () => {
 									)}
 								</View>
 							</SelectField>
-							<FieldError flush message={errorOf("address")} />
 						</Block>
 					</View>
 				)}
@@ -462,62 +460,59 @@ export const CheckoutScreen = () => {
 					/>
 				</Block>
 
-				<Block title="Resumen" card>
-					{cart.map((i) => (
-						<View key={i.lineId} style={styles.sumRow}>
-							<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
-								{i.quantity} × {i.productName}
-								{i.modifiers.length > 0 ? ` (${i.modifiers.map((m) => m.name).join(", ")})` : ""}
-							</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
-						</View>
-					))}
-					{!!missingFile && (
-						<View ref={form.field("file")} collapsable={false}>
-							<FieldError flush message={errorOf("file")} />
-						</View>
-					)}
-					<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
-					<View style={styles.sumRow}>
-						<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
-						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(subtotal)}</Text>
-					</View>
-					{fulfillment === "delivery" && (
+				<View ref={form.field("file")} collapsable={false}>
+					<Block title="Resumen" card error={missingFile ? errorOf("file") : undefined}>
+						{cart.map((i) => (
+							<View key={i.lineId} style={styles.sumRow}>
+								<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
+									{i.quantity} × {i.productName}
+									{i.modifiers.length > 0 ? ` (${i.modifiers.map((m) => m.name).join(", ")})` : ""}
+								</Text>
+								<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
+							</View>
+						))}
+						<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
 						<View style={styles.sumRow}>
-							<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
-							{quoteFailed ? (
-								<Text accessibilityRole="button" onPress={() => setQuoteAttempt((n) => n + 1)} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
-									Reintentar
-								</Text>
-							) : (
-								<Text style={{ color: colors.textPrimaryLight }}>
-									{!quote ? "Calculando…" : quote.unavailable ? "No disponible" : quote.freeShipping ? "Gratis" : formatMoney(deliveryCost)}
-								</Text>
-							)}
+							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
+							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(subtotal)}</Text>
 						</View>
-					)}
-					<View style={styles.sumRow}>
-						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>
-						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
-					</View>
-					{preorderDeposit > 0 && (
-						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-							Este encargo pide un anticipo de {formatMoney(preorderDeposit)} por transferencia (tienes{" "}
-							{business.depositHoldMinutes} min para pagarlo o se cancela). Al recibir pagas el resto.
-						</Text>
-					)}
-					{fulfillment === "service" && depositDue > 0 && (
-						<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-							Esta cita requiere un apartado de {formatMoney(depositDue)} por transferencia. Tendrás{" "}
-							{business.depositHoldMinutes} min para pagarlo o el horario se libera.
-						</Text>
-					)}
-					{fulfillment === "service" && !asksDeposit && (
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							Este negocio no pide apartado. Si no puedes asistir, cancela con tiempo: las inasistencias sin aviso pueden provocar una advertencia o la suspensión de tu cuenta.
-						</Text>
-					)}
-				</Block>
+						{fulfillment === "delivery" && (
+							<View style={styles.sumRow}>
+								<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
+								{quoteFailed ? (
+									<Text accessibilityRole="button" onPress={() => setQuoteAttempt((n) => n + 1)} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+										Reintentar
+									</Text>
+								) : (
+									<Text style={{ color: colors.textPrimaryLight }}>
+										{!quote ? "Calculando…" : quote.unavailable ? "No disponible" : quote.freeShipping ? "Gratis" : formatMoney(deliveryCost)}
+									</Text>
+								)}
+							</View>
+						)}
+						<View style={styles.sumRow}>
+							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>
+							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
+						</View>
+						{preorderDeposit > 0 && (
+							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+								Este encargo pide un anticipo de {formatMoney(preorderDeposit)} por transferencia (tienes{" "}
+								{business.depositHoldMinutes} min para pagarlo o se cancela). Al recibir pagas el resto.
+							</Text>
+						)}
+						{fulfillment === "service" && depositDue > 0 && (
+							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+								Esta cita requiere un apartado de {formatMoney(depositDue)} por transferencia. Tendrás{" "}
+								{business.depositHoldMinutes} min para pagarlo o el horario se libera.
+							</Text>
+						)}
+						{fulfillment === "service" && !asksDeposit && (
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								Este negocio no pide apartado. Si no puedes asistir, cancela con tiempo: las inasistencias sin aviso pueden provocar una advertencia o la suspensión de tu cuenta.
+							</Text>
+						)}
+					</Block>
+				</View>
 			</ScrollView>
 
 			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
@@ -570,20 +565,24 @@ export const CheckoutScreen = () => {
 	);
 };
 
-/** Título de sección; con `card`, el contenido va en una tarjeta (misma línea gráfica que las de negocio). */
-const Block = ({ title, card, children }: { title: string; card?: boolean; children: React.ReactNode }) => {
+/** Sección de la pantalla; con `card`, el contenido va en una tarjeta (misma línea gráfica que las de negocio). */
+const Block = ({ title, card, error, children }: { title?: string; card?: boolean; error?: string | null; children: React.ReactNode }) => {
 	const { colors } = useTheme();
 	return (
-		<View style={styles.block}>
-			<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{title}</Text>
-			<View
-				style={[
-					styles.block,
-					card && [styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }],
-				]}
-			>
-				{children}
+		<View>
+			<View style={styles.block}>
+				{!!title && <Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{title}</Text>}
+				<View
+					style={[
+						styles.block,
+						card && [styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }],
+					]}
+				>
+					{children}
+				</View>
 			</View>
+			{/* Su renglón está reservado aunque no haya error: es la separación entre secciones. */}
+			<FieldError flush message={error} />
 		</View>
 	);
 };

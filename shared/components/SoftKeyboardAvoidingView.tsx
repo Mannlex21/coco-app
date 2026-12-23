@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, useWindowDimensions, View, type KeyboardAvoidingViewProps } from "react-native";
+import { Dimensions, Keyboard, Platform, useWindowDimensions, View, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { markKeyboardHandled } from "./KeyboardRoot";
 
 /** Menos que esto no es un teclado en pantalla (con teclado físico solo sale, si acaso, una barrita). */
 const MIN_KEYBOARD_HEIGHT = 120;
 
-type Props = Omit<KeyboardAvoidingViewProps, "behavior" | "enabled">;
+type Props = Pick<ViewProps, "style" | "children">;
 
 /**
  * Sube el contenido sobre el teclado para que la barra fija de abajo quede a la vista. Debe llenar su contenedor.
  *
- * - iOS: `KeyboardAvoidingView` siempre, desde que el teclado empieza a subir. Supone que su contenedor empieza en el borde
- *   de la pantalla, pero la app deja arriba el margen de la barra de estado: se le dice cuánto es (medido en la ventana) y se
- *   descuenta el margen de abajo, que las barras ya rellenan y el teclado cubre.
+ * - iOS: al salir el teclado se MIDE cuánto tapa este contenedor y se sube solo eso (descontando el margen de abajo, que las
+ *   barras ya rellenan y el teclado cubre).
  * - Android: se MIDE cuánto tapa el teclado el borde inferior de este contenedor y se sube solo eso. Según el modo (app
  *   compilada con `pan`, Expo Go que encoge la ventana por su cuenta, tablet con teclado físico) la ventana ya cede parte o
  *   nada del teclado; con un relleno fijo la barra subía de más o quedaba medio tapada.
@@ -21,17 +20,36 @@ type Props = Omit<KeyboardAvoidingViewProps, "behavior" | "enabled">;
 export const SoftKeyboardAvoidingView = (props: Props) =>
 	Platform.OS === "ios" ? <IosAvoiding {...props} /> : <AndroidAvoiding {...props} />;
 
-const IosAvoiding = (props: Props) => {
+const IosAvoiding = ({ style, children }: Props) => {
 	const insets = useSafeAreaInsets();
 	const ref = useRef<ComponentRef<typeof View>>(null);
-	const [top, setTop] = useState(0);
+	const [lift, setLift] = useState(0);
 
 	// La raíz no debe subir también la pantalla: la barra de abajo subiría dos veces.
 	useEffect(() => markKeyboardHandled(), []);
 
+	useEffect(() => {
+		// Se mide al salir el teclado: al montar, una pantalla que entra desde abajo aún no está en su sitio.
+		const change = Keyboard.addListener("keyboardWillChangeFrame", (e) =>
+			ref.current?.measureInWindow((_x, y, _w, height) => {
+				Keyboard.scheduleLayoutAnimation(e);
+				// Se descuenta el margen de abajo, que las barras ya rellenan y el teclado cubre.
+				setLift(Math.max(0, Math.round(y + height - e.endCoordinates.screenY - insets.bottom)));
+			}),
+		);
+		const hide = Keyboard.addListener("keyboardWillHide", (e) => {
+			Keyboard.scheduleLayoutAnimation(e);
+			setLift(0);
+		});
+		return () => {
+			change.remove();
+			hide.remove();
+		};
+	}, [insets.bottom]);
+
 	return (
-		<View ref={ref} style={{ flex: 1 }} onLayout={() => ref.current?.measureInWindow((_x, y) => setTop(y))}>
-			<KeyboardAvoidingView {...props} behavior="padding" keyboardVerticalOffset={top - insets.bottom} />
+		<View ref={ref} collapsable={false} style={{ flex: 1, paddingBottom: lift }}>
+			<View style={[{ flex: 1 }, style]}>{children}</View>
 		</View>
 	);
 };

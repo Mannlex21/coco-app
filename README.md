@@ -30,8 +30,9 @@ coco-app/
 ├── app-driver/
 ├── shared/         # core/{entities,mappers,database.types}, hooks (stores + supabase/ + useSessionBootstrap), providers, components (UI reutilizable), config, constants
 ├── supabase/       # migrations/ (esquema + RLS) y seeds/ (datos de prueba)
-├── COCO_PROJECT.md         # visión de producto (parcialmente desfasada)
-└── AI_PROJECT_CONTEXT.md   # contexto técnico basado en el código real
+└── docs/                   # documentación del producto
+    ├── COCO_PROJECT.md     # visión de producto (parcialmente desfasada)
+    └── AI_PROJECT_CONTEXT.md   # contexto técnico basado en el código real
 ```
 
 Las apps importan `shared` por rutas profundas, por ejemplo `@coco/shared/hooks/useTheme`. El alias `@` apunta a `./src` de cada app.
@@ -96,7 +97,7 @@ Pendiente:
 
 ## Documentación
 
-- [`AI_PROJECT_CONTEXT.md`](./AI_PROJECT_CONTEXT.md): arquitectura, convenciones y estado reales. Fuente de verdad técnica.
-- [`COCO_PROJECT.md`](./COCO_PROJECT.md): visión de producto, modelo de negocio, diseño.
+- [`AI_PROJECT_CONTEXT.md`](./docs/AI_PROJECT_CONTEXT.md): arquitectura, convenciones y estado reales. Fuente de verdad técnica.
+- [`COCO_PROJECT.md`](./docs/COCO_PROJECT.md): visión de producto, modelo de negocio, diseño.
   Donde difiere del código (Firebase vs Supabase), manda el código: el backend es solo Supabase.
 - Publicar o actualizar en iOS (TestFlight / App Store) sin EAS: `scripts/ios-release.sh <client|business|driver|admin>`; el procedimiento completo está en la sección «Publicación en iOS sin EAS» de `COCO_PROJECT.md`.

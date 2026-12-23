@@ -16,6 +16,7 @@ import {
 	TouchableOpacity,
 	View,
 	useWindowDimensions,
+	Keyboard,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -175,7 +176,12 @@ export const HomeScreen = () => {
 	);
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+		<View
+			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
+			// Un toque que ningún hijo toma cierra el teclado del buscador.
+			onStartShouldSetResponder={() => true}
+			onResponderRelease={Keyboard.dismiss}
+		>
 			<TabHeader
 				label={firstName ? `¡Hola, ${firstName}!` : "¡Hola!"}
 				title={address ? address.name : "Agregar dirección"}
@@ -195,6 +201,7 @@ export const HomeScreen = () => {
 				renderItem={renderItem}
 				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
 				keyboardShouldPersistTaps="handled"
+				keyboardDismissMode="on-drag"
 				refreshControl={
 					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
 				}
