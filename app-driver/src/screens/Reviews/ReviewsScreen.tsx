@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { ScreenHeader } from "@coco/shared/components";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReviewList } from "@coco/shared/components/ReviewsSection";
 import { Text } from "@coco/shared/components/Typography";
@@ -12,6 +14,7 @@ import { useSupabaseContext } from "@coco/shared/providers";
 export const ReviewsScreen = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
+	const navigation = useNavigation();
 	const supabase = useSupabaseContext();
 	const [data, setData] = useState<{ reviews: BusinessReview[]; summary: ReviewSummary } | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -28,8 +31,8 @@ export const ReviewsScreen = () => {
 				total: first?.total ?? 0,
 				stars: { 1: stars[0] ?? 0, 2: stars[1] ?? 0, 3: stars[2] ?? 0, 4: stars[3] ?? 0, 5: stars[4] ?? 0 },
 			},
-			reviews: rows.map((r, i) => ({
-				id: String(i),
+			reviews: rows.map((r) => ({
+				id: r.id,
 				rating: r.rating,
 				title: null,
 				comment: r.comment,
@@ -45,18 +48,20 @@ export const ReviewsScreen = () => {
 	}, [load]);
 
 	return (
-		<ScrollView
-			style={{ flex: 1, backgroundColor: colors.backgroundLight }}
-			contentContainerStyle={{ padding: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl }}
-			refreshControl={<RefreshControl refreshing={false} onRefresh={load} colors={[colors.driverBg]} />}
-		>
-			{error ? (
-				<Text style={{ color: colors.error }}>No se pudieron cargar las calificaciones.</Text>
-			) : data ? (
-				<ReviewList reviews={data.reviews} summary={data.summary} />
-			) : (
-				<ActivityIndicator color={colors.driverBg} />
-			)}
-		</ScrollView>
+		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<ScreenHeader title="Calificaciones" onBack={() => navigation.goBack()} />
+			<ScrollView
+				contentContainerStyle={{ padding: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl }}
+				refreshControl={<RefreshControl refreshing={false} onRefresh={load} colors={[colors.driverBg]} />}
+			>
+				{error ? (
+					<Text style={{ color: colors.error }}>No se pudieron cargar las calificaciones.</Text>
+				) : data ? (
+					<ReviewList reviews={data.reviews} summary={data.summary} onChanged={load} />
+				) : (
+					<ActivityIndicator color={colors.driverBg} />
+				)}
+			</ScrollView>
+		</View>
 	);
 };

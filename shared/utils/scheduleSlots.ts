@@ -1,4 +1,5 @@
 import type { OpeningDay } from "../core/entities/Business";
+import { formatDateTimeIn } from "./calendar";
 
 const STEP_MINUTES = 30;
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -21,6 +22,6 @@ export const scheduleSlots = (hours: OpeningDay[], dayStartMs: number, weekday: 
 	return slots;
 };
 
-/** "sáb, 12 dic, 16:00" en la hora del teléfono (el repartidor está en la misma zona que el pedido). */
+/** "sáb, 12 dic, 4:00 pm" en la hora del teléfono (el repartidor está en la misma zona que el pedido). */
 export const formatScheduled = (date: Date) =>
-	date.toLocaleString("es-MX", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+	formatDateTimeIn(date, { weekday: "short", day: "numeric", month: "short" });

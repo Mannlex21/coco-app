@@ -6,7 +6,6 @@ import { useToast } from "@coco/shared/providers/ToastContext";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -53,7 +52,6 @@ export const ModifierGroupForm = () => {
 	const [currentGroupId, setCurrentGroupId] = useState(groupId);
 
 	const { colors } = useTheme();
-	const { showDialog } = useDialog();
 	const { showToast } = useToast();
 	const validation = useFormErrors();
 	const keys = useFormKeys();

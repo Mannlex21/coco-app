@@ -154,7 +154,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		};
 	}, [locate]);
 	const [busy, setBusy] = useState(false);
-	const [footerHeight, setFooterHeight] = useState(0);
 	const [releasing, setReleasing] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const [reportingPin, setReportingPin] = useState(false);
@@ -334,9 +333,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			<ScrollView
 				contentContainerStyle={[
 					styles.content,
-					{ paddingBottom: hasFooter
-						? footerHeight + Spacing.md
-						: insets.bottom + Spacing.xl },
+					{ paddingBottom: hasFooter ? Spacing.md : insets.bottom + Spacing.lg },
 				]}
 			>
 				<OrderStatusCard
@@ -922,7 +919,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				return (
 					<ActionBar
 						notice={notice}
-						onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
 						deadline={offer ? order.offerExpiresAt : undefined}
 						amount={
 							offer

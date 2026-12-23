@@ -39,6 +39,26 @@ export type Database = {
   }
   public: {
     Tables: {
+      service_blocks: {
+        Row: {
+          id: string
+          business_id: string
+          starts_at: string
+          duration_minutes: number
+          note: string | null
+          created_at: string
+        }
+        Insert: {
+          business_id: string
+          starts_at: string
+          duration_minutes: number
+          note?: string | null
+        }
+        Update: {
+          note?: string | null
+        }
+        Relationships: []
+      }
       account_deletion_requests: {
         Row: {
           app: string
@@ -3899,6 +3919,23 @@ export type Database = {
         Args: { p_id: string; p_note: string; p_settled: boolean }
         Returns: undefined
       }
+      app_admin_resolve_review_report: {
+        Args: { p_remove: boolean; p_review_id: string }
+        Returns: undefined
+      }
+      app_admin_review_reports: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          author_name: string
+          business_name: string
+          comment: string
+          created_at: string
+          reasons: string
+          reports: number
+          review_id: string
+          title: string
+        }[]
+      }
       app_admin_resolve_client_report: {
         Args: {
           p_action?: string
@@ -4611,12 +4648,29 @@ export type Database = {
         Args: { p_kind: string; p_note?: string; p_order_id: string }
         Returns: undefined
       }
+      block_service_time: {
+        Args: { p_at: string; p_business: string; p_duration: number; p_note?: string }
+        Returns: undefined
+      }
+      block_review_author: {
+        Args: { p_review_id: string }
+        Returns: undefined
+      }
+      unblock_service_time: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      report_review: {
+        Args: { p_reason: string; p_review_id: string }
+        Returns: undefined
+      }
       driver_reviews: {
         Args: { p_limit?: number }
         Returns: {
           average: number
           comment: string
           created_on: string
+          id: string
           rating: number
           stars: number[]
           total: number

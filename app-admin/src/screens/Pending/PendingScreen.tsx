@@ -14,6 +14,8 @@ import {
 	listClientReports,
 	listDriverRequests,
 	listReports,
+	listReviewReports,
+	resolveReviewReport,
 	resolveCashReport,
 	resolveClientReport,
 	resolveReport,
@@ -37,7 +39,7 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "cash" | "refunds" | "history";
+type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "cash" | "refunds" | "reviews" | "history";
 
 export const PendingScreen = () => {
 	const route = useRoute<any>();
@@ -52,6 +54,7 @@ export const PendingScreen = () => {
 	const { data: openRefunds, reload: reloadRefunds } = useAdminData(() => listCardRefunds(false), []);
 	const driversPending = driverRequests?.filter((d) => d.approval === "pending").length;
 	const { data: adminRequests, reload: reloadAdmins } = useAdminData(() => listAdminAccessRequests(), []);
+	const { data: openReviews, reload: reloadReviews } = useAdminData(() => listReviewReports(), []);
 	const adminsPending = adminRequests?.filter((r) => r.status === "pending").length;
 
 	return (
@@ -67,6 +70,7 @@ export const PendingScreen = () => {
 					{ value: "noshows", label: "Inasistencias", count: counts?.client_reports_open },
 					{ value: "cash", label: "Efectivo", count: openCash?.length },
 					{ value: "refunds", label: "Devoluciones", count: openRefunds?.length },
+					{ value: "reviews", label: "Reseñas", count: openReviews?.length },
 					{ value: "history", label: "Historial" },
 				]}
 			/>
@@ -77,6 +81,7 @@ export const PendingScreen = () => {
 			{section === "noshows" && <ClientReports onChanged={reload} />}
 			{section === "cash" && <CashReports onChanged={reloadCash} />}
 			{section === "refunds" && <CardRefunds onChanged={reloadRefunds} />}
+			{section === "reviews" && <ReviewReports onChanged={reloadReviews} />}
 		</TabScreen>
 	);
 };
@@ -687,5 +692,50 @@ const CashReports = ({ onChanged }: { onChanged: () => void }) => {
 				}}
 			/>
 		</>
+	);
+};
+
+// ------------------------------------------------------------------ reseñas reportadas
+
+const ReviewReports = ({ onChanged }: { onChanged: () => void }) => {
+	const { colors } = useTheme();
+	const { busy, confirm } = useRunAction();
+	const list = usePagedList((offset) => listReviewReports(offset), []);
+
+	const resolve = (id: string, remove: boolean) =>
+		confirm({
+			title: remove ? "Quitar reseña" : "Descartar reporte",
+			message: remove ? "El texto dejará de verse para todos. Las estrellas se conservan." : "La reseña seguirá visible para los demás.",
+			confirmText: remove ? "Quitar" : "Descartar",
+			intent: remove ? "error" : "primary",
+			action: () => resolveReviewReport(id, remove),
+			onDone: () => {
+				list.reload();
+				onChanged();
+			},
+		});
+
+	return (
+		<PagedCards
+			list={list}
+			keyOf={(r) => r.review_id}
+			emptyTitle="Sin reseñas reportadas"
+			emptyText="Las reseñas que reporten los usuarios aparecerán aquí. Revísalas en menos de 24 horas."
+			render={(r) => (
+				<Card>
+					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{r.title || "Reseña"}</Text>
+					<Text style={[styles.reason, { color: colors.textPrimaryLight }]}>“{r.comment ?? ""}”</Text>
+					<InfoLine label="Autor" value={r.author_name ?? "—"} />
+					<InfoLine label="Negocio" value={r.business_name ?? "—"} />
+					<InfoLine label="Motivo" value={r.reasons} />
+					<InfoLine label="Reportes" value={String(r.reports)} />
+					<InfoLine label="Reportada" value={fmtDateTime(r.created_at)} />
+					<ActionBar>
+						<ActionButton label="Quitar" icon="trash-outline" tone="error" filled disabled={busy} onPress={() => resolve(r.review_id, true)} />
+						<ActionButton label="Descartar" icon="close" tone="warning" disabled={busy} onPress={() => resolve(r.review_id, false)} />
+					</ActionBar>
+				</Card>
+			)}
+		/>
 	);
 };

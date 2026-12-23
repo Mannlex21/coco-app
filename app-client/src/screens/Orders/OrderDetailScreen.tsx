@@ -48,6 +48,7 @@ import { useCounteroffers } from "@/hooks/useCounteroffers";
 import { useMarkOrderNotificationsRead } from "@coco/shared/hooks/useInbox";
 import { useClientStore } from "@/hooks/useClientStore";
 import { formatAppointment, formatDateTime, formatMoney, shortOrderId } from "@/utils/orderUi";
+import { formatTimeIn } from "@coco/shared/utils/calendar";
 
 export const OrderDetailScreen = () => {
 	const { colors } = useTheme();
@@ -308,7 +309,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 		/>
 		<ScrollView
 			style={styles.flex}
-			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.xl * 2 }}
+			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg, paddingBottom: hasFooter ? Spacing.lg : insets.bottom + Spacing.lg }}
 		>
 			{isErrand && <Text style={[styles.biz, { color: colors.textPrimaryLight }]}>{errandLabel(order.errandType)}</Text>}
 			<OrderStatusCard
@@ -321,7 +322,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 						? `El negocio confirma tu cita antes de ${formatDateTime(order.expiresAt)}.`
 						: isPreorder
 							? `El negocio confirma tu encargo antes de ${formatDateTime(order.expiresAt)}.`
-							: `Esperando que el negocio confirme tu pedido. Si no responde antes de las ${order.expiresAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}, se cancela solo.`}
+							: `Esperando que el negocio confirme tu pedido. Si no responde antes de las ${formatTimeIn(order.expiresAt)}, se cancela solo.`}
 				</Note>
 			)}
 			{order.status === "cancelled" && (

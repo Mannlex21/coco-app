@@ -19,7 +19,6 @@ import {
 	useCrossSells,
 	useAppStore,
 } from "@coco/shared/hooks";
-import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 // Importamos el picker que acabamos de crear
@@ -57,7 +56,6 @@ export const CrossSellAssociation = () => {
 		(route.params as RouteParams) || {};
 
 	const { colors } = useTheme();
-	const { showDialog } = useDialog();
 	const { showToast } = useToast();
 	const validation = useFormErrors();
 	const keys = useFormKeys();

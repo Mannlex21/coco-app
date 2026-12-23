@@ -9,6 +9,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useLoaderGate } from "@coco/shared/hooks/useLoaderGate";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 
 const LABEL: Record<string, string> = {
 	platform_fee: "Cuota de Coco",
@@ -174,13 +175,7 @@ export const LedgerList = ({
 									</Text>
 									{!!r.note && <Text style={muted}>{r.note}</Text>}
 									<Text style={muted}>
-										{new Date(r.created_at).toLocaleString("es-MX", {
-											timeZone,
-											day: "2-digit",
-											month: "short",
-											hour: "2-digit",
-											minute: "2-digit",
-										})}
+										{formatDateTimeIn(new Date(r.created_at), { day: "2-digit", month: "short" }, timeZone)}
 									</Text>
 								</View>
 								<View style={{ alignItems: "flex-end" }}>

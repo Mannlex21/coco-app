@@ -12,27 +12,24 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
-import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useIsOwner } from "@coco/shared/hooks/useStaffAccess";
 import type { OpeningDay } from "@coco/shared/core/entities";
 import {
 	TIMEZONE_OPTIONS,
-	formatTimeInput,
 	isValidTime,
 } from "@/screens/Profile/utils/time";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	PrimaryButton,
 	ScreenHeader,
-	InputField,
 	CustomDropdown,
 	ToggleField,
 } from "@coco/shared/components";
+import { TimeSelect } from "@coco/shared/components/TimeSelect";
 
 export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};
-	const keys = useFormKeys();
 	const validation = useFormErrors();
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
@@ -59,12 +56,12 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const setTime = (
 		dayIndex: number,
 		field: "open" | "close",
-		raw: string,
+		value: string,
 	) => {
 		setHours((prev) =>
 			prev.map((h) =>
 				h.day === dayIndex
-					? { ...h, [field]: formatTimeInput(raw) }
+					? { ...h, [field]: value }
 					: h,
 			),
 		);
@@ -75,8 +72,6 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 			h.isClosed ||
 			(isValidTime(h.open) && isValidTime(h.close) && h.open !== h.close),
 	);
-	// Último día abierto: su campo de salida cierra el teclado.
-	const lastOpenDay = hours.reduce((max, h) => (h.isClosed ? max : Math.max(max, h.day)), -1);
 
 	const { errorOf, validate } = validation.check({ hours: !isValid && "Revisa las horas de los días abiertos" });
 
@@ -213,40 +208,18 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 
 								{!dayItem.isClosed && (
 									<View style={styles.times}>
-										<InputField
+										<TimeSelect
+											compact
+											title="Abre a las"
 											value={dayItem.open}
-											onChangeText={(t) =>
-												setTime(dayItem.day, "open", t)
-											}
-											keyboardType="number-pad"
-											maxLength={5}
-											{...keys.next(dayItem.day * 2)}
-											flush
-											height={32}
-											boxStyle={styles.timeBox}
-											style={styles.timeText}
-											invalid={!isValidTime(dayItem.open)}
+											onChange={(t) => setTime(dayItem.day, "open", t)}
 										/>
-										<Text
-											style={{
-												color: colors.textSecondaryLight,
-											}}
-										>
-											-
-										</Text>
-										<InputField
+										<Text style={{ color: colors.textSecondaryLight }}>-</Text>
+										<TimeSelect
+											compact
+											title="Cierra a las"
 											value={dayItem.close}
-											onChangeText={(t) =>
-												setTime(dayItem.day, "close", t)
-											}
-											keyboardType="number-pad"
-											maxLength={5}
-											{...(dayItem.day === lastOpenDay ? keys.last(dayItem.day * 2 + 1, handleSave, loading) : keys.next(dayItem.day * 2 + 1))}
-											flush
-											height={32}
-											boxStyle={styles.timeBox}
-											style={styles.timeText}
-											invalid={!isValidTime(dayItem.close)}
+											onChange={(t) => setTime(dayItem.day, "close", t)}
 										/>
 									</View>
 								)}
@@ -312,8 +285,6 @@ const styles = StyleSheet.create({
 	},
 	tzHint: { fontSize: FontSize.sm, marginTop: 6, marginBottom: 15 },
 	times: { flexDirection: "row", alignItems: "center", gap: 6 },
-	timeBox: { width: 62 },
-	timeText: { textAlign: "center", paddingHorizontal: 0, fontSize: 13 },
 	hoursContainer: {
 		borderWidth: 1,
 		borderRadius: 8,

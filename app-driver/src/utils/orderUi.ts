@@ -3,6 +3,7 @@ import type { Ionicons } from "@expo/vector-icons";
 import type { ColorPalette } from "@coco/shared/config/theme";
 import type { ErrandPayment } from "@coco/shared/core/entities";
 import { isOffer, type DriverOrder } from "@/hooks/useDriverStore";
+import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -130,10 +131,5 @@ export const formatTimeAgo = (date: Date, now: number = Date.now()) => {
 	if (minutes < 60) return `Hace ${minutes} min`;
 	const hours = Math.floor(minutes / 60);
 	if (hours < 24) return `Hace ${hours} h`;
-	return date.toLocaleDateString("es-MX", {
-		day: "2-digit",
-		month: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+	return formatDateTimeIn(date, { day: "2-digit", month: "short" });
 };

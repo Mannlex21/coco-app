@@ -14,6 +14,7 @@ import { usePrivateMediaUrl } from "@coco/shared/hooks/supabase/usePrivateMediaU
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton } from "@coco/shared/components";
 import { formatMoney } from "@/screens/Orders/orderUi";
+import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 
 interface Props {
 	order: Order;
@@ -35,13 +36,8 @@ export const RefundCard = ({ order, loading, onConfirm }: Props) => {
 		if (!picked.canceled) onConfirm(picked.assets[0].uri);
 	};
 
-	const due = order.depositRefundDueAt?.toLocaleString("es-MX", {
-		timeZone: timezone,
-		day: "numeric",
-		month: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+	const due =
+		order.depositRefundDueAt && formatDateTimeIn(order.depositRefundDueAt, { day: "numeric", month: "short" }, timezone);
 
 	return (
 		<View style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>

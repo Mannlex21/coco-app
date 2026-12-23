@@ -1,12 +1,13 @@
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
-import { ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { FormSection } from "@coco/shared/components/FormHeadings";
 import { MonthCalendar } from "@coco/shared/components/MonthCalendar";
 import { SheetActions } from "@coco/shared/components/SheetActions";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { WheelSelectField } from "@coco/shared/components/WheelSelectField";
+import { FontSize, Spacing } from "@coco/shared/config/theme";
 import type { OpeningDay } from "@coco/shared/core/entities/Business";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
@@ -61,22 +62,15 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 					<>
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{formatLongDate(day)}</Text>
 						{slots.length === 0 && <Text style={{ color: colors.textSecondaryLight }}>No hay horas ese día. Prueba con otro.</Text>}
-						<View style={styles.slots}>
-							{slots.map((s) => {
-								const active = slot?.getTime() === s.getTime();
-								return (
-									<TouchableOpacity
-										key={s.toISOString()}
-										style={[styles.slot, { borderColor: active ? accent : colors.borderLight, backgroundColor: active ? accent : colors.backgroundLight }]}
-										onPress={() => setSlot(s)}
-									>
-										<Text style={{ color: active ? colors.textOnPrimary : colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
-											{formatTimeIn(s, timezone)}
-										</Text>
-									</TouchableOpacity>
-								);
-							})}
-						</View>
+						{slots.length > 0 && (
+							<WheelSelectField
+								title="Elige la hora"
+								placeholder="Elegir hora"
+								options={slots.map((s) => ({ value: s.toISOString(), label: formatTimeIn(s, timezone) }))}
+								value={slot?.toISOString()}
+								onChange={(v) => setSlot(new Date(v))}
+							/>
+						)}
 					</>
 				)}
 			</ScrollView>
@@ -87,6 +81,4 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 
 const styles = StyleSheet.create({
 	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-	slots: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-	slot: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, borderRadius: BorderRadius.md, borderWidth: 1 },
 });

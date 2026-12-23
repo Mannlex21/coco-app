@@ -18,7 +18,6 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { InputField, ToggleField } from "@coco/shared/components";
-import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { Modifier } from "@coco/shared/core/entities";
 import { ImageField } from "@/screens/Catalog/components/ImageField";
@@ -35,7 +34,6 @@ export const ModifierForm = () => {
 	const navigation = useNavigation<any>();
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
-	const { showDialog } = useDialog();
 	const { showToast } = useToast();
 	const validation = useFormErrors();
 	const keys = useFormKeys();

@@ -1,3 +1,5 @@
+import { formatDateTimeIn } from "@coco/shared/utils/calendar";
+
 const MONEY = new Intl.NumberFormat("es-MX", {
 	style: "currency",
 	currency: "MXN",
@@ -9,16 +11,9 @@ export const money = (n: number | null | undefined) => MONEY.format(Number(n ?? 
 export const num = (n: number | null | undefined) => String(Number(n ?? 0));
 
 const DATE = new Intl.DateTimeFormat("es-MX", { day: "2-digit", month: "short", year: "numeric" });
-const DATE_TIME = new Intl.DateTimeFormat("es-MX", {
-	day: "2-digit",
-	month: "short",
-	hour: "2-digit",
-	minute: "2-digit",
-});
-
 export const fmtDate = (iso: string | null | undefined) => (iso ? DATE.format(new Date(iso)) : "—");
 export const fmtDateTime = (iso: string | null | undefined) =>
-	iso ? DATE_TIME.format(new Date(iso)) : "—";
+	iso ? formatDateTimeIn(new Date(iso), { day: "2-digit", month: "short" }) : "—";
 
 /** YYYY-MM-DD en hora local (las funciones de ingresos reciben fechas, no instantes). */
 export const isoDay = (d: Date) => {
