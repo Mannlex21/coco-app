@@ -27,6 +27,9 @@ export interface OpeningDay {
 	isClosed: boolean;
 }
 
+/** Abierto 24 horas se guarda como apertura y cierre a las 00:00. */
+export const isAllDay = (day: OpeningDay) => day.open === "00:00" && day.close === "00:00";
+
 // Datos para que el cliente transfiera el apartado. Solo los ven el dueño y sus clientes.
 /** Quién reparte los pedidos de un negocio. */
 

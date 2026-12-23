@@ -10,7 +10,6 @@ interface Props {
 	/** "HH:MM" en 24 h, como se guarda. */
 	value: string;
 	onChange: (value: string) => void;
-	compact?: boolean;
 }
 
 /** Elige una hora del día de una lista cada 30 min. */
