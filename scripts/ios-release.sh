@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Compila una app para iOS y la sube a App Store Connect, sin EAS.
 # Uso: APPLE_TEAM_ID=XXXXXXXXXX scripts/ios-release.sh <client|business|driver|admin> [--no-upload]
-# Requiere: la cuenta de Apple Developer iniciada en Xcode y la app creada en App Store Connect.
+# Requiere: la app creada en App Store Connect y UNA de estas dos formas de firmar:
+#  - (recomendada) llave de API de App Store Connect: ASC_KEY_ID, ASC_ISSUER_ID y ASC_KEY_PATH (ruta al .p8).
+#    No depende del llavero ni de la sesión de Xcode.
+#  - la cuenta de Apple Developer iniciada en Xcode (la sesión puede caducar a mitad de varios builds).
 set -euo pipefail
 
 app="${1:-}"
@@ -16,6 +19,14 @@ if [ "${2:-}" = "--no-upload" ]; then destination=export; elif [ -n "${2:-}" ]; 
 	exit 1
 fi
 team="${APPLE_TEAM_ID:?Falta APPLE_TEAM_ID (developer.apple.com/account, sección Membership)}"
+
+auth=()
+if [ -n "${ASC_KEY_ID:-}" ] || [ -n "${ASC_ISSUER_ID:-}" ] || [ -n "${ASC_KEY_PATH:-}" ]; then
+	: "${ASC_KEY_ID:?Falta ASC_KEY_ID}" "${ASC_ISSUER_ID:?Falta ASC_ISSUER_ID}" "${ASC_KEY_PATH:?Falta ASC_KEY_PATH}"
+	[ -f "$ASC_KEY_PATH" ] || { echo "No existe ASC_KEY_PATH: $ASC_KEY_PATH" >&2; exit 1; }
+	auth=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+	echo "== Firmando con la llave de API de App Store Connect"
+fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -41,7 +52,7 @@ mkdir -p "$out"
 
 xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
 	-destination 'generic/platform=iOS' -archivePath "$out/$scheme.xcarchive" \
-	-allowProvisioningUpdates DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic archive
+	-allowProvisioningUpdates ${auth[@]+"${auth[@]}"} DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic archive
 
 cat >"$out/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -58,6 +69,6 @@ cat >"$out/ExportOptions.plist" <<PLIST
 PLIST
 
 xcodebuild -exportArchive -archivePath "$out/$scheme.xcarchive" \
-	-exportOptionsPlist "$out/ExportOptions.plist" -exportPath "$out/export" -allowProvisioningUpdates
+	-exportOptionsPlist "$out/ExportOptions.plist" -exportPath "$out/export" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
 
 echo "== Listo: $app build $build ($destination). Haz commit de versions.json."
