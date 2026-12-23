@@ -73,6 +73,11 @@ const TONE_SOUNDS = {
 	negocio_1_timbre: require("../../assets/sounds/negocio_1_timbre.wav"),
 	negocio_2_campanitas: require("../../assets/sounds/negocio_2_campanitas.wav"),
 	negocio_3_mostrador: require("../../assets/sounds/negocio_3_mostrador.wav"),
+	negocio_4_recepcion: require("../../assets/sounds/negocio_4_recepcion.wav"),
+	negocio_5_marimba: require("../../assets/sounds/negocio_5_marimba.wav"),
+	negocio_6_caja: require("../../assets/sounds/negocio_6_caja.wav"),
+	negocio_7_burbujas: require("../../assets/sounds/negocio_7_burbujas.wav"),
+	negocio_8_arpa: require("../../assets/sounds/negocio_8_arpa.wav"),
 };
 
 const RootStack = createStackNavigator();

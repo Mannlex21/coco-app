@@ -7,11 +7,10 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import {
 	View,
 	StyleSheet,
-	TouchableOpacity,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing, BorderRadius } from "@coco/shared/config/theme";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useIsOwner } from "@coco/shared/hooks/useStaffAccess";
 import type { OpeningDay } from "@coco/shared/core/entities";
@@ -27,6 +26,15 @@ import {
 	ToggleField,
 } from "@coco/shared/components";
 import { TimeSelect } from "@coco/shared/components/TimeSelect";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
+import { isAllDay } from "@coco/shared/core/entities/Business";
+
+type DayMode = "hours" | "all" | "closed";
+const DAY_MODES: { value: DayMode; label: string }[] = [
+	{ value: "hours", label: "Con horario" },
+	{ value: "all", label: "24 horas" },
+	{ value: "closed", label: "Cerrado" },
+];
 
 export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const { business } = route.params || {};
@@ -45,11 +53,15 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 		business.autoSchedule,
 	);
 
-	const toggleDayClosed = (dayIndex: number) => {
+	const setMode = (dayIndex: number, mode: DayMode) => {
 		setHours((prev) =>
-			prev.map((h) =>
-				h.day === dayIndex ? { ...h, isClosed: !h.isClosed } : h,
-			),
+			prev.map((h) => {
+				if (h.day !== dayIndex) return h;
+				if (mode === "closed") return { ...h, isClosed: true };
+				if (mode === "all") return { ...h, isClosed: false, open: "00:00", close: "00:00" };
+				// Al salir de 24 horas vuelve un horario normal.
+				return { ...h, isClosed: false, ...(isAllDay(h) && { open: "09:00", close: "22:00" }) };
+			}),
 		);
 	};
 
@@ -70,7 +82,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 	const isValid = hours.every(
 		(h) =>
 			h.isClosed ||
-			(isValidTime(h.open) && isValidTime(h.close) && h.open !== h.close),
+			(isValidTime(h.open) && isValidTime(h.close) && (h.open !== h.close || isAllDay(h))),
 	);
 
 	const { errorOf, validate } = validation.check({ hours: !isValid && "Revisa las horas de los días abiertos" });
@@ -146,81 +158,48 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 					También se usa para los horarios de tus repartidores.
 				</Text>
 
-				<View
-					style={[
-						styles.hoursContainer,
-						{
-							backgroundColor: colors.surfaceLight,
-							borderColor: colors.borderLight,
-						},
-					]}
-				>
+				<View style={styles.hoursContainer}>
 					{hours.map((dayItem) => {
 						const daysOfWeek = [
-							"Dom",
-							"Lun",
-							"Mar",
-							"Mié",
-							"Jue",
-							"Vie",
-							"Sáb",
+							"Domingo",
+							"Lunes",
+							"Martes",
+							"Miércoles",
+							"Jueves",
+							"Viernes",
+							"Sábado",
 						];
 						return (
 							<View
 								key={dayItem.day}
-								style={[
-									styles.dayRow,
-									{ borderBottomColor: colors.borderLight },
-								]}
+								style={[styles.dayCard, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 							>
-								<Text
-									style={[
-										styles.dayName,
-										{ color: colors.textPrimaryLight },
-									]}
-								>
+								<Text style={[styles.dayName, { color: colors.textPrimaryLight }]}>
 									{daysOfWeek[dayItem.day]}
 								</Text>
+								<SegmentedChoice<DayMode>
+									value={dayItem.isClosed ? "closed" : isAllDay(dayItem) ? "all" : "hours"}
+									options={DAY_MODES}
+									onChange={(mode) => setMode(dayItem.day, mode)}
+								/>
 
-								<TouchableOpacity
-									style={[
-										styles.closedBadge,
-										dayItem.isClosed && {
-											backgroundColor: colors.errorLight,
-										},
-									]}
-									onPress={() => toggleDayClosed(dayItem.day)}
-								>
-									<Text
-										style={{
-											color: dayItem.isClosed
-												? colors.error
-												: colors.textSecondaryLight,
-											fontSize: 12,
-											fontWeight: "bold",
-										}}
-									>
-										{dayItem.isClosed
-											? "CERRADO"
-											: "ABIERTO"}
-									</Text>
-								</TouchableOpacity>
-
-								{!dayItem.isClosed && (
+								{!dayItem.isClosed && !isAllDay(dayItem) && (
 									<View style={styles.times}>
-										<TimeSelect
-											compact
-											title="Abre a las"
-											value={dayItem.open}
-											onChange={(t) => setTime(dayItem.day, "open", t)}
-										/>
+										<View style={styles.time}>
+											<TimeSelect
+												title="Abre a las"
+												value={dayItem.open}
+												onChange={(t) => setTime(dayItem.day, "open", t)}
+											/>
+										</View>
 										<Text style={{ color: colors.textSecondaryLight }}>-</Text>
-										<TimeSelect
-											compact
-											title="Cierra a las"
-											value={dayItem.close}
-											onChange={(t) => setTime(dayItem.day, "close", t)}
-										/>
+										<View style={styles.time}>
+											<TimeSelect
+												title="Cierra a las"
+												value={dayItem.close}
+												onChange={(t) => setTime(dayItem.day, "close", t)}
+											/>
+										</View>
 									</View>
 								)}
 							</View>
@@ -284,28 +263,17 @@ const styles = StyleSheet.create({
 		marginBottom: 6,
 	},
 	tzHint: { fontSize: FontSize.sm, marginTop: 6, marginBottom: 15 },
-	times: { flexDirection: "row", alignItems: "center", gap: 6 },
-	hoursContainer: {
+	times: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	time: { flex: 1 },
+	hoursContainer: { gap: Spacing.sm },
+	dayCard: {
+		gap: Spacing.sm,
+		padding: Spacing.md,
 		borderWidth: 1,
-		borderRadius: 8,
-		overflow: "hidden",
-	},
-	dayRow: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingVertical: 10,
-		paddingHorizontal: 12,
-		borderBottomWidth: 1,
+		borderRadius: BorderRadius.lg,
 	},
 	dayName: {
 		fontWeight: FontWeight.bold,
-		width: 40,
-	},
-	closedBadge: {
-		paddingVertical: 4,
-		paddingHorizontal: 8,
-		borderRadius: 4,
 	},
 	bottomContainer: {
 		padding: 16,

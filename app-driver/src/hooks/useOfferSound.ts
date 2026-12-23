@@ -9,6 +9,11 @@ export const TONE_SOUNDS: Record<string, number> = {
 	repartidor_1_sube: require("../../assets/sounds/repartidor_1_sube.wav"),
 	repartidor_2_alerta: require("../../assets/sounds/repartidor_2_alerta.wav"),
 	repartidor_3_sirena: require("../../assets/sounds/repartidor_3_sirena.wav"),
+	repartidor_4_claxon: require("../../assets/sounds/repartidor_4_claxon.wav"),
+	repartidor_5_bici: require("../../assets/sounds/repartidor_5_bici.wav"),
+	repartidor_6_radar: require("../../assets/sounds/repartidor_6_radar.wav"),
+	repartidor_7_trompeta: require("../../assets/sounds/repartidor_7_trompeta.wav"),
+	repartidor_8_pulso: require("../../assets/sounds/repartidor_8_pulso.wav"),
 };
 
 /**

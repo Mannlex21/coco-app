@@ -26,11 +26,10 @@ interface Props {
 	value: string | null | undefined;
 	onChange: (value: string) => void;
 	disabled?: boolean;
-	compact?: boolean;
 }
 
 /** Selector de barril: se gira hasta dejar la opción en el centro y se confirma. Para listas ordenadas, como las horas. */
-export const WheelSelectField = ({ label, title, placeholder = "Elegir", options, value, onChange, disabled, compact }: Props) => {
+export const WheelSelectField = ({ label, title, placeholder = "Elegir", options, value, onChange, disabled }: Props) => {
 	const [open, setOpen] = useState(false);
 	const chosen = options.find((o) => o.value === value);
 
@@ -41,7 +40,6 @@ export const WheelSelectField = ({ label, title, placeholder = "Elegir", options
 				value={chosen?.label}
 				placeholder={placeholder}
 				disabled={disabled}
-				compact={compact}
 				onPress={() => setOpen(true)}
 				accessibilityLabel={`${label ?? title}: ${chosen?.label ?? placeholder}`}
 			/>

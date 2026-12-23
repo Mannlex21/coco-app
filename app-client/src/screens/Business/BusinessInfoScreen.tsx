@@ -24,6 +24,7 @@ import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { useUnratedOrder } from "@/hooks/useUnratedOrder";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
+import { isAllDay } from "@coco/shared/core/entities/Business";
 import { formatClock } from "@coco/shared/utils/calendar";
 
 const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -133,7 +134,7 @@ const Info = ({ business }: { business: Business }) => {
 							<View key={d} style={styles.hoursRow}>
 								<Text style={{ color: colors.textPrimaryLight }}>{DAY_NAMES[d]}</Text>
 								<Text style={{ color: day && !day.isClosed ? colors.textPrimaryLight : colors.textSecondaryLight }}>
-									{day && !day.isClosed ? `${formatClock(day.open)} – ${formatClock(day.close)}` : "Cerrado"}
+									{!day || day.isClosed ? "Cerrado" : isAllDay(day) ? "Abierto 24 horas" : `${formatClock(day.open)} – ${formatClock(day.close)}`}
 								</Text>
 							</View>
 						);
