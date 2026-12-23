@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { InputField, PrimaryButton, ScreenHeader, ToggleField } from "@coco/shared/components";
 import { Chip } from "@coco/shared/components/Chip";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
@@ -92,7 +92,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
-			<KeyboardAwareScrollView
+			<FormScrollView
 				ref={validation.scrollRef as any}
 				contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm, paddingBottom: 20 }}
 			>
@@ -248,7 +248,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 						)}
 					</View>
 				)}
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 			<StickyFooter notice={validation.notice} bar>
 				<PrimaryButton title="Guardar" loading={saving} onPress={handleSave} />
 			</StickyFooter>

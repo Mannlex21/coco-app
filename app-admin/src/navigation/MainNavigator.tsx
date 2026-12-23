@@ -100,6 +100,7 @@ export const MainNavigator = () => {
 			admin_access: pending,
 			admin_receipt: "Billing",
 			admin_report: "Billing",
+			admin_zone_fee: "MunicipalityFees",
 		});
 	});
 	return (

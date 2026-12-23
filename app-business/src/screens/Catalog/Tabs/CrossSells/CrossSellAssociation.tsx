@@ -10,7 +10,7 @@ import {
 	View,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
@@ -199,12 +199,11 @@ export const CrossSellAssociation = () => {
 				onBack={() => navigation.goBack()}
 			/>
 
-			<KeyboardAwareScrollView
+			<FormScrollView
 				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				extraScrollHeight={16}
+				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
@@ -328,7 +327,7 @@ export const CrossSellAssociation = () => {
 				</FormBlock>
 
 				</FormColumns>
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 
 			<StickyFooter notice={validation.notice}
 				style={[

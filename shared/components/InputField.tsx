@@ -36,6 +36,8 @@ interface InputFieldProps extends TextInputProps {
 	showLabel?: boolean;
 	/** Mensaje de validación: se muestra bajo el campo (con borde de error). Pasarlo reserva su renglón. */
 	error?: string | null;
+	/** Ayuda que ocupa el renglón del error mientras no haya uno. */
+	hint?: string;
 	/** Borde de error sin mensaje propio (el mensaje se muestra en otro lado). */
 	invalid?: boolean;
 	/** Solo multilínea: alto para este número de líneas visibles (sin él, 100 px). */
@@ -80,6 +82,7 @@ export const InputField = memo(
 			editable = true,
 			showLabel = true,
 			error,
+			hint,
 			invalid,
 			lines,
 			height: lineHeight = 48,
@@ -184,7 +187,7 @@ export const InputField = memo(
 						</Pressable>
 					)}
 				</View>
-				{reservesError && <FieldError flush message={error} />}
+				{(reservesError || !!hint) && <FieldError flush muted={!error} message={error || hint} />}
 			</View>
 		);
 	},

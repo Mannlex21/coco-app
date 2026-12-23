@@ -234,8 +234,9 @@ const TrackingView = ({ driver, trail, stale, history, interactive, stops, style
 	const [ready, setReady] = useState(false);
 	const hasDriver = !!driver;
 
-	// Línea por calles entre las paradas; mientras llega, o si falla, la recta. En el historial no se pide (el recorrido ya es real).
-	const plan = useRoadRoute(route.map((r): Coordinate => [r.at.lng, r.at.lat]), !history);
+	// Línea por calles entre las paradas; mientras llega, o si falla, la recta. En el historial no hay: solo se ve el camino real.
+	const road = useRoadRoute(route.map((r): Coordinate => [r.at.lng, r.at.lat]), !history);
+	const plan = history ? [] : road;
 	const [follow, setFollow] = useState(false);
 
 	// Encuadra la ruta completa al abrir, cuando aparece el repartidor y cuando llega la línea por calles; después la persona

@@ -5,7 +5,7 @@ import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { InputField } from "@coco/shared/components/InputField";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
-import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
@@ -80,164 +80,172 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 	);
 
 	return (
-		<FormColumns>
-			<InputField label="País" value={value.country} editable={false} error={undefined} />
-			<InputField
-				label="Código postal"
-				placeholder="5 dígitos: rellena estado, municipio y colonias"
-				value={value.postalCode}
-				onChangeText={changePostalCode}
-				keyboardType="number-pad"
-				maxLength={5}
-				error={errors.postalCode}
-				editable={editable}
-				{...keys.next(0)}
-			/>
-			{complete && !postal && (
-				<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-					No encontramos ese código postal. Revísalo o llena estado, municipio y colonia a mano.
-				</Text>
-			)}
-
-			<View style={styles.field}>
-				{label("Estado")}
-				<CustomDropdown
-					placeholder="Selecciona el estado"
-					options={STATE_OPTIONS}
-					value={value.state || null}
-					// Al cambiar de estado el municipio anterior ya no aplica.
-					onChange={(v) => editable && set({ state: v ?? "", municipality: "", zone: "" })}
-					colors={colors}
+		// La envoltura evita que el espaciado de la sección se sume a etiqueta y renglón de error de cada campo.
+		<View>
+			<FormColumns>
+				<InputField flush label="País" value={value.country} editable={false} error={undefined} />
+				<InputField
+					flush
+					label="Código postal"
+					placeholder="5 dígitos: rellena estado, municipio y colonias"
+					value={value.postalCode}
+					onChangeText={changePostalCode}
+					keyboardType="number-pad"
+					maxLength={5}
+					error={errors.postalCode}
+					editable={editable}
+					{...keys.next(0)}
 				/>
-				<FieldError flush message={errors.state} />
-			</View>
+				{complete && !postal && (
+					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+						No encontramos ese código postal. Revísalo o llena estado, municipio y colonia a mano.
+					</Text>
+				)}
 
-			<View style={styles.field}>
-				{label("Municipio")}
-				<CustomDropdown
-					placeholder={value.state ? "Selecciona el municipio" : "Primero elige el estado"}
-					options={toOptions(municipalitiesOf(value.state))}
-					value={value.municipality || null}
-					onChange={(v) =>
-						editable && value.state && set({ municipality: v ?? "", zone: matchZone(value.state, v ?? "", value.locality) })
-					}
-					colors={colors}
-				/>
-				<FieldError flush message={errors.municipality} />
-			</View>
-
-			{!singleColumn && <ColumnBreak />}
-			{postal && (
-				<View style={styles.field}>
-					{label("Colonia o localidad")}
+				<View>
+					{label("Estado")}
 					<CustomDropdown
-						placeholder="Selecciona la colonia"
-						options={[...toOptions(postal.localities), { label: "Otra (escribirla)", value: OTHER }]}
-						value={typeLocality ? OTHER : value.locality || null}
-						onChange={(v) => {
-							if (!editable) return;
-							setOtherLocality(v === OTHER);
-							const locality = v && v !== OTHER ? v : "";
-							// Colonia de la lista: su zona sale sola. «Otra»: se conserva la que ya había.
-							set({ locality, zone: locality ? matchZone(value.state, value.municipality, locality) : value.zone });
-						}}
+						placeholder="Selecciona el estado"
+						options={STATE_OPTIONS}
+						value={value.state || null}
+						// Al cambiar de estado el municipio anterior ya no aplica.
+						onChange={(v) => editable && set({ state: v ?? "", municipality: "", zone: "" })}
 						colors={colors}
 					/>
-					<FieldError flush message={typeLocality ? undefined : errors.locality} />
+					<FieldError flush message={errors.state} />
 				</View>
-			)}
-			{typeLocality && (
-				<InputField
-					label={postal ? "Nombre de la colonia" : "Colonia o localidad"}
-					placeholder="Ej. Centro"
-					value={value.locality}
-					// Si lo escrito es el nombre de una zona foránea (ej. «Coamiles») se asigna sola.
-					onChangeText={(locality) => set({ locality, zone: matchZone(value.state, value.municipality, locality) || value.zone })}
-					maxLength={40}
-					error={errors.locality}
-					editable={editable}
-					{...keys.next(1)}
-				/>
-			)}
-			{zones.length > 0 &&
-				(typeLocality ? (
-					<View style={styles.field}>
-						{label("Zona de entrega")}
+
+				<View>
+					{label("Municipio")}
+					<CustomDropdown
+						placeholder={value.state ? "Selecciona el municipio" : "Primero elige el estado"}
+						options={toOptions(municipalitiesOf(value.state))}
+						value={value.municipality || null}
+						onChange={(v) =>
+							editable && value.state && set({ municipality: v ?? "", zone: matchZone(value.state, v ?? "", value.locality) })
+						}
+						colors={colors}
+					/>
+					<FieldError flush message={errors.municipality} />
+				</View>
+
+				{!singleColumn && <ColumnBreak />}
+				{postal && (
+					<View>
+						{label("Colonia o localidad")}
 						<CustomDropdown
-							placeholder="Selecciona la zona"
-							options={[
-								{ label: value.municipality, value: BASE_ZONE },
-								...zones.map((z) => ({ label: z, value: z })),
-							]}
-							value={value.zone || BASE_ZONE}
-							onChange={(v) => editable && set({ zone: v && v !== BASE_ZONE ? v : "" })}
+							placeholder="Selecciona la colonia"
+							options={[...toOptions(postal.localities), { label: "Otra (escribirla)", value: OTHER }]}
+							value={typeLocality ? OTHER : value.locality || null}
+							onChange={(v) => {
+								if (!editable) return;
+								setOtherLocality(v === OTHER);
+								const locality = v && v !== OTHER ? v : "";
+								// Colonia de la lista: su zona sale sola. «Otra»: se conserva la que ya había.
+								set({ locality, zone: locality ? matchZone(value.state, value.municipality, locality) : value.zone });
+							}}
 							colors={colors}
 						/>
-						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-							Si estás fuera de la ciudad elige tu localidad: el costo y los repartidores disponibles son distintos.
-						</Text>
-						<FieldError flush message={errors.zone} />
+						<FieldError flush message={typeLocality ? undefined : errors.locality} />
 					</View>
-				) : (
-					!!value.zone && (
-						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
-							Zona de entrega: {value.zone} (fuera de la ciudad). El envío puede costar más y tener menos repartidores.
-						</Text>
-					)
-				))}
-			<InputField
-				label="Calle"
-				placeholder="Ej. Calle Nacional"
-				value={value.street}
-				onChangeText={(street) => set({ street })}
-				maxLength={60}
-				error={errors.street}
-				editable={editable}
-				{...keys.next(2)}
-			/>
-			<View style={styles.row}>
-				<View style={styles.half}>
+				)}
+				{typeLocality && (
 					<InputField
-						label="Núm. exterior"
-						placeholder="12 o S/N"
-						value={value.extNumber}
-						onChangeText={(extNumber) => set({ extNumber })}
-						maxLength={8}
-						error={errors.extNumber}
+						flush
+						label={postal ? "Nombre de la colonia" : "Colonia o localidad"}
+						placeholder="Ej. Centro"
+						value={value.locality}
+						// Si lo escrito es el nombre de una zona foránea (ej. «Coamiles») se asigna sola.
+						onChangeText={(locality) => set({ locality, zone: matchZone(value.state, value.municipality, locality) || value.zone })}
+						maxLength={40}
+						error={errors.locality}
 						editable={editable}
-						{...keys.next(3)}
+						{...keys.next(1)}
 					/>
+				)}
+				{zones.length > 0 &&
+					(typeLocality ? (
+						<View>
+							{label("Zona de entrega")}
+							<CustomDropdown
+								placeholder="Selecciona la zona"
+								options={[
+									{ label: value.municipality, value: BASE_ZONE },
+									...zones.map((z) => ({ label: z, value: z })),
+								]}
+								value={value.zone || BASE_ZONE}
+								onChange={(v) => editable && set({ zone: v && v !== BASE_ZONE ? v : "" })}
+								colors={colors}
+							/>
+							<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+								Si estás fuera de la ciudad elige tu localidad: el costo y los repartidores disponibles son distintos.
+							</Text>
+							<FieldError flush message={errors.zone} />
+						</View>
+					) : (
+						!!value.zone && (
+							<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
+								Zona de entrega: {value.zone} (fuera de la ciudad). El envío puede costar más y tener menos repartidores.
+							</Text>
+						)
+					))}
+				<InputField
+					flush
+					label="Calle"
+					placeholder="Ej. Calle Nacional"
+					value={value.street}
+					onChangeText={(street) => set({ street })}
+					maxLength={60}
+					error={errors.street}
+					editable={editable}
+					{...keys.next(2)}
+				/>
+				<View style={styles.row}>
+					<View style={styles.half}>
+						<InputField
+							flush
+							label="Núm. exterior"
+							placeholder="12 o S/N"
+							value={value.extNumber}
+							onChangeText={(extNumber) => set({ extNumber })}
+							maxLength={8}
+							error={errors.extNumber}
+							editable={editable}
+							{...keys.next(3)}
+						/>
+					</View>
+					<View style={styles.half}>
+						<InputField
+							flush
+							label="Núm. interior (opcional)"
+							value={value.intNumber}
+							error={undefined}
+							onChangeText={(intNumber) => set({ intNumber })}
+							maxLength={8}
+							editable={editable}
+							{...keys.next(4)}
+						/>
+					</View>
 				</View>
-				<View style={styles.half}>
-					<InputField
-						label="Núm. interior (opcional)"
-						value={value.intNumber}
-						error={undefined}
-						onChangeText={(intNumber) => set({ intNumber })}
-						maxLength={8}
-						editable={editable}
-						{...keys.next(4)}
-					/>
-				</View>
-			</View>
-			{!hideNotes && <InputField
-				label="Referencias (opcional)"
-				placeholder="Ej. Portón azul, frente a la tienda"
-				value={value.notes}
-				error={undefined}
-				onChangeText={(notes) => set({ notes })}
-				{...keys.field(5)} multiline
-				maxLength={100}
-				editable={editable}
-			/>}
-		</FormColumns>
+				{!hideNotes && <InputField
+					flush
+					label="Referencias (opcional)"
+					placeholder="Ej. Portón azul, frente a la tienda"
+					value={value.notes}
+					error={undefined}
+					onChangeText={(notes) => set({ notes })}
+					{...keys.field(5)} multiline
+					maxLength={100}
+					editable={editable}
+				/>}
+			</FormColumns>
+		</View>
 	);
 };
 
 const styles = StyleSheet.create({
-	field: { margin: 5 },
 	label: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginBottom: 6, marginTop: 10 },
-	hint: { fontSize: FontSize.sm, marginHorizontal: 5 },
-	row: { flexDirection: "row" },
+	hint: { fontSize: FontSize.sm },
+	row: { flexDirection: "row", gap: Spacing.sm },
 	half: { flex: 1 },
 });

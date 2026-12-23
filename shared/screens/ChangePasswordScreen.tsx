@@ -1,3 +1,4 @@
+import { PASSWORD_HINT, passwordProblem } from "@coco/shared/utils/password";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useState } from "react";
@@ -38,7 +39,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 	const handleSave = async () => {
 		const found: typeof errors = {};
 		if (!current) found.current = "Escribe tu contraseña actual";
-		if (password.length < 6) found.password = "Mínimo 6 caracteres";
+		if (passwordProblem(password)) found.password = passwordProblem(password)!;
 		if (password !== confirm) found.confirm = "Las contraseñas no coinciden";
 		setErrors(found);
 		if (!validation.report(found)) return;
@@ -72,8 +73,10 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 						Tu cuenta entra con Google o Apple y no tiene contraseña de Coco.
 					</Text>
 				) : (
-				<FormSection title="Contraseña" subtitle="Elige una contraseña nueva de al menos 6 caracteres.">
+				<FormSection title="Contraseña">
+				<View>
 				<InputField
+					flush
 					label="Contraseña actual"
 					value={current}
 					onChangeText={edit("current", setCurrent)}
@@ -85,7 +88,9 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					{...keys.next(0)}
 				/>
 				<InputField
+					flush
 					label="Nueva contraseña"
+					hint={PASSWORD_HINT}
 					value={password}
 					onChangeText={edit("password", setPassword)}
 					error={errors.password}
@@ -96,6 +101,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					{...keys.next(1)}
 				/>
 				<InputField
+					flush
 					label="Repite la contraseña"
 					value={confirm}
 					onChangeText={edit("confirm", setConfirm)}
@@ -106,6 +112,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					editable={!loading}
 					{...keys.last(2, handleSave, loading)}
 				/>
+				</View>
 				</FormSection>
 				)}
 			</View>

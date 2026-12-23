@@ -1,3 +1,4 @@
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { OptionRow } from "@coco/shared/components/OptionRow";
 import { Chip } from "@coco/shared/components/Chip";
@@ -13,7 +14,6 @@ import {
 	Keyboard,
 	ActivityIndicator,
 	Image,
-	ScrollView,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -242,7 +242,7 @@ export const ErrandScreen = () => {
 	return (
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Pedir un mandado" onBack={() => navigation.goBack()} />
-			<ScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.md }} keyboardShouldPersistTaps="handled">
+			<FormScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.md }} keyboardShouldPersistTaps="handled">
 				{/* En tablet ancha: el mandado a la izquierda; el dinero y el resumen a la derecha. */}
 				<FormColumns gap={Spacing.lg}>
 				{!hasPhone && (
@@ -487,7 +487,7 @@ export const ErrandScreen = () => {
 					</Text>
 				</FormSection>
 				</FormColumns>
-			</ScrollView>
+			</FormScrollView>
 
 			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 				<PrimaryButton title="Pedir mandado" style={styles.submit} loading={submitting} onPress={submit} />

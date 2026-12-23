@@ -10,7 +10,7 @@ import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 import { countOf } from "@coco/shared/utils/plural";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useEffect, useState } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
@@ -533,12 +533,11 @@ export const ProductForm = () => {
 				}
 			/>
 
-			<KeyboardAwareScrollView
+			<FormScrollView
 				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				extraScrollHeight={Spacing.md}
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
@@ -857,7 +856,7 @@ export const ProductForm = () => {
 				</FormBlock>
 
 				</FormColumns>
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 
 			<StickyFooter notice={validation.notice}
 				style={[

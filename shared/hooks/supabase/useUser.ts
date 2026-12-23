@@ -245,6 +245,7 @@ export const useUser = () => {
 		if (error) throw error;
 		await unregisterPushToken(supabase);
 		await supabase.auth.signOut();
+		useAppStore.getState().clearCart();
 		setActiveBusiness(null);
 		setUser(null);
 	};

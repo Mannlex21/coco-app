@@ -8,7 +8,6 @@ import {
 	ActivityIndicator,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
 import {
@@ -17,7 +16,7 @@ import {
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
-import { EmptyState, ScreenHeader } from "@coco/shared/components";
+import { EmptyState, FloatingSaveButton, ScreenHeader, useSaveButtonClearance } from "@coco/shared/components";
 import { formatSchedule } from "@coco/shared/utils/weeklySchedule";
 import { useDriverActions } from "@/hooks/useDriverActions";
 import {
@@ -28,7 +27,7 @@ import {
 
 export const BusinessesScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
+	const saveClearance = useSaveButtonClearance();
 	const { showDialog } = useDialog();
 	const links = useDriverStore((state) => state.links);
 	const loaded = useDriverStore((state) => state.loaded);
@@ -92,7 +91,7 @@ export const BusinessesScreen = ({ navigation }: any) => {
 			<ScrollView
 				contentContainerStyle={[
 					styles.content,
-					{ paddingBottom: insets.bottom + Spacing.xl },
+					{ paddingBottom: saveClearance },
 				]}
 			>
 				{!loaded && <ActivityIndicator color={colors.driverBg} />}
@@ -102,7 +101,7 @@ export const BusinessesScreen = ({ navigation }: any) => {
 						isFiltering={false}
 						colors={colors}
 						title="Aún no trabajas con ningún negocio"
-						description="Genera tu código en Perfil → Mi código y dáselo al dueño. Mientras tanto puedes tomar ofertas como repartidor independiente."
+						description="Toca «Mi código», genéralo y dáselo al dueño. Mientras tanto puedes tomar ofertas como repartidor independiente."
 					/>
 				)}
 
@@ -251,6 +250,7 @@ export const BusinessesScreen = ({ navigation }: any) => {
 					</>
 				)}
 			</ScrollView>
+			<FloatingSaveButton title="Mi código" onPress={() => navigation.navigate("MyCode")} />
 		</View>
 	);
 };

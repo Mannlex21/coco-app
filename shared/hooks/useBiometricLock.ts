@@ -137,7 +137,12 @@ export const useBiometricAvailable = (): boolean | null => {
  * para que el siguiente acceso sea únicamente con la huella; sin ella, cierra la sesión en todos lados como siempre.
  */
 export const signOutKeepingBiometric = async (supabase: SupabaseClient) => {
-	const user = useAppStore.getState().user;
+	const { user, appRole } = useAppStore.getState();
+	// Sin sesión en el teléfono no puede atender ofertas: el repartidor queda fuera de línea (aún con sesión, por RLS).
+	if (user && appRole === "driver") {
+		const { error } = await supabase.from("driver_availability").update({ is_online: false }).eq("driver_id", user.id);
+		if (error) console.error("No se pudo poner fuera de línea:", error);
+	}
 	const { enabledFor } = useBiometricStore.getState();
 	if (user && enabledFor === user.id) {
 		const { data } = await supabase.auth.getSession();

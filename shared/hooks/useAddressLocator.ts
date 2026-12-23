@@ -18,7 +18,7 @@ export interface AddressLocator {
 }
 
 /**
- * Localizador de direcciones: lo provee la app que usa la ubicación del teléfono (hoy solo el cliente). Sin proveedor,
+ * Localizador de direcciones: lo provee la app que usa la ubicación del teléfono (cliente, repartidor y negocio). Sin proveedor,
  * el formulario de dirección no ofrece rellenar con la ubicación.
  */
 export const AddressLocatorContext = createContext<AddressLocator | null>(null);

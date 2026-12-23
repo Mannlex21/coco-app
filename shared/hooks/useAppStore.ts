@@ -112,6 +112,8 @@ export interface AppState {
 	activeBusiness: Business | null;
 	setActiveBusiness: (business: Business | null) => void;
 	cart: CartItem[];
+	/** Cuenta a la que pertenecen los carritos guardados. */
+	cartOwnerId: string | null;
 	cartBusinessId: string | null;
 	/** Nota para el negocio, a nivel pedido (no por producto). */
 	cartNote: string;
@@ -170,7 +172,13 @@ export const useAppStore = create<AppState>()(
 		(set, get) => ({
 			user: null,
 			isLoadingAuth: true,
-			setUser: (user) => set({ user }),
+			setUser: (user) => {
+				// El carrito es de una cuenta: si entra otra (por cualquier camino de salida), no lo hereda.
+				const owner = get().cartOwnerId;
+				if (user && owner && owner !== user.id) get().clearCart();
+				set(user ? { user, cartOwnerId: user.id } : { user });
+			},
+			cartOwnerId: null,
 			setLoadingAuth: (isLoadingAuth) => set({ isLoadingAuth }),
 			appRole: null,
 			setAppRole: (appRole) => set({ appRole }),
@@ -296,6 +304,7 @@ export const useAppStore = create<AppState>()(
 			},
 			storage: createJSONStorage(() => secureStorage),
 			partialize: (state) => ({
+				cartOwnerId: state.cartOwnerId,
 				cart: state.cart,
 				cartBusinessId: state.cartBusinessId,
 				cartNote: state.cartNote,

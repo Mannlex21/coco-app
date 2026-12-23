@@ -7,7 +7,7 @@ import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { isValidGeo } from "@coco/shared/utils/maps";
 import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 import { useMemo, useState } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import {
 	View,
 	StyleSheet,
@@ -421,11 +421,10 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				fontSizeTitle={FontSize.xl}
 			/>
 
-			<KeyboardAwareScrollView
+			<FormScrollView
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				extraScrollHeight={16}
+				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
@@ -516,7 +515,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					</View>
 				)}
 
-				<InputField
+				<InputField flush
 					label="Nombre comercial"
 					maxLength={80}
 					placeholder="Ej. Tacos El Pastor"
@@ -528,7 +527,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					{...keys.next(0)}
 				/>
 
-				<InputField
+				<InputField flush
 					label="¿Qué vendes? (Breve reseña)"
 					maxLength={500}
 					placeholder="Ej. Antojitos mexicanos y aguas frescas"
@@ -541,7 +540,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					showLabel={true}
 				/>
 
-				<InputField
+				<InputField flush
 					label="Teléfono"
 					placeholder="323 123 4567"
 					value={form.phone}
@@ -724,7 +723,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						/>
 						{ownPricing ? (
 							<>
-								<InputField money
+								<InputField money flush
 									label="Costo de envío en tu zona (MXN)"
 									placeholder="0.00"
 									value={form.deliveryCost}
@@ -768,7 +767,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						</View>
 						{freeOn && (
 							<>
-								<InputField money
+								<InputField money flush
 									label="Subtotal mínimo para envío gratis (MXN, 0 = siempre)"
 									placeholder="200"
 									value={freeMin}
@@ -818,7 +817,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				{hasProducts && (
 				<View style={[styles.section, { borderColor }]}>
 				<FormSection title="Pedidos" />
-				<InputField money
+				<InputField money flush
 					label="Pedido mínimo (MXN, 0 = sin mínimo)"
 					placeholder="0"
 					value={form.minOrder}
@@ -831,7 +830,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					{...keys.next(5)}
 				/>
 
-				<InputField
+				<InputField flush
 					label="Tiempo de preparación (minutos)"
 					placeholder="20"
 					value={form.prepTimeMinutes}
@@ -849,7 +848,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				)}
 
 				</FormColumns>
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 			<ActionBar
 				notice={validation.notice}
 				primary={{ title: "Guardar Cambios", onPress: handleSave, loading }}
@@ -883,7 +882,7 @@ const styles = StyleSheet.create({
 		marginVertical: 5,
 	},
 	// Bloque encerrado con título: separa temas distintos para que un texto de ayuda no parezca del campo de abajo.
-	section: { marginTop: Spacing.lg, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.lg, gap: Spacing.sm },
+	section: { marginTop: Spacing.lg, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.lg, gap: Spacing.xs },
 	sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	// Ayuda de un campo: pegada a él, más chica y con aire.
 	hint: { fontSize: FontSize.sm, lineHeight: 19, marginTop: 6 },

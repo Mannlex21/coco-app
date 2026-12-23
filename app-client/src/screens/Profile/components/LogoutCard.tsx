@@ -16,7 +16,6 @@ import {
 } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
-import { isActiveOrder } from "@/utils/orderUi";
 import { useClientStore } from "@/hooks/useClientStore";
 import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
@@ -28,15 +27,6 @@ export const LogoutCard = () => {
 	const setUser = useAppStore((state) => state.setUser);
 
 	const handleLogout = () => {
-		// Regla del sistema: el cliente no cierra sesión con un pedido en curso.
-		if (useOrderStore.getState().orders.some(isActiveOrder)) {
-			return showDialog({
-				title: "Tienes un pedido en curso",
-				message: "Espera a que termine o se cancele antes de cerrar sesión.",
-				intent: "warning",
-			});
-		}
-
 		showDialog({
 			title: "Cerrar Sesión",
 			message: "¿Estás seguro de que quieres salir de tu cuenta?",

@@ -1,3 +1,4 @@
+import { PASSWORD_HINT, passwordProblem } from "@coco/shared/utils/password";
 import { InputField } from "@coco/shared/components/InputField";
 import { BottomNotice } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
@@ -46,7 +47,7 @@ export const RegisterScreen = ({
 		if (cleanEmail === "") found.email = "Escribe tu correo electrónico.";
 		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) found.email = "Revisa el formato del correo (ej. nombre@correo.com).";
 		if (password === "") found.password = "Escribe una contraseña.";
-		else if (password.length < 6) found.password = "La contraseña debe tener al menos 6 caracteres.";
+		else if (passwordProblem(password)) found.password = passwordProblem(password)!;
 		setErrors(found);
 		validation.report(found);
 		if (found.email || found.password) {
@@ -139,11 +140,11 @@ export const RegisterScreen = ({
 						maxLength={254}
 						{...keys.next(0)}
 						flush
-						containerStyle={{ marginBottom: Spacing.sm }}
 						error={errors.email}
 					/>
 					<InputField
-						placeholder="Contraseña (6+ caracteres)"
+						placeholder="Contraseña"
+						hint={PASSWORD_HINT}
 						value={password}
 						onChangeText={(v) => {
 							setPassword(v);
@@ -152,7 +153,6 @@ export const RegisterScreen = ({
 						maxLength={72}
 						{...keys.last(1, handleRegister, loading)}
 						flush
-						containerStyle={{ marginBottom: Spacing.sm }}
 						secureTextEntry
 						error={errors.password}
 					/>

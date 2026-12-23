@@ -272,8 +272,8 @@ Cada cuenta es completamente independiente entre sí (diferente perfil, diferent
 No existe un "cambio de rol" dentro de una app. Si una persona quiere usar otro rol, descarga la app correspondiente y se registra con el mismo número. Son cuentas separadas.
 
 **Restricción para cerrar sesión:**
+- El cliente cierra sesión sin restricción, aunque tenga pedidos o citas en curso (23-Dic-2026).
 - No se puede cerrar sesión si hay una sesión activa con pendientes:
-  - Cliente: pedido activo en curso
   - Negocio: pedido aceptado sin repartidor asignado o en preparación
   - Repartidor: entrega activa en curso
 
@@ -773,9 +773,9 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 
 > Estado: **escrita y con typecheck limpio, sin probar en dispositivo.** Migraciones `2300` a `2700` aplicadas en producción y tipos regenerados. Antes de probarla hay que crear la app Android en Firebase (`google-services.json`), ejecutar `eas init` (falta `extra.eas.projectId`) y compilar un build de desarrollo (nuevas librerías nativas: `expo-notifications`, `expo-image-picker`, `expo-dev-client`, `expo-device`).
 
-**Pestañas:** *Inicio* (En línea, modo independiente, invitaciones pendientes, entrega en curso, ofertas, estadísticas hoy/semana/mes), *Pedidos* (Ofertas / En curso / Historial; detalle con negocio, cliente, productos, cobro en efectivo, "Cómo llegar" y teléfonos) y *Perfil* (Mi código, Mis negocios e invitaciones, preferencias, notificaciones, legal, soporte, cambiar contraseña, eliminar cuenta, cerrar sesión). El login incluye "¿Olvidaste tu contraseña?" (código de 6 dígitos, igual que `app-business`).
+**Pestañas:** *Inicio* (En línea, modo independiente, invitaciones pendientes, entrega en curso, ofertas, estadísticas hoy/semana/mes), *Pedidos* (Ofertas / En curso / Historial; detalle con negocio, cliente, productos, cobro en efectivo, "Cómo llegar" y teléfonos) y *Perfil* (Mis negocios y mi código, preferencias, notificaciones, legal, soporte, cambiar contraseña, eliminar cuenta, cerrar sesión). El login incluye "¿Olvidaste tu contraseña?" (código de 6 dígitos, igual que `app-business`).
 
-**Reglas en la app:** no se cierra sesión con una entrega en curso (y al salir se pone fuera de línea); no se sale de un negocio con un pedido suyo en curso; los datos del cliente solo se ven al aceptar o cuando el pedido ya es del repartidor.
+**Reglas en la app:** no se cierra sesión con una entrega en curso; al salir por cualquier camino queda fuera de línea; sin nombre y teléfono no puede ponerse En línea (la base lo impide, migración `19000`); no se sale de un negocio con un pedido suyo en curso; los datos del cliente solo se ven al aceptar o cuando el pedido ya es del repartidor.
 
 | Pieza | Dónde |
 |---|---|
@@ -1167,3 +1167,14 @@ Las push pasan por el servicio de Expo (`send-push` → `exp.host`). Hace falta 
 - Capturas de iPhone de 6.9", descripción, categoría, clasificación por edad, URL de soporte y cuestionario de privacidad.
 - **Cuenta de prueba para el revisor:** el revisor probablemente esté fuera de la zona de servicio. La cuenta debe tener una dirección dentro de la zona y negocios visibles, y las notas de revisión deben explicarlo.
 - Probar en TestFlight: Sign in with Apple, eliminar cuenta (la app debe desaparecer de Ajustes → Apple ID → Iniciar sesión con Apple), mapa, fotos, push y, en repartidor, ubicación con la app minimizada.
+
+## Ajustes del 23-Dic-2026 (migraciones `18900`, `19000` y `19100`, aplicadas en app-coco; apps sin probar en teléfono)
+
+- **Recorrido real (`18900`):** la copia del recorrido al entregar tomaba mal las muestras; se corrigió y se reconstruyeron las de pedidos entregados. El historial ya no dibuja la línea recta planeada.
+- **Zonas por defecto (`18900`):** la dirección predeterminada del repartidor crea su cobertura inicial; en negocio, la pantalla de cobertura propone la zona propia.
+- **Zonas sin tarifa (`18900`):** el cliente ve un aviso y, al tocar «Hacer Pedido», `report_unpriced_zone` avisa a los administradores (una vez por pareja cada 24 h), que deciden si ponen precio.
+- **En línea con contacto (`19000`):** el repartidor necesita nombre y teléfono de 10 dígitos.
+- **Eliminar cuenta de repartidor (`19100`):** borrar un vehículo ya usado en un pedido entregado ya no se rechaza.
+- **Sesión y cuenta:** el cliente puede cerrar sesión con pedidos o citas activos; el carrito se borra al eliminar la cuenta o al entrar otro usuario; contraseña nueva de 8 o más con mayúscula, minúscula y número (falta poner la misma regla en Supabase Auth).
+- **Formularios y teclado:** `FormScrollView` en lugar de la librería de scroll; Android en modo `resize`; campos más compactos.
+- **Direcciones y «Mi código»:** el negocio tiene autocompletado por ubicación; «Mi código» está dentro de «Mis negocios y mi código».

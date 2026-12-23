@@ -4915,6 +4915,10 @@ export type Database = {
         Args: { p_kind: string; p_note?: string; p_order_id: string }
         Returns: undefined
       }
+      report_unpriced_zone: {
+        Args: { p_business: string; p_address_id: string }
+        Returns: boolean
+      }
       request_admin_access: {
         Args: Record<PropertyKey, never>
         Returns: string

@@ -1,9 +1,10 @@
 import { BottomNotice } from "@coco/shared/components/StickyFooter";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
-import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { StyleSheet, TouchableOpacity } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -41,8 +42,8 @@ export const VehicleOnboardingScreen = ({ save, onSkip }: Props) => {
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<KeyboardAwareScrollView
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<FormScrollView
 				contentContainerStyle={[
 					styles.content,
 					{
@@ -82,8 +83,8 @@ export const VehicleOnboardingScreen = ({ save, onSkip }: Props) => {
 						Lo haré después
 					</Text>
 				</TouchableOpacity>
-			</KeyboardAwareScrollView>
-		</View>
+			</FormScrollView>
+		</SoftKeyboardAvoidingView>
 	);
 };
 
