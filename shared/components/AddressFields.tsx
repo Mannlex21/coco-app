@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
+import { FieldError } from "@coco/shared/components/FieldError";
 import { InputField } from "@coco/shared/components/InputField";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
@@ -80,7 +81,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 
 	return (
 		<FormColumns>
-			<InputField label="País" value={value.country} editable={false} />
+			<InputField label="País" value={value.country} editable={false} error={undefined} />
 			<InputField
 				label="Código postal"
 				placeholder="5 dígitos: rellena estado, municipio y colonias"
@@ -108,7 +109,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 					onChange={(v) => editable && set({ state: v ?? "", municipality: "", zone: "" })}
 					colors={colors}
 				/>
-				{!!errors.state && <Text style={[styles.error, { color: colors.error }]}>{errors.state}</Text>}
+				<FieldError flush message={errors.state} />
 			</View>
 
 			<View style={styles.field}>
@@ -122,7 +123,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 					}
 					colors={colors}
 				/>
-				{!!errors.municipality && <Text style={[styles.error, { color: colors.error }]}>{errors.municipality}</Text>}
+				<FieldError flush message={errors.municipality} />
 			</View>
 
 			{!singleColumn && <ColumnBreak />}
@@ -142,7 +143,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 						}}
 						colors={colors}
 					/>
-					{!typeLocality && !!errors.locality && <Text style={[styles.error, { color: colors.error }]}>{errors.locality}</Text>}
+					<FieldError flush message={typeLocality ? undefined : errors.locality} />
 				</View>
 			)}
 			{typeLocality && (
@@ -175,7 +176,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 						<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>
 							Si estás fuera de la ciudad elige tu localidad: el costo y los repartidores disponibles son distintos.
 						</Text>
-						{!!errors.zone && <Text style={[styles.error, { color: colors.error }]}>{errors.zone}</Text>}
+						<FieldError flush message={errors.zone} />
 					</View>
 				) : (
 					!!value.zone && (
@@ -211,6 +212,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 					<InputField
 						label="Núm. interior (opcional)"
 						value={value.intNumber}
+						error={undefined}
 						onChangeText={(intNumber) => set({ intNumber })}
 						maxLength={8}
 						editable={editable}
@@ -222,6 +224,7 @@ export const AddressFields = ({ value, onChange, editable = true, singleColumn =
 				label="Referencias (opcional)"
 				placeholder="Ej. Portón azul, frente a la tienda"
 				value={value.notes}
+				error={undefined}
 				onChangeText={(notes) => set({ notes })}
 				{...keys.field(5)} multiline
 				maxLength={100}
@@ -237,5 +240,4 @@ const styles = StyleSheet.create({
 	hint: { fontSize: FontSize.sm, marginHorizontal: 5 },
 	row: { flexDirection: "row" },
 	half: { flex: 1 },
-	error: { fontSize: FontSize.sm, marginTop: 4, marginLeft: 4 },
 });
