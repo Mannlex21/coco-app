@@ -66,7 +66,12 @@
             "./assets/sounds/offer.wav",
             "./assets/sounds/repartidor_1_sube.wav",
             "./assets/sounds/repartidor_2_alerta.wav",
-            "./assets/sounds/repartidor_3_sirena.wav"
+            "./assets/sounds/repartidor_3_sirena.wav",
+            "./assets/sounds/repartidor_4_claxon.wav",
+            "./assets/sounds/repartidor_5_bici.wav",
+            "./assets/sounds/repartidor_6_radar.wav",
+            "./assets/sounds/repartidor_7_trompeta.wav",
+            "./assets/sounds/repartidor_8_pulso.wav"
           ]
         }
       ],

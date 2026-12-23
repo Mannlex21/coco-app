@@ -11,11 +11,21 @@ export const TONES = {
 		{ id: "negocio_1_timbre", label: "Timbre" },
 		{ id: "negocio_2_campanitas", label: "Campanitas" },
 		{ id: "negocio_3_mostrador", label: "Mostrador" },
+		{ id: "negocio_4_recepcion", label: "Recepción" },
+		{ id: "negocio_5_marimba", label: "Marimba" },
+		{ id: "negocio_6_caja", label: "Caja registradora" },
+		{ id: "negocio_7_burbujas", label: "Burbujas" },
+		{ id: "negocio_8_arpa", label: "Arpa" },
 	],
 	driver: [
 		{ id: "repartidor_1_sube", label: "Sube" },
 		{ id: "repartidor_2_alerta", label: "Alerta" },
 		{ id: "repartidor_3_sirena", label: "Sirena" },
+		{ id: "repartidor_4_claxon", label: "Claxon" },
+		{ id: "repartidor_5_bici", label: "Bicicleta" },
+		{ id: "repartidor_6_radar", label: "Radar" },
+		{ id: "repartidor_7_trompeta", label: "Trompeta" },
+		{ id: "repartidor_8_pulso", label: "Pulso" },
 	],
 };
 

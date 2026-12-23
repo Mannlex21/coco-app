@@ -55,7 +55,12 @@
 					"sounds": [
 						"./assets/sounds/negocio_1_timbre.wav",
 						"./assets/sounds/negocio_2_campanitas.wav",
-						"./assets/sounds/negocio_3_mostrador.wav"
+						"./assets/sounds/negocio_3_mostrador.wav",
+						"./assets/sounds/negocio_4_recepcion.wav",
+						"./assets/sounds/negocio_5_marimba.wav",
+						"./assets/sounds/negocio_6_caja.wav",
+						"./assets/sounds/negocio_7_burbujas.wav",
+						"./assets/sounds/negocio_8_arpa.wav"
 					]
 				}
 			],

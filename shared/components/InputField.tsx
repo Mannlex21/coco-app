@@ -111,8 +111,10 @@ export const InputField = memo(
 		// El campo de porcentaje filtra a número válido (dígitos y un punto) antes de pasarlo al padre.
 		const handleChangeText = percent ? (text: string) => onChangeText?.(decimalInput(text, 3, 2)) : onChangeText;
 
+		// Sin aplanar: así el marco no se mueve respecto a su padre y, al cambiar de color con el foco,
+		// iOS no lo salta a su posición final mientras el formulario aún sube con el teclado.
 		return (
-			<View style={[!flush && styles.container, containerStyle]}>
+			<View collapsable={false} style={[!flush && styles.container, containerStyle]}>
 				{showLabel && !!label && (
 					<Text style={[styles.label, { color: colors.textSecondaryLight }]}>{label}</Text>
 				)}
