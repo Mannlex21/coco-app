@@ -16,6 +16,7 @@ export const COCO_LOADER_O_PHASE_MS = 350 + 1100;
 
 /** Si pasa más que esto sin ningún loader en pantalla, la siguiente espera empieza una vuelta nueva. */
 const GAP_MS = 600;
+const LATE_MS = 150;
 
 let anchor = 0;
 let lastSeen = 0;
@@ -46,9 +47,10 @@ export const loaderPhaseMs = () => (Date.now() - anchor) % COCO_LOADER_CYCLE_MS;
 export const msToLoaderCycleEnd = () => {
 	if (!waiting()) return 0;
 	const elapsed = Date.now() - anchor;
-	return elapsed < COCO_LOADER_CYCLE_MS
-		? COCO_LOADER_CYCLE_MS - elapsed
-		: (COCO_LOADER_CYCLE_MS - (elapsed % COCO_LOADER_CYCLE_MS)) % COCO_LOADER_CYCLE_MS;
+	if (elapsed < COCO_LOADER_CYCLE_MS) return COCO_LOADER_CYCLE_MS - elapsed;
+	const into = elapsed % COCO_LOADER_CYCLE_MS;
+	// Recién cerrada una vuelta (el temporizador de la espera siempre llega unos ms tarde): no se empieza otra.
+	return into < LATE_MS ? 0 : COCO_LOADER_CYCLE_MS - into;
 };
 
 /**

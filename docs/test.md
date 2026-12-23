@@ -1485,3 +1485,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Cliente: cerrar sesión con cita activa; pedido a una zona sin tarifa (aviso al cliente y al admin).
 - [ ] Historial: el mapa muestra el recorrido real.
 - [ ] Negocio: autocompletado por ubicación en direcciones. Repartidor: «Mi código» desde Mis negocios.
+- [ ] iOS, negocio: editar la información y guardar muestra «Cambios guardados» y la pantalla sigue respondiendo (scroll, edición, atrás); igual al registrar un negocio nuevo y con «Cambiaron los precios» en el checkout del cliente.

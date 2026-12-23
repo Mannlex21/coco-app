@@ -13,6 +13,8 @@ export interface Presence {
 	mounted: boolean;
 	/** Ya salió de React pero iOS aún no confirma que quitó su ventana. */
 	dismissing: boolean;
+	/** Velo de carga: se va a cerrar solo y nada puede presentarse encima, así que los demás esperan a que se quite. */
+	blocking?: boolean;
 }
 
 const presences = new Map<symbol, Presence>();
@@ -27,10 +29,10 @@ export const forget = (id: symbol) => {
 	notify();
 };
 
-/** Hay otro modal cerrándose (o este mismo, si se reabre antes de que iOS lo suelte). */
+/** Hay otro modal cerrándose o un velo de carga puesto (o este mismo, si se reabre antes de que iOS lo suelte). */
 export const closingElsewhere = (me: symbol) =>
 	Platform.OS === "ios" &&
-	[...presences].some(([id, p]) => (id === me ? p.dismissing : !p.visible && (p.mounted || p.dismissing)));
+	[...presences].some(([id, p]) => (id === me ? p.dismissing : (!p.visible || p.blocking) && (p.mounted || p.dismissing)));
 
 /** Corre `retry` cuando termine de cerrarse algún modal; devuelve cómo dejar de esperar. */
 export const waitForClosing = (retry: () => void) => {
