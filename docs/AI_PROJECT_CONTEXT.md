@@ -181,7 +181,7 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 | Formularios | Estado local `useState` + validación manual | React Hook Form, Zod |
 | Imágenes | `expo-image-picker`, `expo-image-manipulator`, `expo-file-system` (business) | |
 | Listas drag | `react-native-draggable-flatlist` (business) | |
-| Teclado | `react-native-keyboard-aware-scroll-view` (business) | |
+| Teclado | `shared/components/FormScrollView` + `SoftKeyboardAvoidingView` | |
 | Animación | `react-native-reanimated` 4 (business) | |
 | SVG | `react-native-svg` 15.15.3 | |
 | Env | `react-native-dotenv` → módulo `@env` | `expo-constants` extra, `react-native-config` |
@@ -272,7 +272,7 @@ Tabs internas de **Catálogo** (estado local, no React Navigation): `secciones` 
 Tabs **Inicio**, **Mandados** (`app-client/src/screens/Home/ErrandsScreen.tsx`), **Pedidos** (botón redondo; En curso / Historial, con globo de pedidos activos) y **Perfil**. Inicio: una sola lista (sin botones de modo) con encabezado fijo: dirección (`AddressSheet`, tabla `user_addresses`), avisos (campana con bandeja), buscador, filtros —incluidos «Con citas» y «A domicilio» (envío o servicio en casa del cliente)— y categorías/giros del admin (`useCatalogs`). Tiendas con 6 productos o menos: tarjetas grandes y sin barra de categorías (automático). **Buscador (20-Dic, migración `17500`)**: busca por nombre del negocio, giro, producto, servicio o sección, sin distinguir acentos (`client_search`, hasta 3 nombres por negocio; la tarjeta muestra «Tiene: …»). Inicio, la tienda y el carrito se vuelven a consultar solos cada 30 s, al volver a la pantalla y al volver a la app (`useAutoRefresh` en `app-client/src/hooks/useBusinessDirectory.ts`); jalar para actualizar en la tienda también refresca si está abierto. Root stack: `BusinessDetail` (catálogo por secciones según `is_on_shift`; cabecera con búsqueda, Me gusta y menú), `BusinessInfo`, `Cart`, `Checkout`, `Errand`, `OrderDetail`, `Notifications` (bandeja), `NotificationPrefs` y las pantallas compartidas (UserSetup, Legal, DeleteAccount, ChangePassword). Acento = `clientBg` / `clientLight`.
 
 - **Datos:** `useBusinessDirectory`/`useBusinessById`, `useBusinessCatalog` (una consulta anidada secciones → productos → modificadores), `useClientSync` (carga + Realtime de `orders`/`order_items` del cliente, en `useOrderStore`) y `useClientActions` (crear pedido, reservar cita, cancelar, reportar, calificar, PIN). `useClientStore` guarda nombre/teléfono/zona del negocio y del repartidor de cada pedido.
-- **Carrito** (`useAppStore`): un solo negocio; dos carritos independientes, de productos («Ver carrito») y de servicios («Agendar»), para negocios que venden ambos; cada línea (`lineId`) lleva imagen, extras y `maxPerOrder`; la **nota es del pedido** (`cartNote`), no por producto. El carrito flota como píldora "Ver carrito" solo en Inicio y Pedidos (`CartBar`); en la tienda el pie lleva cantidad y total arriba y el botón «Ver carrito» sin montos. Cambiar de negocio pide confirmación y lo vacía. Se vacía junto con los pedidos al cerrar sesión, que se bloquea con un pedido en curso.
+- **Carrito** (`useAppStore`): un solo negocio; dos carritos independientes, de productos («Ver carrito») y de servicios («Agendar»), para negocios que venden ambos; cada línea (`lineId`) lleva imagen, extras y `maxPerOrder`; la **nota es del pedido** (`cartNote`), no por producto. El carrito flota como píldora "Ver carrito" solo en Inicio y Pedidos (`CartBar`); en la tienda el pie lleva cantidad y total arriba y el botón «Ver carrito» sin montos. Cambiar de negocio pide confirmación y lo vacía. Se vacía junto con los pedidos al cerrar sesión (el cliente puede salir con pedidos o citas en curso), al eliminar la cuenta y si entra una cuenta distinta (`cartOwnerId`).
 - **Reglas aplicadas en la app (la base las vuelve a validar):** negocio abierto para pedir productos; pedido mínimo; formas de entrega según `fulfillmentModes`; límite por pedido; productos pausados o agotados; teléfono obligatorio; dirección solo con envío o cita a domicilio; las citas se piden solo con `book_service` (fecha con `ServiceSlotPicker` y la duración de los servicios); datos bancarios del apartado.
 - **Me gusta:** tabla `business_favorites` (RLS propia), `useFavorites` con cambio optimista.
 - **Bandeja:** `user_notifications` se llena desde `send_push` (respeta preferencias, 60 días de retención) y `useInbox` la sigue con Realtime.
@@ -638,8 +638,8 @@ Al implementar auth nueva, no mezclar Firebase y Supabase en el mismo flujo de s
 - Colores **siempre** de `useTheme()`, no hex sueltos (salvo sombras `#000` y algunos leftovers en driver).
 - Espaciado y tipo: `Spacing.*`, `FontSize.*`, `FontWeight.*`, `BorderRadius.*`, `Shadow.*`.
 - Tab bar height: constante `LAYOUT.TAB_BAR_HEIGHT` (70) + insets iOS; Android usa altura 90 en navigator.
-- Formularios largos: `KeyboardAwareScrollView` + `LAYOUT.KEYBOARD_EXTRA_SCROLL`.
-- **Teclado con barra fija abajo (21-Dic-2026):** la pantalla va dentro de `SoftKeyboardAvoidingView`. En Android sube la barra `alto de pantalla (Dimensions "screen") − borde del teclado − lo que la ventana ya se encogió − margen inferior` (`useWindowDimensions` no cuenta las barras del sistema, no sirve de borde). Ese `KeyboardAwareScrollView` **no** lleva `enableOnAndroid`: con él la librería suma otro relleno del alto del teclado y queda un hueco bajo el último campo.
+- Formularios: `shared/components/FormScrollView` dentro de `SoftKeyboardAvoidingView` (no usar `react-native-keyboard-aware-scroll-view`: en iOS daba dos saltos y al cerrar el teclado regresaba al inicio). Android va en `softwareKeyboardLayoutMode: resize`, nunca `pan` (subía la ventana además de la barra).
+- **Teclado con barra fija abajo (21-Dic-2026):** la pantalla va dentro de `SoftKeyboardAvoidingView`. En Android sube la barra `alto de pantalla (Dimensions "screen") − borde del teclado − lo que la ventana ya se encogió − margen inferior` (`useWindowDimensions` no cuenta las barras del sistema, no sirve de borde).
 - Teclado Enter en formularios (4 apps): usar `shared/hooks/useFormKeys.ts` (`next(i)` siguiente campo, `last(i, action, busy)` acción del botón principal, `last(i)` solo cierra el teclado, `field(i)` para multilínea). `FormModal` de app-admin envía con Enter, también montos. Formularios nuevos deben usar el hook.
 - Listados: búsqueda + pull-to-refresh + empty states (`EmptyState`) + skeletons (`Skeleton`) + FAB (`FloatingButton`).
 - Visualización catálogo: `list` | `grid` (`VisualizationPicker`).
@@ -746,7 +746,7 @@ Etapa 3 (completa), probada en local y aplicada en remoto (migraciones `12700_ap
 
 Pedido Modo 1: pending → accepted → assigned → in_transit → delivered. Pago MVP: efectivo al repartidor.  
 Modo 2 mandaditos: Fase 2.  
-No cerrar sesión con pedido/entrega activa (regla de producto; no enforce en código).
+El repartidor no cierra sesión con una entrega en curso; el cliente y el negocio no tienen restricción.
 
 ### 7.8 Qué NO hacer al contribuir
 

@@ -1,3 +1,4 @@
+import { PASSWORD_HINT, passwordProblem } from "@coco/shared/utils/password";
 import { InputField } from "@coco/shared/components/InputField";
 import { BottomNotice } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
@@ -54,7 +55,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 			? { email: !email.trim() && "Escribe tu correo electrónico" }
 			: {
 					code: code.trim().length < 6 && "Escribe el código del correo",
-					password: password.length < 6 && "Mínimo 6 caracteres",
+					password: passwordProblem(password),
 				},
 	);
 
@@ -140,7 +141,6 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 								keyboardType="email-address"
 								{...keys.last(0, sendCode, loading)}
 								flush
-								containerStyle={{ marginBottom: Spacing.sm }}
 								error={errorOf("email")}
 							/>
 						</View>
@@ -154,17 +154,16 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 								maxLength={8}
 								{...keys.next(0)}
 								flush
-								containerStyle={{ marginBottom: Spacing.sm }}
 								error={errorOf("code")}
 							/>
 							<InputField
 								placeholder="Contraseña nueva"
+								hint={PASSWORD_HINT}
 								value={password}
 								onChangeText={setPassword}
 								autoCapitalize="none"
 								{...keys.last(1, resetPassword, loading)}
 								flush
-								containerStyle={{ marginBottom: Spacing.sm }}
 								secureTextEntry
 								error={errorOf("password")}
 							/>

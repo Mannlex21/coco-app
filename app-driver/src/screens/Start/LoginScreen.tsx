@@ -136,7 +136,6 @@ export const LoginScreen: React.FC<LoginProps> = ({
 						maxLength={254}
 						{...keys.next(0)}
 						flush
-						containerStyle={{ marginBottom: Spacing.sm }}
 						error={errors.email}
 					/>
 					<InputField
@@ -149,11 +148,16 @@ export const LoginScreen: React.FC<LoginProps> = ({
 						maxLength={72}
 						{...keys.last(1, handleLogin, loading)}
 						flush
-						containerStyle={{ marginBottom: Spacing.sm }}
 						secureTextEntry
 						error={errors.password}
 					/>
 
+					<BottomNotice notice={validation.notice} />
+					<PrimaryButton
+						title="Iniciar sesión"
+						onPress={handleLogin}
+						loading={loading}
+					/>
 					<TouchableOpacity
 						style={styles.forgotBtn}
 						onPress={onForgotPassword}
@@ -167,13 +171,6 @@ export const LoginScreen: React.FC<LoginProps> = ({
 							¿Olvidaste tu contraseña?
 						</Text>
 					</TouchableOpacity>
-
-					<BottomNotice notice={validation.notice} />
-					<PrimaryButton
-						title="Iniciar sesión"
-						onPress={handleLogin}
-						loading={loading}
-					/>
 
 					<View style={styles.dividerContainer}>
 						<View
@@ -232,7 +229,7 @@ const styles = StyleSheet.create({
 	},
 	line: { flex: 1, height: StyleSheet.hairlineWidth },
 	dividerText: { paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
-	forgotBtn: { alignSelf: "flex-end", paddingVertical: Spacing.sm },
+	forgotBtn: { alignSelf: "center", paddingVertical: Spacing.sm },
 	link: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	registerBtn: { marginTop: Spacing.xl, alignItems: "center" },
 });

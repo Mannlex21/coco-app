@@ -1,9 +1,10 @@
+import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { BottomNotice } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useEffect, useState } from "react";
 import {
 	View,
-	ScrollView,
 	StyleSheet,
 	ActivityIndicator,
 } from "react-native";
@@ -104,13 +105,13 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 	);
 
 	return (
-		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
 				title="Eliminar cuenta"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
-			<ScrollView
+			<FormScrollView
 				contentContainerStyle={[
 					styles.content,
 					{ paddingBottom: insets.bottom + Spacing.lg },
@@ -226,8 +227,8 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 						)}
 					</>
 				)}
-			</ScrollView>
-		</View>
+			</FormScrollView>
+		</SoftKeyboardAvoidingView>
 	);
 };
 

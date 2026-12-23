@@ -21,14 +21,8 @@ export const TeamCard = () => {
 
 	const rows = [
 		{
-			icon: "key-outline" as const,
-			label: "Mi código",
-			route: "MyCode",
-			badge: 0,
-		},
-		{
 			icon: "storefront-outline" as const,
-			label: "Mis negocios e invitaciones",
+			label: "Mis negocios y mi código",
 			route: "Businesses",
 			badge: invitations,
 		},

@@ -1,7 +1,7 @@
 import { SelectionMark } from "@coco/shared/components/OptionRow";
 import { countOf } from "@coco/shared/utils/plural";
 import { useState, useEffect } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
@@ -82,7 +82,7 @@ export const ModifierGroupPicker = () => {
 					<ActivityIndicator size="large" color={colors.businessBg} />
 				</View>
 			) : (
-				<KeyboardAwareScrollView
+				<FormScrollView
 					style={{ flex: 1 }}
 					contentContainerStyle={styles.scrollContent}
 					keyboardShouldPersistTaps="handled"
@@ -146,7 +146,7 @@ export const ModifierGroupPicker = () => {
 							</Text>
 						)}
 					</View>
-				</KeyboardAwareScrollView>
+				</FormScrollView>
 			)}
 
 			<View

@@ -272,8 +272,8 @@ Cada cuenta es completamente independiente entre sí (diferente perfil, diferent
 No existe un "cambio de rol" dentro de una app. Si una persona quiere usar otro rol, descarga la app correspondiente y se registra con el mismo número. Son cuentas separadas.
 
 **Restricción para cerrar sesión:**
+- El cliente cierra sesión sin restricción, aunque tenga pedidos o citas en curso (23-Dic-2026).
 - No se puede cerrar sesión si hay una sesión activa con pendientes:
-  - Cliente: pedido activo en curso
   - Negocio: pedido aceptado sin repartidor asignado o en preparación
   - Repartidor: entrega activa en curso
 
@@ -773,9 +773,9 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 
 > Estado: **escrita y con typecheck limpio, sin probar en dispositivo.** Migraciones `2300` a `2700` aplicadas en producción y tipos regenerados. Antes de probarla hay que crear la app Android en Firebase (`google-services.json`), ejecutar `eas init` (falta `extra.eas.projectId`) y compilar un build de desarrollo (nuevas librerías nativas: `expo-notifications`, `expo-image-picker`, `expo-dev-client`, `expo-device`).
 
-**Pestañas:** *Inicio* (En línea, modo independiente, invitaciones pendientes, entrega en curso, ofertas, estadísticas hoy/semana/mes), *Pedidos* (Ofertas / En curso / Historial; detalle con negocio, cliente, productos, cobro en efectivo, "Cómo llegar" y teléfonos) y *Perfil* (Mi código, Mis negocios e invitaciones, preferencias, notificaciones, legal, soporte, cambiar contraseña, eliminar cuenta, cerrar sesión). El login incluye "¿Olvidaste tu contraseña?" (código de 6 dígitos, igual que `app-business`).
+**Pestañas:** *Inicio* (En línea, modo independiente, invitaciones pendientes, entrega en curso, ofertas, estadísticas hoy/semana/mes), *Pedidos* (Ofertas / En curso / Historial; detalle con negocio, cliente, productos, cobro en efectivo, "Cómo llegar" y teléfonos) y *Perfil* (Mis negocios y mi código, preferencias, notificaciones, legal, soporte, cambiar contraseña, eliminar cuenta, cerrar sesión). El login incluye "¿Olvidaste tu contraseña?" (código de 6 dígitos, igual que `app-business`).
 
-**Reglas en la app:** no se cierra sesión con una entrega en curso (y al salir se pone fuera de línea); no se sale de un negocio con un pedido suyo en curso; los datos del cliente solo se ven al aceptar o cuando el pedido ya es del repartidor.
+**Reglas en la app:** no se cierra sesión con una entrega en curso; al salir por cualquier camino queda fuera de línea; sin nombre y teléfono no puede ponerse En línea (la base lo impide, migración `19000`); no se sale de un negocio con un pedido suyo en curso; los datos del cliente solo se ven al aceptar o cuando el pedido ya es del repartidor.
 
 | Pieza | Dónde |
 |---|---|
@@ -1167,3 +1167,60 @@ Las push pasan por el servicio de Expo (`send-push` → `exp.host`). Hace falta 
 - Capturas de iPhone de 6.9", descripción, categoría, clasificación por edad, URL de soporte y cuestionario de privacidad.
 - **Cuenta de prueba para el revisor:** el revisor probablemente esté fuera de la zona de servicio. La cuenta debe tener una dirección dentro de la zona y negocios visibles, y las notas de revisión deben explicarlo.
 - Probar en TestFlight: Sign in with Apple, eliminar cuenta (la app debe desaparecer de Ajustes → Apple ID → Iniciar sesión con Apple), mapa, fotos, push y, en repartidor, ubicación con la app minimizada.
+
+## Rubros regulados: farmacias y alcohol (decidido 23-Dic-2026)
+
+**Farmacias: se podrán registrar.** Hoy **no se venden** alcohol ni medicamentos con receta o controlados (decidido 23-Dic); **se prevé venderlos a futuro** (ver abajo).
+
+### Reglas para farmacias
+
+- Antes de aprobarla, el administrador pide el **aviso de funcionamiento ante COFEPRIS** y guarda copia.
+- Solo venta libre y cuidado personal. **No** se publican medicamentos con receta ni controlados, tabaco ni cannabis.
+- La prohibición está en los términos de cliente y negocio (`shared/screens/legalTexts.ts`) y la app ya no sugiere «Receta médica» como archivo. **No hay bloqueo automático**: productos y mandados se revisan a mano.
+
+### Respuesta a la revisión de Apple (punto 6, guía 2.1)
+
+```
+6. Regulated industry: Coco Pedidos is a marketplace and does not sell or dispense medicines itself. Pharmacies are independent local businesses, reviewed and approved by our administrators before appearing in the app, and are responsible for holding the licenses required in Mexico. Alcoholic beverages, prescription-only and controlled medicines, tobacco and cannabis may not be listed. Only over-the-counter and personal care products are allowed.
+```
+
+Riesgo: Apple puede pedir documentos o exigir que publique una empresa y no una persona (guía 5.1.1).
+
+### A futuro: medicamentos con receta (no activo)
+
+Antes de permitirlo (información de fuentes no oficiales: confirmar con un gestor sanitario):
+
+- Cada farmacia con aviso de funcionamiento o licencia sanitaria y responsable sanitario.
+- Receta: ya se puede exigir como archivo del producto, pero la farmacia debe revisar la original al entregar y registrarla o retenerla cuando corresponda (antibióticos).
+- Controlados (psicotrópicos): se recomienda dejarlos fuera.
+- Apple: publicar probablemente con cuenta de empresa (guía 5.1.1). Google Play: declaración de apps de salud y revisar su política de farmacias.
+- Cambiar los términos (`legalTexts.ts`), el aviso de privacidad (las recetas son datos de salud) y la declaración a la revisión.
+- En la app: hoy no hay validación de receta ni permiso por farmacia; habría que construirlo (como el de alcohol).
+
+### Alcohol (base lista, apagado)
+
+La migración `19200` deja en la base el permiso por negocio (`businesses.alcohol_allowed`, apagado), la marca del producto (`products.is_alcohol`), `orders.has_alcohol` y la declaración de mayoría de edad. Ninguna app lo usa.
+
+Para activarlo: las pantallas están en la rama local `feat/alcohol-apps`; además, cambiar los términos, confirmar licencia y horarios municipales, subir la clasificación por edad en ambas tiendas y avisar a la revisión de Apple.
+
+## Revisión de Apple: Coco Pedidos 1.0 (23-Dic-2026)
+
+Rechazada por **guía 2.1 (falta información)**, sin fallas señaladas. Para reenviar:
+
+1. Build de cliente con reportar y bloquear reseñas (la 7 no los tenía; usar la 11 o posterior).
+2. Video en un iPhone: abrir la app, registro, acceso, pedido, reportar y bloquear una reseña (de otra cuenta) y eliminar una cuenta desechable.
+3. Mismo texto en inglés en **App Review Information → Notes** y en **Reply to App Review** (ahí va el video): video, propósito y público, acceso con la cuenta de prueba, servicios externos (Supabase, Apple, Google, Mapbox, OSRM, Expo/APNs, Mercado Pago), diferencias por región (ninguna; opera en México), rubro regulado (punto 6, abajo) y compras dentro de la app (ninguna).
+4. La contraseña de la cuenta de prueba no se guarda en el repositorio: está en App Store Connect.
+
+Recomendado: limitar la disponibilidad a México (Pricing and Availability).
+
+## Ajustes del 23-Dic-2026 (migraciones `18900`, `19000` y `19100`, aplicadas en app-coco; apps sin probar en teléfono)
+
+- **Recorrido real (`18900`):** la copia del recorrido al entregar tomaba mal las muestras; se corrigió y se reconstruyeron las de pedidos entregados. El historial ya no dibuja la línea recta planeada.
+- **Zonas por defecto (`18900`):** la dirección predeterminada del repartidor crea su cobertura inicial; en negocio, la pantalla de cobertura propone la zona propia.
+- **Zonas sin tarifa (`18900`):** el cliente ve un aviso y, al tocar «Hacer Pedido», `report_unpriced_zone` avisa a los administradores (una vez por pareja cada 24 h), que deciden si ponen precio.
+- **En línea con contacto (`19000`):** el repartidor necesita nombre y teléfono de 10 dígitos.
+- **Eliminar cuenta de repartidor (`19100`):** borrar un vehículo ya usado en un pedido entregado ya no se rechaza.
+- **Sesión y cuenta:** el cliente puede cerrar sesión con pedidos o citas activos; el carrito se borra al eliminar la cuenta o al entrar otro usuario; contraseña nueva de 8 o más con mayúscula, minúscula y número (falta poner la misma regla en Supabase Auth).
+- **Formularios y teclado:** `FormScrollView` en lugar de la librería de scroll; Android en modo `resize`; campos más compactos.
+- **Direcciones y «Mi código»:** el negocio tiene autocompletado por ubicación; «Mi código» está dentro de «Mis negocios y mi código».

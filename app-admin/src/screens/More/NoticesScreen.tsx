@@ -14,6 +14,7 @@ const NOTICES: { type: AdminNotice; title: string; subtitle: string }[] = [
 	{ type: "admin_receipt", title: "Comprobantes de pago", subtitle: "Pagos por transferencia por revisar" },
 	{ type: "admin_report", title: "Reportes en disputa", subtitle: "Espera de mandados y carga de fletes" },
 	{ type: "admin_access", title: "Acceso de administrador", subtitle: "Cuentas que piden entrar a esta app" },
+	{ type: "admin_zone_fee", title: "Zonas sin tarifa", subtitle: "Un cliente intentó pedir donde falta precio de envío" },
 ];
 
 export const NoticesScreen = ({ navigation }: any) => {

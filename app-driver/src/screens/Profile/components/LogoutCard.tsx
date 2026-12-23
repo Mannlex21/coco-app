@@ -16,7 +16,6 @@ import {
 } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
-import { useDriverActions } from "@/hooks/useDriverActions";
 import { isActive, useDriverStore } from "@/hooks/useDriverStore";
 import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
@@ -25,7 +24,6 @@ export const LogoutCard = () => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const setUser = useAppStore((state) => state.setUser);
-	const { setOnline } = useDriverActions();
 
 	const handleLogout = () => {
 		// Regla del sistema: no se cierra sesión con una entrega en curso.
@@ -46,8 +44,6 @@ export const LogoutCard = () => {
 			onConfirm: () => {
 				(async () => {
 					try {
-						// Sin sesión no se puede aceptar nada: se deja de ofrecerle pedidos.
-						await setOnline(false).catch(() => null);
 						await unregisterPushToken(supabase);
 						const { error } = await signOutKeepingBiometric(supabase);
 						if (error) throw error;

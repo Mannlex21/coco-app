@@ -1,9 +1,10 @@
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { SingleSelectField } from "@coco/shared/components/SingleSelectField";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, BackHandler, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, BackHandler, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { Text } from "@coco/shared/components/Typography";
@@ -185,6 +186,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const labelChoice = (
 		<>
 			<SingleSelectField
+				flush
 				label="Etiqueta"
 				options={PRESETS.map((p) => ({ value: p, label: p, icon: PRESET_ICONS[p] }))}
 				value={preset}
@@ -194,6 +196,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 			/>
 			{preset === "Otra" && (
 				<InputField
+					flush
 					label="Nombre"
 					value={customName}
 					onChangeText={(v) => {
@@ -252,7 +255,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1 }}>
-			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+			<FormScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 				{details ? (
 					<>
 						<FormSection title="Ubicación en el mapa">
@@ -261,6 +264,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 						</FormSection>
 						<FormSection title="Detalles de entrega">
 							<SingleSelectField
+								flush
 								label="Tipo de lugar"
 								placeholder="Opcional"
 								options={PLACE_TYPES.map(([value, label]) => ({ value, label }))}
@@ -270,6 +274,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 								error={null}
 							/>
 							<InputField
+								flush
 								label="Instrucciones para el repartidor (opcional)"
 								placeholder="Ej. Portón azul, tocar el timbre"
 								value={parts.notes}
@@ -298,7 +303,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 						</FormSection>
 					</>
 				)}
-			</ScrollView>
+			</FormScrollView>
 			{footer(
 				details ? (
 					<>
@@ -335,11 +340,11 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 };
 
 const styles = StyleSheet.create({
-	content: { padding: Spacing.md },
+	content: { padding: Spacing.md, gap: Spacing.sm },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
 	footerRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
 	locate: { width: 48, minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	save: { flex: 1, width: "auto", maxWidth: 420 },
-	address: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold, lineHeight: 24, marginHorizontal: 5, marginTop: Spacing.md, marginBottom: Spacing.sm },
+	address: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold, lineHeight: 24, marginTop: Spacing.md, marginBottom: Spacing.sm },
 	// Igual que las etiquetas de los campos (InputField).
 });

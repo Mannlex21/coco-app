@@ -14,6 +14,8 @@ import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider, ToastProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
+import { AddressLocatorContext } from "@coco/shared/hooks/useAddressLocator";
+import { useExpoAddressLocator } from "@coco/shared/hooks/useExpoAddressLocator";
 import { AddressMapContext } from "@coco/shared/hooks/useAddressMap";
 import { PinField } from "@coco/shared/components/LocationPinPicker";
 import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
@@ -25,6 +27,7 @@ function AppContent() {
 	const { isDark } = useTheme();
 	const [isRegistering, setIsRegistering] = useState(false);
 	const fontsReady = useAppFonts();
+	const addressLocator = useExpoAddressLocator();
 
 	const currentColors = Colors[themeMode];
 	const headerBgColor = currentColors.surfaceLight;
@@ -77,6 +80,7 @@ function AppContent() {
 					<ContextMenuProvider>
 						<DialogProvider>
 						<ToastProvider>
+							<AddressLocatorContext.Provider value={addressLocator}>
 							<AddressMapContext.Provider value={PinField}>
 							<KeyboardRoot>
 								<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme}>
@@ -91,6 +95,7 @@ function AppContent() {
 								</NavigationContainer>
 							</KeyboardRoot>
 							</AddressMapContext.Provider>
+							</AddressLocatorContext.Provider>
 						</ToastProvider>
 						</DialogProvider>
 					</ContextMenuProvider>

@@ -4,7 +4,8 @@ import { Animated, Easing, Keyboard, Platform, StyleSheet, TextInput, View } fro
 /** Aire entre el campo y el teclado. */
 const MARGIN = 16;
 
-const RevealContext = createContext<() => void>(() => {});
+/** Cómo mostrar el campo recién enfocado. Lo provee la raíz y, dentro de un formulario, su `FormScrollView`. */
+export const RevealInputContext = createContext<() => void>(() => {});
 
 /** Pantallas montadas dentro de `SoftKeyboardAvoidingView`: esas ya suben su barra de abajo sobre el teclado por su cuenta. */
 let handledScreens = 0;
@@ -21,19 +22,14 @@ export const markKeyboardHandled = () => {
 };
 
 /** Pide subir la pantalla si el campo enfocado quedó bajo el teclado (lo llama cada campo al enfocarse). */
-export const useRevealFocusedInput = () => useContext(RevealContext);
+export const useRevealFocusedInput = () => useContext(RevealInputContext);
 
 /**
- * Raíz de la app: en iOS sube toda la pantalla lo justo para que el campo enfocado quede sobre el teclado, como hace
- * Android con `adjustPan`. iOS no mueve nada solo, así que un campo bajo el teclado (sobre todo en pantallas sin scroll)
- * quedaba oculto. Va una vez, alrededor de la navegación; en Android no hace nada.
+ * Raíz de la app: sube toda la pantalla lo justo para que el campo enfocado quede sobre el teclado, en las pantallas que no
+ * usan `SoftKeyboardAvoidingView` (acceso, registro…). Ni iOS ni Android (en `resize` de borde a borde) mueven nada solos.
+ * Va una vez, alrededor de la navegación.
  */
 export const KeyboardRoot = ({ children }: { children: ReactNode }) => {
-	if (Platform.OS !== "ios") return <>{children}</>;
-	return <IosKeyboardRoot>{children}</IosKeyboardRoot>;
-};
-
-const IosKeyboardRoot = ({ children }: { children: ReactNode }) => {
 	const outer = useRef<ComponentRef<typeof View>>(null);
 	const inner = useRef<ComponentRef<typeof View>>(null);
 	const pan = useRef(new Animated.Value(0)).current;
@@ -56,7 +52,7 @@ const IosKeyboardRoot = ({ children }: { children: ReactNode }) => {
 		input.measureLayout(
 			content,
 			(_x, y, _width, height) =>
-				outer.current?.measureInWindow((_ox, top) => {
+				outer.current?.measure((_ox, _oy, _w, _h, _px, top) => {
 					const need = y + height + top + MARGIN - shown.top;
 					// Sin pasar de lo que tapa el teclado (se vería el fondo) ni sacar el campo por arriba.
 					moveTo(Math.max(0, Math.min(need, shown.covers, y)));
@@ -71,9 +67,9 @@ const IosKeyboardRoot = ({ children }: { children: ReactNode }) => {
 			keyboard.current = { top: screenY, covers: height };
 			reveal();
 		});
-		const hide = Keyboard.addListener("keyboardWillHide", ({ duration }) => {
+		const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", (e) => {
 			keyboard.current = null;
-			moveTo(0, duration || 220);
+			moveTo(0, e?.duration || 220);
 		});
 		return () => {
 			show.remove();
@@ -82,13 +78,13 @@ const IosKeyboardRoot = ({ children }: { children: ReactNode }) => {
 	}, [moveTo, reveal]);
 
 	return (
-		<RevealContext.Provider value={reveal}>
+		<RevealInputContext.Provider value={reveal}>
 			<View ref={outer} style={styles.fill}>
 				<Animated.View ref={inner} collapsable={false} style={[styles.fill, { transform: [{ translateY: pan }] }]}>
 					{children}
 				</Animated.View>
 			</View>
-		</RevealContext.Provider>
+		</RevealInputContext.Provider>
 	);
 };
 

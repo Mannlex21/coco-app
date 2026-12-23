@@ -23,19 +23,21 @@ interface Props {
 	onChange: (value: string) => void;
 	disabled?: boolean;
 	error?: string | null;
+	/** Sin el margen exterior, cuando la pantalla ya separa. */
+	flush?: boolean;
 }
 
 /**
  * Selector único: muestra lo elegido y, al tocarlo, abre una hoja desde abajo con la lista. Elegir una opción la aplica y
  * cierra la hoja (sin «Listo»). Es la pareja de `MultiSelectField`; sustituye a las filas de chips cuando solo cabe una.
  */
-export const SingleSelectField = ({ label, title, placeholder = "Selecciona una opción", options, value, onChange, disabled, error }: Props) => {
+export const SingleSelectField = ({ label, title, placeholder = "Selecciona una opción", options, value, onChange, disabled, error, flush }: Props) => {
 	const { colors } = useTheme();
 	const [open, setOpen] = useState(false);
 	const chosen = options.find((o) => o.value === value);
 
 	return (
-		<View style={styles.field}>
+		<View style={!flush && styles.field}>
 			<SelectField
 				label={label}
 				value={chosen?.label}

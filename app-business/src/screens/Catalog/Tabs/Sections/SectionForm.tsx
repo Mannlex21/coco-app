@@ -6,7 +6,7 @@ import { useToast } from "@coco/shared/providers/ToastContext";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { useState, useEffect } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -208,12 +208,11 @@ export const SectionForm = () => {
 				fontSizeTitle={FontSize.xl}
 			/>
 
-			<KeyboardAwareScrollView
+			<FormScrollView
 				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
@@ -335,7 +334,7 @@ export const SectionForm = () => {
 				</FormBlock>
 
 				</FormColumns>
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 
 			<StickyFooter notice={validation.notice}
 				style={[

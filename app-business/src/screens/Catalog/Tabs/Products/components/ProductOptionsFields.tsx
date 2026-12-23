@@ -20,7 +20,7 @@ interface Props {
 const DEFAULT_STEP = { piece: "1", kg: "0.25", m: "0.5", l: "1" } as const;
 const MAX_TIERS = 3;
 const MAX_EXTRA_PHOTOS = 4;
-const ATTACHMENT_IDEAS = ["Receta médica", "Diseño", "Foto", "Documento a imprimir"];
+const ATTACHMENT_IDEAS = ["Diseño", "Foto", "Documento a imprimir"];
 const decimal = (t: string) => decimalInput(t);
 const integer = (t: string) => t.replace(/\D/g, "");
 
@@ -110,7 +110,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 				<>
 					<InputField
 						label="¿Qué le pides?"
-						placeholder="Ej. Receta médica"
+						placeholder="Ej. Diseño"
 						value={value.attachmentLabel}
 						onChangeText={(t) => set({ attachmentLabel: t })}
 						maxLength={60}

@@ -13,9 +13,8 @@ type Props = Pick<ViewProps, "style" | "children">;
  *
  * - iOS: al salir el teclado se MIDE cuánto tapa este contenedor y se sube solo eso (descontando el margen de abajo, que las
  *   barras ya rellenan y el teclado cubre).
- * - Android: se MIDE cuánto tapa el teclado el borde inferior de este contenedor y se sube solo eso. Según el modo (app
- *   compilada con `pan`, Expo Go que encoge la ventana por su cuenta, tablet con teclado físico) la ventana ya cede parte o
- *   nada del teclado; con un relleno fijo la barra subía de más o quedaba medio tapada.
+ * - Android: se sube lo que tapa el teclado, menos lo que la ventana ya se haya encogido (la app va en `resize`, sin
+ *   `pan`; según el teléfono o Expo Go la ventana cede una parte o nada).
  */
 export const SoftKeyboardAvoidingView = (props: Props) =>
 	Platform.OS === "ios" ? <IosAvoiding {...props} /> : <AndroidAvoiding {...props} />;
@@ -59,6 +58,9 @@ const AndroidAvoiding = ({ style, children }: Props) => {
 	const { height: windowHeight } = useWindowDimensions();
 	/** Alto de la ventana sin teclado: si con teclado baja, la ventana se encogió y ya cedió esa parte. */
 	const baseHeight = useRef(windowHeight);
+	// La raíz no debe subir también la pantalla: la barra de abajo subiría dos veces.
+	useEffect(() => markKeyboardHandled(), []);
+
 	/** Dónde empieza el teclado en pantalla (null: no hay teclado en pantalla). */
 	const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
 

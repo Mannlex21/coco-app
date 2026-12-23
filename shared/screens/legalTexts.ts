@@ -9,7 +9,7 @@ interface LegalDoc {
 export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 	terms: {
 		title: "Términos y Condiciones",
-		updated: "16 de diciembre de 2026",
+		updated: "23 de diciembre de 2026",
 		sections: [
 			{
 				heading: "1. Qué es Coco",
@@ -21,7 +21,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "3. Negocios",
-				body: "El negocio es responsable de la exactitud de su catálogo, precios, horarios, tiempos de preparación y disponibilidad, de la calidad y legalidad de lo que vende, de las garantías que ofrezca y de cumplir los pedidos que acepta. Coco puede suspender negocios que incumplan estas reglas o reciban reportes graves.",
+				body: "El negocio es responsable de la exactitud de su catálogo, precios, horarios, tiempos de preparación y disponibilidad, de la calidad y legalidad de lo que vende, de las garantías que ofrezca y de cumplir los pedidos que acepta. Debe contar con los permisos que exija su giro; las farmacias, con su aviso de funcionamiento ante COFEPRIS. Está prohibido ofrecer o pedir en Coco, incluso por mandado, bebidas alcohólicas, medicamentos que requieran receta o controlados, tabaco, cannabis y cualquier sustancia ilegal. Coco puede suspender negocios que incumplan estas reglas o reciban reportes graves.",
 			},
 			{
 				heading: "4. Pedidos y repartidores",
@@ -43,7 +43,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 	},
 	privacy: {
 		title: "Política de Privacidad",
-		updated: "19 de diciembre de 2026",
+		updated: "23 de diciembre de 2026",
 		sections: [
 			{
 				heading: "1. Qué datos recopilamos",
@@ -67,7 +67,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 			},
 			{
 				heading: "6. Seguridad y conservación",
-				body: "Protegemos tus datos con acceso restringido por cuenta y conexiones cifradas. Los archivos o recetas que adjuntes a un pedido solo los ven tú y ese negocio, y se borran 7 días después de que el pedido se cierra. Los conservamos mientras tengas una cuenta activa.",
+				body: "Protegemos tus datos con acceso restringido por cuenta y conexiones cifradas. Los archivos que adjuntes a un pedido solo los ven tú y ese negocio, y se borran 7 días después de que el pedido se cierra. Los conservamos mientras tengas una cuenta activa.",
 			},
 			{
 				heading: "7. Cambios",

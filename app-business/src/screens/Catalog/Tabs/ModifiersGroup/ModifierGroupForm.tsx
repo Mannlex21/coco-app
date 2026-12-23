@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	ActivityIndicator,
@@ -222,12 +222,11 @@ export const ModifierGroupForm = () => {
 				onBack={() => navigation.goBack()}
 			/>
 
-			<KeyboardAwareScrollView
+			<FormScrollView
 				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				extraScrollHeight={16}
+				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
@@ -346,7 +345,7 @@ export const ModifierGroupForm = () => {
 				</FormBlock>
 
 				</FormColumns>
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 
 			<StickyFooter notice={validation.notice}
 				style={[

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RefreshControl, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { ScreenHeader } from "@coco/shared/components";
 import { BillingPanel } from "@coco/shared/components/BillingPanel";
 import { LedgerList } from "@coco/shared/components/LedgerList";
@@ -23,7 +23,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader title="Saldo y movimientos" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
-			<KeyboardAwareScrollView
+			<FormScrollView
 				refreshControl={
 					<RefreshControl
 						refreshing={false}
@@ -56,7 +56,7 @@ export const PaymentSettingsScreen = ({ navigation }: any) => {
 						refreshKey={refreshKey + payments}
 					/>
 				)}
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 		</View>
 	);
 };

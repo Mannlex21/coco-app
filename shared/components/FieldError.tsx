@@ -7,10 +7,10 @@ import { FontSize } from "@coco/shared/config/theme";
  * Mensaje de validación bajo un campo (§7.5). Su renglón queda reservado aunque no haya error.
  * Por defecto se sube hacia un campo con margen inferior (inicio de sesión); `flush` para el resto.
  */
-export const FieldError = ({ message, flush }: { message?: string | null; flush?: boolean }) => {
+export const FieldError = ({ message, flush, muted }: { message?: string | null; flush?: boolean; /** Texto de ayuda, no error. */ muted?: boolean }) => {
 	const { colors } = useTheme();
 	return (
-		<Text style={[styles.text, flush ? styles.flush : styles.pulled, { color: colors.error }]} accessibilityLiveRegion="polite">
+		<Text style={[styles.text, flush ? styles.flush : styles.pulled, { color: muted ? colors.textSecondaryLight : colors.error }]} accessibilityLiveRegion="polite">
 			{message || " "}
 		</Text>
 	);

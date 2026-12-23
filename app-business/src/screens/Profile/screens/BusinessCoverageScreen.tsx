@@ -2,7 +2,7 @@ import { useNotice } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
@@ -163,7 +163,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 			{loading ? (
 				<ActivityIndicator style={{ marginTop: Spacing.xl }} color={colors.businessBg} />
 			) : (
-				<KeyboardAwareScrollView
+				<FormScrollView
 					contentContainerStyle={[styles.content, { paddingBottom: saveClearance }]}
 					keyboardShouldPersistTaps="handled"
 					showsVerticalScrollIndicator={false}
@@ -255,7 +255,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 							</View>
 						);
 					})}
-				</KeyboardAwareScrollView>
+				</FormScrollView>
 			)}
 			{!loading && <FloatingSaveButton notice={notice} title="Agregar zonas" onPress={() => setAdding(true)} />}
 			<AddZonesSheet
@@ -265,7 +265,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 				saving={saving}
 				existing={[...(ownKey ? [ownKey] : []), ...rows.map((r) => r.key)]}
 				// La primera vez vienen el estado y municipio del negocio; una vez que ya agregó zonas, los selectores arrancan vacíos.
-				initial={rows.length === 0 && ownKey ? [ownKey] : []}
+				initial={rows.every((r) => r.key === ownKey) && ownKey ? [ownKey] : []}
 				renderExtra={(picked) =>
 					ownMode ? (
 						<InputField money

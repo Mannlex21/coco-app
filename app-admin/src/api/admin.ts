@@ -769,7 +769,7 @@ export const endPromotion = (id: string) => call<void>("app_admin_end_promotion"
 
 // ---------------------------------------------------------------- mis avisos
 
-export type AdminNotice = "admin_approval" | "admin_receipt" | "admin_report" | "admin_access";
+export type AdminNotice = "admin_approval" | "admin_receipt" | "admin_report" | "admin_access" | "admin_zone_fee";
 
 /** Solo trae los que se han tocado; el que falta está encendido. */
 export const getNoticePrefs = () => call<Partial<Record<AdminNotice, boolean>>>("app_admin_notice_prefs");

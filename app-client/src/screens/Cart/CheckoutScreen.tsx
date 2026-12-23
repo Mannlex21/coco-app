@@ -1,3 +1,4 @@
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { SelectField } from "@coco/shared/components/SelectField";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
@@ -9,7 +10,6 @@ import {
 	Keyboard,
 	Linking,
 	ActivityIndicator,
-	ScrollView,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -243,9 +243,26 @@ export const CheckoutScreen = () => {
 		}
 	};
 
+	/** Sin envío a la zona: se explica y, si falta la tarifa de Coco, la base avisa al administrador. */
+	const warnUnavailableZone = async () => {
+		const { data: reported, error } = await supabase.rpc("report_unpriced_zone", { p_business: business.id, p_address_id: addressId! });
+		if (error) console.error("No se pudo avisar de la zona sin tarifa:", error);
+		showDialog({
+			title: "Aún no llegamos a tu zona",
+			message: reported
+				? "Todavía no tenemos precio de envío para tu dirección. Ya avisamos a Coco para que lo revise; mientras tanto puedes usar otra dirección."
+				: "Este negocio no tiene envío a tu dirección. Puedes usar otra dirección o elegir otro negocio.",
+			intent: "info",
+		});
+	};
+
 	const submit = async () => {
 		if (blocker) {
 			form.notice.show(blocker.startsWith("Calculando") ? "info" : "error", blocker);
+			return;
+		}
+		if (quoted && quote?.unavailable) {
+			void warnUnavailableZone();
 			return;
 		}
 		if (!validate() || !fulfillment) return;
@@ -320,7 +337,7 @@ export const CheckoutScreen = () => {
 		<View style={styles.flex}>
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
-			<ScrollView ref={form.scrollRef} contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg }} keyboardShouldPersistTaps="handled">
+			<FormScrollView ref={form.scrollRef} contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg }} keyboardShouldPersistTaps="handled">
 				<Block>
 					<CartBusinessCard business={business} isService={isService} />
 				</Block>
@@ -513,7 +530,7 @@ export const CheckoutScreen = () => {
 						)}
 					</Block>
 				</View>
-			</ScrollView>
+			</FormScrollView>
 
 			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 				<PrimaryButton title={fulfillment === "service" ? "Solicitar cita" : paymentMethod === "card" ? "Pagar y hacer pedido" : "Hacer pedido"} loading={submitting || discarding} onPress={submit} />

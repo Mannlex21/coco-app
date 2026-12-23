@@ -6,7 +6,7 @@ import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useState, useEffect } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -92,12 +92,11 @@ export const VariantForm = () => {
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
-			<KeyboardAwareScrollView
+			<FormScrollView
 				ref={validation.scrollRef as any}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
 				keyboardShouldPersistTaps="handled"
-				extraScrollHeight={16}
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
@@ -169,7 +168,7 @@ export const VariantForm = () => {
 				</FormBlock>
 
 				</FormColumns>
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 
 			<StickyFooter notice={validation.notice}
 				style={[

@@ -3,7 +3,7 @@ import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAv
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import React, { useState } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import {
 	View,
 	StyleSheet,
@@ -117,11 +117,10 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 				fontSizeTitle={FontSize.xl}
 			/>
 
-			<KeyboardAwareScrollView
+			<FormScrollView
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				extraScrollHeight={16}
+				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
 				<ToggleField
@@ -207,7 +206,7 @@ export const BusinessScheduleScreen = ({ route, navigation }: any) => {
 					})}
 				</View>
 				<FieldError flush message={errorOf("hours")} />
-			</KeyboardAwareScrollView>
+			</FormScrollView>
 			<StickyFooter notice={validation.notice}
 				style={[
 					styles.bottomContainer,

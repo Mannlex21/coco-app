@@ -11,7 +11,7 @@ import {
 	ActivityIndicator,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -108,11 +108,11 @@ export const VehiclesScreen = ({ navigation }: any) => {
 					onBack={() => setEditing(null)}
 					fontSizeTitle={FontSize.xl}
 				/>
-				<KeyboardAwareScrollView
+				<FormScrollView
 					contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
 				>
 					<VehicleFormFields form={form} setForm={setForm} busy={busy} />
-				</KeyboardAwareScrollView>
+				</FormScrollView>
 			<StickyFooter notice={notice} bar>
 				<PrimaryButton title="Guardar vehículo" loading={busy} onPress={handleSave} />
 			</StickyFooter>
