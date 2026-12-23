@@ -1,0 +1,15 @@
+// Publica las apps web en coco.mannlex21.dev/store/<app>. El resto del sitio (incluida la página /store) sigue en coco-web.
+// Desde la raíz del repo: npm run deploy:web
+{
+	"name": "coco-web-apps",
+	"main": "worker.js",
+	"compatibility_date": "2026-12-01",
+	// Lo que genera scripts/export-web.mjs: dist/store/<app>/…
+	"assets": { "directory": "../dist", "binding": "ASSETS" },
+	"routes": [
+		{ "pattern": "coco.mannlex21.dev/store/customer*", "zone_name": "mannlex21.dev" },
+		{ "pattern": "coco.mannlex21.dev/store/business*", "zone_name": "mannlex21.dev" },
+		{ "pattern": "coco.mannlex21.dev/store/driver*", "zone_name": "mannlex21.dev" },
+		{ "pattern": "coco.mannlex21.dev/store/admin*", "zone_name": "mannlex21.dev" },
+	],
+}

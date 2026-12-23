@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "@coco/shared/native/secureStore";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@env";
 import { fetchWithTimeout } from "@coco/shared/infrastructure/supabase/fetchWithTimeout";
 
@@ -19,6 +19,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 		autoRefreshToken: true,
 		persistSession: true,
 		detectSessionInUrl: false,
+		...SecureStore.platformAuthOptions,
 	},
 	global: { fetch: fetchWithTimeout },
 });

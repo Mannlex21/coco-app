@@ -17,6 +17,8 @@ module.exports = ({ config }) => {
 	return withIosGoogle({
 		...config,
 		version,
+		// Solo al exportar la web (scripts/export-web.mjs).
+		...(process.env.EXPO_WEB_BASE_PATH && { experiments: { ...config.experiments, baseUrl: process.env.EXPO_WEB_BASE_PATH } }),
 		android: { ...config.android, googleServicesFile },
 		ios: { ...config.ios, buildNumber: String(iosBuild) },
 	});

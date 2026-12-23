@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState, Linking, StyleSheet, TouchableOpacity } from "react-native";
+import { AppState, Linking, StyleSheet, TouchableOpacity, Platform } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
@@ -36,7 +36,7 @@ export const LocationOffBanner = () => {
 		const problem = await locationProblem(true).catch(() => "error");
 		setOff(!!problem);
 		// Permiso negado para siempre: solo se cambia en los ajustes.
-		if (problem) await Linking.openSettings();
+		if (problem && Platform.OS !== "web") await Linking.openSettings();
 	};
 
 	return (

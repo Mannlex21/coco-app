@@ -8,8 +8,9 @@ import { IS_EXPO_GO } from "@coco/shared/native/expoGo";
 
 const TASK = "coco-driver-location";
 
-/** Expo Go no permite ubicación en segundo plano: ahí solo se envía con la app abierta. */
-let devWatch: Location.LocationSubscription | null = null;
+/** Expo Go y web no permiten ubicación en segundo plano: ahí solo se envía con la app abierta. */
+const FOREGROUND_ONLY = IS_EXPO_GO || Platform.OS === "web";
+let openWatch: Location.LocationSubscription | null = null;
 
 /** Precisión elegida en admin (tracking_accuracy): 1 baja, 2 media, 3 alta. */
 const LEVELS: Record<number, { accuracy: Location.Accuracy; timeInterval: number }> = {
@@ -19,9 +20,9 @@ const LEVELS: Record<number, { accuracy: Location.Accuracy; timeInterval: number
 };
 
 export const stopLocationUpdates = async () => {
-	if (IS_EXPO_GO) {
-		devWatch?.remove();
-		devWatch = null;
+	if (FOREGROUND_ONLY) {
+		openWatch?.remove();
+		openWatch = null;
 		return;
 	}
 	if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK);
@@ -37,7 +38,7 @@ const send = async ({ coords }: Location.LocationObject) => {
 	return data;
 };
 
-if (!IS_EXPO_GO) TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
+if (!FOREGROUND_ONLY) TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
 	const last = data?.locations.at(-1);
 	if (error || !last) return;
 	try {
@@ -68,9 +69,9 @@ export const locationProblem = async (ask: boolean) => {
 export const startLocationUpdates = async (level: number) => {
 	const { granted } = await Location.getForegroundPermissionsAsync();
 	if (!granted) return false;
-	if (IS_EXPO_GO) {
-		devWatch?.remove();
-		devWatch = await Location.watchPositionAsync({ ...(LEVELS[level] ?? LEVELS[2]), distanceInterval: 0 }, (position) => {
+	if (FOREGROUND_ONLY) {
+		openWatch?.remove();
+		openWatch = await Location.watchPositionAsync({ ...(LEVELS[level] ?? LEVELS[2]), distanceInterval: 0 }, (position) => {
 			void send(position).catch(() => null);
 		});
 		return true;

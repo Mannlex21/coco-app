@@ -79,7 +79,7 @@ function AppContent() {
 						<ToastProvider>
 							<AddressMapContext.Provider value={PinField}>
 							<KeyboardRoot>
-								<NavigationContainer theme={CocoAppTheme}>
+								<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme}>
 									{user ? (
 										<MainNavigator />
 									) : (

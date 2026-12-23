@@ -1,6 +1,6 @@
 // Contraparte de las push en Expo Go: el aviso de §7.5, pero desde arriba con el color de notificación.
 import { useEffect, useRef, useState } from "react";
-import { Animated, StyleSheet, Vibration } from "react-native";
+import { Animated, Platform, StyleSheet, Vibration } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NoticeBar, NOTICE_HEIGHT } from "@coco/shared/components/NoticeBar";
 import { Spacing } from "@coco/shared/config/theme";
@@ -8,15 +8,16 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { IS_EXPO_GO } from "./expoGo";
-import { emitDevNotification, onDevNotification, openDevNotification, type DevNotification } from "./notifications";
+import { emitDevNotification, listenSystemNotifications, onDevNotification, openDevNotification, type DevNotification } from "./notifications";
 
 const SHOW_MS = 4000;
 
-/** En Expo Go no llegan push: cada aviso nuevo de la bandeja (lo mismo que se manda por push) se muestra arriba. */
+/** En Expo Go y en web no llegan push: cada aviso nuevo de la bandeja (lo mismo que se manda por push) se muestra arriba. */
 export const useDevNotificationFeed = (userId: string | undefined) => {
 	const supabase = useSupabaseContext();
 	useEffect(() => {
-		if (!IS_EXPO_GO || !userId) return;
+		if (!(IS_EXPO_GO || Platform.OS === "web") || !userId) return;
+		const stopSystem = listenSystemNotifications();
 		const channel = supabase
 			.channel(`dev-push:${userId}:${Math.random().toString(36).slice(2)}`)
 			.on("postgres_changes", { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${userId}` }, (payload) => {
@@ -26,11 +27,14 @@ export const useDevNotificationFeed = (userId: string | undefined) => {
 				emitDevNotification({ id: row.id, title: row.title, body: row.body, data: row.data ?? {} });
 			})
 			.subscribe();
-		return () => void supabase.removeChannel(channel);
+		return () => {
+			stopSystem();
+			void supabase.removeChannel(channel);
+		};
 	}, [supabase, userId]);
 };
 
-/** Va una vez en la raíz; fuera de Expo Go no recibe nada. */
+/** Va una vez en la raíz; fuera de Expo Go y web no recibe nada. */
 export const DevNotificationHost = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();

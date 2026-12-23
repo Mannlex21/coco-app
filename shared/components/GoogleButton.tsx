@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
 	ActivityIndicator,
+	Platform,
 	TouchableOpacity,
 	StyleSheet,
 	View,
@@ -59,6 +60,15 @@ export const GoogleButton = () => {
 		setLoading(true);
 		const redirectTo = authRedirectUrl();
 		try {
+			// Web: la pestaña entera va a Google y vuelve; la sesión la recoge Supabase al cargar (platformAuthOptions).
+			if (Platform.OS === "web") {
+				const { error: webError } = await supabase.auth.signInWithOAuth({
+					provider: "google",
+					options: { redirectTo: `${window.location.origin}${process.env.EXPO_BASE_URL ?? ""}/` },
+				});
+				if (webError) throw webError;
+				return;
+			}
 			if (HAS_NATIVE_GOOGLE) {
 				const token = await nativeGoogleIdToken();
 				if (token === null) return;

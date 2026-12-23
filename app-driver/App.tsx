@@ -80,7 +80,7 @@ function AppContent() {
 							<AddressLocatorContext.Provider value={addressLocator}>
 							<AddressMapContext.Provider value={PinField}>
 								<KeyboardRoot>
-									<NavigationContainer theme={CocoAppTheme}>
+									<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme}>
 										{user ? (
 											<MainNavigator />
 										) : (

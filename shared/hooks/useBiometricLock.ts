@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "@coco/shared/native/secureStore";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";

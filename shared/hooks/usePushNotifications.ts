@@ -25,8 +25,8 @@ Notifications.setNotificationHandler({
 	}),
 });
 
-/** En Expo Go no hay push (ni canales ni token); en cualquier build sí. */
-export const PUSH_SUPPORTED = !IS_EXPO_GO;
+/** En Expo Go y en web no hay push (ni canales ni token); en cualquier build sí. */
+export const PUSH_SUPPORTED = !IS_EXPO_GO && Platform.OS !== "web";
 
 // Token de este dispositivo, para borrarlo al cerrar sesion.
 let currentToken: string | null = null;

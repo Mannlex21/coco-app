@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 import * as Location from "expo-location";
 import type { AddressLocator, LocateResult } from "@coco/shared/hooks/useAddressLocator";
 
@@ -41,7 +41,8 @@ const locate = async ({ ask }: { ask: boolean }): Promise<LocateResult> => {
 			(async () => {
 				const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
 				const { latitude, longitude } = position.coords;
-				const [found] = await Location.reverseGeocodeAsync({ latitude, longitude });
+				// Web no tiene geocodificación inversa: se guarda el punto y los campos se llenan a mano.
+				const [found] = Platform.OS === "web" ? [] : await Location.reverseGeocodeAsync({ latitude, longitude });
 				return { latitude, longitude, place: found };
 			})(),
 			LOCATE_TIMEOUT_MS,
@@ -66,4 +67,4 @@ const locate = async ({ ask }: { ask: boolean }): Promise<LocateResult> => {
 };
 
 export const useExpoAddressLocator = (): AddressLocator =>
-	useMemo(() => ({ locate, openSettings: () => void Linking.openSettings() }), []);
+	useMemo(() => ({ locate, openSettings: () => void (Platform.OS !== "web" && Linking.openSettings()) }), []);

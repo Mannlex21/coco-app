@@ -2,7 +2,7 @@ import { tierPrice } from "@coco/shared/core/productOptions";
 import type { AttachmentCount, AttachmentKind, PriceTier, SaleUnit } from "@coco/shared/core/entities/Product";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "@coco/shared/native/secureStore";
 import { User } from "@coco/shared/core/entities/User";
 import { Order } from "@coco/shared/core/entities/Order";
 import { Business } from "@coco/shared/core/entities/Business";
