@@ -3,17 +3,12 @@ import React, { useState } from "react";
 import { LoginScreen } from "@/screens/Start/LoginScreen";
 import { ForgotPasswordScreen } from "@coco/shared/screens/ForgotPasswordScreen";
 import { ConfirmEmailScreen } from "@coco/shared/screens/ConfirmEmailScreen";
-import { RegisterScreen } from "@/screens/Start/RegisterScreen";
+import { RegisterScreen } from "@coco/shared/screens/RegisterScreen";
+import { useTheme } from "@coco/shared/hooks/useTheme";
 
-interface AuthStackProps {
-	isRegistering: boolean;
-	setIsRegistering: (value: boolean) => void;
-}
-
-export const AuthStack: React.FC<AuthStackProps> = ({
-	isRegistering,
-	setIsRegistering,
-}) => {
+export const AuthStack: React.FC = () => {
+	const [isRegistering, setIsRegistering] = useState(false);
+	const { colors } = useTheme();
 	const [isRecovering, setIsRecovering] = useState(false);
 	// Correo por confirmar: al registrarse (el correo ya se envió) o al intentar entrar sin confirmar (se reenvía).
 	const [confirming, setConfirming] = useState<{ email: string; password: string; resend: boolean } | null>(null);
@@ -39,6 +34,8 @@ export const AuthStack: React.FC<AuthStackProps> = ({
 
 	if (isRegistering) {
 		return <RegisterScreen
+				role="client"
+				color={colors.clientBg}
 				onBack={() => setIsRegistering(false)}
 				onConfirmEmail={(email, password) => setConfirming({ email, password, resend: false })}
 			/>;

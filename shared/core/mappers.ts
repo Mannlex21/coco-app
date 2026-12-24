@@ -205,6 +205,7 @@ export const mapOrderItem = (row: OrderItemRow): OrderItem => {
 		productName: row.product_name ?? row.products?.name ?? "Producto",
 		quantity: row.quantity,
 		unitPrice: row.price_at_order,
+		variantId: row.variant_id ?? undefined,
 		modifiers,
 		note: row.note ?? undefined,
 		attachmentLabel: row.attachment_label ?? undefined,

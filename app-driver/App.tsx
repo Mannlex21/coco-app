@@ -1,5 +1,5 @@
 import { useBooting } from "@coco/shared/hooks/useBootPending";
-import React, { useState } from "react";
+import React from "react";
 import { StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
@@ -24,7 +24,6 @@ import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/compone
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
 	const { isDark } = useTheme();
-	const [isRegistering, setIsRegistering] = useState(false);
 	const fontsReady = useAppFonts();
 	const addressLocator = useExpoAddressLocator();
 
@@ -84,10 +83,7 @@ function AppContent() {
 										{user ? (
 											<MainNavigator />
 										) : (
-											<AuthStack
-												isRegistering={isRegistering}
-												setIsRegistering={setIsRegistering}
-											/>
+											<AuthStack />
 										)}
 									</NavigationContainer>
 								</KeyboardRoot>

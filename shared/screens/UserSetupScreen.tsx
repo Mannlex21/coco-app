@@ -1,12 +1,12 @@
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
+import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import React, { useState, useEffect } from "react";
 import {
 	View,
 	StyleSheet,
 	TouchableOpacity,
-	ScrollView,
 	Image,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -312,7 +312,9 @@ export const UserSetupScreen = () => {
 				})}
 			</View>
 
-			<ScrollView
+			<FormScrollView
+				// El botón flotante tapa el final del scroll.
+				coveredBottom={tab === "personal" ? 64 : 0}
 				contentContainerStyle={[
 					styles.scrollContent,
 					{ paddingBottom: tab === "personal" ? saveClearance : Spacing.lg },
@@ -322,7 +324,7 @@ export const UserSetupScreen = () => {
 				{tab === "personal" && renderPersonal()}
 				{tab === "security" && hasPassword && renderSecurity()}
 				{tab === "privacy" && renderPrivacy()}
-			</ScrollView>
+			</FormScrollView>
 			{tab === "personal" && (
 				<FloatingSaveButton notice={validation.notice}
 					title="Guardar Cambios"
