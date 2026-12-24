@@ -42,10 +42,12 @@ export const useUser = () => {
 
 			if (error) throw error;
 
-			if (data) {
-				// mapUser trae users.role (rol principal de la cuenta); en cada app el rol vigente es el
-				// de la app, que useSessionBootstrap ya dejó en el store. Sin esto se pisaba.
-				const { appRole } = useAppStore.getState();
+			// mapUser trae users.role (rol principal de la cuenta); en cada app el rol vigente es el
+			// de la app, que useSessionBootstrap ya dejó en el store. Sin esto se pisaba.
+			const { appRole, user: current } = useAppStore.getState();
+			// La respuesta puede llegar después de cerrar sesión (al eliminar la cuenta, el propio borrado
+			// dispara esta recarga): sin esto revivía la cuenta borrada y salía «Acceso suspendido».
+			if (data && current?.id === data.id) {
 				const updatedUserData: User = mapUser(data);
 				setUser({ ...updatedUserData, role: appRole ?? updatedUserData.role });
 			}

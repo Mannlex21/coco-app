@@ -1486,3 +1486,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Historial: el mapa muestra el recorrido real.
 - [ ] Negocio: autocompletado por ubicación en direcciones. Repartidor: «Mi código» desde Mis negocios.
 - [ ] iOS, negocio: editar la información y guardar muestra «Cambios guardados» y la pantalla sigue respondiendo (scroll, edición, atrás); igual al registrar un negocio nuevo y con «Cambiaron los precios» en el checkout del cliente.
+- [ ] Las tres apps: eliminar una cuenta deja la pantalla de acceso (nunca «Acceso suspendido»).
