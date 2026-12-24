@@ -58,6 +58,7 @@ export const WEB_ROUTES: WebRoutes = {
 		Cart: "carrito",
 		Checkout: "confirmar",
 		OrderDetail: "pedidos/:orderId",
+		Tracking: "seguir/:orderId",
 		UserSetup: "cuenta/editar",
 		Legal: "legal",
 		Inbox: "notificaciones",

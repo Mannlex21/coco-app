@@ -64,6 +64,7 @@ export const WEB_ROUTES: WebRoutes = {
 	},
 	screens: {
 		OrderDetail: "pedidos/:orderId",
+		MyRoute: "mi-ruta",
 		MyCode: "mi-codigo",
 		Businesses: "negocios",
 		Vehicles: "vehiculos",
