@@ -66,6 +66,11 @@ BEGIN
   ASSERT (SELECT "weeklyDebt" FROM public.businesses WHERE id = biz) = 100, 'el saldo de prueba no se guardó';
   ASSERT (SELECT "weeklyDebt" = 0 AND "paymentDeadline" IS NULL AND name = 'Prueba' FROM public.client_directory() WHERE id = biz),
     'el directorio debe entregar el negocio sin adeudos';
+  -- Los adeudos no se leen directo; cualquier otra columna sí (una nueva sin GRANT rompería las apps).
+  ASSERT (SELECT array_agg(column_name::text ORDER BY column_name) FROM information_schema.columns
+           WHERE table_schema = 'public' AND table_name = 'businesses'
+             AND NOT has_column_privilege('authenticated', 'public.businesses', column_name, 'SELECT'))
+    = ARRAY['lastPaymentDate', 'paymentDeadline', 'weeklyDebt'], 'permisos de lectura de businesses';
   RAISE NOTICE 'OK extras y directorio';
 END $$;
 ROLLBACK;
