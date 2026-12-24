@@ -3,7 +3,8 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
-import { MainNavigator } from "@/navigation/MainNavigator";
+import { MainNavigator, WEB_ROUTES } from "@/navigation/MainNavigator";
+import { webLinking } from "@coco/shared/navigation/webLinking";
 import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -21,6 +22,8 @@ import { PinField } from "@coco/shared/components/LocationPinPicker";
 import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
+
+const LINKING = webLinking(WEB_ROUTES);
 
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
@@ -82,7 +85,7 @@ function AppContent() {
 							<AddressLocatorContext.Provider value={addressLocator}>
 							<AddressMapContext.Provider value={PinField}>
 							<KeyboardRoot>
-								<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme}>
+								<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme} linking={LINKING}>
 									{user ? (
 										<MainNavigator />
 									) : (

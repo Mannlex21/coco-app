@@ -91,7 +91,7 @@ export const ProductDetailScreen = () => {
 		);
 	}
 
-	const openSuggested = (p: CatalogProduct) => navigation.push("ProductDetail", { business, productId: p.id });
+	const openSuggested = (p: CatalogProduct) => navigation.push("ProductDetail", { business, businessId: business.id, productId: p.id });
 
 	// «+» de un recomendado: sin opciones se agrega directo; con opciones se abre su página para elegirlas.
 	const quickAdd = (p: CatalogProduct) => {

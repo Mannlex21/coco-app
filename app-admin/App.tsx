@@ -4,7 +4,8 @@ import { StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { BiometricGate } from "@coco/shared/components/BiometricGate";
-import { MainNavigator } from "@/navigation/MainNavigator";
+import { MainNavigator, WEB_ROUTES } from "@/navigation/MainNavigator";
+import { webLinking } from "@coco/shared/navigation/webLinking";
 import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -17,6 +18,8 @@ import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
+
+const LINKING = webLinking(WEB_ROUTES);
 
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
@@ -72,7 +75,7 @@ function AppContent() {
 					<ContextMenuProvider>
 						<DialogProvider>
 							<KeyboardRoot>
-								<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme}>
+								<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme} linking={LINKING}>
 									{user ? (
 									<BiometricGate>
 										<MainNavigator />

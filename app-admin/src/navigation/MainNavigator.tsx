@@ -1,3 +1,5 @@
+import type { WebRoutes } from "@coco/shared/navigation/webLinking";
+import { webCardStyle } from "@coco/shared/navigation/webCardStyle";
 import React, { useEffect, useState } from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createStackNavigator } from "@react-navigation/stack";
@@ -29,6 +31,36 @@ import { PushScreen } from "@/screens/More/PushScreen";
 import { BillingScreen } from "@/screens/More/BillingScreen";
 import { PromotionsScreen } from "@/screens/More/PromotionsScreen";
 import { NoticesScreen } from "@/screens/More/NoticesScreen";
+
+// Web: la dirección de cada pantalla (ver shared/navigation/webLinking). Una pantalla nueva se agrega aquí.
+export const WEB_ROUTES: WebRoutes = {
+	tabs: {
+		Resumen: "",
+		Negocios: "negocios",
+		Pendientes: "pendientes",
+		Usuarios: "usuarios",
+		"Más": "mas",
+	},
+	screens: {
+		BusinessDetail: "negocios/:id",
+		UserDetail: "usuarios/:id",
+		Orders: "pedidos",
+		Revenue: "ingresos",
+		DriverEarnings: "ganancias-repartidores",
+		CardPayments: "pagos-tarjeta",
+		Settings: "ajustes",
+		MunicipalityFees: "cuotas-municipio",
+		Catalogs: "catalogos",
+		Audit: "auditoria",
+		Push: "avisos",
+		Billing: "cobros",
+		Promotions: "promociones",
+		Notices: "comunicados",
+		ChangePassword: "cuenta/contrasena",
+		UserSetup: "cuenta/editar",
+		Inbox: "notificaciones",
+	},
+};
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -107,7 +139,7 @@ export const MainNavigator = () => {
 		<RootStack.Navigator
 			screenOptions={{
 				headerShown: false,
-				cardStyle: { backgroundColor: colors.surfaceLight },
+				cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
 			}}
 		>
 			<RootStack.Screen name="Tabs" component={TabNavigator} />

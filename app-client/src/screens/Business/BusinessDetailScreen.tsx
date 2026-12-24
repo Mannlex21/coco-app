@@ -247,7 +247,7 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	}, [cart]);
 
 	const openProduct = (p: CatalogProduct) =>
-		navigation.navigate("ProductDetail", { business, productId: p.id });
+		navigation.navigate("ProductDetail", { business, businessId: business.id, productId: p.id });
 
 	// "+" agrega al instante lo que no tiene opciones; con extras o instrucciones abre su página, y ahí se pide cada
 	// variante (también con el producto ya en el carrito, el "+" abre el detalle para otra variante).

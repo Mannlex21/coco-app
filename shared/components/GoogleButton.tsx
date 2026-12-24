@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
 	ActivityIndicator,
 	Platform,
@@ -47,11 +47,21 @@ const friendlyGoogleError = (message: string) =>
 		? "Este correo ya tiene una cuenta con contraseña. Inicia sesión con tu correo y contraseña."
 		: message;
 
+/** Web: Google regresa a la página y, si falla, el motivo viene en la dirección. Se lee antes de que la navegación la cambie. */
+let webReturnError = Platform.OS === "web" ? new URL(window.location.href).searchParams.get("error_description") : null;
+
 export const GoogleButton = () => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
 	const [loading, setLoading] = useState(false);
+
+	useEffect(() => {
+		if (!webReturnError) return;
+		showDialog({ title: "No se pudo iniciar con Google", message: friendlyGoogleError(webReturnError), intent: "error" });
+		webReturnError = null;
+		window.history.replaceState(null, "", window.location.pathname);
+	}, [showDialog]);
 
 	// En un build sale el inicio nativo de Google; en Expo Go (o sin configurar) se abre la página de Google.
 	// En ambos casos la sesión la sigue useSessionBootstrap.

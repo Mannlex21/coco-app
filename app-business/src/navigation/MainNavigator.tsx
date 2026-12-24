@@ -1,3 +1,5 @@
+import type { WebRoutes } from "@coco/shared/navigation/webLinking";
+import { webCardStyle } from "@coco/shared/navigation/webCardStyle";
 import { BootHold, useBootPending } from "@coco/shared/hooks/useBootPending";
 import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useInboxSync } from "@coco/shared/hooks/useInbox";
@@ -78,6 +80,58 @@ const TONE_SOUNDS = {
 	negocio_6_caja: require("../../assets/sounds/negocio_6_caja.wav"),
 	negocio_7_burbujas: require("../../assets/sounds/negocio_7_burbujas.wav"),
 	negocio_8_arpa: require("../../assets/sounds/negocio_8_arpa.wav"),
+};
+
+// Web: la dirección de cada pantalla (ver shared/navigation/webLinking). Una pantalla nueva se agrega aquí.
+export const WEB_ROUTES: WebRoutes = {
+	tabs: {
+		Inicio: "",
+		Pedidos: "pedidos",
+		Agenda: "agenda",
+		"Catálogo": "catalogo",
+		Perfil: "perfil",
+	},
+	screens: {
+		OrderDetail: "pedidos/:orderId",
+		BusinessSetup: "negocio/datos",
+		BusinessSchedule: "negocio/horario",
+		BusinessCoverage: "negocio/zonas",
+		PaymentSettings: "negocio/saldo",
+		DepositSettings: "negocio/anticipos",
+		Reviews: "negocio/calificaciones",
+		Tone: "cuenta/tono",
+		ProductForm: "catalogo/producto",
+		ProductPicker: "catalogo/elegir-productos",
+		VariantForm: "catalogo/variante",
+		SectionForm: "catalogo/seccion",
+		SectionsOrder: "catalogo/ordenar-secciones",
+		SectionProductsOrder: "catalogo/ordenar-productos",
+		ModifierGroupForm: "catalogo/grupo",
+		ModifierGroupPicker: "catalogo/elegir-grupos",
+		ModifierForm: "catalogo/modificador",
+		ModifierPicker: "catalogo/elegir-modificadores",
+		CrossSellAssociation: "catalogo/sugerencias",
+		CrossSellItemsConfig: "catalogo/sugerencia",
+		AddItem: "catalogo/agregar",
+		LinkedOrder: "catalogo/ordenar",
+		Drivers: "repartidores",
+		DriverSettings: "repartidores/detalle",
+		DriverAdd: "repartidores/agregar",
+		Staff: "trabajadores",
+		StaffAdd: "trabajadores/agregar",
+		StaffDetail: "trabajadores/detalle",
+		StaffActivity: "trabajadores/actividad",
+		MyStaff: "trabajar",
+		UserSetup: "cuenta/editar",
+		Legal: "legal",
+		Inbox: "notificaciones",
+		NotificationPrefs: "cuenta/notificaciones",
+		DeleteAccount: "cuenta/eliminar",
+		ChangePassword: "cuenta/contrasena",
+		Cards: "cuenta/tarjetas",
+		Addresses: "cuenta/direcciones",
+		AddressForm: "cuenta/direccion",
+	},
 };
 
 const RootStack = createStackNavigator();
@@ -227,7 +281,7 @@ export const MainNavigator = () => {
 		<RootStack.Navigator
 			screenOptions={{
 				headerShown: false,
-				cardStyle: { backgroundColor: colors.surfaceLight },
+				cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
 			}}
 		>
 			<RootStack.Screen name="Tabs" component={TabNavigator} />

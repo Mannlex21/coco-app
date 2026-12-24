@@ -3,7 +3,8 @@ import React from "react";
 import { Platform, StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
-import { MainNavigator } from "@/navigation/MainNavigator";
+import { MainNavigator, WEB_ROUTES } from "@/navigation/MainNavigator";
+import { webPaths } from "@coco/shared/navigation/webLinking";
 import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -20,24 +21,13 @@ import { PinField } from "@coco/shared/components/LocationPinPicker";
 import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
-
-/** Subruta del sitio donde se publica la versión web (`experiments.baseUrl`); vacía al desarrollar. */
-const WEB_BASE = process.env.EXPO_BASE_URL ?? "";
-
 // Enlaces compartidos (ver src/utils/share.ts): abren la tienda o el producto. Sin sesión no hay MainNavigator
 // y el enlace se ignora.
 const LINKING = {
 	prefixes: ["coco-client://"],
-	// Web: las rutas cuelgan de la subruta y la barra se queda en la raíz de la app (las pantallas reciben objetos que no
-	// caben en una URL).
-	...(Platform.OS === "web" && { getPathFromState: () => `${WEB_BASE}/` }),
-	config: {
-		path: Platform.OS === "web" ? WEB_BASE.slice(1) : undefined,
-		screens: {
-			BusinessDetail: "business/:businessId",
-			ProductDetail: "product/:businessId/:productId",
-		},
-	},
+	...(Platform.OS === "web"
+		? webPaths(WEB_ROUTES)
+		: { config: { screens: { BusinessDetail: "business/:businessId", ProductDetail: "product/:businessId/:productId" } } }),
 };
 
 function AppContent() {

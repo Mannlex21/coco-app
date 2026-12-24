@@ -1,3 +1,5 @@
+import type { WebRoutes } from "@coco/shared/navigation/webLinking";
+import { webCardStyle } from "@coco/shared/navigation/webCardStyle";
 import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { InboxScreen } from "@coco/shared/screens/InboxScreen";
 import { useInboxSync } from "@coco/shared/hooks/useInbox";
@@ -48,6 +50,34 @@ import { useAddressGate } from "@coco/shared/hooks/useAddresses";
 import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/AddressRequiredScreen";
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
 import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
+
+// Web: la dirección de cada pantalla (ver shared/navigation/webLinking). Una pantalla nueva se agrega aquí.
+export const WEB_ROUTES: WebRoutes = {
+	tabs: {
+		Inicio: "",
+		Pedidos: "pedidos",
+		Perfil: "perfil",
+	},
+	screens: {
+		OrderDetail: "pedidos/:orderId",
+		MyCode: "mi-codigo",
+		Businesses: "negocios",
+		Vehicles: "vehiculos",
+		Billing: "cobros",
+		Tone: "cuenta/tono",
+		Coverage: "zonas",
+		Reviews: "calificaciones",
+		UserSetup: "cuenta/editar",
+		Legal: "legal",
+		Inbox: "notificaciones",
+		NotificationPrefs: "cuenta/notificaciones",
+		DeleteAccount: "cuenta/eliminar",
+		ChangePassword: "cuenta/contrasena",
+		Cards: "cuenta/tarjetas",
+		Addresses: "cuenta/direcciones",
+		AddressForm: "cuenta/direccion",
+	},
+};
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -160,7 +190,7 @@ export const MainNavigator = () => {
 			<RootStack.Navigator
 				screenOptions={{
 					headerShown: false,
-					cardStyle: { backgroundColor: colors.surfaceLight },
+					cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
 				}}
 			>
 				<RootStack.Screen name="Tabs" component={TabNavigator} />
