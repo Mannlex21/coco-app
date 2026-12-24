@@ -1487,3 +1487,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Negocio: autocompletado por ubicación en direcciones. Repartidor: «Mi código» desde Mis negocios.
 - [ ] iOS, negocio: editar la información y guardar muestra «Cambios guardados» y la pantalla sigue respondiendo (scroll, edición, atrás); igual al registrar un negocio nuevo y con «Cambiaron los precios» en el checkout del cliente.
 - [ ] Las tres apps: eliminar una cuenta deja la pantalla de acceso (nunca «Acceso suspendido»).
+- [ ] Cuenta con solo el rol de repartidor o negocio suspendido: sigue en «Acceso suspendido» al recargar sus datos (p. ej. tras cambiar algo en la cuenta).

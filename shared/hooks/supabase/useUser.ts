@@ -42,6 +42,21 @@ export const useUser = () => {
 
 			if (error) throw error;
 
+			// `users.status` es la suspensión de toda la cuenta; la de esta app está en `user_roles` (igual que en
+			// useSessionBootstrap). Sin leerla, recargar la fila volvía a mostrar activo un rol suspendido.
+			let roleSuspended = false;
+			const role = useAppStore.getState().appRole;
+			if (data && role && role !== "none" && data.role !== "admin") {
+				const { data: mine, error: roleError } = await supabase
+					.from("user_roles")
+					.select("status")
+					.eq("user_id", data.id)
+					.eq("role", role)
+					.maybeSingle();
+				if (roleError) throw roleError;
+				roleSuspended = mine?.status === "suspended";
+			}
+
 			// mapUser trae users.role (rol principal de la cuenta); en cada app el rol vigente es el
 			// de la app, que useSessionBootstrap ya dejó en el store. Sin esto se pisaba.
 			const { appRole, user: current } = useAppStore.getState();
@@ -49,7 +64,11 @@ export const useUser = () => {
 			// dispara esta recarga): sin esto revivía la cuenta borrada y salía «Acceso suspendido».
 			if (data && current?.id === data.id) {
 				const updatedUserData: User = mapUser(data);
-				setUser({ ...updatedUserData, role: appRole ?? updatedUserData.role });
+				setUser({
+					...updatedUserData,
+					role: appRole ?? updatedUserData.role,
+					status: roleSuspended ? "suspended" : updatedUserData.status,
+				});
 			}
 		} catch (error) {
 			console.error("Error al cargar datos del usuario:", error);
