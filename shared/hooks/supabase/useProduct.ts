@@ -57,7 +57,7 @@ export const useProduct = () => {
 	);
 	const searchTerm = useProductStore((state) => state.searchTerm);
 	const setSearchTerm = useProductStore((state) => state.setSearchTerm);
-	const { user, activeBusiness } = useAppStore();
+	const { activeBusiness } = useAppStore();
 	const products = useProductStore((state) => state.products);
 	const setProducts = useProductStore((state) => state.setProducts);
 	const sections = useSectionStore((state) => state.sections);
@@ -227,7 +227,7 @@ export const useProduct = () => {
 		// reintenta ACTUALIZANDO ese producto en vez de crear otro.
 		onCreated?: (id: string) => void,
 	) => {
-		if (!user?.lastActiveBusinessId || !dataToSave)
+		if (!activeBusiness?.id || !dataToSave)
 			throw new Error(
 				"No se pudo guardar: Falta businessId o dataToSave",
 			);
@@ -247,7 +247,7 @@ export const useProduct = () => {
 				const imageResult = await storageRepository.uploadImage(
 					dataToSave.imageUrl,
 					entityFolder,
-					activeBusiness?.id || user.lastActiveBusinessId, // Usamos el ID del negocio como agrupador
+					activeBusiness.id, // Usamos el ID del negocio como agrupador
 					["products"], // Subcarpetas
 					`product-${fileNameId}`, // Nombre del archivo
 				);
@@ -269,7 +269,7 @@ export const useProduct = () => {
 				const result = await storageRepository.uploadImage(
 					uri,
 					"merchants",
-					activeBusiness?.id || user.lastActiveBusinessId!,
+					activeBusiness.id,
 					["products"],
 					`extra-${Date.now()}-${uploaded.size}`,
 				);

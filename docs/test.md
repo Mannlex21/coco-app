@@ -1382,7 +1382,7 @@ Cambios del 19-Dic (negocio y admin):
 - [ ] Crear y editar secciones y servicios con el catálogo separado.
 - [ ] Negocio con un solo tipo (productos o servicios) entra directo al catálogo.
 - [x] Depósito a repartidor en la base (transacción deshecha): exceso, referencia repetida, no-admin y cuenta ajena rechazados.
-- [ ] Repartidor registra su CLABE, admin le deposita y lo ve en «Mi cuenta con Coco».
+- [ ] Repartidor registra su CLABE, admin le deposita y lo ve en «Mis cobros» → «Cuenta con Coco».
 - [x] Saldo y movimientos con adeudo (cargo de prueba de $185, 19-Dic).
 - [ ] Cuenta pausada, saldo a favor, movimientos en verde y recarga al deslizar en repartidor.
 
@@ -1485,3 +1485,13 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Cliente: cerrar sesión con cita activa; pedido a una zona sin tarifa (aviso al cliente y al admin).
 - [ ] Historial: el mapa muestra el recorrido real.
 - [ ] Negocio: autocompletado por ubicación en direcciones. Repartidor: «Mi código» desde Mis negocios.
+- [ ] iOS, negocio: editar la información y guardar muestra «Cambios guardados» y la pantalla sigue respondiendo (scroll, edición, atrás); igual al registrar un negocio nuevo y con «Cambiaron los precios» en el checkout del cliente.
+- [ ] Las tres apps: eliminar una cuenta deja la pantalla de acceso (nunca «Acceso suspendido»).
+- [ ] Cuenta con solo el rol de repartidor o negocio suspendido: sigue en «Acceso suspendido» al recargar sus datos (p. ej. tras cambiar algo en la cuenta).
+- [ ] Negocio recién registrado, sin reabrir la app: guardar un producto, un grupo de modificadores y editar una venta cruzada.
+- [ ] Registro (las cuatro apps): pide nombre y celular, muestra la fuerza de la contraseña; el perfil queda con nombre y celular.
+- [ ] iPhone: Perfil, guardar vehículo y eliminar cuenta: el campo enfocado queda completo sobre el teclado.
+- [ ] Crear una cuenta y luego eliminarla: regresa al inicio de sesión, no a «Crear cuenta».
+- [ ] Reseñas: bandera arriba a la derecha abre Reportar/Bloquear; la propia no la tiene; el resumen queda fijo al desplazar.
+- [ ] Cliente, «Volver a pedir»: con extras y variantes, con un producto ya pausado y con otro carrito abierto.
+- [ ] Repartidor, Mis cobros → «Envíos cobrados»: cada entrega como independiente con su monto y forma de pago; el total coincide con las ganancias del Inicio en el mismo periodo.

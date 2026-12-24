@@ -246,7 +246,7 @@ const LoaderModal = ({ visible, root, children }: { visible: boolean; root: bool
 	// `visible` además de `shown`: el velo raíz aparece en el mismo cuadro en que se quita el splash.
 	if (root) return shown || visible ? <View style={styles.rootVeil}>{children}</View> : null;
 	return (
-		<GatedModal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
+		<GatedModal blocking visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
 			{children}
 		</GatedModal>
 	);

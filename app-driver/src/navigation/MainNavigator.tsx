@@ -184,7 +184,7 @@ export const MainNavigator = () => {
 					component={VehiclesScreen}
 					options={getScreenOptions("Mis vehículos")}
 				/>
-				<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mi cuenta con Coco")} />
+				<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mis cobros")} />
 				<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
 					{(props) => <ToneScreen {...props} role="driver" sounds={TONE_SOUNDS} />}
 				</RootStack.Screen>

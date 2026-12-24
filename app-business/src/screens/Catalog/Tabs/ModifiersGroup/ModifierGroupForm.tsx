@@ -55,7 +55,7 @@ export const ModifierGroupForm = () => {
 	const { showToast } = useToast();
 	const validation = useFormErrors();
 	const keys = useFormKeys();
-	const { user } = useAppStore();
+	const { activeBusiness } = useAppStore();
 	const { saveModifierGroup, getModifierGroupById, loadings } =
 		useModifiersGroup();
 
@@ -80,7 +80,7 @@ export const ModifierGroupForm = () => {
 	}, []);
 
 	const loadData = async () => {
-		if (!user?.lastActiveBusinessId || !groupId) return;
+		if (!activeBusiness?.id || !groupId) return;
 
 		try {
 			const currentGroup = await getModifierGroupById(groupId);

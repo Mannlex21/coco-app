@@ -2,7 +2,6 @@ import {
 	ActivityIndicator,
 	Image,
 	Linking,
-	ScrollView,
 	StyleSheet,
 	TouchableOpacity,
 	View,
@@ -18,7 +17,7 @@ import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
 import { usePlatformSettings, shippingSummary, useDeliveryFeeHints } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
-import { ReviewsSection } from "@coco/shared/components/ReviewsSection";
+import { ReviewsScroll } from "@coco/shared/components/ReviewsSection";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { useUnratedOrder } from "@/hooks/useUnratedOrder";
@@ -89,7 +88,11 @@ const Info = ({ business }: { business: Business }) => {
 		Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`);
 
 	return (
-		<ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>
+		<ReviewsScroll
+			businessId={business.id}
+			contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}
+			above={
+				<View style={{ gap: Spacing.lg }}>
 			<View style={styles.head}>
 				<BusinessImage kind="logo" uri={business.logoUrl} style={styles.logo} />
 				<View style={{ flex: 1, gap: 2 }}>
@@ -176,13 +179,15 @@ const Info = ({ business }: { business: Business }) => {
 				<Text style={{ color: colors.textSecondaryLight }}>Pago en efectivo al recibir.</Text>
 			</Card>
 
-			<Card title="Calificaciones">
-				{!!unratedOrderId && (
-					<PrimaryButton title="Calificar este negocio" onPress={() => navigation.navigate("OrderDetail", { orderId: unratedOrderId })} />
-				)}
-				<ReviewsSection businessId={business.id} />
-			</Card>
-		</ScrollView>
+			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs, fontWeight: FontWeight.bold, textTransform: "uppercase" }}>
+				Calificaciones
+			</Text>
+			{!!unratedOrderId && (
+				<PrimaryButton title="Calificar este negocio" onPress={() => navigation.navigate("OrderDetail", { orderId: unratedOrderId })} />
+			)}
+				</View>
+			}
+		/>
 	);
 };
 

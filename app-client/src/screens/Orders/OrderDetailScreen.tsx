@@ -1,3 +1,4 @@
+import { canReorder, useReorder } from "@/hooks/useReorder";
 import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
@@ -283,7 +284,9 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 	const canRate = order.status === "delivered" && !rated && (!isErrand || !!order.driverId);
 	// Pedido a domicilio: recorrido con negocio, entrega, mapa y contacto del negocio y del repartidor.
 	const showRoute = !isErrand && order.fulfillment === "delivery";
-	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService;
+	const { reorder, busy: reordering } = useReorder();
+	const again = canReorder(order);
+	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService || again;
 	// Reportar va en la bandera del encabezado (como en negocio y repartidor), no en la barra de abajo.
 	const reportModal = canReportErrand ? "errandReport" : canReport ? "report" : null;
 
@@ -660,8 +663,15 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 			<ActionBar
 				amount={{ label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }}
 				deadline={order.status === "pending" ? order.expiresAt : undefined}
-				primary={canRate ? { title: isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido", onPress: () => setModal("rate") } : undefined}
+				primary={
+					canRate
+						? { title: isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido", onPress: () => setModal("rate") }
+						: again
+							? { title: "Volver a pedir", loading: reordering, onPress: () => void reorder(order) }
+							: undefined
+				}
 				actions={[
+					canRate && again && { label: "Volver a pedir", disabled: reordering, onPress: () => void reorder(order) },
 					canCancelErrand && { label: "Cancelar mandado", negative: true, onPress: locked ? openLockedCancel : confirmCancelErrand },
 					canCancelOrder && { label: "Cancelar pedido", negative: true, onPress: () => setModal(order.status === "pending" ? "cancelErrand" : "cancelLocked") },
 					canCancelService && { label: "Cancelar cita", negative: true, onPress: () => setModal("cancel") },

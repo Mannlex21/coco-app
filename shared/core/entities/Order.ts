@@ -35,6 +35,7 @@ export interface OrderItem {
 	id: string;
 	productId: string;
 	productName: string;
+	variantId?: string;
 	quantity: number;
 	unitPrice: number; // precio al momento del pedido (sin modificadores)
 	modifiers: OrderItemModifier[];

@@ -11,7 +11,7 @@ export const useModifiersGroup = () => {
 	const supabase = useSupabaseContext();
 	const searchTerm = useModifierStore((state) => state.searchTerm);
 	const setSearchTerm = useModifierStore((state) => state.setSearchTerm);
-	const { user, activeBusiness } = useAppStore();
+	const { activeBusiness } = useAppStore();
 	const modifierGroups = useModifierStore((state) => state.modifiersGroup);
 	const setModifierGroups = useModifierStore(
 		(state) => state.setModifiersGroup,
@@ -152,7 +152,7 @@ export const useModifiersGroup = () => {
 		// Se avisa en cuanto la fila existe, aunque un paso posterior falle (ver useProduct).
 		onCreated?: (id: string) => void,
 	) => {
-		if (!user?.lastActiveBusinessId || !dataToSave)
+		if (!activeBusiness?.id || !dataToSave)
 			throw new Error(
 				"No se pudo guardar: Falta businessId o dataToSave",
 			);

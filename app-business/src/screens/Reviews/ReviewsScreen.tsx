@@ -1,7 +1,7 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { ReviewsSection, ScreenHeader } from "@coco/shared/components";
+import { ReviewsScroll, ScreenHeader } from "@coco/shared/components";
 import { Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -15,9 +15,7 @@ export const ReviewsScreen = () => {
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ScreenHeader title="Calificaciones" onBack={() => navigation.goBack()} />
-			<ScrollView contentContainerStyle={styles.content}>
-				{business && <ReviewsSection businessId={business.id} />}
-			</ScrollView>
+			<ReviewsScroll key={business?.id} businessId={business?.id} contentContainerStyle={styles.content} />
 		</View>
 	);
 };

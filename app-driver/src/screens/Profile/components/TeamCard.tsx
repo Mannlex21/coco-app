@@ -40,7 +40,7 @@ export const TeamCard = () => {
 		},
 		{
 			icon: "cash-outline" as const,
-			label: "Mi cuenta con Coco",
+			label: "Mis cobros",
 			route: "Billing",
 			badge: 0,
 		},

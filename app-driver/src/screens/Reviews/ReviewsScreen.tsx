@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { ScreenHeader } from "@coco/shared/components";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ReviewList } from "@coco/shared/components/ReviewsSection";
-import { Text } from "@coco/shared/components/Typography";
+import { ReviewListScroll } from "@coco/shared/components/ReviewsSection";
 import { Spacing } from "@coco/shared/config/theme";
 import type { BusinessReview, ReviewSummary } from "@coco/shared/hooks/supabase/useBusinessReviews";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers";
+
+const NO_SUMMARY: ReviewSummary = { average: 0, total: 0, stars: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
 
 /** Calificaciones que recibió el repartidor. Anónimas: la base no le entrega quién escribió. */
 export const ReviewsScreen = () => {
@@ -50,18 +51,15 @@ export const ReviewsScreen = () => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader title="Calificaciones" onBack={() => navigation.goBack()} />
-			<ScrollView
+			<ReviewListScroll
+				reviews={data?.reviews ?? []}
+				summary={data?.summary ?? NO_SUMMARY}
+				loading={!data && !error}
+				error={error}
+				onChanged={load}
 				contentContainerStyle={{ padding: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl }}
 				refreshControl={<RefreshControl refreshing={false} onRefresh={load} colors={[colors.driverBg]} />}
-			>
-				{error ? (
-					<Text style={{ color: colors.error }}>No se pudieron cargar las calificaciones.</Text>
-				) : data ? (
-					<ReviewList reviews={data.reviews} summary={data.summary} onChanged={load} />
-				) : (
-					<ActivityIndicator color={colors.driverBg} />
-				)}
-			</ScrollView>
+			/>
 		</View>
 	);
 };

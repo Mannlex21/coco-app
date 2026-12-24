@@ -3,7 +3,7 @@ import { Modal, type ModalProps } from "react-native";
 import { closingElsewhere, finishDismissing, forget, notify, startDismissing, track, waitForClosing, type Presence } from "@coco/shared/components/modalGate";
 
 /** `Modal` nativo que en iOS espera a que otro modal termine de cerrarse antes de abrirse (ver modalGate). */
-export const GatedModal = ({ visible, onDismiss, ...props }: ModalProps) => {
+export const GatedModal = ({ visible, onDismiss, blocking, ...props }: ModalProps & { blocking?: boolean }) => {
 	const me = useRef(Symbol("GatedModal")).current;
 	const presence = useRef<Presence>({ visible: !!visible, mounted: false, dismissing: false }).current;
 	const [shown, setShown] = useState(false);
@@ -12,6 +12,7 @@ export const GatedModal = ({ visible, onDismiss, ...props }: ModalProps) => {
 	useLayoutEffect(() => {
 		presence.visible = !!visible;
 		presence.mounted = shown;
+		presence.blocking = blocking;
 		track(me, presence);
 	});
 	useEffect(() => () => forget(me), [me]);

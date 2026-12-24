@@ -59,7 +59,7 @@ export const CrossSellAssociation = () => {
 	const { showToast } = useToast();
 	const validation = useFormErrors();
 	const keys = useFormKeys();
-	const { user } = useAppStore();
+	const { activeBusiness } = useAppStore();
 	const [errors, setErrors] = useState<{ name?: string; products?: string }>({});
 	// Si el guardado falla a medias, el grupo ya existe: el reintento debe actualizarlo, no crear otro.
 	const [currentGroupId, setCurrentGroupId] = useState(groupId);
@@ -87,7 +87,7 @@ export const CrossSellAssociation = () => {
 	}, []);
 
 	const loadData = async () => {
-		if (!user?.lastActiveBusinessId || !groupId) return;
+		if (!activeBusiness?.id || !groupId) return;
 
 		try {
 			const currentGroup = crossSellGroups.find((g) => g.id === groupId);

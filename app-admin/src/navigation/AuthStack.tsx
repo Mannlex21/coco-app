@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { LoginScreen } from "@/screens/Start/LoginScreen";
-import { RegisterScreen } from "@/screens/Start/RegisterScreen";
+import { RegisterScreen } from "@coco/shared/screens/RegisterScreen";
+import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ForgotPasswordScreen } from "@coco/shared/screens/ForgotPasswordScreen";
 import { ConfirmEmailScreen } from "@coco/shared/screens/ConfirmEmailScreen";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -11,6 +12,7 @@ export const AuthStack: React.FC = () => {
 	// Correo por confirmar: al registrarse (el correo ya se envió) o al intentar entrar sin confirmar (se reenvía).
 	const [confirming, setConfirming] = useState<{ email: string; password: string; resend: boolean } | null>(null);
 	const authError = useAppStore((s) => s.authError);
+	const { colors } = useTheme();
 
 	// Confirmado el correo la app entra sola; si la cuenta no tiene acceso, se cierra la sesión con un motivo
 	// (solicitud enviada, rechazada...). Se sale de la espera para que el aviso se vea en el acceso y no se reintente.
@@ -42,6 +44,7 @@ export const AuthStack: React.FC = () => {
 	if (isRegistering) {
 		return (
 			<RegisterScreen
+				color={colors.adminBg}
 				onBack={() => setIsRegistering(false)}
 				onConfirmEmail={(email, password) => setConfirming({ email, password, resend: false })}
 			/>

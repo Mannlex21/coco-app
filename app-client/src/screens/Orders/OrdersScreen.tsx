@@ -20,6 +20,8 @@ import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { useClientStore } from "@/hooks/useClientStore";
 import { useClientActions } from "@/hooks/clientOrders";
+import { canReorder, useReorder } from "@/hooks/useReorder";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { formatAppointment, formatDateTime, formatMoney, isActiveOrder, shortOrderId } from "@/utils/orderUi";
 
 type Tab = "active" | "history";
@@ -32,6 +34,7 @@ export const OrdersScreen = () => {
 	const businesses = useClientStore((s) => s.businesses);
 	const loaded = useClientStore((s) => s.loaded);
 	const { reload } = useClientActions();
+	const { reorder, busy: reordering } = useReorder();
 	const [tab, setTab] = useState<Tab>("active");
 	const { label: errandLabel } = useErrandTypes();
 	const [refreshing, setRefreshing] = useState(false);
@@ -84,6 +87,7 @@ export const OrdersScreen = () => {
 					{item.fulfillment === "service" ? "Cita · " : item.scheduledFor ? "Encargo · " : ""}
 					{when} · #{shortOrderId(item.id)}
 				</Text>
+				{canReorder(item) && <SecondaryButton title="Volver a pedir" disabled={reordering} onPress={() => void reorder(item)} />}
 			</TouchableOpacity>
 		);
 	};
