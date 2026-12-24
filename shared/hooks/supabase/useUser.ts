@@ -46,7 +46,7 @@ export const useUser = () => {
 			// useSessionBootstrap). Sin leerla, recargar la fila volvía a mostrar activo un rol suspendido.
 			let roleSuspended = false;
 			const role = useAppStore.getState().appRole;
-			if (data && role && role !== "none" && data.role !== "admin") {
+			if (data && role && data.role !== "admin") {
 				const { data: mine, error: roleError } = await supabase
 					.from("user_roles")
 					.select("status")
