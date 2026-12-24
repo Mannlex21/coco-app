@@ -7,6 +7,10 @@
 #  - la cuenta de Apple Developer iniciada en Xcode (la sesión puede caducar a mitad de varios builds).
 set -euo pipefail
 
+# Credenciales locales (fuera de git): APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH.
+# shellcheck disable=SC1091
+[ -f "$HOME/.coco-asc.env" ] && . "$HOME/.coco-asc.env"
+
 app="${1:-}"
 case "$app" in client | business | driver | admin) ;; *)
 	echo "Uso: APPLE_TEAM_ID=XXXXXXXXXX $0 <client|business|driver|admin> [--no-upload]" >&2
