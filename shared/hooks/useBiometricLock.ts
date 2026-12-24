@@ -159,7 +159,8 @@ export const signOutKeepingBiometric = async (supabase: SupabaseClient) => {
 			return { error: null };
 		}
 	}
-	return supabase.auth.signOut();
+	// Solo este equipo: sin `local` se cerraba la cuenta en todos (p. ej. la tableta del negocio).
+	return supabase.auth.signOut({ scope: "local" });
 };
 
 /** Acceso con huella a la cuenta recordada. Devuelve un mensaje de error, o null si entró (o si el usuario canceló). */

@@ -101,9 +101,11 @@ export const usePushNotifications = (onOpen: (data: PushData, action?: string) =
 		if (!userId) return;
 		let cancelled = false;
 		let registering = false;
+		// Por sesión, no por proceso: otra cuenta u otro inicio de sesión sin cerrar la app vuelve a registrar.
+		let registered = false;
 
 		const register = async () => {
-			if (registering || currentToken) return;
+			if (registering || registered) return;
 			registering = true;
 			try {
 				const token = await getExpoPushToken();
@@ -115,6 +117,7 @@ export const usePushNotifications = (onOpen: (data: PushData, action?: string) =
 				});
 				if (error) throw error;
 				currentToken = token;
+				registered = true;
 				if (toneRole) {
 					await createToneChannels(toneRole);
 					await setPushTone(supabase, toneRole, await getTone(toneRole));
@@ -130,9 +133,19 @@ export const usePushNotifications = (onOpen: (data: PushData, action?: string) =
 		const sub = AppState.addEventListener("change", (state) => {
 			if (state === "active") register();
 		});
+		// Confirmar la contraseña abre una sesión nueva del mismo usuario; el token debe quedar ligado a ella.
+		// setTimeout: llamar a Supabase dentro de onAuthStateChange lo bloquea.
+		const { data: auth } = supabase.auth.onAuthStateChange((event) => {
+			if (event !== "SIGNED_IN") return;
+			setTimeout(() => {
+				registered = false;
+				register();
+			}, 0);
+		});
 		return () => {
 			cancelled = true;
 			sub.remove();
+			auth.subscription.unsubscribe();
 		};
 	}, [supabase, userId, toneRole]);
 

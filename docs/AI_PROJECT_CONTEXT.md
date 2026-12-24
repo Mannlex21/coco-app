@@ -434,6 +434,8 @@ Storage: bucket **`coco-media`**. Path: `{entity}/{entityId}/.../file`
 - Pruebas en base local (no dejan datos), correrlas al tocar cobros o extras: `docker exec -i supabase_db_coco-app psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/money.sql` y lo mismo con `extras.sql`.
 - `businesses` se pide con `BUSINESS_COLUMNS` (`shared/core/businessColumns.ts`), nunca con `*`: los adeudos no viajan a las apps. La base lo impide (migración `19800`): una columna nueva necesita `GRANT SELECT (columna)` y entrar en `BUSINESS_COLUMNS`.
 
+**Avisos y sesión:** el token se registra en cada inicio de sesión y «Cerrar sesión» usa `scope: "local"`. La migración `19900` (token ligado a su sesión, se borra con ella) se aplica solo cuando las apps instaladas ya incluyan ese cambio. Prueba: `supabase/tests/session.sql`.
+
 ### 5.5 Contratos de API (no hay OpenAPI / Zod)
 
 El “contrato” es el cliente Supabase + mapping en hooks. Payloads típicos:

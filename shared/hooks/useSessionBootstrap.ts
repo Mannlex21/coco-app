@@ -59,7 +59,8 @@ export function useSessionBootstrap(
 				message ??
 					`Esta cuenta no pertenece a la app de ${ROLE_LABELS[role]}. Usa la app que le corresponde o crea otra cuenta.`,
 			);
-			await supabase.auth.signOut();
+			// Entrar a la app equivocada no debe cerrar la cuenta en sus otros equipos.
+			await supabase.auth.signOut({ scope: "local" });
 			setUser(null);
 		};
 
