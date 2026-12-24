@@ -25,8 +25,8 @@ Deno.serve(async (req) => {
 		});
 		const detail = res.ok ? null : (await res.text()).slice(0, 500);
 		if (detail) console.error("refund", mp_payment_id, res.status, detail);
-		// Error del servidor de Mercado Pago: se queda pendiente y el cron lo reintenta.
-		if (!res.ok && res.status >= 500) continue;
+		// Error pasajero (servidor, demasiadas peticiones o llave vencida): se queda pendiente y el cron lo reintenta.
+		if (!res.ok && (res.status >= 500 || res.status === 429 || res.status === 401)) continue;
 		await db
 			.from("order_payments")
 			.update({ status: res.ok ? "refunded" : "refund_failed", error: detail, updated_at: new Date().toISOString() })

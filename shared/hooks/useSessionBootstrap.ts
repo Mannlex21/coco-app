@@ -1,4 +1,5 @@
 import { adoptRemoteAvatar } from "@coco/shared/utils/adoptRemoteAvatar";
+import { isDeletedAccount } from "@coco/shared/utils/deletedAccount";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import type {
@@ -76,6 +77,14 @@ export function useSessionBootstrap(
 					console.error("Error al traer usuario de la BD:", error);
 					// Un fallo de consulta no dice nada del rol: se conserva la sesión.
 					if (!useAppStore.getState().user) setSessionLoadFailed(true);
+					return;
+				}
+
+				// Sesión que sigue guardada en otro teléfono de una cuenta ya eliminada.
+				if (dbUser && isDeletedAccount(dbUser)) {
+					setSessionLoadFailed(false);
+					await supabase.auth.signOut();
+					setUser(null);
 					return;
 				}
 

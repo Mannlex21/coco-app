@@ -33,6 +33,10 @@ import { isOffer, isActive, useDriverStore } from "@/hooks/useDriverStore";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
+import { RouteScreen } from "@/screens/Orders/RouteScreen";
+import { OfferAlert } from "@/components/OfferAlert";
+import { useDriverActions } from "@/hooks/useDriverActions";
+import { useDialog } from "@coco/shared/providers/DialogContext";
 import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
 import { MyCodeScreen } from "@/screens/Profile/screens/MyCodeScreen";
 import { BusinessesScreen } from "@/screens/Profile/screens/BusinessesScreen";
@@ -91,6 +95,8 @@ const TabNavigator = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	useDriverSync();
+	const { refreshOrder, acceptOffer, rejectOffer } = useDriverActions();
+	const { showDialog } = useDialog();
 	useLocationTracking();
 	useOfferSound();
 	// Canal Android de las ofertas, con su propio sonido (el aviso lo manda send-push con channelId "offers").
@@ -103,15 +109,37 @@ const TabNavigator = () => {
 			vibrationPattern: [0, 400, 200, 400, 200, 400],
 		}).catch((err) => console.error("Error creando canal de ofertas:", err));
 	}, []);
+	// Botones de la notificación de oferta. Abren la app: cerrada, un botón en segundo plano no haría nada.
+	useEffect(() => {
+		if (!PUSH_SUPPORTED) return;
+		Notifications.setNotificationCategoryAsync("order_offer", [
+			{ identifier: "reject", buttonTitle: "Rechazar", options: { opensAppToForeground: true } },
+			{ identifier: "accept", buttonTitle: "Aceptar", options: { opensAppToForeground: true } },
+		]).catch((err) => console.error("Error creando los botones de oferta:", err));
+	}, []);
+	const answerOffer = async (orderId: string, action: "accept" | "reject") => {
+		try {
+			if (action === "reject") return await rejectOffer(orderId);
+			const order = await refreshOrder(orderId);
+			// Un mandado lleva dinero y contraoferta: se decide en su detalle.
+			if (!order || order.kind === "errand" || !isOffer(order)) return navigation.navigate("OrderDetail", { orderId });
+			await acceptOffer(orderId);
+			navigation.navigate("MyRoute");
+		} catch (err: any) {
+			showDialog({ title: "No se pudo completar", message: err?.message ?? "Inténtalo de nuevo.", intent: "error" });
+		}
+	};
 	useInboxSync();
 	// Los avisos de pedido traen orderId; el resto abre su pantalla según el tipo.
-	usePushNotifications((data) =>
+	usePushNotifications((data, action) => {
+		if (data.type === "order_offer" && typeof data.orderId === "string" && (action === "accept" || action === "reject")) {
+			return void answerOffer(data.orderId, action);
+		}
 		openFromPush(navigation, data, {
 			driver_invitation: "Businesses",
 			link_updated: "Businesses",
-		}),
-		"driver",
-	);
+		});
+	}, "driver");
 
 	const offersCount = useDriverStore(
 		(state) => state.orders.filter(isOffer).length,
@@ -129,6 +157,7 @@ const TabNavigator = () => {
 	return (
 		<>
 		<ConnectivityBanner message="Sin conexión: no recibirás pedidos hasta que vuelva el internet." />
+		<OfferAlert navigation={navigation} />
 		<Tab.Navigator
 			tabBar={(props) => (
 				<FloatingTabBar
@@ -199,6 +228,7 @@ export const MainNavigator = () => {
 					component={OrderDetailScreen}
 					options={getScreenOptions("Pedido")}
 				/>
+				<RootStack.Screen name="MyRoute" component={RouteScreen} options={getScreenOptions("Mi ruta")} />
 				<RootStack.Screen
 					name="MyCode"
 					component={MyCodeScreen}

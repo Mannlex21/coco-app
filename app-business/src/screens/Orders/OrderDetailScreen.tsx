@@ -372,10 +372,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					<NoticeBar
 						icon="bicycle-outline"
 						accent={colors.warning}
-						text="No hay repartidores en línea"
+						text="No hay repartidores disponibles"
 						onPress={() =>
 							showDialog({
-								title: "Sin repartidores en línea",
+								title: "Sin repartidores disponibles",
 								message: "Ni tus repartidores ni un independiente que cubra esta dirección están disponibles ahora.",
 								intent: "warning",
 							})
@@ -619,7 +619,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								{order.cashReportOpenAt
 									? "Hay un reporte de dinero abierto. El administrador lo está revisando."
 									: order.cashHandedAt
-										? `El repartidor dice que ya te entregó ${formatMoney(cashDue)}. Confirma cuando lo tengas.`
+										? `El repartidor dice que ya te ${order.status === "delivered" ? "entregó" : "pagó por adelantado"} ${formatMoney(cashDue)}. Confirma cuando lo tengas.${order.status === "delivered" ? "" : " Si cancelas o cambias de repartidor, tendrás que devolvérselo."}`
 										: `Te debe ${formatMoney(cashDue)} en efectivo (lo cobrado menos su tarifa).`}
 							</Text>
 						)}
@@ -837,7 +837,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								onPress: () =>
 									noDrivers
 										? showDialog({
-												title: "No hay repartidores en línea",
+												title: "No hay repartidores disponibles",
 												message:
 													"Acepta solo si puedes enviarlo. Si no sale a tiempo, el pedido se cancela y puede contar como cancelación tuya.",
 												type: "options",

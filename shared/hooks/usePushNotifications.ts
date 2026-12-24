@@ -92,7 +92,7 @@ export const openFromPush = (
  * Si el usuario niega el permiso o el token no se obtiene (por ejemplo, aun no hay
  * google-services.json en la compilacion), se reintenta cada vez que la app vuelve a primer plano.
  */
-export const usePushNotifications = (onOpen: (data: PushData) => void, toneRole?: ToneRole) => {
+export const usePushNotifications = (onOpen: (data: PushData, action?: string) => void, toneRole?: ToneRole) => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((state) => state.user?.id);
 	useDevNotificationFeed(userId);
@@ -140,7 +140,12 @@ export const usePushNotifications = (onOpen: (data: PushData) => void, toneRole?
 	const response = Notifications.useLastNotificationResponse();
 	useEffect(() => {
 		const data = response?.notification.request.content.data;
-		if (data) onOpen(data as PushData);
+		if (!data) return;
+		onOpen(data as PushData, response.actionIdentifier);
+		// Con un botón Android deja el aviso puesto.
+		if (response.actionIdentifier === "accept" || response.actionIdentifier === "reject") {
+			void Notifications.dismissNotificationAsync(response.notification.request.identifier);
+		}
 		// Solo reacciona a un toque nuevo, no a cambios de identidad del callback.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [response?.notification.request.identifier]);

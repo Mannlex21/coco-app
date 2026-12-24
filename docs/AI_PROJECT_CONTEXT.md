@@ -429,6 +429,11 @@ Usadas además (no siempre en `TABLES`):
 Storage: bucket **`coco-media`**. Path: `{entity}/{entityId}/.../file`  
 `EntityType`: `"customers" | "drivers" | "merchants"`.
 
+**Reglas de la base:**
+- No editar una función reemplazando fragmentos de texto en una migración: copiar la definición vigente completa (`npx supabase db query --remote --read-only "select pg_get_functiondef('public.nombre'::regproc)"`) y redefinirla. Un archivo viejo puede deshacer en silencio una regla de cobro.
+- Pruebas en base local (no dejan datos), correrlas al tocar cobros o extras: `docker exec -i supabase_db_coco-app psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/money.sql` y lo mismo con `extras.sql`.
+- `businesses` se pide con `BUSINESS_COLUMNS` (`shared/core/businessColumns.ts`), nunca con `*`: los adeudos no viajan a las apps. La base lo impide (migración `19800`): una columna nueva necesita `GRANT SELECT (columna)` y entrar en `BUSINESS_COLUMNS`.
+
 ### 5.5 Contratos de API (no hay OpenAPI / Zod)
 
 El “contrato” es el cliente Supabase + mapping en hooks. Payloads típicos:
@@ -879,7 +884,7 @@ Detalle de reglas, ajustes del administrador y ejemplos SQL en `COCO_PROJECT.md`
 - Pendientes de `app-business`: ver "Pendiente de la Fase 1" en `COCO_PROJECT.md` (por probar en dispositivo, por construir, y lo que depende de `app-driver` / `app-client`).
 - Horario automático: `businesses."autoSchedule"` + cron `apply_opening_schedule` (cada minuto, solo en transiciones del horario). Migración `1600`.
 - Canje de códigos: `invite_driver_by_code` limita a 5 fallos / 15 min (`code_redeem_attempts`) y devuelve `null` si el código no vale (migración `1700`).
-- Perfil/cuenta (migraciones `1800`, `1900`): `prepTimeMinutes`, `minOrder`, estado `inactive` con `set_business_active`, campos del negocio protegidos (`businesses_guard`), `delete_my_account()`, `users.notification_prefs` respetado por `send_push`. Ver COCO_PROJECT.md.
+- Perfil/cuenta (migraciones `1800`, `1900`): `prepTimeMinutes`, `minOrder`, estado `inactive` con `set_business_active`, campos del negocio protegidos (`businesses_guard`), `delete_my_account()`, `users.notification_prefs` respetado por `send_push`. Ver COCO_PROJECT.md. **Cuenta eliminada (24-Dic-2026):** `delete_my_account` deja la fila `users` como `suspended` y sin correo; las apps la distinguen con `shared/utils/deletedAccount.ts` (no muestran «Acceso suspendido», cierran la sesión).
 
 
 **Monetización (migración `4500`):** (regla original, reemplazada: hoy rigen las tarifas de la migración `17000`, ver `COCO_PROJECT.md` sección 5; el repartidor sí paga por mandados) el negocio paga una cuota por uso de la plataforma (`fee_*`), elige quién reparte (`delivery_mode`) y puede ofrecer envío gratis (`free_shipping_min`), que absorbe o patrocina Coco; el saldo vive en `weeklyDebt` + `business_ledger`. Detalle en `COCO_PROJECT.md` («Modelo de envío y cobro»).

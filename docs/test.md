@@ -1495,3 +1495,4 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Reseñas: bandera arriba a la derecha abre Reportar/Bloquear; la propia no la tiene; el resumen queda fijo al desplazar.
 - [ ] Cliente, «Volver a pedir»: con extras y variantes, con un producto ya pausado y con otro carrito abierto.
 - [ ] Repartidor, Mis cobros → «Envíos cobrados»: cada entrega como independiente con su monto y forma de pago; el total coincide con las ganancias del Inicio en el mismo periodo.
+- [ ] Eliminar la cuenta (negocio, cliente y repartidor): nunca aparece «Acceso suspendido», ni un instante; queda en el inicio de sesión.

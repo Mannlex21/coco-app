@@ -5,7 +5,7 @@ import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
 import { PaymentSummaryCard } from "@coco/shared/components/order/PaymentSummaryCard";
 import { RouteCard } from "@coco/shared/components/order/RouteCard";
 import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
-import { cashReturnPending, orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
+import { cashReturnPending } from "@coco/shared/utils/orderRoute";
 import { locationProblem } from "@/services/locationTask";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
@@ -30,7 +30,6 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
-import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import {
 	BorderRadius,
 	FontSize,
@@ -64,6 +63,8 @@ import {
 	type MapTarget,
 } from "@/utils/geo";
 import { changeFor, parseAmount } from "@/utils/money";
+import { PROBLEM_KINDS, RELEASE_LABELS, RELEASE_REASONS } from "@/utils/reasons";
+import { isOnRoute } from "@/utils/route";
 import {
 	amountToCollect,
 	ERRAND_PAYMENT_LABEL,
@@ -89,23 +90,6 @@ const PIN_PROBLEMS = [
 	{ id: "unreachable", label: "No puedo contactar al cliente" },
 	{ id: "other", label: "Otro motivo" },
 ];
-const RELEASE_REASONS = [
-	{ id: "emergency", label: "Tuve una emergencia" },
-	{ id: "vehicle", label: "Problema con mi vehículo" },
-	{ id: "too_far", label: "Queda muy lejos" },
-	{ id: "other", label: "Otro motivo" },
-];
-const RELEASE_LABELS = Object.fromEntries(
-	RELEASE_REASONS.map((r) => [r.id, r.label]),
-);
-
-const PROBLEM_KINDS = [
-	{ id: "client_unreachable", label: "El cliente no contesta" },
-	{ id: "wrong_address", label: "La dirección no existe o es incorrecta" },
-	{ id: "business_delay", label: "El pedido no está listo en el negocio" },
-	{ id: "other", label: "Otro problema" },
-] as const;
-
 const ERRAND_PROBLEM_KINDS = [
 	{ id: "client_unreachable", label: "El cliente no contesta" },
 	{ id: "wrong_address", label: "La dirección no existe o es incorrecta" },
@@ -139,10 +123,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		startErrand,
 		completeStop,
 		respondCancel,
-		handCash,
+		rejectOffer,
 		reportCashProblem,
 	} = useDriverActions();
-	const supabase = useSupabaseContext();
 	const { location: here, locate } = useMyLocation();
 	// La distancia se calcula al entrar: un solo intento de ubicación (pide el permiso si hace falta).
 	const [locState, setLocState] = useState<"loading" | "ok" | "failed">("loading");
@@ -189,7 +172,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		title: string,
 		message: string,
 		action: () => Promise<void>,
-		intent: "primary" | "error" = "primary",
+		intent: "primary" | "warning" | "error" = "primary",
 	) =>
 		showDialog({
 			title,
@@ -261,6 +244,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		!!order.allowedVehicles ||
 		(errand ? order.subtotal > 0 : order.freeShipping);
 	const toCollect = amountToCollect(order);
+	// Pagado por adelantado (antes de entregar): ya no queda dinero que regresar al negocio.
+	const prepaid = !errand && inFlight && !!order.cashHandedAt;
+	const prepaidNote = prepaid
+		? `Ya pagaste ${formatMoney(cashToBusiness(order))} a ${order.businessName}${order.cashConfirmedAt ? "" : " (falta que lo confirme)"}: al entregar, todo lo que cobres es tuyo.`
+		: null;
 	const needsAdvance =
 		errand && order.errandPayment === "driver_picks_up" && order.subtotal > 0;
 	const advanceDone = !!order.advanceCollectedAt;
@@ -333,7 +321,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			<ScrollView
 				contentContainerStyle={[
 					styles.content,
-					{ paddingBottom: hasFooter ? Spacing.md : insets.bottom + Spacing.lg },
+					{ paddingBottom: hasFooter || isOnRoute(order) ? Spacing.md : insets.bottom + Spacing.lg },
 				]}
 			>
 				<OrderStatusCard
@@ -490,10 +478,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							},
 						]}
 					>
-						{mine && !!order.driverId && showsLiveRoute(order, "driver") && (
-							<OrderTrackingMap driverId={order.driverId} stops={orderRouteStops(order, "driver", order.businessLocation)} />
-						)}
-						{mine && order.status === "delivered" && !cashReturnPending(order) && !!order.routeSnapshot && (
+						{/* El mapa en vivo está en «Mi ruta»; aquí queda el recorrido cuando el pedido termina. */}
+						{mine && !inFlight && !cashReturnPending(order) && !!order.routeSnapshot && (
 							<RouteSnapshotMap snapshot={order.routeSnapshot} />
 						)}
 					</RouteCard>
@@ -564,7 +550,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							{ label: "Subtotal", value: formatMoney(order.subtotal) },
 							{ label: order.freeShipping ? "Envío (gratis para el cliente)" : "Envío", value: order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost) },
 							driverShare(order) > 0 && { label: order.paymentMethod === "card" ? "Tarifa del repartidor (Coco te la abona)" : "Tarifa del repartidor (te la quedas)", value: formatMoney(driverShare(order)) },
-							driverShare(order) > 0 && order.paymentMethod === "cash" && { label: "Entregas al negocio", value: formatMoney(cashToBusiness(order)) },
+							driverShare(order) > 0 && order.paymentMethod === "cash" && { label: prepaid ? "Pagaste al negocio" : "Entregas al negocio", value: formatMoney(cashToBusiness(order)) },
 							driverShare(order) > 0 && businessOwesDriver(order) > 0 && { label: "El negocio te debe", value: formatMoney(businessOwesDriver(order)), bold: true },
 						]}
 						highlight={{
@@ -574,6 +560,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							tone: order.paymentMethod === "card" ? "success" : "warning",
 						}}
 					>
+						{prepaidNote && <Text style={{ color: colors.success, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>{prepaidNote}</Text>}
 						{cashDue && (
 							<Text style={{ color: order.cashHandedAt ? colors.success : colors.warning, fontSize: FontSize.sm, fontWeight: FontWeight.semibold }}>
 								{order.cashReportOpenAt
@@ -687,7 +674,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									/>
 									{order.paymentMethod === "cash" && (
 										<Line
-										label="Entregas al negocio"
+										label={prepaid ? "Pagaste al negocio" : "Entregas al negocio"}
 										value={formatMoney(cashToBusiness(order))}
 										colors={colors}
 									/>
@@ -736,7 +723,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				</Card>
 				)}
 
-				{order.status === "in_transit" && (
+				{errand && order.status === "in_transit" && (
 					<>
 						<Card colors={colors}>
 							<Text
@@ -803,23 +790,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										<SecondaryButton title="No puedo confirmar con PIN" onPress={() => setReportingPin(true)} />
 									</>
 								) : null}
-								{!errand && order.businessPhone ? (
-									<>
-										<Text
-											style={{
-												color: colors.textSecondaryLight,
-												fontSize: FontSize.sm,
-											}}
-										>
-											¿El cliente no recuerda el PIN? Llama al negocio para que lo libere y
-											confirma la entrega sin código.
-										</Text>
-										<ContactButtons
-											onCall={() => call(order.businessPhone)}
-											onWhatsapp={() => chat(order.businessPhone)}
-										/>
-									</>
-								) : null}
 							</Card>
 						)}
 						{pinReleased && (
@@ -841,7 +811,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			</ScrollView>
 
 			{/* Los botones de acción quedan flotando abajo; el scroll termina justo encima. */}
-			{hasFooter && (() => {
+			{isOnRoute(order) && (
+				<ActionBar primary={{ title: "Ver mi ruta", onPress: () => navigation.navigate("MyRoute") }} />
+			)}
+			{hasFooter && (errand || offer) && (() => {
 				const assigned = order.status === "assigned";
 				const pendingAdvance = assigned && needsAdvance && !advanceDone;
 				// Sin ubicación el repartidor no tiene cómo probar que llegó: se le pide encenderla antes de salir.
@@ -873,8 +846,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					);
 				// Antes de iniciar, el siguiente paso es iniciar; ya en marcha, cobrar el dinero si falta.
 				const collectFirst = pendingAdvance && (!errand || !!trip?.started_at);
-				const handOver = !!cashDue && !order.cashHandedAt && !order.cashReportOpenAt;
-
 				const deliver = () =>
 					confirm(
 						"Confirmar entrega",
@@ -913,7 +884,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							: order.paymentMethod === "card"
 							? `Recogerás en ${order.businessName}. Está pagado con tarjeta: no cobras nada${order.driverType === "business" ? "" : ` y Coco te abona ${formatMoney(driverShare(order))}`}.`
 							: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
-						() => acceptOffer(order.id),
+						async () => {
+							await acceptOffer(order.id);
+							if (!errand) navigation.navigate("MyRoute");
+						},
 					);
 
 				return (
@@ -925,9 +899,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								? { label: errand ? "Tarifa" : "Tu parte", value: formatMoney(errand ? order.deliveryCost : driverShare(order)) }
 								: assigned || order.status === "in_transit"
 									? { label: "Por cobrar", value: formatMoney(toCollect) }
-									: handOver
-										? { label: "Por entregar al negocio", value: formatMoney(cashToBusiness(order)) }
-										: undefined
+									: undefined
 						}
 						primary={
 							offer
@@ -938,18 +910,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										: { title: stepTitle, loading: busy, disabled: stepDisabled, onPress: runStep }
 									: order.status === "in_transit"
 										? { title: "Confirmar entrega", loading: busy, onPress: tryDeliver }
-										: handOver
-											? {
-													title: "Entregué el efectivo",
-													loading: busy,
-													onPress: () =>
-														confirm(
-															"Entregar el efectivo",
-															`¿Le entregaste ${formatMoney(cashToBusiness(order))} en efectivo a ${order.businessName}? El negocio deberá confirmarlo.`,
-															() => handCash([order.id]),
-														),
-												}
-											: undefined
+										: undefined
 						}
 						actions={[
 							offer &&
@@ -962,6 +923,15 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							pendingAdvance && !collectFirst && { label: `Cobré ${formatMoney(order.subtotal)}`, onPress: collect },
 							// Mandado «pasa por el dinero»: no se suelta (driver_release_order lo rechaza); un problema se reporta.
 							assigned && !needsAdvance && !advanceDone && { label: "Soltar pedido", negative: true, onPress: () => setReleasing(true) },
+							offer && {
+								label: "Rechazar oferta",
+								negative: true,
+								onPress: () =>
+									run(async () => {
+										await rejectOffer(order.id);
+										navigation.goBack();
+									}),
+							},
 						]}
 					>
 						{assigned && needsAdvance && advanceDone && (

@@ -2,6 +2,7 @@ import * as Application from "expo-application";
 import { HAS_APPLE_SIGN_IN, nativeAppleAuthorizationCode } from "@coco/shared/native/appleSignIn";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { mapUser } from "@coco/shared/core/mappers";
+import { isDeletedAccount } from "@coco/shared/utils/deletedAccount";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { Business, NotificationPrefs, User } from "@coco/shared/core/entities";
 import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
@@ -60,9 +61,9 @@ export const useUser = () => {
 			// mapUser trae users.role (rol principal de la cuenta); en cada app el rol vigente es el
 			// de la app, que useSessionBootstrap ya dejó en el store. Sin esto se pisaba.
 			const { appRole, user: current } = useAppStore.getState();
-			// La respuesta puede llegar después de cerrar sesión (al eliminar la cuenta, el propio borrado
-			// dispara esta recarga): sin esto revivía la cuenta borrada y salía «Acceso suspendido».
-			if (data && current?.id === data.id) {
+			// El propio borrado de la cuenta dispara esta recarga, antes o después de cerrar la sesión: ni se revive
+			// la cuenta ni se le pone la fila borrada.
+			if (data && current?.id === data.id && !isDeletedAccount(data)) {
 				const updatedUserData: User = mapUser(data);
 				setUser({
 					...updatedUserData,

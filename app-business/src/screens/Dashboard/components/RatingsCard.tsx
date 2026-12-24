@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
 	View,
 	StyleSheet,
@@ -14,6 +14,7 @@ import {
 	BorderRadius,
 } from "@coco/shared/config/theme";
 import { useBusiness } from "@coco/shared/hooks/supabase";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { countOf } from "@coco/shared/utils/plural";
 
@@ -22,7 +23,18 @@ export const RatingsCard = () => {
 	const { activeBusiness } = useBusiness();
 	const navigation = useNavigation<any>();
 	const rating = activeBusiness?.rating ?? 0;
-	const totalOrders = activeBusiness?.totalOrders ?? 0;
+	const supabase = useSupabaseContext();
+	const [totalOrders, setTotalOrders] = useState(0);
+	const businessId = activeBusiness?.id;
+	useEffect(() => {
+		if (!businessId) return;
+		void supabase
+			.from("orders")
+			.select("id", { count: "exact", head: true })
+			.eq("business_id", businessId)
+			.eq("status", "delivered")
+			.then(({ count }) => setTotalOrders(count ?? 0));
+	}, [supabase, businessId]);
 
 	return (
 		<TouchableOpacity
@@ -74,7 +86,7 @@ export const RatingsCard = () => {
 							{ color: colors.textSecondaryLight },
 						]}
 					>
-						{countOf(totalOrders, "pedido")} en total
+						{countOf(totalOrders, "pedido entregado", "pedidos entregados")}
 					</Text>
 				</View>
 			</View>

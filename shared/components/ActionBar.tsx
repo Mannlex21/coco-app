@@ -4,10 +4,10 @@ import { LayoutChangeEvent, StyleSheet, TouchableOpacity, useWindowDimensions, V
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
-import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { BUTTON_MAX_WIDTH, PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { StickyFooter, type Notice } from "@coco/shared/components/StickyFooter";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
-import { Text } from "@coco/shared/components/Typography";
+import { FIT_LINE, Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
@@ -31,6 +31,8 @@ interface Props {
 	/** Aviso flotante (§7.5). */
 	notice?: Notice;
 	onLayout?: (e: LayoutChangeEvent) => void;
+	/** Dentro de una tarjeta: sin línea superior ni márgenes de barra fija. */
+	embedded?: boolean;
 }
 
 const useSecondsLeft = (deadline?: Date) => {
@@ -55,7 +57,7 @@ const clock = (total: number) => {
 /** Ancho mínimo para ver juntos monto, «Más opciones» y el botón principal; en una pantalla más chica el monto va arriba. */
 const INLINE_WITH_OPTIONS = 400;
 
-export const ActionBar = ({ amount, deadline, primary, actions = [], children, onLayout, notice }: Props) => {
+export const ActionBar = ({ amount, deadline, primary, actions = [], children, onLayout, notice, embedded }: Props) => {
 	const { colors } = useTheme();
 	const { width } = useWindowDimensions();
 	const insets = useSafeAreaInsets();
@@ -72,24 +74,24 @@ export const ActionBar = ({ amount, deadline, primary, actions = [], children, o
 	// Monto a la izquierda y botón a la derecha, si caben (con la cuenta regresiva el monto sigue arriba).
 	const inline = !!amount && !!primary && seconds === 0 && (options.length === 0 || width >= INLINE_WITH_OPTIONS);
 	const amountBlock = amount && (
-		<View>
-			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{amount.label}</Text>
-			<Text style={[styles.amount, { color: colors.textPrimaryLight }]}>{amount.value}</Text>
+		<View style={styles.amountInline}>
+			<Text {...FIT_LINE} style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{amount.label}</Text>
+			<Text {...FIT_LINE} style={[styles.amount, { color: colors.textPrimaryLight }]}>{amount.value}</Text>
 		</View>
 	);
 
 	const content = (
 		<View
 			onLayout={onLayout}
-			style={[styles.bar, { backgroundColor: colors.backgroundLight, borderTopColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}
+			style={[styles.bar, { backgroundColor: colors.backgroundLight, borderTopColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }, embedded && styles.embedded]}
 		>
 			{!inline && (!!amount || seconds > 0) && (
 				<View style={styles.summary}>
 					<View style={styles.flex}>
 						{amount && (
 							<>
-								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{amount.label}</Text>
-								<Text style={[styles.amount, { color: colors.textPrimaryLight }]}>{amount.value}</Text>
+								<Text {...FIT_LINE} style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{amount.label}</Text>
+								<Text {...FIT_LINE} style={[styles.amount, { color: colors.textPrimaryLight }]}>{amount.value}</Text>
 							</>
 						)}
 					</View>
@@ -105,18 +107,21 @@ export const ActionBar = ({ amount, deadline, primary, actions = [], children, o
 			{primary ? (
 				<View style={styles.row}>
 					{inline && amountBlock}
-					{options.length > 0 && (
-						<TouchableOpacity
-							style={[styles.more, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-							onPress={() => setOpen(true)}
-							accessibilityRole="button"
-							accessibilityLabel="Más opciones"
-						>
-							<Ionicons name="ellipsis-horizontal" size={24} color={colors.textPrimaryLight} />
-						</TouchableOpacity>
-					)}
-					<View style={styles.flex}>
-						<PrimaryButton {...primary} />
+					{/* «⋯» va siempre pegado a la izquierda del botón, también cuando sobra ancho (tablet). */}
+					<View style={[styles.buttons, { justifyContent: inline ? "flex-end" : "center" }]}>
+						{options.length > 0 && (
+							<TouchableOpacity
+								style={[styles.more, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+								onPress={() => setOpen(true)}
+								accessibilityRole="button"
+								accessibilityLabel="Más opciones"
+							>
+								<Ionicons name="ellipsis-horizontal" size={24} color={colors.textPrimaryLight} />
+							</TouchableOpacity>
+						)}
+						<View style={styles.main}>
+							<PrimaryButton {...primary} />
+						</View>
 					</View>
 				</View>
 			) : (
@@ -149,12 +154,17 @@ export const ActionBar = ({ amount, deadline, primary, actions = [], children, o
 
 const styles = StyleSheet.create({
 	bar: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, gap: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+	embedded: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, borderTopWidth: 0 },
 	summary: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	flex: { flex: 1 },
 	amount: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+	// Ancho fijo: el botón mide lo mismo con cualquier monto; el que se achica es el número.
+	amountInline: { width: "30%" },
 	timer: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: Spacing.sm, paddingVertical: 6, borderRadius: BorderRadius.md },
 	clock: { fontWeight: FontWeight.bold, fontVariant: ["tabular-nums"] },
 	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	buttons: { flex: 1, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	main: { flex: 1, maxWidth: BUTTON_MAX_WIDTH },
 	more: { width: 48, height: 48, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 	option: { minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },

@@ -18,7 +18,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { formatMoney } from "./format";
 import { ImageViewer } from "./ImageViewer";
 
-const SHEET_RADIUS = 24;
+export const SHEET_RADIUS = 24;
 
 interface Props {
 	business: Business;

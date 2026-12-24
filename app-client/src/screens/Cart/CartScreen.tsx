@@ -10,7 +10,7 @@ import {
 	TouchableOpacity,
 	View,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
+import { FIT_LINE, Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -120,7 +120,7 @@ export const CartScreen = () => {
 					<StickyFooter notice={notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
 						<View style={styles.totalRow}>
 							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
-							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
+							<Text {...FIT_LINE} style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
 						</View>
 						{unavailable && (
 							<View style={styles.totalRow}>
@@ -240,5 +240,5 @@ const styles = StyleSheet.create({
 	qty: { fontSize: FontSize.md, fontWeight: FontWeight.bold, minWidth: 22, textAlign: "center" },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, gap: Spacing.sm, borderTopWidth: 1 },
 	totalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-	total: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	total: { flexShrink: 1, textAlign: "right", fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

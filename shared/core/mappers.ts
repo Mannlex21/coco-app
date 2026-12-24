@@ -101,12 +101,8 @@ export const mapBusiness = (row: Tables<"businesses">): Business => ({
 	minOrder: row.minOrder ?? 0,
 	plan: (row.plan as BusinessPlan | null) ?? "free",
 	platformFee: row.platformFee ?? 0,
-	weeklyDebt: row.weeklyDebt ?? 0,
-	lastPaymentDate: toOptionalDate(row.lastPaymentDate),
-	paymentDeadline: toOptionalDate(row.paymentDeadline),
 	status: (row.status as BusinessStatus | null) ?? "pending_approval",
 	rating: row.rating ?? undefined,
-	totalOrders: row.totalOrders ?? undefined,
 	createdAt: toDate(row.createdAt),
 	updatedAt: toDate(row.updatedAt),
 });
@@ -191,6 +187,7 @@ const mapOrderModifiers = (raw: unknown): OrderItemModifier[] => {
 				typeof m === "object" && m !== null,
 		)
 		.map((m) => ({
+			groupId: typeof m.group === "string" ? m.group : undefined,
 			name: typeof m.name === "string" ? m.name : "Extra",
 			price: Number(m.price) || 0,
 		}));

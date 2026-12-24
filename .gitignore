@@ -79,3 +79,7 @@ supabase/seeds/create_test_*.sql
 respaldos/
 
 .wrangler/
+
+# Solo locales
+docs/migracion-web.md
+scripts/limpiar-datos.mjs

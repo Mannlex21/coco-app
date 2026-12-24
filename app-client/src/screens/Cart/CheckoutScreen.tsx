@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { CASH_PAYMENT_NOTES, FULFILLMENT_LABELS, SERVICE_PLACE_LABELS } from "@coco/shared/constants";
 import { cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
+import { isTrackable } from "@/utils/tracking";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -223,7 +224,13 @@ export const CheckoutScreen = () => {
 		// Ya está creado: el loader termina su vuelta antes de salir de la pantalla (si no, se cortaría la animación).
 		await finishLoaderCycle();
 		navigation.popToTop();
-		navigation.navigate("OrderDetail", { orderId });
+		showOrder(orderId);
+	};
+
+	// A domicilio abre el seguimiento; lo demás, el detalle.
+	const showOrder = (orderId: string) => {
+		const created = useOrderStore.getState().orders.find((o) => o.id === orderId);
+		navigation.navigate(created && isTrackable(created) ? "Tracking" : "OrderDetail", { orderId });
 	};
 
 	/** Muestra por qué no se pudo crear. */
@@ -328,7 +335,7 @@ export const CheckoutScreen = () => {
 		if (order.paid) {
 			// Se sale antes de vaciar el carrito: vacío, esta pantalla desmonta la hoja.
 			navigation.popToTop();
-			navigation.navigate("OrderDetail", { orderId: order.id });
+			showOrder(order.id);
 			clearCart("product");
 		}
 	};

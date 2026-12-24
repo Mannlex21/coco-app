@@ -91,16 +91,12 @@ export interface Business {
 	// Modelo de Negocio y Monetización (Regla 5.1)
 	plan: BusinessPlan; // 'basic', 'premium', etc.
 	platformFee: number; // Porcentaje o comisión fija por pedido
-	weeklyDebt: number; // Monto acumulado a liquidar el lunes por SPEI
 
 	// Control de Pagos
-	lastPaymentDate?: Date; // Fecha del último SPEI recibido
-	paymentDeadline?: Date; // Próximo lunes de corte
 
 	// Metadatos y Sistema
 	status: BusinessStatus; // 'pending', 'active', 'suspended'
 	rating?: number; // Calificación promedio (0 a 5)
-	totalOrders?: number; // Contador histórico de pedidos
 	createdAt: Date; // Fecha de registro
 	updatedAt: Date; // Última actualización
 }

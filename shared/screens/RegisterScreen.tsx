@@ -14,7 +14,8 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
-import { PASSWORD_HINT, passwordProblem, passwordStrength } from "@coco/shared/utils/password";
+import { PASSWORD_HINT, passwordProblem } from "@coco/shared/utils/password";
+import { PasswordStrength } from "@coco/shared/components/PasswordStrength";
 
 type Field = "name" | "phone" | "email" | "password";
 
@@ -101,13 +102,6 @@ export const RegisterScreen = ({ role, color, onBack, onConfirmEmail }: Props) =
 		}
 	};
 
-	const strength = passwordStrength(form.password);
-	const level = [
-		{ label: "Débil", tone: colors.error },
-		{ label: "Media", tone: colors.warning },
-		{ label: "Fuerte", tone: colors.success },
-	][strength - 1];
-
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<FormScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -160,14 +154,7 @@ export const RegisterScreen = ({ role, color, onBack, onConfirmEmail }: Props) =
 						error={errors.password}
 					/>
 
-					<View style={styles.strength} accessibilityLiveRegion="polite">
-						<View style={styles.bars}>
-							{[1, 2, 3].map((n) => (
-								<View key={n} style={[styles.bar, { backgroundColor: level && n <= strength ? level.tone : colors.inputBg }]} />
-							))}
-						</View>
-						{level && <Text style={[styles.level, { color: level.tone }]}>{level.label}</Text>}
-					</View>
+					<PasswordStrength password={form.password} />
 					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>Usa {PASSWORD_HINT}.</Text>
 
 					<BottomNotice notice={validation.notice} />
@@ -186,10 +173,6 @@ const styles = StyleSheet.create({
 	container: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: Spacing.lg },
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, marginTop: Spacing.md, marginBottom: Spacing.lg },
 	form: { width: "100%", maxWidth: 420 },
-	strength: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, minHeight: 18 },
-	bars: { flex: 1, flexDirection: "row", gap: Spacing.xs },
-	bar: { flex: 1, height: 6, borderRadius: 3 },
-	level: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	hint: { fontSize: FontSize.sm, marginTop: Spacing.xs, marginBottom: Spacing.lg },
 	back: { marginTop: Spacing.xl, alignItems: "center" },
 	backText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },

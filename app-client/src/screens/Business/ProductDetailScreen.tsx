@@ -7,7 +7,7 @@ import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-nat
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
-import { Text } from "@coco/shared/components/Typography";
+import { FIT_LINE, Text } from "@coco/shared/components/Typography";
 import { amountLabel, attachmentTitle } from "@coco/shared/core/productOptions";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -155,7 +155,7 @@ export const ProductDetailScreen = () => {
 										? `Total · ${amountLabel(product.saleUnit, quantity * product.unitStep)}`
 										: "Total"}
 							</Text>
-							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.md, fontWeight: FontWeight.bold }}>{formatMoney(total)}</Text>
+							<Text {...FIT_LINE} style={[styles.sum, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
 						</View>
 					)}
 					<View style={styles.footerRow}>
@@ -224,6 +224,7 @@ const styles = StyleSheet.create({
 	footerContent: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center", gap: Spacing.xs },
 	footerRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	sumRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
+	sum: { flexShrink: 1, textAlign: "right", fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	// Misma altura que el botón de agregar (addBtn).
 	stepper: { flexDirection: "row", alignItems: "center", height: 48, gap: Spacing.xs, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.xs },
 	total: { paddingHorizontal: Spacing.md },

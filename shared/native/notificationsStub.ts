@@ -31,6 +31,8 @@ export const fakeNotifications = {
 	AndroidImportance: { MAX: 5 },
 	setNotificationHandler: () => {},
 	setNotificationChannelAsync: async () => null,
+	setNotificationCategoryAsync: async () => null,
+	dismissNotificationAsync: async () => {},
 	getPermissionsAsync: granted,
 	requestPermissionsAsync: granted,
 	getExpoPushTokenAsync: async () => ({ data: "" }),

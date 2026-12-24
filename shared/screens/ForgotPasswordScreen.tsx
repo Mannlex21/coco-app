@@ -1,4 +1,5 @@
 import { PASSWORD_HINT, passwordProblem } from "@coco/shared/utils/password";
+import { PasswordStrength } from "@coco/shared/components/PasswordStrength";
 import { InputField } from "@coco/shared/components/InputField";
 import { BottomNotice } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
@@ -167,6 +168,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 								secureTextEntry
 								error={errorOf("password")}
 							/>
+							<PasswordStrength password={password} />
 						</>
 					)}
 					<BottomNotice notice={validation.notice} />

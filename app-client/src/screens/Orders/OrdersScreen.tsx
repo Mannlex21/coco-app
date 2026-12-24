@@ -13,6 +13,7 @@ import { useNavigation } from "@react-navigation/native";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Order } from "@coco/shared/core/entities";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { isTrackable } from "@/utils/tracking";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { CartBar } from "@/components/CartBar";
@@ -70,7 +71,7 @@ export const OrdersScreen = () => {
 		return (
 			<TouchableOpacity
 				style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
-				onPress={() => navigation.navigate("OrderDetail", { orderId: item.id })}
+				onPress={() => navigation.navigate(isTrackable(item) ? "Tracking" : "OrderDetail", { orderId: item.id })}
 				activeOpacity={0.8}
 			>
 				<View style={styles.top}>

@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { CocoLoader } from "@coco/shared/components/CocoLoader";
 import { Chip } from "@coco/shared/components/Chip";
 import { FilterButton, type FilterValues } from "@coco/shared/components/FilterButton";
+import { FormSection } from "@coco/shared/components/FormHeadings";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { Text } from "@coco/shared/components/Typography";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useLoaderGate } from "@coco/shared/hooks/useLoaderGate";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { formatMoney } from "@coco/shared/storefront/format";
 import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 
 const LABEL: Record<string, string> = {
@@ -54,7 +58,90 @@ interface Movement {
 	balance_after?: number;
 	note: string | null;
 	created_at: string;
+	order_id: string | null;
 }
+
+/** Verde «+»: Coco le da dinero. Rojo «−»: le paga a Coco. Sin signo: un cargo (o gratis). */
+const useAmount = () => {
+	const { colors } = useTheme();
+	return (r: Movement) => {
+		const amount = Number(r.amount);
+		const paid = r.kind === "payment";
+		const received = r.kind === "payout" || (!paid && amount < 0);
+		return {
+			tone: received || amount === 0 ? colors.success : paid ? colors.error : colors.textPrimaryLight,
+			text: amount === 0 ? "Gratis" : `${received ? "+" : paid ? "−" : ""}${formatMoney(Math.abs(amount))}`,
+		};
+	};
+};
+
+interface MovementOrder {
+	client_name: string | null;
+	subtotal: number;
+	total: number;
+	payment_method: string | null;
+	created_at: string | null;
+}
+
+/** Todo lo que la lista no muestra de un movimiento, incluido su pedido. */
+const MovementSheet = ({ movement, timeZone, onClose }: { movement: Movement; timeZone?: string; onClose: () => void }) => {
+	const { colors } = useTheme();
+	const supabase = useSupabaseContext();
+	const amount = useAmount()(movement);
+	const [order, setOrder] = useState<MovementOrder | null>(null);
+
+	useEffect(() => {
+		if (!movement.order_id) return;
+		let current = true;
+		supabase
+			.from("orders")
+			.select("client_name, subtotal, total, payment_method, created_at")
+			.eq("id", movement.order_id)
+			.maybeSingle()
+			.then(({ data, error }) => {
+				if (error) console.error("Error cargando el pedido del movimiento:", error);
+				if (current) setOrder(data);
+			});
+		return () => {
+			current = false;
+		};
+	}, [supabase, movement.order_id]);
+
+	const when = (iso: string) =>
+		formatDateTimeIn(new Date(iso), { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }, timeZone);
+	const balance = movement.balance_after == null ? null : Number(movement.balance_after);
+	const rows: [string, string | null | false | undefined][] = [
+		["Fecha", when(movement.created_at)],
+		["Detalle", movement.note],
+		["Cliente", order?.client_name],
+		["Pedido hecho", order?.created_at && when(order.created_at)],
+		["Subtotal", order && formatMoney(Number(order.subtotal))],
+		["Total", order && formatMoney(Number(order.total))],
+		["Forma de pago", order?.payment_method && (order.payment_method === "card" ? "Tarjeta" : "Efectivo")],
+		[balance != null && balance < 0 ? "A tu favor" : "Saldo después", balance != null && formatMoney(Math.abs(balance))],
+	];
+
+	return (
+		<AnimatedModal visible onRequestClose={onClose} variant="sheet">
+			<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+				<FormSection title={LABEL[movement.kind] ?? "Movimiento"} />
+				<Text style={{ color: amount.tone, fontSize: FontSize.xl, fontWeight: FontWeight.bold }}>{amount.text}</Text>
+				<ScrollView style={styles.body} contentContainerStyle={{ gap: Spacing.sm }}>
+					{rows.map(
+						([label, value]) =>
+							!!value && (
+								<View key={label} style={styles.detail}>
+									<Text style={{ color: colors.textSecondaryLight }}>{label}</Text>
+									<Text style={[styles.value, { color: colors.textPrimaryLight }]}>{value}</Text>
+								</View>
+							),
+					)}
+				</ScrollView>
+				<SecondaryButton title="Cerrar" onPress={onClose} />
+			</View>
+		</AnimatedModal>
+	);
+};
 
 /** Movimientos con Coco, filtrables: los del negocio o, sin negocio, los del repartidor. */
 export const LedgerList = ({
@@ -69,6 +156,8 @@ export const LedgerList = ({
 }) => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
+	const amountOf = useAmount();
+	const [selected, setSelected] = useState<Movement | null>(null);
 	const [filter, setFilter] = useState(FILTERS[0]);
 	const [limit, setLimit] = useState(PAGE);
 	const [period, setPeriod] = useState<FilterValues>({});
@@ -90,10 +179,10 @@ export const LedgerList = ({
 		const query = businessId
 			? supabase
 					.from("business_ledger")
-					.select("id, kind, amount, balance_after, note, created_at")
+					.select("id, kind, amount, balance_after, note, created_at, order_id")
 					.eq("business_id", businessId)
 					.in("kind", filter.kinds)
-			: supabase.from("driver_ledger").select("id, kind, amount, note, created_at").in("kind", filter.kinds);
+			: supabase.from("driver_ledger").select("id, kind, amount, note, created_at, order_id").in("kind", filter.kinds);
 		// Sin periodo elegido, desde siempre.
 		const since = new Date(days ? Date.now() - days * 86_400_000 : 0).toISOString();
 		query
@@ -152,43 +241,26 @@ export const LedgerList = ({
 						</Text>
 					)}
 					{rows.map((r) => {
-						const amount = Number(r.amount);
-						// Verde «+»: Coco le da dinero. Rojo «−»: le paga a Coco. Negro sin signo: un cargo.
-						const paid = r.kind === "payment";
-						const received = r.kind === "payout" || (!paid && amount < 0);
-						const tone = received ? colors.success : paid ? colors.error : colors.textPrimaryLight;
-						const balance = r.balance_after == null ? null : Number(r.balance_after);
+						const amount = amountOf(r);
 						return (
-							<View
+							<Pressable
 								key={r.id}
-								style={{
-									flexDirection: "row",
-									gap: Spacing.sm,
-									paddingVertical: Spacing.sm,
-									borderBottomWidth: 1,
-									borderBottomColor: colors.borderLight,
-								}}
+								onPress={() => setSelected(r)}
+								accessibilityRole="button"
+								accessibilityHint="Ver detalle"
+								style={[styles.row, { borderBottomColor: colors.borderLight }]}
 							>
 								<View style={{ flex: 1 }}>
 									<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>
 										{LABEL[r.kind] ?? "Movimiento"}
 									</Text>
-									{!!r.note && <Text style={muted}>{r.note}</Text>}
 									<Text style={muted}>
 										{formatDateTimeIn(new Date(r.created_at), { day: "2-digit", month: "short" }, timeZone)}
 									</Text>
 								</View>
-								<View style={{ alignItems: "flex-end" }}>
-									<Text style={{ color: tone, fontWeight: FontWeight.bold }}>
-										{received ? "+" : paid ? "−" : ""}${Math.abs(amount).toFixed(2)}
-									</Text>
-									{balance != null && (
-										<Text style={muted}>
-											{balance < 0 ? "A tu favor" : "Saldo"} ${Math.abs(balance).toFixed(2)}
-										</Text>
-									)}
-								</View>
-							</View>
+								<Text style={{ color: amount.tone, fontWeight: FontWeight.bold }}>{amount.text}</Text>
+								<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+							</Pressable>
 						);
 					})}
 					{showLoader && (
@@ -205,6 +277,21 @@ export const LedgerList = ({
 					)}
 				</ScrollView>
 			</View>
+			{selected && <MovementSheet movement={selected} timeZone={timeZone} onClose={() => setSelected(null)} />}
 		</View>
 	);
 };
+
+const styles = StyleSheet.create({
+	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
+	sheet: {
+		flexShrink: 1,
+		borderTopLeftRadius: BorderRadius.xl,
+		borderTopRightRadius: BorderRadius.xl,
+		padding: Spacing.lg,
+		gap: Spacing.sm,
+	},
+	body: { flexGrow: 0, flexShrink: 1 },
+	detail: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md },
+	value: { flexShrink: 1, textAlign: "right" },
+});

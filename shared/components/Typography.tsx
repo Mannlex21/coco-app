@@ -46,6 +46,9 @@ export const withInter = (style: StyleProp<TextStyle>, scale = 1): StyleProp<Tex
 	};
 };
 
+/** Para montos: nunca se salen de su espacio, la letra se achica. Su contenedor debe poder encogerse (`flexShrink`). */
+export const FIT_LINE = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 } as const;
+
 export type Text = RNText;
 export const Text = ({ style, ...props }: React.ComponentProps<typeof RNText>) => {
 	const scale = useIsTablet() ? TABLET_FONT_SCALE : 1;

@@ -181,6 +181,20 @@ export interface NewBookingInput {
 const NO_LOCATION = { lat: 0, lng: 0 };
 
 /** Los precios del carrito ya no coinciden con el catálogo; trae los vigentes por línea. */
+type OfferedModifiers = {
+	modifier_groups: { id: string; modifier_group_options: { modifier_options: { id: string; name: string; extra_price: number | null } | null }[] } | null;
+}[];
+
+/** Los extras del carrito con el precio de hoy; el que ya no exista se deja igual (la base lo rechaza por su nombre). */
+const currentModifiers = (chosen: CartItem["modifiers"], offered: OfferedModifiers) =>
+	chosen.map((m) => {
+		const option = offered
+			.flatMap((pm) => (pm.modifier_groups && (!m.groupId || pm.modifier_groups.id === m.groupId) ? pm.modifier_groups.modifier_group_options : []))
+			.map((link) => link.modifier_options)
+			.find((o) => o && (m.optionId ? o.id === m.optionId : o.name === m.name));
+		return option ? { ...m, price: Number(option.extra_price ?? 0) } : m;
+	});
+
 export class PriceChangedError extends Error {
 	constructor(public prices: Record<string, CartPricePatch>) {
 		super("Los precios cambiaron");
@@ -230,7 +244,7 @@ export const useClientActions = () => {
 		}
 		const { data, error } = await supabase
 			.from("products")
-			.select("id, name, price, price_tiers, is_available, sold_out_until, max_per_order, stock, product_variants(id, price, stock, is_available)")
+			.select("id, name, price, price_tiers, is_available, sold_out_until, max_per_order, stock, product_variants(id, price, stock, is_available), product_modifiers(modifier_groups(id, modifier_group_options(modifier_options(id, name, extra_price))))")
 			.in("id", cart.map((c) => c.productId));
 		if (error) throw error;
 		const byId = new Map((data ?? []).map((p) => [p.id, p]));
@@ -264,7 +278,9 @@ export const useClientActions = () => {
 			const price = Number(own ?? p.price);
 			const tiers = own == null ? (p.price_tiers as unknown as PriceTier[]) : [];
 			const tiersChanged = tiers.map((t) => `${t.min}:${t.price}`).join() !== (item.priceTiers ?? []).map((t) => `${t.min}:${t.price}`).join();
-			if (price !== item.productPrice || tiersChanged) changed[item.lineId] = { productPrice: price, priceTiers: tiers };
+			const modifiers = currentModifiers(item.modifiers, p.product_modifiers);
+			const extrasChanged = modifiers.some((m, i) => m.price !== item.modifiers[i].price);
+			if (price !== item.productPrice || tiersChanged || extrasChanged) changed[item.lineId] = { productPrice: price, priceTiers: tiers, modifiers };
 		}
 		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
@@ -333,7 +349,7 @@ export const useClientActions = () => {
 				quantity: i.quantity,
 				price_at_order: i.productPrice,
 				variant_id: i.variantId ?? null,
-				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price })),
+				selected_modifiers: i.modifiers.map((m) => ({ name: m.name, price: m.price, group: m.groupId })),
 				note: i.note ?? null,
 				attachment_paths: attachmentPaths[i.lineId] ?? [],
 				// Mismo orden que las rutas; la base comprueba que la cantidad cuadre.

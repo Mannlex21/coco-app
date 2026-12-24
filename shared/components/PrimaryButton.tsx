@@ -12,6 +12,9 @@ import { BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 
+/** En tablet el botón no se estira más que esto. */
+export const BUTTON_MAX_WIDTH = 420;
+
 interface PrimaryButtonProps {
 	title: string;
 	/** Texto fijo en el borde izquierdo (ej. una cuenta regresiva); el título sigue centrado. */
@@ -106,7 +109,7 @@ const styles = StyleSheet.create({
 		minHeight: 48,
 		// En tablet no se estira a todo el ancho: ocupa lo que haya hasta el tope y queda centrado.
 		width: "100%",
-		maxWidth: 420,
+		maxWidth: BUTTON_MAX_WIDTH,
 		alignSelf: "center",
 	},
 	disabled: {

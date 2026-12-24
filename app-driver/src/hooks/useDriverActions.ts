@@ -83,6 +83,13 @@ export const useDriverActions = () => {
 		await refreshOrder(orderId);
 	};
 
+	// Se le oculta solo a él; los demás repartidores la siguen viendo.
+	const rejectOffer = async (orderId: string) => {
+		const { error } = await supabase.rpc("driver_reject_offer", { p_order_id: orderId });
+		if (error) throw error;
+		useDriverStore.getState().removeOrder(orderId);
+	};
+
 	const startDelivery = (orderId: string) =>
 		advance(orderId, "assigned", "in_transit");
 
@@ -278,6 +285,7 @@ export const useDriverActions = () => {
 	return {
 		refreshOrder,
 		acceptOffer,
+		rejectOffer,
 		startDelivery,
 		confirmDelivery,
 		reportPinProblem,

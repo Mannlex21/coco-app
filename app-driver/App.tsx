@@ -9,6 +9,7 @@ import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useImmersive } from "@coco/shared/hooks/useImmersive";
 import { StatusBar } from "expo-status-bar";
 import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
 import { supabase } from "@/infrastructure/supabase/config";
@@ -27,6 +28,7 @@ const LINKING = webLinking(WEB_ROUTES);
 function AppContent() {
 	const { user, themeMode, isLoadingAuth, sessionLoadFailed } = useAppStore();
 	const { isDark } = useTheme();
+	const immersive = useImmersive((s) => s.on);
 	const fontsReady = useAppFonts();
 	const addressLocator = useExpoAddressLocator();
 
@@ -74,7 +76,7 @@ function AppContent() {
 			<SafeAreaProvider>
 				<SafeAreaView
 					style={[styles.container, { backgroundColor: headerBgColor }]}
-					edges={["top"]}
+					edges={immersive ? [] : ["top"]}
 				>
 					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 					<ContextMenuProvider>

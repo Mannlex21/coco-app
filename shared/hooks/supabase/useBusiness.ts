@@ -1,3 +1,4 @@
+import { BUSINESS_COLUMNS } from "@coco/shared/core/businessColumns";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { mapBusiness } from "@coco/shared/core/mappers";
 import { Business } from "@coco/shared/core/entities/Business";
@@ -42,7 +43,7 @@ export const useBusiness = () => {
 			if (accessMode === "owner") {
 				const { data: owned, error: ownedError } = await supabase
 					.from(TABLES.BUSINESSES)
-					.select("*")
+					.select(BUSINESS_COLUMNS)
 					.eq("ownerId", user.id);
 				if (ownedError) throw ownedError;
 				rows.push(...(owned ?? []));
@@ -60,7 +61,7 @@ export const useBusiness = () => {
 			if (staffIds.length > 0) {
 				const { data: staffBusinesses, error: staffError } = await supabase
 					.from(TABLES.BUSINESSES)
-					.select("*")
+					.select(BUSINESS_COLUMNS)
 					.in("id", staffIds);
 				if (staffError) throw staffError;
 				rows.push(...(staffBusinesses ?? []));
@@ -137,7 +138,7 @@ export const useBusiness = () => {
 						updatedAt: new Date().toISOString(),
 					},
 				])
-				.select()
+				.select(BUSINESS_COLUMNS)
 				.single();
 
 			if (supabaseError) throw supabaseError;
@@ -163,7 +164,7 @@ export const useBusiness = () => {
 					updatedAt: new Date().toISOString(), // Actualizamos la fecha de modificación
 				})
 				.eq("id", businessId)
-				.select()
+				.select(BUSINESS_COLUMNS)
 				.single();
 
 			if (supabaseError) throw supabaseError;
@@ -255,7 +256,7 @@ export const useBusiness = () => {
 				if (businessId) {
 					const { data, error: supabaseError } = await supabase
 						.from(TABLES.BUSINESSES)
-						.select("*")
+						.select(BUSINESS_COLUMNS)
 						.eq("id", businessId)
 						.maybeSingle();
 
@@ -274,7 +275,7 @@ export const useBusiness = () => {
 				const { data: userBusinesses, error: listError } =
 					await supabase
 						.from(TABLES.BUSINESSES)
-						.select("*")
+						.select(BUSINESS_COLUMNS)
 						.eq("ownerId", userId)
 						.order("createdAt", { ascending: true })
 						.limit(1);

@@ -119,6 +119,17 @@ export const owesCash = (order: DriverOrder) =>
 	!order.cashConfirmedAt &&
 	cashToBusiness(order) > 0;
 
+/** «Yo lo pago y cobro al entregar»: el independiente le paga al negocio al recoger y ya no regresa. */
+export const canPrepay = (order: DriverOrder) =>
+	order.status === "assigned" &&
+	!isErrand(order) &&
+	order.fulfillment === "delivery" &&
+	order.paymentMethod === "cash" &&
+	order.driverType === "independent" &&
+	!order.cashHandedAt &&
+	!order.cashReportOpenAt &&
+	cashToBusiness(order) > 0;
+
 export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();
