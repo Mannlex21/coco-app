@@ -10,6 +10,8 @@ import { Business } from "@coco/shared/core/entities/Business";
 export interface CartItemModifier {
 	/** Opción elegida (para reabrirla al editar la línea); los carritos viejos no lo traen. */
 	optionId?: string;
+	/** Grupo del que se eligió (la misma opción puede estar en varios); los carritos viejos no lo traen. */
+	groupId?: string;
 	name: string;
 	price: number;
 }
@@ -84,7 +86,7 @@ const mergeLines = (old: CartItem, added: CartItem): CartItem => {
 };
 
 /** Lo que se actualiza de una línea cuando el negocio cambia precios. */
-export type CartPricePatch = Pick<CartItem, "productPrice" | "priceTiers">;
+export type CartPricePatch = Pick<CartItem, "productPrice" | "priceTiers" | "modifiers">;
 
 export const cartLineId = (productId: string, modifiers: CartItemModifier[], note = "", variantId = "", attachments: CartAttachment[] = []) =>
 	// Con archivos distintos son renglones distintos.

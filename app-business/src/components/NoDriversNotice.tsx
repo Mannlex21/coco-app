@@ -17,10 +17,10 @@ export const NoDriversNotice = ({ style }: { style?: ViewStyle }) => {
 			<NoticeBar
 				icon="bicycle-outline"
 				accent={colors.warning}
-				text="No hay repartidores en línea"
+				text="No hay repartidores disponibles"
 				onPress={() =>
 					showDialog({
-						title: "Sin repartidores en línea",
+						title: "Sin repartidores disponibles",
 						message:
 							"Ni tus repartidores ni un independiente de tu zona están disponibles. Acepta pedidos a domicilio solo si puedes enviarlos.",
 						intent: "warning",

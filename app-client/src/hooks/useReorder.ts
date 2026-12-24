@@ -18,17 +18,17 @@ const cartItemFrom = (item: OrderItem, product: CatalogProduct): CartItem | null
 	if (!isOrderable(product) || product.kind === "service" || (product.attachmentKind && product.attachmentRequired)) return null;
 	const variant = product.variants.find((v) => v.id === item.variantId) ?? null;
 	if (product.variants.length && (!variant || !isVariantOrderable(variant))) return null;
-	// El pedido guarda los extras por nombre.
+	// El pedido guarda los extras por nombre y grupo (los de antes, solo por nombre).
 	const modifiers = [];
 	const left = [...item.modifiers];
 	for (const group of product.groups) {
 		let picked = 0;
 		for (const choice of group.choices) {
-			const i = left.findIndex((m) => m.name === choice.name);
+			const i = left.findIndex((m) => m.name === choice.name && (!m.groupId || m.groupId === group.id));
 			if (i < 0 || picked >= group.maxSelectable) continue;
 			left.splice(i, 1);
 			picked++;
-			modifiers.push({ optionId: choice.id, name: choice.name, price: choice.extraPrice ?? 0 });
+			modifiers.push({ optionId: choice.id, groupId: group.id, name: choice.name, price: choice.extraPrice ?? 0 });
 		}
 		if (picked < group.minSelectable) return null;
 	}

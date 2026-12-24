@@ -1,3 +1,4 @@
+import { BUSINESS_COLUMNS } from "@coco/shared/core/businessColumns";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
@@ -124,7 +125,7 @@ export const useBusinessById = (businessId: string | null | undefined) => {
 		}
 		const { data, error: err } = await supabase
 			.from("businesses")
-			.select("*")
+			.select(BUSINESS_COLUMNS)
 			.eq("id", businessId)
 			.maybeSingle();
 		if (err) {

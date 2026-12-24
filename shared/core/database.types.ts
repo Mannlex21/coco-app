@@ -4641,6 +4641,10 @@ export type Database = {
         }[]
       }
       driver_on_shift: { Args: { p_driver_id: string }; Returns: boolean }
+      driver_reject_offer: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       driver_presence_ttl: { Args: Record<PropertyKey, never>; Returns: string }
       driver_rating: {
         Args: Record<PropertyKey, never>

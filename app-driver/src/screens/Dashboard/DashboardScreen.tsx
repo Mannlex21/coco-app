@@ -45,6 +45,7 @@ import {
 	type StatsPeriod,
 } from "@/hooks/useDriverStore";
 import { OrderCard } from "@/components/OrderCard";
+import { isOnRoute } from "@/utils/route";
 import { DriverCashDue } from "@/components/DriverCashDue";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
@@ -111,6 +112,7 @@ export const DashboardScreen = () => {
 
 	const activeOrders = useMemo(() => orders.filter(isActive), [orders]);
 	const offers = useMemo(() => orders.filter(isOffer), [orders]);
+	const routeCount = useMemo(() => orders.filter(isOnRoute).length, [orders]);
 	const invitations = links.filter((l) => l.status === "pending").length;
 	const hasBusinesses = links.some((l) => l.status === "active");
 	const current = stats?.[period] ?? { deliveries: 0, independentEarnings: 0 };
@@ -450,6 +452,21 @@ export const DashboardScreen = () => {
 						{invitations === 1
 							? "invitación pendiente"
 							: "invitaciones pendientes"}
+					</Text>
+					<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+				</TouchableOpacity>
+			)}
+
+			{routeCount > 0 && (
+				<TouchableOpacity
+					style={[styles.banner, { backgroundColor: colors.surfaceLight, borderColor: colors.driverBg }]}
+					onPress={() => navigation.navigate("MyRoute")}
+					activeOpacity={0.85}
+					accessibilityRole="button"
+				>
+					<Ionicons name="map" size={22} color={colors.driverBg} />
+					<Text style={[styles.bannerText, { color: colors.textPrimaryLight }]}>
+						Mi ruta · {routeCount} {routeCount === 1 ? "pedido en curso" : "pedidos en curso"}
 					</Text>
 					<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
 				</TouchableOpacity>

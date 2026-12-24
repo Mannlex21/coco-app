@@ -1,9 +1,7 @@
 # Coco — Documentación del Proyecto
 
-> ## ⚠️ IMPORTANTÍSIMO — PENDIENTE ANTES DE PUBLICAR EN GOOGLE PLAY
-> La función `supabase/functions/open-link` (enlaces compartidos de tienda/producto) redirige a Play Store con una **ficha FICTICIA** (`com.example.coco_placeholder`). Cuando app-client se publique hay que fijar **`PLAY_URL`** (y **`PLAY_PACKAGE`** si el paquete cambia; hoy `com.mannlex21.coco_app.client`):
-> `npx supabase secrets set PLAY_URL="https://play.google.com/store/apps/details?id=<PAQUETE_REAL>"`
-> Sin esto, quien abra un enlace compartido sin tener la app caerá en una página de Play que no existe. Los valores por defecto están en las líneas 6–7 de la función.
+> ## ⚠️ PENDIENTE AL PUBLICAR EN GOOGLE PLAY
+> `supabase/functions/open-link` (enlaces compartidos) manda a la web (`coco.mannlex21.dev/store/customer/...`) a quien no tiene la app. Cuando app-client esté en Play, fijar el secreto para los Android sin la app: `npx supabase secrets set PLAY_URL="https://play.google.com/store/apps/details?id=com.mannlex21.coco_app.client"`.
 
 > Última actualización: Diciembre 2026  
 > Estado: **rediseño visual Sol 5 aplicado a las tres apps (07-Dic)**: paleta en JSON, estilo plano, Inter, splash/loader e íconos nuevos. Backend en **Supabase**. `app-business` con auth, catálogo, perfil, **pedidos** (recepción, aceptación con tiempo límite, asignación), dashboard con datos reales, **repartidores propios** (vínculo con código e invitación, pausa, horario, modo independiente y asignación automática), **horario y zona horaria del negocio**, catálogo ampliado y **notificaciones push** (probadas en emulador con el build de desarrollo). `app-driver` ya tiene (06-Dic, **sin probar en dispositivo ni con la migración `2300` aplicada**) Inicio, Pedidos y Perfil con En línea, ofertas, entrega, Mi código e invitaciones. `app-client` ya tiene el flujo de compra, mandados, Me gusta, direcciones y bandeja de notificaciones (sin probar en dispositivo). Ver [Estado Actual de Implementación](#estado-actual-de-implementación-corte-05-dic-2026).
@@ -407,6 +405,21 @@ No existe un patrón Repository: las pantallas usan **hooks** que hablan con Sup
 ### 10.4 Mapa y seguimiento del repartidor
 
 Implementado (18-Dic), pendiente de probar en teléfono. El cliente pone un pin al guardar su dirección (la zona sigue saliendo del selector); cliente y negocio ven al repartidor **solo mientras el pedido va en camino**. **Mandados (20-Dic):** el cliente ve el mapa desde que el repartidor toca «Iniciar mandado», con todas las paradas numeradas (las hechas, con palomita y opacas), una línea punteada entre ellas y el recorrido real del repartidor; los lugares extra también marcan pin (migración 17600). El admin puede apagar el mapa y elegir la precisión del rastreo. No se paga a Mapbox por guardar resultados de búsqueda. Detalle técnico en `AI_PROJECT_CONTEXT.md` §7.9.
+
+**«Mi ruta» del repartidor (en código desde el 24-Dic, sin probar en teléfono):** pantalla nueva tipo Uber Eats, solo para pedidos (los mandados no se mezclan y siguen como hoy).
+- El mapa es el protagonista; abajo, un panel deslizable con la información esencial y, al subirlo, el detalle.
+- Muestra siempre **todos** los pedidos en curso, con división clara entre uno y otro, aunque se abra desde un pedido en particular.
+- Recoger, PIN, entregar y regresar el efectivo se hacen en el panel; el detalle del pedido en curso ya no tiene esas acciones.
+- Se abre al confirmar un pedido; se puede salir y volver desde Inicio o con un botón en el pedido.
+- En el detalle del pedido en curso ya no hay mapa, solo el botón de la ruta. El mapa vuelve como histórico, por pedido, cuando ese pedido termina (entregado, cerrado o cancelado).
+- Orden sugerido: la parada más cercana primero, siempre recoger antes de entregar. Las ofertas nuevas no se muestran en el mapa.
+- **Posibilidad a futuro:** que el repartidor cambie el orden a mano.
+
+**«Seguir mi pedido» del cliente (en código desde el 24-Dic, sin probar en teléfono):** pantalla con el mismo mapa y panel, para pedidos a domicilio en curso (no mandados, citas ni recoger en tienda). Se abre al hacer el pedido y desde Pedidos, aunque nadie haya respondido (muestra el estado de espera). Solo dibuja las paradas de ese pedido. Si el repartidor llevaba otro pedido a la vez, el recorrido guardado no incluye la línea del camino (migración 19600).
+
+**Alerta de oferta con Aceptar/Rechazar (en código, 24-Dic):** tarjeta dentro de la app y botones en la notificación push (abren la app; requiere publicar `send-push`). Rechazar oculta la oferta solo a ese repartidor. La ventana encima de otras apps (como Uber) queda para después: requiere código nativo y permisos restringidos por Google Play.
+
+**Tope y mezcla (24-Dic, migración 19600):** un independiente lleva hasta `driver_max_active_orders` pedidos (2). Los mandados no se mezclan: con un mandado en curso no toma nada más y con pedidos en curso no toma mandados.
 
 ### 10.5 Costos de infraestructura
 

@@ -162,6 +162,8 @@ Deno.serve(async (req) => {
 				// Una oferta que no se entrega a tiempo ya no sirve (vence en ~90 s).
 				ttl: isOffer ? 120 : 86400,
 				channelId: toneOf(to) ?? (isOffer ? "offers" : "orders"), // canales Android creados por la app
+				// Botones «Aceptar» y «Rechazar» (categoría que registra app-driver).
+				...(isOffer && { categoryId: "order_offer" }),
 			})),
 		);
 		const accepted: { ticket_id: string; token: string }[] = [];

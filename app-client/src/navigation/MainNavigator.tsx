@@ -35,6 +35,7 @@ import { CartScreen } from "@/screens/Cart/CartScreen";
 import { CheckoutScreen } from "@/screens/Cart/CheckoutScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
+import { TrackingScreen } from "@/screens/Orders/TrackingScreen";
 import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
 import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
@@ -119,6 +120,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Cart" component={CartScreen} options={getScreenOptions("Carrito")} />
 			<RootStack.Screen name="Checkout" component={CheckoutScreen} options={getScreenOptions("Confirmar pedido")} />
 			<RootStack.Screen name="OrderDetail" component={OrderDetailScreen} options={getScreenOptions("Pedido")} />
+			<RootStack.Screen name="Tracking" component={TrackingScreen} options={getScreenOptions("Seguir mi pedido")} />
 			<RootStack.Screen name="UserSetup" component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
 			<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
 			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />

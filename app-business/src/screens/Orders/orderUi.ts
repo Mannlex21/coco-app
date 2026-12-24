@@ -123,16 +123,18 @@ export const CANCEL_REASONS = [
 ];
 
 /**
- * Efectivo que un repartidor independiente aun debe entregarle al negocio: lo cobrado menos su tarifa. El pedido ya
- * termino con el cliente; la rendicion se cierra cuando el negocio confirma que lo recibio (cashConfirmedAt).
+ * Efectivo de un repartidor independiente que el negocio aun no confirma: el total menos su tarifa. La rendicion se
+ * cierra cuando el negocio confirma que lo recibio (cashConfirmedAt).
  */
 export const cashDueFromDriver = (order: Order) =>
-	order.status === "delivered" &&
+	// Entregado y cobrado, o pagado por adelantado al recoger.
+	(order.status === "delivered"
+		? order.paymentStatus === "paid"
+		: (order.status === "assigned" || order.status === "in_transit") && !!order.cashHandedAt) &&
 	order.paymentMethod === "cash" &&
 	order.kind === "business" &&
 	order.fulfillment === "delivery" &&
 	order.driverType === "independent" &&
-	order.paymentStatus === "paid" &&
 	!order.cashConfirmedAt
 		? Math.max(0, order.total - order.driverFee)
 		: 0;

@@ -4,7 +4,7 @@ import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
 import { PaymentSummaryCard } from "@coco/shared/components/order/PaymentSummaryCard";
 import { RouteCard } from "@coco/shared/components/order/RouteCard";
-import { orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
+import { isTrackable } from "@/utils/tracking";
 import { ActionBar } from "@coco/shared/components/ActionBar";
 import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
 import { ErrandExtras } from "@coco/shared/components/ErrandExtras";
@@ -286,7 +286,10 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 	const showRoute = !isErrand && order.fulfillment === "delivery";
 	const { reorder, busy: reordering } = useReorder();
 	const again = canReorder(order);
-	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService || again;
+	// El siguiente paso va en la barra fija, junto a «⋯», no suelto en el contenido.
+	const trackable = isTrackable(order);
+	const depositDue = hasDeposit && !order.depositPaidAt && !order.depositReportedAt && open;
+	const hasFooter = canCancelOrder || canCancelErrand || canRate || canCancelService || again || trackable || depositDue;
 	// Reportar va en la bandera del encabezado (como en negocio y repartidor), no en la barra de abajo.
 	const reportModal = canReportErrand ? "errandReport" : canReport ? "report" : null;
 
@@ -477,7 +480,6 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 						},
 					]}
 				>
-					{!!order.driverId && showsLiveRoute(order, "client") && <OrderTrackingMap driverId={order.driverId} stops={orderRouteStops(order, "client", null)} />}
 					{order.status === "delivered" && !!order.routeSnapshot && <RouteSnapshotMap snapshot={order.routeSnapshot} />}
 				</RouteCard>
 			) : order.fulfillment !== "service" || order.servicePlace === "at_client" ? (
@@ -573,17 +575,6 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 									{proofUri ? "Cambiar comprobante" : "Adjuntar comprobante"}
 								</Text>
 							</TouchableOpacity>
-							<PrimaryButton
-								title="Ya deposité"
-								disabled={!proofUri}
-								onPress={() =>
-									run(async () => {
-										await reportDeposit(order.id, proofUri!);
-										setProofUri(null);
-									}, "No se pudo avisar")
-								}
-								loading={busy}
-							/>
 						</View>
 					)}
 					{order.depositRefund === "pending" && (
@@ -664,7 +655,20 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 				amount={{ label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }}
 				deadline={order.status === "pending" ? order.expiresAt : undefined}
 				primary={
-					canRate
+					trackable
+						? { title: "Seguir mi pedido", onPress: () => navigation.navigate("Tracking", { orderId: order.id }) }
+						: depositDue
+							? {
+									title: "Ya deposité",
+									disabled: !proofUri,
+									loading: busy,
+									onPress: () =>
+										run(async () => {
+											await reportDeposit(order.id, proofUri!);
+											setProofUri(null);
+										}, "No se pudo avisar"),
+								}
+							: canRate
 						? { title: isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido", onPress: () => setModal("rate") }
 						: again
 							? { title: "Volver a pedir", loading: reordering, onPress: () => void reorder(order) }

@@ -15,7 +15,7 @@ const pickedFrom = (product: CatalogProduct, modifiers: CartItemModifier[]) => {
 	const picked: Record<string, string[]> = {};
 	for (const g of product.groups) {
 		const ids = g.choices
-			.filter((c) => modifiers.some((m) => (m.optionId ? m.optionId === c.id : m.name === c.name)))
+			.filter((c) => modifiers.some((m) => (!m.groupId || m.groupId === g.id) && (m.optionId ? m.optionId === c.id : m.name === c.name)))
 			.map((c) => c.id);
 		if (ids.length) picked[g.id] = ids;
 	}
@@ -50,7 +50,7 @@ export const useProductSelection = (product: CatalogProduct | null, initial?: In
 			(product?.groups ?? []).flatMap((g) =>
 				g.choices
 					.filter((c) => (picked[g.id] ?? []).includes(c.id))
-					.map((c) => ({ optionId: c.id, name: c.name, price: c.extraPrice ?? 0 })),
+					.map((c) => ({ optionId: c.id, groupId: g.id, name: c.name, price: c.extraPrice ?? 0 })),
 			),
 		[product, picked],
 	);

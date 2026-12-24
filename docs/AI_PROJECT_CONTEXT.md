@@ -429,6 +429,11 @@ Usadas además (no siempre en `TABLES`):
 Storage: bucket **`coco-media`**. Path: `{entity}/{entityId}/.../file`  
 `EntityType`: `"customers" | "drivers" | "merchants"`.
 
+**Reglas de la base:**
+- No editar una función reemplazando fragmentos de texto en una migración: copiar la definición vigente completa (`npx supabase db query --remote --read-only "select pg_get_functiondef('public.nombre'::regproc)"`) y redefinirla. Un archivo viejo puede deshacer en silencio una regla de cobro.
+- Pruebas en base local (no dejan datos), correrlas al tocar cobros o extras: `docker exec -i supabase_db_coco-app psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/money.sql` y lo mismo con `extras.sql`.
+- `businesses` se pide con `BUSINESS_COLUMNS` (`shared/core/businessColumns.ts`), nunca con `*`: los adeudos no viajan a las apps. El bloqueo en la base está en `supabase/pending/lock_business_billing.sql`; aplicarlo solo cuando las 4 apps y la web ya usen esas columnas.
+
 ### 5.5 Contratos de API (no hay OpenAPI / Zod)
 
 El “contrato” es el cliente Supabase + mapping en hooks. Payloads típicos:

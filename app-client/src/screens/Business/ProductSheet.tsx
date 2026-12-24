@@ -63,7 +63,7 @@ const Sheet = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: 
 			product.groups.flatMap((g) =>
 				g.choices
 					.filter((c) => (picked[g.id] ?? []).includes(c.id))
-					.map((c) => ({ name: c.name, price: c.extraPrice ?? 0 })),
+					.map((c) => ({ optionId: c.id, groupId: g.id, name: c.name, price: c.extraPrice ?? 0 })),
 			),
 		[product.groups, picked],
 	);

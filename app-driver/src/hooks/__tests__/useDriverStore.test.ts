@@ -1,4 +1,4 @@
-import { amountToCollect, isErrand, orderTitle } from "@/utils/orderUi";
+import { amountToCollect, canPrepay, isErrand, orderTitle } from "@/utils/orderUi";
 import {
 	isActive,
 	isFinished,
@@ -136,4 +136,20 @@ describe("mandados", () => {
 		expect(amountToCollect(errand({ paymentMethod: "card", cardAmount: 50 }))).toBe(200);
 		expect(amountToCollect(errand({ paymentMethod: "card", cardAmount: 50, errandPayment: "driver_picks_up" }))).toBe(0);
 	});
+});
+
+test("«Yo lo pago»: solo un independiente con pedido en efectivo que aún no recoge", () => {
+	const order = make({
+		status: "assigned",
+		fulfillment: "delivery",
+		paymentMethod: "cash",
+		driverType: "independent",
+		total: 120,
+		driverFee: 30,
+	});
+	expect(canPrepay(order)).toBe(true);
+	expect(canPrepay({ ...order, status: "in_transit" })).toBe(false);
+	expect(canPrepay({ ...order, driverType: "business" })).toBe(false);
+	expect(canPrepay({ ...order, paymentMethod: "card" })).toBe(false);
+	expect(canPrepay({ ...order, cashHandedAt: new Date() })).toBe(false);
 });

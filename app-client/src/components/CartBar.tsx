@@ -3,7 +3,7 @@ import {
 	TouchableOpacity,
 	View,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
+import { FIT_LINE, Text } from "@coco/shared/components/Typography";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -69,7 +69,7 @@ const Button = ({ kind, variant }: { kind: Kind; variant: "bar" | "floating" }) 
 			<View style={styles.column}>
 				<View style={styles.totalRow}>
 					<Text style={{ color: colors.textSecondaryLight }}>{countOf(count, kind === "service" ? "servicio" : "artículo")}</Text>
-					<Text style={[styles.label, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
+					<Text {...FIT_LINE} style={[styles.label, styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
 				</View>
 				<PrimaryButton title={label} onPress={open} />
 			</View>
@@ -117,4 +117,5 @@ const styles = StyleSheet.create({
 	},
 	countText: { fontSize: 13, fontWeight: FontWeight.bold },
 	label: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	total: { flexShrink: 1, textAlign: "right" },
 });

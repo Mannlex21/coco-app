@@ -27,6 +27,7 @@ export type CancelledBy = "client" | "business" | "driver" | "system";
 export const NO_DRIVER_CANCEL_REASON = "Ningún repartidor tomó el pedido";
 
 export interface OrderItemModifier {
+	groupId?: string;
 	name: string;
 	price: number;
 }

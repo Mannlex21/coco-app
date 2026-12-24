@@ -1,4 +1,5 @@
 import { PASSWORD_HINT, passwordProblem } from "@coco/shared/utils/password";
+import { PasswordStrength } from "@coco/shared/components/PasswordStrength";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useState } from "react";
@@ -100,6 +101,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 					editable={!loading}
 					{...keys.next(1)}
 				/>
+				<PasswordStrength password={password} />
 				<InputField
 					flush
 					label="Repite la contraseña"
