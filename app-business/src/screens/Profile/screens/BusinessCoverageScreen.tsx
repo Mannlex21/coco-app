@@ -233,7 +233,6 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 											label={`Costo de envío a ${name} (MXN)`}
 											showLabel
 											placeholder="0.00"
-											keyboardType="numeric"
 											maxLength={7}
 											value={editValue}
 											error={editError}
@@ -273,7 +272,6 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 							label={picked.length > 1 ? "Costo de envío a esas zonas (MXN)" : "Costo de envío a esa zona (MXN)"}
 							showLabel
 							placeholder="0.00"
-							keyboardType="numeric"
 							maxLength={7}
 							value={newCost}
 							error={newCostError}

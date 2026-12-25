@@ -740,7 +740,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								value={paid}
 								onChangeText={setPaid}
 								placeholder="¿Con cuánto paga el cliente?"
-								keyboardType="decimal-pad"
 								{...keys.next(0)}
 								flush
 							/>

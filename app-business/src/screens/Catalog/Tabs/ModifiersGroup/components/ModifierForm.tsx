@@ -1,7 +1,7 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { MONEY_INPUT_LENGTH, moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
@@ -148,12 +148,10 @@ export const ModifierForm = () => {
 						value={form.extraPrice}
 						editable={canEditPrices}
 						onChangeText={(val) => {
-							setForm({ ...form, extraPrice: moneyInput(val) });
+							setForm({ ...form, extraPrice: val });
 							if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
 						}}
-						maxLength={MONEY_INPUT_LENGTH}
 						error={errors.price}
-						keyboardType="decimal-pad"
 						{...keys.last(1, handleSave, saving)}
 					/>
 				</View>

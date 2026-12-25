@@ -222,10 +222,9 @@ export const PaySheet = ({
 									label="Monto que transferiste (MXN)"
 									placeholder={String(dueAmount ?? balance)}
 									value={amount}
-									keyboardType="numeric"
 									maxLength={9}
 									onChangeText={(v) => {
-										setAmount(v.replace(/[^0-9.,]/g, ""));
+										setAmount(v);
 										setAmountError(null);
 									}}
 									error={amountError}

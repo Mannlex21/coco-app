@@ -1,5 +1,6 @@
 import { FieldError } from "@coco/shared/components/FieldError";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ActionBar } from "@coco/shared/components/ActionBar";
 import { FormSection, FormSubsection } from "@coco/shared/components/FormHeadings";
@@ -245,14 +246,14 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		setAddressErrors(addressProblems);
 		// Pedido mínimo y tiempo de preparación solo aplican a quien vende productos.
 		if (hasProducts && (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180)) found.prep = "Entre 5 y 180 minutos";
-		if (hasProducts && (Number.isNaN(Number(form.minOrder)) || Number(form.minOrder) < 0)) found.minOrder = "El mínimo debe ser 0 o mayor";
+		if (hasProducts && (Number.isNaN(parseAmount(form.minOrder)) || parseAmount(form.minOrder) < 0)) found.minOrder = "El mínimo debe ser 0 o mayor";
 		if (modes.length === 0) found.modes = "Elige una forma de entrega";
 		if (hasService && places.length === 0) found.places = "Indica dónde atiendes";
-		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(Number(freeMin)) || Number(freeMin) < 0)) {
+		if (hasDelivery && freeOn && (freeMin.trim() === "" || Number.isNaN(parseAmount(freeMin)) || parseAmount(freeMin) < 0)) {
 			found.free = "Escribe desde qué monto el envío es gratis (0 = siempre gratis).";
 		}
 		if (hasDelivery && vehicles.length === 0) found.vehicles = "Elige al menos un vehículo";
-		if (hasDelivery && ownPricing && (Number.isNaN(Number(form.deliveryCost)) || Number(form.deliveryCost) < 0)) {
+		if (hasDelivery && ownPricing && (Number.isNaN(parseAmount(form.deliveryCost)) || parseAmount(form.deliveryCost) < 0)) {
 			found.deliveryCost = "Escribe un costo válido";
 		}
 		// Con mapa el pin es obligatorio: de él salen la recogida del repartidor y el mapa del cliente.
@@ -287,11 +288,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					address_parts: addressParts,
 					location: pin ?? { lat: 0, lng: 0 },
 					phone: phoneDigits,
-					deliveryCost: Number(form.deliveryCost) || 0,
+					deliveryCost: parseAmount(form.deliveryCost) || 0,
 					own_delivery_pricing: ownPricing,
-					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
+					free_shipping_min: hasDelivery && freeOn ? parseAmount(freeMin) : null,
 					prepTimeMinutes: prepTime,
-					minOrder: Number(form.minOrder),
+					minOrder: parseAmount(form.minOrder),
 					fulfillment_modes: modes,
 					service_places: hasService ? places : ["at_business"],
 					service_slot_minutes: slotMinutes,
@@ -308,11 +309,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					address_parts: addressParts,
 					location: pin ?? { lat: 0, lng: 0 },
 					phone: phoneDigits,
-					deliveryCost: Number(form.deliveryCost) || 0,
+					deliveryCost: parseAmount(form.deliveryCost) || 0,
 					own_delivery_pricing: ownPricing,
-					free_shipping_min: hasDelivery && freeOn ? Number(freeMin) : null,
+					free_shipping_min: hasDelivery && freeOn ? parseAmount(freeMin) : null,
 					prepTimeMinutes: prepTime,
-					minOrder: Number(form.minOrder),
+					minOrder: parseAmount(form.minOrder),
 					fulfillment_modes: modes,
 					service_places: hasService ? places : ["at_business"],
 					service_slot_minutes: slotMinutes,
@@ -727,7 +728,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									label="Costo de envío en tu zona (MXN)"
 									placeholder="0.00"
 									value={form.deliveryCost}
-									keyboardType="numeric"
 									maxLength={7}
 									error={errors.deliveryCost}
 									onChangeText={(text) => handleInputChange("deliveryCost", text)}
@@ -771,7 +771,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 									label="Subtotal mínimo para envío gratis (MXN, 0 = siempre)"
 									placeholder="200"
 									value={freeMin}
-									keyboardType="numeric"
 									maxLength={7}
 									error={errors.free}
 									onChangeText={(v) => {
@@ -821,7 +820,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					label="Pedido mínimo (MXN, 0 = sin mínimo)"
 					placeholder="0"
 					value={form.minOrder}
-					keyboardType="numeric"
 					maxLength={7}
 					error={errors.minOrder}
 					onChangeText={(text) => handleInputChange("minOrder", text)}

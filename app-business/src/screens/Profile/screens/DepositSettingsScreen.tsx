@@ -16,7 +16,7 @@ import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import { countOf } from "@coco/shared/utils/plural";
 
 /** Apartado de citas y anticipo de encargos de un negocio (se entra desde Información del negocio). */
@@ -120,11 +120,10 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 										label="Apartado máximo por cita (MXN)"
 										placeholder="50"
 										value={deposit}
-										keyboardType="numeric"
 										maxLength={7}
 										error={errors.deposit}
 										onChangeText={(v) => {
-											setDeposit(moneyInput(v));
+											setDeposit(v);
 											clearError("deposit");
 										}}
 										editable={!saving}

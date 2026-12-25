@@ -98,7 +98,6 @@ export const RouteOrderDetails = ({ order, onRoute }: { order: DriverOrder; onRo
 							value={paid}
 							onChangeText={setPaid}
 							placeholder="Cambio: ¿con cuánto paga?"
-							keyboardType="decimal-pad"
 							{...keys.last(0)}
 							flush
 						/>

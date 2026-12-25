@@ -1,5 +1,5 @@
 import { Chip } from "@coco/shared/components/Chip";
-import { decimalInput, MONEY_INPUT_LENGTH, moneyInput } from "@coco/shared/utils/numberInput";
+import { decimalInput } from "@coco/shared/utils/numberInput";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
@@ -73,9 +73,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 						<InputField money
 							label={value.saleUnit === "piece" ? "Precio c/u" : `Precio por ${step}`}
 							value={tier.price}
-							onChangeText={(t) => set({ tiers: value.tiers.map((x, j) => (j === i ? { ...x, price: moneyInput(t) } : x)) })}
-							keyboardType="decimal-pad"
-							maxLength={MONEY_INPUT_LENGTH}
+							onChangeText={(t) => set({ tiers: value.tiers.map((x, j) => (j === i ? { ...x, price: t } : x)) })}
 							editable={!disabled && canEditPrices}
 						/>
 					</View>

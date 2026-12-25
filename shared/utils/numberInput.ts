@@ -28,5 +28,5 @@ export const moneyInput = (text: string) => {
 /** Monto tecleado a número: «1,500» es mil quinientos y «12,5», doce y medio. NaN si no es un número. */
 export const parseAmount = (text: string) => Number(text.trim().replace(/,(?=\d{3}(?!\d))/g, "").replace(",", "."));
 
-/** Largo máximo de un campo de dinero (8 enteros + punto + 2 decimales). */
-export const MONEY_INPUT_LENGTH = 11;
+/** Largo máximo de un campo de dinero: «99,999,999.99». */
+export const MONEY_INPUT_LENGTH = 13;

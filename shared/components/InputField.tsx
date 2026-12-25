@@ -19,7 +19,7 @@ import { memo, useState, type ReactNode, type Ref } from "react";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import type { InputHandle } from "@coco/shared/hooks/useFormKeys";
 import { useRevealFocusedInput } from "@coco/shared/components/KeyboardRoot";
-import { decimalInput } from "@coco/shared/utils/numberInput";
+import { decimalInput, MONEY_INPUT_LENGTH, moneyInput } from "@coco/shared/utils/numberInput";
 
 const MoneySign = () => {
 	const { colors } = useTheme();
@@ -46,7 +46,10 @@ interface InputFieldProps extends TextInputProps {
 	height?: number;
 	/** Ícono o prefijo dentro del marco, antes del texto. */
 	left?: ReactNode;
-	/** Campo de dinero: muestra «$» a la izquierda. */
+	/**
+	 * Campo de dinero: «$», teclado, largo y filtro del texto (sin negativos). Se lee con `parseAmount`;
+	 * los límites de cada caso van por `maxLength` y `error`.
+	 */
 	money?: boolean;
 	/** Campo de porcentaje: muestra «%» a la izquierda y filtra el texto a número válido. */
 	percent?: boolean;
@@ -111,8 +114,9 @@ export const InputField = memo(
 		const height = multiline ? (lines ? multilineHeight(lines) : 100) : lineHeight;
 		const borderColor = error || invalid ? colors.error : focused ? accent : colors.borderStrong;
 
-		// El campo de porcentaje filtra a número válido (dígitos y un punto) antes de pasarlo al padre.
-		const handleChangeText = percent ? (text: string) => onChangeText?.(decimalInput(text, 3, 2)) : onChangeText;
+		// Porcentaje y dinero filtran el texto antes de pasarlo al padre.
+		const clean = percent ? (text: string) => decimalInput(text, 3, 2) : money ? moneyInput : null;
+		const handleChangeText = clean ? (text: string) => onChangeText?.(clean(text)) : onChangeText;
 
 		// Sin aplanar: así el marco no se mueve respecto a su padre y, al cambiar de color con el foco,
 		// iOS no lo salta a su posición final mientras el formulario aún sube con el teclado.
@@ -160,6 +164,7 @@ export const InputField = memo(
 							multiline={multiline}
 							editable={editable}
 							{...(isSecret && { autoCapitalize: "none", autoCorrect: false })}
+							{...(money && { keyboardType: "decimal-pad", maxLength: MONEY_INPUT_LENGTH })}
 							{...props}
 							onFocus={(e) => {
 								setFocused(true);

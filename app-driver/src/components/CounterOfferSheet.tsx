@@ -73,7 +73,6 @@ export const CounterOfferSheet = ({
 					value={text}
 					onChangeText={setText}
 					placeholder="Tu tarifa (MXN)"
-					keyboardType="decimal-pad"
 					autoFocus
 					{...keys.last(0)}
 					flush

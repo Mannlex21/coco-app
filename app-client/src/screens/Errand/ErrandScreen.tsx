@@ -418,7 +418,6 @@ export const ErrandScreen = () => {
 						<InputField
 							value={advanceText}
 							onChangeText={setAdvanceText}
-							keyboardType="decimal-pad"
 							placeholder="0"
 							{...keys.last(4)}
 							flush

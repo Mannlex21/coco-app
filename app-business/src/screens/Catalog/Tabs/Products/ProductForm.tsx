@@ -2,7 +2,7 @@ import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { MONEY_INPUT_LENGTH, moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
@@ -620,12 +620,10 @@ export const ProductForm = () => {
 						placeholder="0.00"
 						value={formData.price}
 						onChangeText={(val) => {
-							setFormData({ ...formData, price: moneyInput(val) });
+							setFormData({ ...formData, price: val });
 							clearError("price");
 						}}
-						maxLength={MONEY_INPUT_LENGTH}
 						error={errors.price}
-						keyboardType="numeric"
 						editable={!loadings.save && canEditPrices}
 						{...keys.next(1)}
 					/>
@@ -660,12 +658,10 @@ export const ProductForm = () => {
 						placeholder="Para mostrar el precio actual como oferta"
 						value={formData.compareAtPrice}
 						onChangeText={(val) => {
-							setFormData({ ...formData, compareAtPrice: moneyInput(val) });
+							setFormData({ ...formData, compareAtPrice: val });
 							clearError("compareAt");
 						}}
-						maxLength={MONEY_INPUT_LENGTH}
 						error={errors.compareAt}
-						keyboardType="numeric"
 						editable={!loadings.save}
 						{...keys.next(3)}
 					/>

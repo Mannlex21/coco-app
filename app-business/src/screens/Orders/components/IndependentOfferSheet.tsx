@@ -51,7 +51,6 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 				label="Envío que ofreces (MXN)"
 				showLabel
 				placeholder="0.00"
-				keyboardType="numeric"
 				maxLength={8}
 				value={text}
 				error={error}

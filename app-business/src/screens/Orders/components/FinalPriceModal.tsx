@@ -7,7 +7,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
-import { moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { AnimatedModal, InputField, SheetActions } from "@coco/shared/components";
 
@@ -46,10 +46,9 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 				label="Monto final (MXN)"
 				placeholder="0.00"
 				value={value}
-				keyboardType="numeric"
 				maxLength={9}
 				error={errorOf("amount")}
-				onChangeText={(v) => setValue(moneyInput(v))}
+				onChangeText={setValue}
 				editable={!loading}
 				showLabel
 				{...keys.last(0)}
