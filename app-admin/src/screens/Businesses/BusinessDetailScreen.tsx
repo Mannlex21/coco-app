@@ -85,6 +85,10 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 					</View>
 
 					<ActionBar>
+						<ActionButton label="Ver y moderar catálogo" icon="list-outline" onPress={() => navigation.navigate("BusinessCatalog", { id })} />
+					</ActionBar>
+
+					<ActionBar>
 						{b.status === "pending_approval" && (
 							<>
 								<ActionButton label="Aprobar" icon="checkmark" tone="success" filled disabled={busy} onPress={() => change("active", "Aprobar negocio", `${b.name} podrá recibir pedidos.`)} />

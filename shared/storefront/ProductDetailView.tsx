@@ -53,6 +53,8 @@ interface Props {
 	footer?: ReactNode;
 	/** Selector de archivos del producto (app-clientes). Sin él solo se avisa qué pide. */
 	attachmentSlot?: ReactNode;
+	/** Enlace «Reportar producto» al final (app-clientes; la vista previa no lo pone). */
+	reportSlot?: ReactNode;
 	/** Momento del último intento fallido: marca lo que falta y sube al primer obligatorio pendiente. */
 	errorAt?: number;
 }
@@ -76,6 +78,7 @@ export const ProductDetailView = ({
 	added = [],
 	footer,
 	attachmentSlot,
+	reportSlot,
 	errorAt,
 }: Props) => {
 	const { colors } = useTheme();
@@ -417,6 +420,7 @@ export const ProductDetailView = ({
 						onAdd={onQuickAdd}
 					/>
 				))}
+				{reportSlot}
 				</View>
 				</View>
 			</ScrollView>

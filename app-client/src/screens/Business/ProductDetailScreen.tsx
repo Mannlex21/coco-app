@@ -10,6 +10,7 @@ import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButto
 import { FIT_LINE, Text } from "@coco/shared/components/Typography";
 import { amountLabel, attachmentTitle } from "@coco/shared/core/productOptions";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
+import { ReportContent } from "@/components/ReportContent";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { attachmentUnits, cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -205,6 +206,7 @@ export const ProductDetailScreen = () => {
 			onQuickAdd={quickAdd}
 			added={added}
 			footer={footer}
+			reportSlot={product ? <ReportContent businessId={business.id} productId={product.id} /> : undefined}
 			attachmentSlot={
 				product && asked ? (
 					<View>

@@ -374,6 +374,81 @@ export const listReviewReports = (offset = 0) =>
 export const resolveReviewReport = (reviewId: string, remove: boolean) =>
 	call<void>("app_admin_resolve_review_report", { p_review_id: reviewId, p_remove: remove });
 
+// ---------------------------------------------------------------- moderación del catálogo
+
+export interface ContentReport {
+	business_id: string;
+	business_name: string;
+	/** null: el reporte es del negocio, no de un producto. */
+	product_id: string | null;
+	product_name: string | null;
+	reasons: string;
+	reports: number;
+	created_at: string;
+}
+
+export const listContentReports = (offset = 0) =>
+	call<ContentReport[]>("app_admin_content_reports", { p_limit: PAGE_SIZE, p_offset: offset });
+
+export const resolveContentReport = (businessId: string, productId: string | null) =>
+	call<void>("app_admin_resolve_content_report", { p_business: businessId, p_product: productId });
+
+export interface CatalogEntry {
+	id: string;
+	name: string;
+	description?: string | null;
+	price?: number;
+	images?: string[];
+	available: boolean;
+	hidden: boolean;
+	/** Palabra de la lista que aparece en sus textos. */
+	banned: string | null;
+}
+
+export interface BusinessCatalog {
+	business: { name: string; description: string | null; logo_url: string | null; cover_url: string | null; banned: string | null };
+	products: CatalogEntry[];
+	sections: CatalogEntry[];
+	groups: CatalogEntry[];
+	options: CatalogEntry[];
+	history: { action: string; detail: { name?: string; message?: string; reason?: string | null }; created_at: string }[];
+}
+
+export const getBusinessCatalog = (businessId: string) =>
+	call<BusinessCatalog>("app_admin_business_catalog", { p_business: businessId });
+
+export type ModerationKind = "product" | "section" | "group" | "option" | "business";
+export type ModerationAction = "hide" | "show" | "remove" | "remove_images" | "remove_logo" | "remove_cover" | "remove_description";
+
+/** Aplica la medida (se avisa al dueño) y borra del almacenamiento las fotos que ya nadie usa. */
+export async function moderate(input: {
+	business: string;
+	kind: ModerationKind;
+	id: string | null;
+	action: ModerationAction;
+	reason?: string;
+}) {
+	const result = await call<{ kept: boolean; files: string[] }>("app_admin_moderate", {
+		p_business: input.business,
+		p_kind: input.kind,
+		p_id: input.id,
+		p_action: input.action,
+		p_reason: input.reason ?? null,
+	});
+	const paths = result.files
+		.map((url) => url.split("/object/public/coco-media/")[1]?.split("?")[0])
+		.filter((p): p is string => !!p)
+		.map(decodeURIComponent);
+	// La medida ya quedó aplicada: si el borrado falla, solo se avisa.
+	const failed = paths.length > 0 && !!(await supabase.storage.from("coco-media").remove(paths)).error;
+	return { kept: result.kept, filesLeft: failed };
+}
+
+export const listBannedWords = () => call<string[]>("app_admin_banned_words");
+
+export const setBannedWord = (word: string, on: boolean) =>
+	call<void>("app_admin_set_banned_word", { p_word: word, p_on: on });
+
 export const listCashReports = (status: CashReport["status"] | null, offset = 0) =>
 	call<CashReport[]>("app_admin_cash_reports", {
 		p_status: status,

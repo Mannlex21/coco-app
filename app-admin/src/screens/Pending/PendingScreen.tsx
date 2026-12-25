@@ -12,6 +12,8 @@ import {
 	listCardRefunds,
 	listCashReports,
 	listClientReports,
+	listContentReports,
+	resolveContentReport,
 	listDriverRequests,
 	listReports,
 	listReviewReports,
@@ -39,7 +41,7 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
 
-type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "cash" | "refunds" | "reviews" | "history";
+type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "cash" | "refunds" | "reviews" | "content" | "history";
 
 export const PendingScreen = () => {
 	const route = useRoute<any>();
@@ -55,6 +57,7 @@ export const PendingScreen = () => {
 	const driversPending = driverRequests?.filter((d) => d.approval === "pending").length;
 	const { data: adminRequests, reload: reloadAdmins } = useAdminData(() => listAdminAccessRequests(), []);
 	const { data: openReviews, reload: reloadReviews } = useAdminData(() => listReviewReports(), []);
+	const { data: openContent, reload: reloadContent } = useAdminData(() => listContentReports(), []);
 	const adminsPending = adminRequests?.filter((r) => r.status === "pending").length;
 
 	return (
@@ -71,6 +74,7 @@ export const PendingScreen = () => {
 					{ value: "cash", label: "Efectivo", count: openCash?.length },
 					{ value: "refunds", label: "Devoluciones", count: openRefunds?.length },
 					{ value: "reviews", label: "Reseñas", count: openReviews?.length },
+					{ value: "content", label: "Contenido", count: openContent?.length },
 					{ value: "history", label: "Historial" },
 				]}
 			/>
@@ -82,6 +86,7 @@ export const PendingScreen = () => {
 			{section === "cash" && <CashReports onChanged={reloadCash} />}
 			{section === "refunds" && <CardRefunds onChanged={reloadRefunds} />}
 			{section === "reviews" && <ReviewReports onChanged={reloadReviews} />}
+			{section === "content" && <ContentReports onChanged={reloadContent} />}
 		</TabScreen>
 	);
 };
@@ -692,6 +697,62 @@ const CashReports = ({ onChanged }: { onChanged: () => void }) => {
 				}}
 			/>
 		</>
+	);
+};
+
+// ------------------------------------------------------------------ productos y negocios reportados
+
+const ContentReports = ({ onChanged }: { onChanged: () => void }) => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const { busy, confirm } = useRunAction();
+	const list = usePagedList((offset) => listContentReports(offset), []);
+
+	return (
+		<PagedCards
+			list={list}
+			keyOf={(r) => `${r.business_id}-${r.product_id}`}
+			emptyTitle="Sin contenido reportado"
+			emptyText="Los productos y negocios que reporten los clientes aparecerán aquí."
+			render={(r) => (
+				<Card>
+					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{r.product_name ?? "El negocio"}</Text>
+					<InfoLine label="Negocio" value={r.business_name} />
+					<InfoLine label="Motivo" value={r.reasons} />
+					<InfoLine label="Reportes" value={String(r.reports)} />
+					<InfoLine label="Reportado" value={fmtDateTime(r.created_at)} />
+					<ActionBar>
+						<ActionButton
+							label="Revisar catálogo"
+							icon="list-outline"
+							filled
+							onPress={() => navigation.navigate("BusinessCatalog", { id: r.business_id, search: r.product_name ?? "" })}
+						/>
+						<ActionButton label="Ver negocio" icon="storefront-outline" onPress={() => navigation.navigate("BusinessDetail", { id: r.business_id })} />
+					</ActionBar>
+					<ActionBar>
+						<ActionButton
+							label="Cerrar reporte"
+							icon="close"
+							tone="warning"
+							disabled={busy}
+							onPress={() =>
+								confirm({
+									title: "Cerrar reporte",
+									message: "Sale de la cola. No cambia nada del negocio.",
+									confirmText: "Cerrar",
+									action: () => resolveContentReport(r.business_id, r.product_id),
+									onDone: () => {
+										list.reload();
+										onChanged();
+									},
+								})
+							}
+						/>
+					</ActionBar>
+				</Card>
+			)}
+		/>
 	);
 };
 

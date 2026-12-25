@@ -82,4 +82,11 @@ export const AUDIT_ACTIONS: Record<string, string> = {
 	catalog_group: "Guardó un grupo de giros",
 	catalog_category: "Guardó un giro",
 	catalog_vehicle: "Guardó un tipo de vehículo",
+	business_warned: "Advirtió a un negocio",
+	content_hidden: "Ocultó contenido de un negocio",
+	content_shown: "Volvió a mostrar contenido",
+	content_removed: "Eliminó contenido de un negocio",
+	content_report_closed: "Cerró un reporte de contenido",
+	banned_word_added: "Agregó una palabra prohibida",
+	banned_word_removed: "Quitó una palabra prohibida",
 };

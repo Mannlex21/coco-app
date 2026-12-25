@@ -19,6 +19,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ReviewsScroll } from "@coco/shared/components/ReviewsSection";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { ReportContent } from "@/components/ReportContent";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
 import { useUnratedOrder } from "@/hooks/useUnratedOrder";
 import { formatMoney } from "@/utils/orderUi";
@@ -178,6 +179,8 @@ const Info = ({ business }: { business: Business }) => {
 				)}
 				<Text style={{ color: colors.textSecondaryLight }}>Pago en efectivo al recibir.</Text>
 			</Card>
+
+			<ReportContent businessId={business.id} />
 
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs, fontWeight: FontWeight.bold, textTransform: "uppercase" }}>
 				Calificaciones

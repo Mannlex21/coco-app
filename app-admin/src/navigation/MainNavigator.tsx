@@ -16,6 +16,7 @@ import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { PendingScreen } from "@/screens/Pending/PendingScreen";
 import { BusinessesScreen } from "@/screens/Businesses/BusinessesScreen";
 import { BusinessDetailScreen } from "@/screens/Businesses/BusinessDetailScreen";
+import { BusinessCatalogScreen } from "@/screens/Businesses/BusinessCatalogScreen";
 import { UsersScreen } from "@/screens/Users/UsersScreen";
 import { UserDetailScreen } from "@/screens/Users/UserDetailScreen";
 import { MoreScreen } from "@/screens/More/MoreScreen";
@@ -43,6 +44,7 @@ export const WEB_ROUTES: WebRoutes = {
 	},
 	screens: {
 		BusinessDetail: "negocios/:id",
+		BusinessCatalog: "negocios/:id/catalogo",
 		UserDetail: "usuarios/:id",
 		Orders: "pedidos",
 		Revenue: "ingresos",
@@ -144,6 +146,7 @@ export const MainNavigator = () => {
 		>
 			<RootStack.Screen name="Tabs" component={TabNavigator} />
 			<RootStack.Screen name="BusinessDetail" component={BusinessDetailScreen} />
+			<RootStack.Screen name="BusinessCatalog" component={BusinessCatalogScreen} />
 			<RootStack.Screen name="UserDetail" component={UserDetailScreen} />
 			<RootStack.Screen name="Orders" component={OrdersScreen} />
 			<RootStack.Screen name="Revenue" component={RevenueScreen} />

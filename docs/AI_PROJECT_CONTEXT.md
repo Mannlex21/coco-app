@@ -958,10 +958,19 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
 2. `20260101020200_review_fixes.sql` (el resto): sirve con las apps actuales.
 3. `20260101020300_indexes_and_amounts.sql` y la función `mp-pay`: sirven con las apps actuales.
    `20260101020500_payment_once.sql` (pago o ajuste de administración no se anota dos veces): igual.
+   `20260101020600_content_moderation.sql` (palabras prohibidas, reportes, ocultar): igual. El botón «Reportar» y la moderación solo aparecen en las apps nuevas; los términos están en la rama `feat/terminos-contenido` de `coco-web` y se publican al unirla a `main`.
 4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 
 Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Si las apps nuevas aún no están instaladas, correr el SQL de cada una suelto.
+
+## Moderación de contenido (25-Dic-2026)
+
+Sin revisión previa de productos (la atiende una sola persona). Reglas en la migración 20600 y su prueba `supabase/tests/moderation.sql`.
+
+- **Palabras prohibidas** (`banned_words`): se rechazan al guardar catálogo o negocio, palabra completa o en plural, sin acentos. Se editan en admin > Más > Catálogos > Prohibidas. Solo revisa textos nuevos o cambiados; lo anterior se ve marcado en el catálogo del negocio. No revisa fotos ni el texto de los mandados.
+- **Reportes**: el cliente reporta un producto o negocio (`report_content`, 10 por día); admin los ve en Pendientes > Contenido.
+- **Medidas**: admin > negocio > «Ver y moderar catálogo». Ocultar = `admin_hidden` + pausado, y el negocio no puede reactivarlo. Eliminar borra la fila; un producto con pedidos solo se oculta, sin fotos y fuera del menú. Las fotos sin uso se borran del almacenamiento. El dueño recibe aviso con el motivo, y queda en el historial.
 
 ## Por hacer (mantenimiento)
 

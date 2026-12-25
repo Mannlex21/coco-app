@@ -3,7 +3,9 @@ import { Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import {
+	listBannedWords,
 	listCatalogs,
+	setBannedWord,
 	saveCancelReason,
 	saveCategory,
 	saveErrandType,
@@ -22,13 +24,14 @@ import { FormModal, type FormField, type FormValues } from "@/components/FormMod
 import { parseAmount } from "@/utils/format";
 import { FULFILLMENT_MODES, SERVICE_PLACES } from "@/utils/labels";
 
-type Tab = "categories" | "groups" | "vehicles" | "errands" | "reasons";
+type Tab = "categories" | "groups" | "vehicles" | "errands" | "reasons" | "words";
 type Editing =
 	| { kind: "categories"; item: Category | null }
 	| { kind: "groups"; item: CategoryGroup | null }
 	| { kind: "vehicles"; item: VehicleType | null }
 	| { kind: "errands"; item: ErrandTypeRow | null }
-	| { kind: "reasons"; item: CancelReason | null };
+	| { kind: "reasons"; item: CancelReason | null }
+	| { kind: "words"; item: null };
 
 const ID_CATEGORY = /^[a-z][a-z0-9_]{1,40}$/;
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -90,12 +93,19 @@ export const CatalogsScreen = ({ navigation }: any) => {
 	const [tab, setTab] = useState<Tab>("categories");
 	const [editing, setEditing] = useState<Editing | null>(null);
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(listCatalogs, []);
+	const { data: words, reload: reloadWords } = useAdminData(listBannedWords, []);
+	const { confirm } = useRunAction();
 
 	const groupTitle = (id: string) => data?.groups.find((g) => g.id === id)?.title ?? id;
 
 	// ---------- campos del formulario según lo que se edita
 	const fields = (): FormField[] => {
 		if (!editing || !data) return [];
+		if (editing.kind === "words") {
+			return [
+				{ key: "word", type: "text", label: "Palabra o frase", required: true, minLength: 3, maxLength: 40, hint: "Se busca completa (y en plural), sin importar acentos ni mayúsculas." },
+			];
+		}
 		if (editing.kind === "groups") {
 			const g = editing.item;
 			return [
@@ -168,7 +178,9 @@ export const CatalogsScreen = ({ navigation }: any) => {
 		const position = parseAmount(String(v.position ?? "0"));
 		let action: () => Promise<void>;
 
-		if (editing.kind === "groups") {
+		if (editing.kind === "words") {
+			action = () => setBannedWord(String(v.word), true);
+		} else if (editing.kind === "groups") {
 			const id = String(v.id).trim();
 			if (!ID_CATEGORY.test(id)) return fail("La clave debe empezar con letra minúscula y usar solo minúsculas, números y guion bajo.");
 			if (String(v.title).trim().length < 2) return fail("El título necesita al menos 2 caracteres.");
@@ -237,11 +249,13 @@ export const CatalogsScreen = ({ navigation }: any) => {
 		if (ok) {
 			setEditing(null);
 			reload();
+			reloadWords();
 		}
 	};
 
 	const titleOf = () => {
 		if (!editing) return "";
+		if (editing.kind === "words") return "Nueva palabra prohibida";
 		const noun = { categories: "giro", groups: "grupo", vehicles: "vehículo", errands: "tipo de mandado", reasons: "motivo" }[editing.kind];
 		return editing.item ? `Editar ${noun}` : `Nuevo ${noun}`;
 	};
@@ -267,6 +281,7 @@ export const CatalogsScreen = ({ navigation }: any) => {
 					{ value: "vehicles", label: "Vehículos" },
 					{ value: "errands", label: "Mandados" },
 					{ value: "reasons", label: "Motivos" },
+					{ value: "words", label: "Prohibidas" },
 				]}
 			/>
 			{loading ? (
@@ -318,6 +333,25 @@ export const CatalogsScreen = ({ navigation }: any) => {
 									leading={<Ionicons name={t.icon as IconName} size={24} color={colors.textSecondaryLight} />}
 									meta={status(t.active)}
 									onPress={() => setEditing({ kind: "errands", item: t })}
+								/>
+							))}
+						{tab === "words" &&
+							(words ?? []).map((w, i) => (
+								<Row
+									key={w}
+									last={i === (words ?? []).length - 1}
+									title={w}
+									meta={<Badge label="Quitar" tone="neutral" />}
+									onPress={() =>
+										confirm({
+											title: "Quitar palabra",
+											message: `Los negocios podrán volver a usar «${w}».`,
+											confirmText: "Quitar",
+											intent: "warning",
+											action: () => setBannedWord(w, false),
+											onDone: reloadWords,
+										})
+									}
 								/>
 							))}
 						{tab === "reasons" &&

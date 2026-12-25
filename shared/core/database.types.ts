@@ -4689,6 +4689,10 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      report_content: {
+        Args: { p_business: string; p_product?: string; p_reason: string }
+        Returns: undefined
+      }
       report_review: {
         Args: { p_reason: string; p_review_id: string }
         Returns: undefined
