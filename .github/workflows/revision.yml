@@ -38,7 +38,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Fija: con "latest" le pregunta a GitHub cuál es y a veces choca con su límite de consultas.
+          version: 3.5.0
       # Base nueva en el runner, con todas las migraciones. No toca producción.
       - run: supabase db start
       - run: |
