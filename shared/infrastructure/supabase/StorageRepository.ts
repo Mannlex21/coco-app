@@ -94,7 +94,8 @@ export class StorageRepository {
 		try {
 			const fullPath = await this.upload(BUCKET, fileUri, [entity, entityId, ...subPath], customFileName);
 			const { data } = this.supabase.storage.from(BUCKET).getPublicUrl(fullPath);
-			return { url: data.publicUrl, error: null };
+			// Con nombre fijo se sobrescribe: sin esto la dirección no cambia y los teléfonos siguen con la foto vieja.
+			return { url: customFileName ? `${data.publicUrl}?v=${Date.now()}` : data.publicUrl, error: null };
 		} catch (err: any) {
 			return { url: null, error: err instanceof ImageUploadError ? err.message : GENERIC_UPLOAD_ERROR };
 		}
