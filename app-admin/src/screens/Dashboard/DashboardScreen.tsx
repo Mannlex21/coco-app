@@ -39,6 +39,7 @@ export const DashboardScreen = () => {
 				{ n: d.businesses_pending, one: "negocio espera aprobación", many: "negocios esperan aprobación", icon: "storefront-outline" as const, section: "businesses" },
 				{ n: d.reports_open, one: "reporte de reembolso abierto", many: "reportes de reembolso abiertos", icon: "alert-circle-outline" as const, section: "reports" },
 				{ n: d.client_reports_open, one: "inasistencia de cliente por revisar", many: "inasistencias de clientes por revisar", icon: "person-remove-outline" as const, section: "noshows" },
+				{ n: d.content_reports_open, one: "reporte de contenido por revisar", many: "reportes de contenido por revisar", icon: "flag-outline" as const, section: "content" },
 			].filter((a) => a.n > 0)
 		: [];
 

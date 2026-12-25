@@ -57,7 +57,6 @@ export const PendingScreen = () => {
 	const driversPending = driverRequests?.filter((d) => d.approval === "pending").length;
 	const { data: adminRequests, reload: reloadAdmins } = useAdminData(() => listAdminAccessRequests(), []);
 	const { data: openReviews, reload: reloadReviews } = useAdminData(() => listReviewReports(), []);
-	const { data: openContent, reload: reloadContent } = useAdminData(() => listContentReports(), []);
 	const adminsPending = adminRequests?.filter((r) => r.status === "pending").length;
 
 	return (
@@ -74,7 +73,7 @@ export const PendingScreen = () => {
 					{ value: "cash", label: "Efectivo", count: openCash?.length },
 					{ value: "refunds", label: "Devoluciones", count: openRefunds?.length },
 					{ value: "reviews", label: "Reseñas", count: openReviews?.length },
-					{ value: "content", label: "Contenido", count: openContent?.length },
+					{ value: "content", label: "Contenido", count: counts?.content_reports_open },
 					{ value: "history", label: "Historial" },
 				]}
 			/>
@@ -86,7 +85,7 @@ export const PendingScreen = () => {
 			{section === "cash" && <CashReports onChanged={reloadCash} />}
 			{section === "refunds" && <CardRefunds onChanged={reloadRefunds} />}
 			{section === "reviews" && <ReviewReports onChanged={reloadReviews} />}
-			{section === "content" && <ContentReports onChanged={reloadContent} />}
+			{section === "content" && <ContentReports onChanged={reload} />}
 		</TabScreen>
 	);
 };

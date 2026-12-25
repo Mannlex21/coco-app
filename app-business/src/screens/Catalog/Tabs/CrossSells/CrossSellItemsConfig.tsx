@@ -113,7 +113,7 @@ export const CrossSellItemsConfig = () => {
 						label="Precio"
 						value={
 							selectedProductInfo?.price != null
-								? `$${Number(selectedProductInfo.price).toFixed(2)}`
+								? Number(selectedProductInfo.price).toFixed(2)
 								: ""
 						}
 						placeholder="Selecciona un producto"

@@ -970,7 +970,7 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 
 - **Palabras prohibidas** (`banned_words`): se rechazan al guardar catálogo o negocio, palabra completa o en plural, sin acentos. Se editan en admin > Más > Catálogos > Prohibidas. Solo revisa textos nuevos o cambiados; lo anterior se ve marcado en el catálogo del negocio. No revisa fotos ni el texto de los mandados.
 - **Reportes**: el cliente reporta un producto o negocio (`report_content`, 10 por día); admin los ve en Pendientes > Contenido.
-- **Medidas**: admin > negocio > «Ver y moderar catálogo». Ocultar = `admin_hidden` + pausado, y el negocio no puede reactivarlo; «Mostrar» lo devuelve como estaba (activo o en pausa). Eliminar borra la fila; un producto con pedidos solo se oculta, sin fotos y fuera del menú. Las fotos sin uso se borran del almacenamiento. El dueño recibe aviso con el motivo, y queda en el historial.
+- **Medidas**: admin > negocio > «Ver y moderar catálogo». Cubre productos, secciones, grupos, extras, sugeridos, logo, portada y descripción. Ocultar una sección no bloquea sus productos. Ocultar = `admin_hidden` + pausado, y el negocio no puede reactivarlo; «Mostrar» lo devuelve como estaba (activo o en pausa). Eliminar borra la fila; un producto con pedidos solo se oculta, sin fotos y fuera del menú. Las fotos sin uso se borran del almacenamiento. El dueño recibe aviso con el motivo, y queda en el historial.
 
 ## Por hacer (mantenimiento)
 

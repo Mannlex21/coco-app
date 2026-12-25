@@ -20,14 +20,18 @@ import { FormModal } from "@/components/FormModal";
 import { fmtDateTime, money } from "@/utils/format";
 import { AUDIT_ACTIONS } from "@/utils/labels";
 
-type Tab = "products" | "sections" | "groups" | "options" | "business" | "history";
+type Tab = "products" | "sections" | "groups" | "options" | "suggestions" | "business" | "history";
 
-const KIND: Record<"products" | "sections" | "groups" | "options", ModerationKind> = {
+const KIND: Record<"products" | "sections" | "groups" | "options" | "suggestions", ModerationKind> = {
 	products: "product",
 	sections: "section",
 	groups: "group",
 	options: "option",
+	suggestions: "suggestion",
 };
+
+/** Ocultar o eliminar una sección no bloquea sus productos. */
+const SECTION_NOTE = " Sus productos aún se pueden pedir: para bloquear algo, oculta el producto.";
 
 interface Pending {
 	kind: ModerationKind;
@@ -78,6 +82,7 @@ export const BusinessCatalogScreen = ({ navigation, route }: any) => {
 		<Card key={e.id}>
 			<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{e.name}</Text>
 			{!!e.description && <Text style={{ color: colors.textSecondaryLight }}>{e.description}</Text>}
+			{!!e.details && <Text style={{ color: colors.textSecondaryLight }}>{e.details}</Text>}
 			{e.price != null && <Text style={{ color: colors.textSecondaryLight }}>{money(e.price)}</Text>}
 			<View style={styles.badges}>
 				{e.hidden ? <Badge label="Oculto por Coco" tone="error" /> : !e.available && <Badge label="Pausado" />}
@@ -107,7 +112,7 @@ export const BusinessCatalogScreen = ({ navigation, route }: any) => {
 						icon="eye-off-outline"
 						tone="warning"
 						disabled={busy}
-						onPress={() => setPending({ kind, id: e.id, action: "hide", title: "Ocultar", message: `«${e.name}» deja de verse y el negocio no podrá activarlo.` })}
+						onPress={() => setPending({ kind, id: e.id, action: "hide", title: "Ocultar", message: `«${e.name}» deja de verse y el negocio no podrá activarlo.${kind === "section" ? SECTION_NOTE : ""}` })}
 					/>
 				)}
 				{!!e.images?.length && (
@@ -115,7 +120,7 @@ export const BusinessCatalogScreen = ({ navigation, route }: any) => {
 						label="Quitar fotos"
 						icon="image-outline"
 						disabled={busy}
-						onPress={() => setPending({ kind, id: e.id, action: "remove_images", title: "Quitar fotos", message: `Se borran las fotos de «${e.name}».` })}
+						onPress={() => setPending({ kind, id: e.id, action: "remove_images", title: "Quitar fotos", message: `Se borran las fotos de «${e.name}», también de lo que use las mismas.` })}
 					/>
 				)}
 				<ActionButton
@@ -124,7 +129,7 @@ export const BusinessCatalogScreen = ({ navigation, route }: any) => {
 					tone="error"
 					iconOnly
 					disabled={busy}
-					onPress={() => setPending({ kind, id: e.id, action: "remove", title: "Eliminar", message: `«${e.name}» se elimina. No se puede deshacer.` })}
+					onPress={() => setPending({ kind, id: e.id, action: "remove", title: "Eliminar", message: `«${e.name}» se elimina. No se puede deshacer.${kind === "section" ? SECTION_NOTE : ""}` })}
 				/>
 			</ActionBar>
 		</Card>
@@ -133,7 +138,7 @@ export const BusinessCatalogScreen = ({ navigation, route }: any) => {
 	// shortcut: se pintan todos de una vez; pasar a FlatList si un negocio llega a cientos de productos.
 	const list = tab === "business" || tab === "history" ? null : tab;
 	const term = search.trim();
-	const shown = data && list ? data[list].filter((e) => !term || fuzzyMatches(term, e.name, e.description)) : [];
+	const shown = data && list ? data[list].filter((e) => !term || fuzzyMatches(term, e.name, e.description, e.details)) : [];
 
 	const removeFromBusiness = (action: ModerationAction, title: string, message: string) =>
 		setPending({ kind: "business", id: null, action, title, message });
@@ -148,6 +153,7 @@ export const BusinessCatalogScreen = ({ navigation, route }: any) => {
 					{ value: "sections", label: "Secciones", count: data?.sections.length },
 					{ value: "groups", label: "Grupos", count: data?.groups.length },
 					{ value: "options", label: "Extras", count: data?.options.length },
+					{ value: "suggestions", label: "Sugeridos", count: data?.suggestions.length },
 					{ value: "business", label: "Negocio" },
 					{ value: "history", label: "Historial" },
 				]}

@@ -292,7 +292,15 @@ export const PAGE_SIZE = 30;
 
 // ---------------------------------------------------------------- lecturas
 
-export const getDashboard = () => call<DashboardStats>("app_admin_dashboard");
+export const getDashboard = async () => {
+	const [stats, content] = await Promise.all([
+		call<DashboardStats>("app_admin_dashboard"),
+		// Si la base aún no tiene los reportes, el resumen sigue funcionando.
+		// shortcut: cuenta la primera página (hasta 30); sumarlo a app_admin_dashboard si la cola crece.
+		listContentReports().catch(() => []),
+	]);
+	return { ...stats, content_reports_open: content.length };
+};
 
 export const listBusinesses = (a: {
 	search?: string;
@@ -398,6 +406,8 @@ export interface CatalogEntry {
 	name: string;
 	description?: string | null;
 	price?: number;
+	/** Variantes y lo que pide adjuntar. */
+	details?: string | null;
 	images?: string[];
 	available: boolean;
 	hidden: boolean;
@@ -411,13 +421,14 @@ export interface BusinessCatalog {
 	sections: CatalogEntry[];
 	groups: CatalogEntry[];
 	options: CatalogEntry[];
+	suggestions: CatalogEntry[];
 	history: { action: string; detail: { name?: string; message?: string; reason?: string | null }; created_at: string }[];
 }
 
 export const getBusinessCatalog = (businessId: string) =>
 	call<BusinessCatalog>("app_admin_business_catalog", { p_business: businessId });
 
-export type ModerationKind = "product" | "section" | "group" | "option" | "business";
+export type ModerationKind = "product" | "section" | "group" | "option" | "suggestion" | "business";
 export type ModerationAction = "hide" | "show" | "remove" | "remove_images" | "remove_logo" | "remove_cover" | "remove_description";
 
 /** Aplica la medida (se avisa al dueño) y borra del almacenamiento las fotos que ya nadie usa. */

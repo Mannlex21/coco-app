@@ -81,6 +81,7 @@ ALTER TABLE public.products ADD COLUMN admin_hidden boolean NOT NULL DEFAULT fal
 ALTER TABLE public.sections ADD COLUMN admin_hidden boolean NOT NULL DEFAULT false;
 ALTER TABLE public.modifier_groups ADD COLUMN admin_hidden boolean NOT NULL DEFAULT false;
 ALTER TABLE public.modifier_options ADD COLUMN admin_hidden boolean NOT NULL DEFAULT false;
+ALTER TABLE public.product_cross_sell_groups ADD COLUMN admin_hidden boolean NOT NULL DEFAULT false;
 
 CREATE FUNCTION public.admin_hidden_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path TO ''
@@ -104,6 +105,8 @@ CREATE TRIGGER sections_admin_hidden BEFORE INSERT OR UPDATE ON public.sections
 CREATE TRIGGER modifier_groups_admin_hidden BEFORE INSERT OR UPDATE ON public.modifier_groups
   FOR EACH ROW EXECUTE FUNCTION public.admin_hidden_guard();
 CREATE TRIGGER modifier_options_admin_hidden BEFORE INSERT OR UPDATE ON public.modifier_options
+  FOR EACH ROW EXECUTE FUNCTION public.admin_hidden_guard();
+CREATE TRIGGER cross_sell_groups_admin_hidden BEFORE INSERT OR UPDATE ON public.product_cross_sell_groups
   FOR EACH ROW EXECUTE FUNCTION public.admin_hidden_guard();
 
 -- Sin copias de lo oculto (la copia nacería sin candado).
@@ -149,7 +152,9 @@ CREATE TABLE public.content_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   reporter_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
-  product_id uuid REFERENCES public.products(id) ON DELETE SET NULL,
+  -- Sin llave foránea: con SET NULL, borrar un producto reportado chocaba con otro reporte abierto del mismo cliente
+  -- y dejaba al negocio sin poder borrar el producto ni su cuenta.
+  product_id uuid,
   product_name text,
   reason text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -193,8 +198,7 @@ BEGIN
   VALUES (auth.uid(), p_business, p_product, prod, why)
   ON CONFLICT DO NOTHING;
   IF FOUND THEN
-    -- admin_approval: las apps admin publicadas abren «Pendientes» con este tipo.
-    PERFORM public.notify_admins('admin_approval', 'Contenido reportado', coalesce(prod || ' · ', '') || biz || ': ' || why);
+    PERFORM public.notify_admins('admin_content', 'Contenido reportado', coalesce(prod || ' · ', '') || biz || ': ' || why);
   END IF;
 END $$;
 
@@ -227,6 +231,57 @@ BEGIN
   PERFORM public.admin_log('content_report_closed', 'business', p_business::text, jsonb_build_object('product', p_product));
 END $$;
 
+-- El aviso de un reporte tiene tipo propio (no se apaga junto con las aprobaciones) y llega a la app admin.
+CREATE OR REPLACE FUNCTION public.notification_app(p_user uuid, p_data jsonb) RETURNS text
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+  AS $$
+DECLARE
+  t text := p_data ->> 'type';
+  ord record;
+  owns boolean;
+BEGIN
+  IF t IN ('order_offer', 'order_assigned', 'order_unassigned', 'counteroffer_rejected', 'cash_confirmed',
+           'link_updated', 'driver_invitation', 'settlement_reviewed') THEN
+    RETURN 'driver';
+  ELSIF t IN ('new_order', 'order_reminder', 'no_driver', 'order_cancelled', 'order_expired', 'deposit_reported',
+              'service_report', 'client_report', 'refund_pending', 'reschedule_accepted', 'cash_handed',
+              'business_status', 'business_warning', 'strike_warning', 'driver_accepted', 'driver_left',
+              'staff_left', 'staff_removed', 'staff_invitation', 'staff_joined', 'staff_status') THEN
+    RETURN 'business';
+  ELSIF t IN ('order_confirmed', 'order_cancelled_by_business', 'order_expired_client', 'errand_expired',
+              'errand_counteroffer', 'deposit_received', 'refund_done', 'reschedule_proposed', 'order_rescheduled',
+              'report_resolved', 'client_warning') THEN
+    RETURN 'client';
+  ELSIF t IN ('admin_approval', 'admin_receipt', 'admin_report', 'admin_access', 'admin_content') THEN
+    RETURN 'admin';
+  ELSIF t = 'account_status' AND p_data ? 'approved' THEN
+    RETURN 'driver';
+  ELSIF t = 'billing' THEN
+    owns := EXISTS (SELECT 1 FROM public.businesses WHERE "ownerId" = p_user);
+    IF NOT owns THEN
+      RETURN 'driver';
+    END IF;
+    RETURN CASE WHEN public.account_has_role(p_user, 'driver') THEN NULL ELSE 'business' END;
+  END IF;
+
+  IF p_data ->> 'orderId' IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT client_id, driver_id, business_id INTO ord FROM public.orders WHERE id = (p_data ->> 'orderId')::uuid;
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+  IF ord.client_id = p_user THEN
+    RETURN 'client';
+  ELSIF ord.driver_id = p_user THEN
+    RETURN 'driver';
+  ELSIF EXISTS (SELECT 1 FROM public.businesses WHERE id = ord.business_id AND "ownerId" = p_user)
+     OR EXISTS (SELECT 1 FROM public.business_staff WHERE business_id = ord.business_id AND user_id = p_user) THEN
+    RETURN 'business';
+  END IF;
+  RETURN 'driver'; -- repartidor que ya no tiene el pedido (se lo quitaron o se canceló)
+END $$;
+
 -- ------------------------------------------------------------------ administración del catálogo
 
 CREATE FUNCTION public.app_admin_business_catalog(p_business uuid) RETURNS jsonb
@@ -241,6 +296,10 @@ BEGIN
       'cover_url', b."coverUrl", 'banned', public.banned_word_in(concat_ws(' ', b.name, b.description))),
     'products', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'id', p.id, 'name', p.name, 'description', p.description, 'price', p.price,
+        'details', nullif(concat_ws(' · ', nullif(array_to_string(p.variant_names, ', '), ''),
+          (SELECT string_agg(concat_ws(' ', v.value1, v.value2), ', ' ORDER BY v.position)
+           FROM public.product_variants v WHERE v.product_id = p.id),
+          'Adjunto: ' || nullif(p.attachment_label, '')), ''),
         'images', to_jsonb(array_remove(ARRAY[p.image_url] || p.extra_images || ARRAY(
           SELECT v.image_url FROM public.product_variants v WHERE v.product_id = p.id ORDER BY v.position), NULL)),
         'available', p.is_available, 'hidden', p.admin_hidden,
@@ -261,6 +320,11 @@ BEGIN
         'images', to_jsonb(array_remove(ARRAY[o.image_url], NULL)),
         'available', o.is_available, 'hidden', o.admin_hidden, 'banned', public.banned_word_in(o.name)
       ) ORDER BY lower(o.name)) FROM public.modifier_options o WHERE o.business_id = b.id), '[]'::jsonb),
+    'suggestions', coalesce((SELECT jsonb_agg(jsonb_build_object(
+        'id', c.id, 'name', c.name, 'description', 'En «' || p.name || '»', 'available', c.is_available,
+        'hidden', c.admin_hidden, 'banned', public.banned_word_in(c.name)
+      ) ORDER BY lower(c.name), lower(p.name)) FROM public.product_cross_sell_groups c
+      JOIN public.products p ON p.id = c.origin_product_id WHERE p.business_id = b.id), '[]'::jsonb),
     'history', coalesce((SELECT jsonb_agg(jsonb_build_object('action', h.action, 'detail', h.detail, 'created_at', h.created_at)
         ORDER BY h.created_at DESC)
       FROM (SELECT l.action, l.detail, l.created_at FROM public.admin_audit_log l
@@ -275,7 +339,7 @@ BEGIN
   RETURN result;
 END $$;
 
--- p_kind: product | section | group | option | business
+-- p_kind: product | section | group | option | suggestion | business
 -- p_action: hide | show | remove | remove_images (en business: remove_logo | remove_cover | remove_description)
 -- Devuelve {kept, files}: files son las fotos que ya nadie usa y la app borra del almacenamiento.
 CREATE FUNCTION public.app_admin_moderate(p_business uuid, p_kind text, p_id uuid, p_action text, p_reason text DEFAULT NULL)
@@ -285,7 +349,8 @@ AS $$
 DECLARE
   why text := btrim(coalesce(p_reason, ''));
   tbl text := CASE p_kind WHEN 'product' THEN 'products' WHEN 'section' THEN 'sections'
-                          WHEN 'group' THEN 'modifier_groups' WHEN 'option' THEN 'modifier_options' END;
+                          WHEN 'group' THEN 'modifier_groups' WHEN 'option' THEN 'modifier_options'
+                          WHEN 'suggestion' THEN 'product_cross_sell_groups' END;
   label text;
   urls text[] := '{}';
   files text[];
@@ -323,9 +388,16 @@ BEGIN
     IF tbl IS NULL OR p_action IS NULL OR p_action NOT IN ('hide', 'show', 'remove', 'remove_images') THEN
       RAISE EXCEPTION 'Acción no válida';
     END IF;
-    EXECUTE format('SELECT name, CASE WHEN NOT admin_hidden THEN is_available END FROM public.%I
-                    WHERE id = $1 AND business_id = $2 FOR UPDATE', tbl)
-      INTO label, was USING p_id, p_business;
+    IF p_kind = 'suggestion' THEN
+      -- No tienen business_id: son del negocio por su producto.
+      SELECT c.name, CASE WHEN NOT c.admin_hidden THEN c.is_available END INTO label, was
+      FROM public.product_cross_sell_groups c JOIN public.products p ON p.id = c.origin_product_id
+      WHERE c.id = p_id AND p.business_id = p_business FOR UPDATE OF c;
+    ELSE
+      EXECUTE format('SELECT name, CASE WHEN NOT admin_hidden THEN is_available END FROM public.%I
+                      WHERE id = $1 AND business_id = $2 FOR UPDATE', tbl)
+        INTO label, was USING p_id, p_business;
+    END IF;
     IF label IS NULL THEN
       RAISE EXCEPTION 'Ya no existe: actualiza la pantalla';
     END IF;
@@ -352,8 +424,18 @@ BEGIN
         UPDATE public.modifier_options SET image_url = NULL WHERE id = p_id;
       END IF;
     END IF;
+    -- Un duplicado comparte la foto: quitarla es quitarla de todo lo del negocio que la use.
+    IF p_action = 'remove_images' THEN
+      UPDATE public.products
+      SET image_url = CASE WHEN image_url = ANY (urls) THEN NULL ELSE image_url END,
+          extra_images = ARRAY(SELECT x FROM unnest(extra_images) x WHERE NOT coalesce(x = ANY (urls), false))
+      WHERE business_id = p_business AND (image_url = ANY (urls) OR extra_images && urls);
+      UPDATE public.product_variants v SET image_url = NULL FROM public.products p
+      WHERE p.id = v.product_id AND p.business_id = p_business AND v.image_url = ANY (urls);
+      UPDATE public.modifier_options SET image_url = NULL WHERE business_id = p_business AND image_url = ANY (urls);
+    END IF;
 
-    -- Atendido: sale de la cola de reportes (antes de que un borrado suelte el product_id).
+    -- Atendido: sale de la cola de reportes.
     IF p_kind = 'product' AND p_action <> 'show' THEN
       UPDATE public.content_reports SET resolved_at = now() WHERE product_id = p_id AND resolved_at IS NULL;
     END IF;
