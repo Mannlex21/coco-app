@@ -1,5 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { create } from "zustand";
 import type { Order } from "@coco/shared/core/entities";
+import { PAID_OR_CASH } from "@coco/shared/hooks/supabase/useOrders";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { fetchAllRows } from "@coco/shared/utils/fetchAllRows";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { ORDER_TABS } from "@/screens/Orders/orderUi";
@@ -8,18 +12,73 @@ import { zonedDayStart, zonedMonthStart, zonedWeekday } from "@coco/shared/utils
 
 const TOP_PRODUCTS = 3;
 
+type SaleOrder = Pick<Order, "id" | "status" | "fulfillment" | "createdAt" | "deliveredAt" | "subtotal" | "deliveryCost" | "driverType"> & {
+	items: Pick<Order["items"][number], "productId" | "productName" | "quantity">[];
+};
+
+// Entregados y cancelados desde el mes anterior. El store solo guarda los últimos 200 pedidos.
+const useHistory = create<{ businessId: string; orders: SaleOrder[] }>(() => ({ businessId: "", orders: [] }));
+
+/** Carga el periodo que suman las tarjetas. Montar una vez, en el Inicio. */
+export const useDashboardHistory = (refreshKey: number) => {
+	const supabase = useSupabaseContext();
+	const businessId = useAppStore((state) => state.activeBusiness?.id);
+	const timezone = useBusinessTimezone();
+
+	useEffect(() => {
+		if (!businessId) return;
+		let current = true;
+		const since = new Date(zonedMonthStart(new Date(), timezone, 1)).toISOString();
+		fetchAllRows((from, to) =>
+			supabase
+				.from("orders")
+				.select("id, status, fulfillment, created_at, delivered_at, subtotal, delivery_cost, driver_type, order_items(product_id, product_name, quantity)")
+				.eq("business_id", businessId)
+				.or(PAID_OR_CASH)
+				.in("status", ["delivered", "cancelled"])
+				// Entregado siempre es posterior a creado: basta mirar lo creado o entregado desde entonces.
+				.or(`created_at.gte.${since},delivered_at.gte.${since}`)
+				.order("created_at", { ascending: false })
+				.order("id")
+				.range(from, to),
+		).then(({ data, error }) => {
+			if (error) return console.error("Error cargando las ventas:", error);
+			if (!current) return;
+			useHistory.setState({
+				businessId,
+				orders: data.map((o) => ({
+					id: o.id,
+					status: o.status as Order["status"],
+					fulfillment: o.fulfillment as Order["fulfillment"],
+					createdAt: new Date(o.created_at!),
+					deliveredAt: o.delivered_at ? new Date(o.delivered_at) : undefined,
+					subtotal: Number(o.subtotal),
+					deliveryCost: Number(o.delivery_cost),
+					driverType: (o.driver_type as Order["driverType"]) ?? undefined,
+					items: o.order_items.map((i) => ({ productId: i.product_id!, productName: i.product_name ?? "Producto", quantity: i.quantity })),
+				})),
+			});
+		});
+		return () => {
+			current = false;
+		};
+	}, [supabase, businessId, timezone, refreshKey]);
+};
+
 // Venta del negocio: el subtotal, más el envío cuando lo entregó un repartidor
 // propio. Si lo tomó un independiente, el envío es del repartidor.
-const saleOf = (o: Order) =>
+const saleOf = (o: SaleOrder) =>
 	o.subtotal + (o.driverType === "business" ? o.deliveryCost : 0);
 
 const isActive = ORDER_TABS.find((t) => t.id === "active")!.matches;
 
-// Calcula las métricas del dashboard a partir de los pedidos del store
-// (últimos 200 del negocio activo, mantenidos al día por useOrdersRealtime).
+// Calcula las métricas del dashboard: el periodo cargado por useDashboardHistory, con los pedidos del store
+// (mantenidos al día por useOrdersRealtime) encima.
 // Ventas = pedidos entregados según saleOf.
 export const useDashboardStats = () => {
-	const orders = useOrderStore((state) => state.orders);
+	const recent = useOrderStore((state) => state.orders);
+	const history = useHistory();
+	const businessId = useAppStore((state) => state.activeBusiness?.id);
 	// Hoy, la semana y el mes cuentan desde la medianoche del negocio, no la del teléfono.
 	const timezone = useBusinessTimezone();
 	// Con citas y productos, «Por aceptar» y «En curso» son de pedidos: las citas se ven en su pestaña Agenda.
@@ -29,6 +88,9 @@ export const useDashboardStats = () => {
 	});
 
 	return useMemo(() => {
+		const byId = new Map<string, SaleOrder>(history.businessId === businessId ? history.orders.map((o) => [o.id, o]) : []);
+		for (const o of recent) byId.set(o.id, o);
+		const orders = [...byId.values()];
 		const now = new Date();
 		const today = zonedDayStart(now, timezone);
 		const weekStart = today - ((zonedWeekday(now, timezone) + 6) % 7) * 86_400_000; // lunes
@@ -50,17 +112,21 @@ export const useDashboardStats = () => {
 			{ name: string; count: number }
 		>();
 
-		for (const o of orders) {
-			const created = o.createdAt.getTime();
-			const counts = !(agendaApart && o.fulfillment === "service");
-			if (counts && o.status === "pending") {
+		// Pendientes y en curso salen solo del store: son los que cambian.
+		for (const o of recent) {
+			if (agendaApart && o.fulfillment === "service") continue;
+			if (o.status === "pending") {
 				pendingCount++;
 				if (o.expiresAt && !o.proposedFor && (!nextExpiry || o.expiresAt < nextExpiry)) {
 					nextExpiry = o.expiresAt;
 				}
-			} else if (counts && isActive(o)) {
+			} else if (isActive(o)) {
 				activeCount++;
 			}
+		}
+
+		for (const o of orders) {
+			const created = o.createdAt.getTime();
 			if (o.status !== "cancelled" && created >= today) ordersToday++;
 
 			if (o.status === "cancelled") {
@@ -118,5 +184,5 @@ export const useDashboardStats = () => {
 			monthChange,
 			topProducts,
 		};
-	}, [orders, timezone, agendaApart]);
+	}, [recent, history, businessId, timezone, agendaApart]);
 };

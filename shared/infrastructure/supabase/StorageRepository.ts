@@ -131,8 +131,9 @@ export class StorageRepository {
 			const path = `customers/${userId}/attachments/${folderId}/item.${extensionFor(checked.type)}`;
 			const { error } = await this.supabase.storage
 				.from(PRIVATE_BUCKET)
-				.upload(path, body, { contentType: checked.type, upsert: true });
-			if (error) throw error;
+				.upload(path, body, { contentType: checked.type });
+			// 409: un reintento del mismo archivo (la carpeta es propia de cada adjunto).
+			if (error && (error as { statusCode?: string }).statusCode !== "409") throw error;
 			return { url: path, error: null };
 		} catch (err) {
 			console.error("Error al subir el adjunto:", err);
@@ -189,7 +190,8 @@ export class StorageRepository {
 
 		const { error } = await this.supabase.storage
 			.from(bucket)
-			.upload(fullPath, body, { contentType: type, upsert: true });
+			// En el bucket privado no se sobrescribe: un comprobante enviado no cambia.
+			.upload(fullPath, body, { contentType: type, upsert: bucket === BUCKET });
 		if (error) {
 			console.error("Error al subir imagen:", error);
 			throw new ImageUploadError(translateUploadError(error, body.byteLength, bucket));

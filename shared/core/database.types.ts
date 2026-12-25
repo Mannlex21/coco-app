@@ -4866,6 +4866,16 @@ export type Database = {
       }
       municipality_key: { Args: { p_parts: Json }; Returns: string }
       my_order_pin: { Args: { p_order_id: string }; Returns: string }
+      my_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Tables"]["users"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "users"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       my_scope_key: { Args: Record<PropertyKey, never>; Returns: string }
       my_shift_status: {
         Args: Record<PropertyKey, never>

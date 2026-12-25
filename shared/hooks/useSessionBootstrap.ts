@@ -22,6 +22,7 @@ import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { useModifierStore } from "@coco/shared/hooks/useModifierStore";
 import { useCrossSellStore } from "@coco/shared/hooks/useCrossSellStore";
 import { useAddressStore } from "@coco/shared/hooks/useAddresses";
+import { fetchMyProfile } from "@coco/shared/utils/fetchMyProfile";
 
 const ROLE_LABELS: Record<RolesApp, string> = {
 	business: "negocios",
@@ -68,11 +69,7 @@ export function useSessionBootstrap(
 		// empezar desmontaba la pantalla de reintento en cada intento automático (parpadeo hacia el acceso).
 		const mapAndSetUser = async (supabaseUser: any) => {
 			try {
-				const { data: dbUser, error } = await supabase
-					.from("users")
-					.select("*")
-					.eq("id", supabaseUser.id)
-					.maybeSingle();
+				const { data: dbUser, error } = await fetchMyProfile(supabase, supabaseUser.id);
 
 				if (error) {
 					console.error("Error al traer usuario de la BD:", error);

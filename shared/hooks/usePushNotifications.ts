@@ -105,7 +105,8 @@ export const usePushNotifications = (onOpen: (data: PushData, action?: string) =
 		let registered = false;
 
 		const register = async () => {
-			if (registering || registered) return;
+			// Sin token tras un cierre de sesión que falló: se registra otra vez.
+			if (registering || (registered && currentToken)) return;
 			registering = true;
 			try {
 				const token = await getExpoPushToken();

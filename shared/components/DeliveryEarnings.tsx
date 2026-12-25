@@ -10,6 +10,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 import { countOf } from "@coco/shared/utils/plural";
+import { fetchAllRows } from "@coco/shared/utils/fetchAllRows";
 
 const PAGE = 20;
 
@@ -51,20 +52,23 @@ export const DeliveryEarnings = ({ refreshKey = 0 }: { refreshKey?: number }) =>
 	useEffect(() => {
 		if (!userId) return;
 		let current = true;
-		// Sin periodo elegido, desde siempre (hasta el tope de filas de la base).
+		// Sin periodo elegido, desde siempre.
 		const since = new Date(days ? Date.now() - days * 86_400_000 : 0).toISOString();
-		supabase
-			.from("orders")
-			.select("id, kind, delivery_cost, driver_fee, payment_method, delivered_at, updated_at, business:businesses(name)")
-			.eq("driver_id", userId)
-			.eq("driver_type", "independent")
-			.eq("status", "delivered")
-			.gte("delivered_at", since)
-			.order("delivered_at", { ascending: false })
-			.then(({ data, error }) => {
+		fetchAllRows((from, to) =>
+			supabase
+				.from("orders")
+				.select("id, kind, delivery_cost, driver_fee, payment_method, delivered_at, updated_at, business:businesses(name)")
+				.eq("driver_id", userId)
+				.eq("driver_type", "independent")
+				.eq("status", "delivered")
+				.gte("delivered_at", since)
+				.order("delivered_at", { ascending: false })
+				.order("id")
+				.range(from, to),
+		).then(({ data, error }) => {
 				if (error) console.error("Error cargando envíos:", error);
 				if (!current) return;
-				const rows = (data ?? []).map((o) => ({
+				const rows = data.map((o) => ({
 					id: o.id,
 					name: o.kind === "errand" ? "Mandado" : (o.business?.name ?? "Envío"),
 					amount: Number(o.kind === "errand" ? o.delivery_cost : o.driver_fee) || 0,

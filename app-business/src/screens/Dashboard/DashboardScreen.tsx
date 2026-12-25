@@ -22,6 +22,7 @@ import { BusinessCashDue } from "@/screens/Orders/components/BusinessCashDue";
 import { FeeOfferBanner } from "@/screens/Dashboard/components/FeeOfferBanner";
 import { NoDriversNotice } from "@/components/NoDriversNotice";
 import { splitColumns } from "@coco/shared/utils/splitColumns";
+import { useDashboardHistory } from "@/hooks/useDashboardStats";
 
 export const DashboardScreen = () => {
 	const { colors } = useTheme();
@@ -32,6 +33,7 @@ export const DashboardScreen = () => {
 	const [refreshing, setRefreshing] = useState(false);
 	// Cambia en cada recarga: lo usan las tarjetas que consultan por su cuenta.
 	const [refreshKey, setRefreshKey] = useState(0);
+	useDashboardHistory(refreshKey);
 
 	// Todas las tarjetas: negocio (estado y calificación), pedidos (ventas, pendientes, efectivo), permisos y oferta.
 	const onRefresh = async () => {

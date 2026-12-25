@@ -14,7 +14,7 @@ import { isOnShift } from "@coco/shared/utils/weeklySchedule";
 const ORDER_SELECT = "*, order_items(*, products(name)), order_offers(count)";
 const HISTORY_LIMIT = 200;
 // Un pedido con tarjeta no existe para el negocio hasta que se cobra.
-const PAID_OR_CASH = "payment_method.eq.cash,card_paid_at.not.is.null";
+export const PAID_OR_CASH = "payment_method.eq.cash,card_paid_at.not.is.null";
 
 type OrderRow = Tables<"orders"> & {
 	order_items: OrderItemRow[] | null;

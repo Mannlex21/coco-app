@@ -10,6 +10,7 @@ import {
 	EntityType,
 	StorageRepository,
 } from "@coco/shared/infrastructure/supabase/StorageRepository";
+import { fetchMyProfile } from "@coco/shared/utils/fetchMyProfile";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 export interface DeletionSummary {
 	businessesDeleted: number;
@@ -35,11 +36,7 @@ export const useUser = () => {
 		if (!user?.id || !setUser) return;
 
 		try {
-			const { data, error } = await supabase
-				.from("users")
-				.select("*")
-				.eq("id", user.id)
-				.maybeSingle();
+			const { data, error } = await fetchMyProfile(supabase, user.id);
 
 			if (error) throw error;
 
