@@ -947,12 +947,15 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 
 ## Por aplicar en producción (en `dev` desde el 24-Dic-2026)
 
-En este orden, cuando termine la revisión de las tiendas:
+**Ya aplicado a mano (24-Dic-2026)**, sin registrar en el historial de migraciones (se puede repetir sin daño):
+- `20260101020000_private_media_kinds.sql` completa: vuelve a permitir el comprobante de cuotas y la foto de espera.
+- De `20260101020200_review_fixes.sql`, solo el cambio a la regla `product_sections_write` (nadie mete productos en el menú de otro negocio).
 
-1. **Urgente y seguro con las apps actuales:** `20260101020000_private_media_kinds.sql` (sin ella no se puede subir el comprobante de cuotas ni la foto de espera).
-2. `20260101020100_audit_rules.sql` y las funciones `send-push` y `purge-attachments`: sirven con las apps actuales.
-3. `20260101020200_review_fixes.sql`: sirve con las apps actuales (cierra que un negocio meta productos en el menú de otro).
-4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
-5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
+Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las tiendas, en este orden:
 
-Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Para adelantar solo la urgente, correr su SQL suelto (es `CREATE OR REPLACE`, repetirlo no hace daño).
+1. `20260101020100_audit_rules.sql` y las funciones `send-push` y `purge-attachments`: sirven con las apps actuales.
+2. `20260101020200_review_fixes.sql` (el resto): sirve con las apps actuales.
+3. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
+4. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
+
+Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Si las apps nuevas aún no están instaladas, correr el SQL de cada una suelto.
