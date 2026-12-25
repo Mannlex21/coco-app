@@ -962,3 +962,7 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 
 Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Si las apps nuevas aún no están instaladas, correr el SQL de cada una suelto.
+
+## Por hacer (mantenimiento)
+
+- [ ] Actualizar el CLI de Supabase (hoy 3.5.0; el 25-Dic-2026 ya había 3.8.0). La versión está en dos sitios y se cambian juntos: `package.json` y `.github/workflows/revision.yml` (fija a propósito: con `latest` las pruebas de la base fallan a veces por el límite de consultas de GitHub).
