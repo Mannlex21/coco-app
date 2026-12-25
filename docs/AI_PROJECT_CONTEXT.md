@@ -955,7 +955,8 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
 
 1. `20260101020100_audit_rules.sql` y las funciones `send-push` y `purge-attachments`: sirven con las apps actuales.
 2. `20260101020200_review_fixes.sql` (el resto): sirve con las apps actuales.
-3. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
-4. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
+3. `20260101020300_indexes_and_amounts.sql` y la función `mp-pay`: sirven con las apps actuales.
+4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
+5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 
 Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Si las apps nuevas aún no están instaladas, correr el SQL de cada una suelto.

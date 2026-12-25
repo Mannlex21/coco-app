@@ -59,6 +59,8 @@ Deno.serve(async (req) => {
 			token,
 			transaction_amount: balance,
 			installments: 1,
+			// Aprobado o rechazado al momento: con un cargo «en revisión» el adeudo sigue y se podría pagar dos veces.
+			binary_mode: true,
 			payment_method_id: method,
 			issuer_id: card.issuer_id || undefined,
 			payer: saved ? { type: "customer", id: saved } : { email, identification: card.payer?.identification },

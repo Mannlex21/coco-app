@@ -380,6 +380,9 @@ export const ProductForm = () => {
 			found.duration = "Indica la duración (5 a 1440 min)";
 		}
 		if (price < 0) found.price = "El precio no puede ser negativo";
+		// Vacío no es cero: sin esto un olvido deja el producto gratis. Si cada variante trae precio, no hace falta.
+		const variantsPriced = !isService && options.variants.length > 0 && options.variants.every((v) => v.price !== "");
+		if (!formData.price.trim() && !variantsPriced) found.price = "Escribe el precio (0 si es gratis)";
 		if (compareAtPrice !== null && !(compareAtPrice > price)) {
 			found.compareAt = "Debe ser mayor que el precio actual";
 		}

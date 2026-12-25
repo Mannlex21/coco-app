@@ -128,10 +128,6 @@ export const useClientSync = () => {
 					if (payload.eventType !== "DELETE") safeRefresh((payload.new as { id: string }).id);
 				},
 			)
-			// Los items se insertan después del pedido.
-			.on("postgres_changes", { event: "INSERT", schema: "public", table: TABLES.ORDER_ITEMS }, (payload) =>
-				safeRefresh((payload.new as { order_id: string }).order_id),
-			)
 			.subscribe();
 
 		const appStateSub = AppState.addEventListener("change", (state) => {

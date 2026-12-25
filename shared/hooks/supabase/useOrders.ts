@@ -10,9 +10,12 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 import { isOnShift } from "@coco/shared/utils/weeklySchedule";
+import { fetchAllRows } from "@coco/shared/utils/fetchAllRows";
 
 const ORDER_SELECT = "*, order_items(*, products(name)), order_offers(count)";
+// Tope solo para lo ya cerrado. Lo que sigue abierto (o con un apartado por devolver) se trae completo.
 const HISTORY_LIMIT = 200;
+const OPEN = "status.in.(pending,accepted,assigned,in_transit),deposit_refund.eq.pending";
 // Un pedido con tarjeta no existe para el negocio hasta que se cobra.
 export const PAID_OR_CASH = "payment_method.eq.cash,card_paid_at.not.is.null";
 
@@ -98,17 +101,25 @@ export const useOrders = () => {
 		setFunctionLoading("fetch", true);
 		setError(null);
 		try {
-			const { data, error: supabaseError } = await supabase
-				.from(TABLES.ORDERS)
-				.select(ORDER_SELECT)
-				.eq("business_id", businessId)
-				.or(PAID_OR_CASH)
-				.order("created_at", { ascending: false })
-				.limit(HISTORY_LIMIT);
+			const mine = () =>
+				supabase
+					.from(TABLES.ORDERS)
+					.select(ORDER_SELECT)
+					.eq("business_id", businessId)
+					.or(PAID_OR_CASH)
+					.order("created_at", { ascending: false });
+			const [open, closed] = await Promise.all([
+				fetchAllRows((from, to) => mine().or(OPEN).order("id").range(from, to)),
+				mine().in("status", ["delivered", "cancelled"]).limit(HISTORY_LIMIT),
+			]);
 
-			if (supabaseError) throw supabaseError;
+			const failed = open.error ?? closed.error;
+			if (failed) throw failed;
 
-			setOrders(await hydrate((data ?? []) as unknown as OrderRow[]));
+			// Un apartado por devolver sale en las dos consultas.
+			const byId = new Map([...open.data, ...(closed.data ?? [])].map((r) => [r.id, r]));
+			const rows = [...byId.values()].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+			setOrders(await hydrate(rows as unknown as OrderRow[]));
 		} catch (err: any) {
 			console.error("Error fetching orders:", err);
 			setError(friendlyMessage(err.message) || "No se pudieron cargar los pedidos");

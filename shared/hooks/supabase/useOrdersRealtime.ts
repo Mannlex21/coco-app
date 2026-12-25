@@ -38,6 +38,7 @@ export const useOrdersRealtime = () => {
 				.refreshOrder(orderId)
 				.catch((err) => console.error("Error refreshing order:", err));
 
+		// Basta con el pedido: al entrar sus artículos la base lo actualiza (totales) y llega otro aviso.
 		const channel = supabase
 			.channel(`business-orders:${businessId}`)
 			.on(
@@ -58,12 +59,6 @@ export const useOrdersRealtime = () => {
 					}
 					safeRefresh(payload.new.id);
 				},
-			)
-			// Los items se insertan despues de la orden: sin esto un pedido nuevo llegaria vacio.
-			.on(
-				"postgres_changes",
-				{ event: "INSERT", schema: "public", table: TABLES.ORDER_ITEMS },
-				(payload) => safeRefresh(payload.new.order_id),
 			)
 			.subscribe();
 
