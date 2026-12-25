@@ -94,7 +94,7 @@ coco-app/
 │       ├── navigation/
 │       ├── screens/             # feature folders
 │       ├── components/          # UI local de la app
-│       ├── hooks/               # useAuth, hooks de tabs
+│       ├── hooks/               # hooks de tabs
 │       └── infrastructure/      # supabase + firebase por app
 │
 ├── app-client/                  # misma forma, menos features
@@ -147,7 +147,7 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 | `hooks/use*Store.ts` | Zustand (estado en memoria; `useAppStore` persiste un subset) |
 | `hooks/supabase/use*.ts` | Acceso a Postgres: fetch, realtime, CRUD, mapping snake→camel |
 | `providers/` | Contextos React (Supabase client, diálogos, menú contextual) |
-| `infrastructure/supabase/` | Factory `getSupabaseClient` (poco usada por las apps) + `StorageRepository` |
+| `infrastructure/supabase/` | `StorageRepository`, subida de archivos |
 | `components/` | CocoSplash, CocoLoader, CocoWordmark, FloatingTabBar, Typography (Text/TextInput con Inter), AppDialog, GoogleButton, CustomContextMenu |
 | `config/theme.ts` | Design tokens |
 | `constants/` | Tablas, roles, fees, labels de UI |
@@ -179,7 +179,7 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 | Iconos | `@expo/vector-icons` (Ionicons, MaterialIcons) | |
 | Navegación | **React Navigation 7** (native + stack + bottom-tabs) en `app-business` | Expo Router |
 | Formularios | Estado local `useState` + validación manual | React Hook Form, Zod |
-| Imágenes | `expo-image-picker`, `expo-image-manipulator`, `expo-file-system` (business) | |
+| Imágenes | `expo-image-picker`, `expo-file-system` (business) | |
 | Listas drag | `react-native-draggable-flatlist` (business) | |
 | Teclado | `shared/components/FormScrollView` + `SoftKeyboardAvoidingView` | |
 | Animación | `react-native-reanimated` 4 (business) | |
@@ -188,7 +188,6 @@ Al añadir código compartido, preferir paths profundos consistentes con el rest
 | Persistencia sesión Supabase | **expo-secure-store** (business) | |
 | Persistencia Firebase Auth | **AsyncStorage** | MMKV, SQLite |
 | Persistencia Zustand (`useAppStore`) | SecureStore adapter (cart + themeMode) | |
-| Fuentes | `@expo-google-fonts/pacifico` declarado en business | Tipografía de UI: pesos del sistema vía tokens |
 
 `app-client` ya declara las dependencias de navegación y secure-store (alineadas con business).
 
@@ -255,7 +254,6 @@ También `Spacing`, `BorderRadius` (todo 8, salvo `full`), `FontSize`, `FontWeig
 | `ProductPicker` | modal | Selección de productos |
 | `ModifierGroupPicker` | modal | Selección de grupos |
 | `CrossSellItemsConfig` | modal | Items de venta cruzada |
-| `SectionPicker` | modal | Selección de secciones |
 | `ModifierPicker` | modal | Selección de opciones |
 | `ModifierForm` | modal | Form de modificador |
 | `SectionForm` | modal | Form de sección |
@@ -550,7 +548,6 @@ No hay `eas.json` ni plugins nativos custom en el repo. No hay `google-services.
 
 - `expo-secure-store` — sesión y persist Zustand (business; client lo importa en config).
 - `expo-image-picker` / manipulator / file-system — fotos de catálogo y avatar.
-- `expo-font` + Pacifico — declarado en business.
 - `expo-auth-session` + `expo-crypto` — en **client** (Google OAuth futuro); `GoogleButton` hoy solo hace `console.log`.
 - `react-native-screens` + `safe-area-context` + `reanimated` — navegación business.
 
@@ -636,7 +633,7 @@ UI (Screen / Tab)
         → Postgres / Storage
 ```
 
-`useAuth` local de business (`src/hooks/useAuth.ts`) envuelve `signIn` / `signUp` / `signOut` de Supabase; las pantallas de Start a menudo llaman **directo** a `useSupabaseContext()`. Hay también `AuthService` Firebase (`infrastructure/auth/AuthService.ts`) **legado**, no usado por LoginScreen actual.
+Las pantallas de Start llaman directo a `useSupabaseContext()`. `AuthService` Firebase (`infrastructure/auth/AuthService.ts`) es **legado**, no usado por LoginScreen actual.
 
 Al implementar auth nueva, no mezclar Firebase y Supabase en el mismo flujo de sesión.
 
@@ -947,3 +944,14 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 **Soporte y migraciones del 21-Dic-2026:** el WhatsApp oficial de soporte es +52 323 100 0781 (`shared/config/support.ts`, lo usan «Ayuda y soporte» y la pantalla de cuenta suspendida). Aplicadas en producción ese día: `17800` (PIN de mandados con recorrido guardado), `17900` (PIN en todos los mandados, reporte del repartidor y liberación del admin), `18000` (el cliente libera el código), `18100`/`18200` (buscador tolerante a errores de dedo con `pg_trgm` y `unaccent`: `search_businesses_and_products` y `search_catalog_ids`; `client_search` queda solo para versiones viejas de la app y se puede quitar después) y `18300` (ubicación del repartidor desde que acepta, tercera parada de efectivo, `driver_stats` «7 días» y punto del negocio en `pickup_location`).
 
 **Página `/store` y tarjeta de presentación (22-Dic-2026):** `coco-web` ya tiene `coco.mannlex21.dev/store` (`src/app/store/page.tsx` + `src/components/StorePicker.tsx` + `src/lib/platform.ts`), destino del QR de la tarjeta de presentación (`marca/tarjeta/`, cuyo generador es `generar_tarjeta.py`). Detecta Android o Apple por `user-agent`/`sec-ch-ua-platform` en el servidor (sin parpadeo) y refina en cliente iPad con User-Agent de Mac por `maxTouchPoints`; selector manual lado a lado Android/iPhone. Muestra solo el botón de Google Play o App Store de cada app con `StoreLink` (`StoreButtons.tsx`, mismo contrato del Inicio: con `href` si existe la URL y «Próximamente» si está vacía; sin logo de Apple). Si falta enlace da alternativas: prerregistro en negocio/repartidor, WhatsApp con mensaje prellenado para avisar cuando abra, e Instagram en clientes. Acepta `?os=android|apple` y `?app=client|business|driver` (o `?tipo=`). Usa las 6 variables `NEXT_PUBLIC_PLAY_URL_*` y `NEXT_PUBLIC_APPSTORE_URL_*` (client/business/driver): como son `NEXT_PUBLIC_*`, al ponerlas en Vercel hay que hacer **Redeploy** para que entren al build.
+
+## Por aplicar en producción (en `dev` desde el 24-Dic-2026)
+
+En este orden, cuando termine la revisión de las tiendas:
+
+1. **Urgente y seguro con las apps actuales:** `20260101020000_private_media_kinds.sql` (sin ella no se puede subir el comprobante de cuotas ni la foto de espera).
+2. `20260101020100_audit_rules.sql` y las funciones `send-push` y `purge-attachments`: sirven con las apps actuales.
+3. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
+4. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
+
+Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Para adelantar solo la urgente, correr su SQL suelto (es `CREATE OR REPLACE`, repetirlo no hace daño).
