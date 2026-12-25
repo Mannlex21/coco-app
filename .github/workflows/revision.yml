@@ -28,3 +28,20 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test --workspaces --if-present
+      - run: node --test supabase/tests/*.test.mjs
+
+  base:
+    name: Pruebas de la base
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Base nueva en el runner, con todas las migraciones. No toca producción.
+      - run: supabase db start
+      - run: |
+          for test in supabase/tests/*.sql; do
+            psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$test"
+          done
