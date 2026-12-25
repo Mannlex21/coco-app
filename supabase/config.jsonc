@@ -6,6 +6,15 @@
   // working directory name when running `supabase init`.
   "project_id": "coco-app",
 
+  // Sin sesión de usuario: cada una comprueba su secreto o firma. Sin esto, un `functions deploy` las rechaza todas.
+  "functions": {
+    "send-push": { "verify_jwt": false },
+    "purge-attachments": { "verify_jwt": false },
+    "mp-refund": { "verify_jwt": false },
+    "mp-webhook": { "verify_jwt": false },
+    "open-link": { "verify_jwt": false }
+  },
+
   "api": {
     "enabled": true,
     // Port to use for the API URL.

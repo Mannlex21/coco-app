@@ -18,14 +18,14 @@ Deno.serve(async (req) => {
 			.not("attachment_path", "is", null)
 			.in("status", CLOSED)
 			.lt("updated_at", limit)
-			.limit(500),
+			.limit(200), // los ids viajan en la dirección al limpiar las filas
 		supabase
 			.from("order_items")
 			.select("id, attachment_paths, orders!inner(status, updated_at)")
 			.neq("attachment_paths", "{}")
 			.in("orders.status", CLOSED)
 			.lt("orders.updated_at", limit)
-			.limit(500),
+			.limit(200), // los ids viajan en la dirección al limpiar las filas
 	]);
 	const failed = orders.error ?? items.error;
 	if (failed) return new Response(failed.message, { status: 500 });

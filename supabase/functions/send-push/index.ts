@@ -20,6 +20,14 @@ const EXPO_BATCH_SIZE = 100;
 const RECEIPT_MIN_AGE_MS = 15 * 60 * 1000;
 const RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+// PostgREST recibe las listas de `in` en la dirección de la consulta: cerca de 700 valores ya la rechaza.
+const IN_CHUNK = 200;
+async function deleteIn(table: string, column: string, values: string[]) {
+	for (let i = 0; i < values.length; i += IN_CHUNK) {
+		await supabase.from(table).delete().in(column, values.slice(i, i + IN_CHUNK));
+	}
+}
+
 const expoHeaders = () => ({
 	"Content-Type": "application/json",
 	Accept: "application/json",
@@ -61,8 +69,8 @@ async function settleReceipts() {
 			}
 		}
 	}
-	if (dead.length > 0) await supabase.from("push_tokens").delete().in("token", dead);
-	if (settled.length > 0) await supabase.from("push_receipts_pending").delete().in("ticket_id", settled);
+	await deleteIn("push_tokens", "token", dead);
+	await deleteIn("push_receipts_pending", "ticket_id", settled);
 }
 
 interface Payload {
@@ -128,19 +136,24 @@ Deno.serve(async (req) => {
 	const payload = await req.json().catch(() => null);
 	if (!isPayload(payload)) return new Response("Bad request", { status: 400 });
 
-	let query = supabase.from("push_tokens").select("token, tone").in("user_id", payload.user_ids);
-	// Solo los dispositivos de la app destino; los que aún no la registran reciben todo.
-	if (payload.app && ["client", "business", "driver", "admin"].includes(payload.app)) {
-		query = query.or(`app.is.null,app.eq.${payload.app}`);
+	// En grupos: la lista viaja en la dirección de la consulta (falla cerca de 700) y la respuesta tope es 1000 filas.
+	const rows: { token: string; tone: string | null }[] = [];
+	for (let i = 0; i < payload.user_ids.length; i += IN_CHUNK) {
+		let query = supabase.from("push_tokens").select("token, tone").in("user_id", payload.user_ids.slice(i, i + IN_CHUNK));
+		// Solo los dispositivos de la app destino; los que aún no la registran reciben todo.
+		if (payload.app && ["client", "business", "driver", "admin"].includes(payload.app)) {
+			query = query.or(`app.is.null,app.eq.${payload.app}`);
+		}
+		const { data, error } = await query;
+		if (error) return new Response(error.message, { status: 500 });
+		rows.push(...data);
 	}
-	const { data: rows, error } = await query;
-	if (error) return new Response(error.message, { status: 500 });
 
 	const isOffer = payload.data?.type === "order_offer";
-	const all = (rows ?? []).map((r) => r.token as string);
+	const all = rows.map((r) => r.token);
 	const tokens = all.filter((t) => !isWebToken(t));
 	// Tono elegido en ese teléfono: el de negocio vale para todos sus avisos; el de repartidor, para las ofertas.
-	const tones = new Map((rows ?? []).map((r) => [r.token as string, r.tone as string | null]));
+	const tones = new Map(rows.map((r) => [r.token, r.tone]));
 	const toneOf = (token: string) => {
 		const tone = tones.get(token);
 		return tone && (tone.startsWith("negocio_") || isOffer) ? tone : null;
@@ -185,7 +198,7 @@ Deno.serve(async (req) => {
 	}
 
 	// Token invalido (app desinstalada): se elimina para no volver a intentarlo.
-	if (dead.length > 0) await supabase.from("push_tokens").delete().in("token", dead);
+	await deleteIn("push_tokens", "token", dead);
 
 	const gone = await sendToBrowsers(
 		all.filter(isWebToken),
