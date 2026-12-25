@@ -966,3 +966,4 @@ Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la
 ## Por hacer (mantenimiento)
 
 - [ ] Actualizar el CLI de Supabase (hoy 3.5.0; el 25-Dic-2026 ya había 3.8.0). La versión está en dos sitios y se cambian juntos: `package.json` y `.github/workflows/revision.yml` (fija a propósito: con `latest` las pruebas de la base fallan a veces por el límite de consultas de GitHub).
+- [ ] `coco-qr-redirect`: `npm run deploy` (`cf deploy`) usa `cloudflare.config.ts`, una plantilla sin el KV ni las rutas `/q`, y podría dejar sin funcionar los QR impresos. Hasta corregirlo, publicar solo con `npx wrangler deploy` (usa `wrangler.jsonc`).
