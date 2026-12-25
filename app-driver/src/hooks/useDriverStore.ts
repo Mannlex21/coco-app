@@ -62,7 +62,7 @@ interface DriverState {
 	historyDone: boolean;
 	loaded: boolean;
 
-	setOrders: (orders: DriverOrder[]) => void;
+	setOrders: (orders: DriverOrder[], historyDone: boolean) => void;
 	appendOrders: (orders: DriverOrder[]) => void;
 	upsertOrder: (order: DriverOrder) => void;
 	removeOrder: (orderId: string) => void;
@@ -92,7 +92,19 @@ const initial = {
 
 export const useDriverStore = create<DriverState>((set) => ({
 	...initial,
-	setOrders: (orders) => set({ orders: [...orders].sort(byNewest) }),
+	// La recarga trae solo la primera página del historial: las más viejas que ya se habían bajado se quedan.
+	setOrders: (orders, historyDone) =>
+		set((state) => {
+			const ids = new Set(orders.map((o) => o.id));
+			const oldest = Math.min(...orders.filter(isFinished).map((o) => o.createdAt.getTime()));
+			const older = historyDone
+				? []
+				: state.orders.filter((o) => isFinished(o) && !ids.has(o.id) && o.createdAt.getTime() < oldest);
+			return {
+				orders: [...orders, ...older].sort(byNewest),
+				historyDone: older.length ? state.historyDone : historyDone,
+			};
+		}),
 	appendOrders: (incoming) =>
 		set((state) => {
 			const ids = new Set(state.orders.map((o) => o.id));

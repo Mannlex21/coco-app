@@ -1,7 +1,7 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
+import { MONEY_INPUT_LENGTH, moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
@@ -65,10 +65,10 @@ export const VariantForm = () => {
 	}, [variant]);
 
 	const handleSave = () => {
-		const price = Number.parseFloat(form.price) || 0;
+		const price = parseAmount(form.price) || 0;
 		const found: { name?: string; price?: string } = {};
 		if (!form.name.trim()) found.name = "Escribe el nombre de la variante";
-		if (price < 0) found.price = "El precio no puede ser negativo";
+		if (form.price.trim() && !(parseAmount(form.price) >= 0)) found.price = "Escribe un precio válido";
 		setErrors(found);
 		if (!validation.report(found)) return;
 
@@ -134,7 +134,7 @@ export const VariantForm = () => {
 						value={form.price}
 						editable={canEditPrices}
 						onChangeText={(val) => {
-							setForm({ ...form, price: decimalInput(val) });
+							setForm({ ...form, price: moneyInput(val) });
 							if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
 						}}
 						maxLength={MONEY_INPUT_LENGTH}

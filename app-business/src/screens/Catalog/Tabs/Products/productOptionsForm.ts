@@ -2,6 +2,7 @@
 import type { AttachmentCount, Product, SaleUnit } from "@coco/shared/core/entities/Product";
 import { attachmentTitle, variantLabel } from "@coco/shared/core/productOptions";
 import type { ProductOptionsInput } from "@coco/shared/hooks/supabase/useProduct";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 
 export interface TierRow {
 	min: string;
@@ -75,7 +76,8 @@ export const optionsProblem = (form: OptionsForm, price: number): string | null 
 	if (form.saleUnit !== "piece" && !(step > 0 && step <= 100)) return "Indica en qué cantidad se vende (mayor que 0).";
 	for (const t of form.tiers) {
 		if (!(Number(t.min) >= 2) || t.price === "") return "En mayoreo, cada escalón pide cantidad (2 o más) y precio.";
-		if (Number(t.price) >= price) return "El precio de mayoreo debe ser menor que el precio normal.";
+		if (!(parseAmount(t.price) >= 0)) return "Escribe un precio de mayoreo válido.";
+		if (parseAmount(t.price) >= price) return "El precio de mayoreo debe ser menor que el precio normal.";
 	}
 	if (form.variants.length > MAX_VARIANTS) return `Máximo ${MAX_VARIANTS} variantes por producto.`;
 	if (form.variants.length > 0) {
@@ -96,14 +98,14 @@ export const toOptionsInput = (form: OptionsForm, isService: boolean): ProductOp
 	return {
 		saleUnit: unit,
 		unitStep: unit === "piece" ? 1 : Number(form.unitStep),
-		priceTiers: isService ? [] : form.tiers.map((t) => ({ min: Number(t.min), price: Number(t.price) })),
+		priceTiers: isService ? [] : form.tiers.map((t) => ({ min: Number(t.min), price: parseAmount(t.price) })),
 		// Un solo "atributo" (el nombre de cada variante): la tienda lo muestra como una lista de opciones.
 		variantNames: variants.length ? ["Variante"] : [],
 		variants: variants.map((v, position) => ({
 			id: isTempVariantId(v.id) ? undefined : v.id,
 			value1: v.name.trim(),
 			value2: null,
-			price: v.price === "" ? null : Number(v.price),
+			price: v.price === "" ? null : parseAmount(v.price),
 			stock: v.stock === "" ? null : Number(v.stock),
 			isAvailable: v.isAvailable,
 			imageUrl: v.imageUrl,

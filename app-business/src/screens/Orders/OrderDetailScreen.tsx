@@ -716,19 +716,24 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									colors={colors}
 								/>
 							)}
-							<AmountRow
-								label="Recibirás del repartidor"
-								value={Math.max(0, order.total - order.driverFee)}
-								colors={colors}
-								bold
-							/>
-							{order.driverFee > order.total && (
-								<AmountRow
-									label="Le debes al repartidor"
-									value={order.driverFee - order.total}
-									colors={colors}
-									bold
-								/>
+							{/* Con tarjeta el repartidor no cobra: no hay efectivo que entregar ni que deberle. */}
+							{order.paymentMethod === "cash" && (
+								<>
+									<AmountRow
+										label="Recibirás del repartidor"
+										value={Math.max(0, order.total - order.driverFee)}
+										colors={colors}
+										bold
+									/>
+									{order.driverFee > order.total && (
+										<AmountRow
+											label="Le debes al repartidor"
+											value={order.driverFee - order.total}
+											colors={colors}
+											bold
+										/>
+									)}
+								</>
 							)}
 						</>
 					)}

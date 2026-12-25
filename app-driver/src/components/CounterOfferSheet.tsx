@@ -14,7 +14,7 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { formatMoney } from "@/utils/orderUi";
-import { parseAmount } from "@/utils/money";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 
 interface Props {
 	visible: boolean;
@@ -41,7 +41,8 @@ export const CounterOfferSheet = ({
 		if (visible) setText("");
 	}, [visible]);
 
-	const amount = parseAmount(text);
+	// Vacío no es cero.
+	const amount = text.trim() ? parseAmount(text) : NaN;
 	const valid =
 		Number.isFinite(amount) && amount >= minFee && amount !== proposedFee;
 	const hint = !text.trim()

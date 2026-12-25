@@ -1,5 +1,5 @@
 import { Chip } from "@coco/shared/components/Chip";
-import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
+import { decimalInput, MONEY_INPUT_LENGTH, moneyInput } from "@coco/shared/utils/numberInput";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
@@ -21,7 +21,6 @@ const DEFAULT_STEP = { piece: "1", kg: "0.25", m: "0.5", l: "1" } as const;
 const MAX_TIERS = 3;
 const MAX_EXTRA_PHOTOS = 4;
 const ATTACHMENT_IDEAS = ["Diseño", "Foto", "Documento a imprimir"];
-const decimal = (t: string) => decimalInput(t);
 const integer = (t: string) => t.replace(/\D/g, "");
 
 /** Venta por unidad, mayoreo, encargo y archivo adjunto (solo productos). Las variantes van aparte, en el formulario. */
@@ -74,7 +73,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 						<InputField money
 							label={value.saleUnit === "piece" ? "Precio c/u" : `Precio por ${step}`}
 							value={tier.price}
-							onChangeText={(t) => set({ tiers: value.tiers.map((x, j) => (j === i ? { ...x, price: decimal(t) } : x)) })}
+							onChangeText={(t) => set({ tiers: value.tiers.map((x, j) => (j === i ? { ...x, price: moneyInput(t) } : x)) })}
 							keyboardType="decimal-pad"
 							maxLength={MONEY_INPUT_LENGTH}
 							editable={!disabled && canEditPrices}

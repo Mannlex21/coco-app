@@ -39,8 +39,7 @@ export const useDriverSync = () => {
 		const loadOrders = async () => {
 			try {
 				const { orders, historyDone } = await fetchDriverOrders(supabase);
-				store.getState().setOrders(orders);
-				store.getState().setHistoryDone(historyDone);
+				store.getState().setOrders(orders, historyDone);
 			} catch (err) {
 				console.error("Error cargando pedidos:", err);
 			}

@@ -62,7 +62,8 @@ import {
 	whatsappUrl,
 	type MapTarget,
 } from "@/utils/geo";
-import { changeFor, parseAmount } from "@/utils/money";
+import { parseAmount } from "@coco/shared/utils/numberInput";
+import { changeFor } from "@/utils/money";
 import { PROBLEM_KINDS, RELEASE_LABELS, RELEASE_REASONS } from "@/utils/reasons";
 import { isOnRoute } from "@/utils/route";
 import {

@@ -198,8 +198,7 @@ export const DashboardScreen = () => {
 				reloadApproval(),
 				reloadVehicles(),
 			]);
-			store.setOrders(result.orders);
-			store.setHistoryDone(result.historyDone);
+			store.setOrders(result.orders, result.historyDone);
 			store.setLinks(linksResult);
 			store.setStats(statsResult);
 			store.setRating(ratingResult);

@@ -2,7 +2,7 @@ import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
+import { MONEY_INPUT_LENGTH, moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
@@ -355,7 +355,7 @@ export const ProductForm = () => {
 			items: options.variants.map((v) => ({
 				id: v.id!,
 				title: v.name,
-				subtitle: v.price !== "" ? `MXN$${Number(v.price).toFixed(2)}` : "Precio del producto",
+				subtitle: v.price !== "" ? `MXN$${parseAmount(v.price).toFixed(2)}` : "Precio del producto",
 				imageUrl: v.imageUrl,
 			})),
 			onChange: (ids: string[]) =>
@@ -370,16 +370,16 @@ export const ProductForm = () => {
 	const handleSave = async () => {
 		const isService = formData.kind === "service";
 		const duration = Number.parseInt(formData.durationMinutes, 10);
-		const price = Number.parseFloat(formData.price) || 0;
+		const price = parseAmount(formData.price) || 0;
 		const compareAtPrice = formData.compareAtPrice.trim()
-			? Number.parseFloat(formData.compareAtPrice)
+			? parseAmount(formData.compareAtPrice)
 			: null;
 		const found: ProductErrors = {};
 		if (!formData.name.trim()) found.name = isService ? "Escribe el nombre del servicio" : "Escribe el nombre del producto";
 		if (isService && !(duration >= 5 && duration <= 1440)) {
 			found.duration = "Indica la duración (5 a 1440 min)";
 		}
-		if (price < 0) found.price = "El precio no puede ser negativo";
+		if (formData.price.trim() && !(parseAmount(formData.price) >= 0)) found.price = "Escribe un precio válido";
 		// Vacío no es cero: sin esto un olvido deja el producto gratis. Si cada variante trae precio, no hace falta.
 		const variantsPriced = !isService && options.variants.length > 0 && options.variants.every((v) => v.price !== "");
 		if (!formData.price.trim() && !variantsPriced) found.price = "Escribe el precio (0 si es gratis)";
@@ -395,7 +395,7 @@ export const ProductForm = () => {
 			const saved = await saveProduct(currentProductId, {
 				name: formData.name.trim(),
 				description: formData.description.trim(),
-				price: Number.parseFloat(formData.price) || 0,
+				price: parseAmount(formData.price) || 0,
 				imageUrl: formData.showImage ? formData.imageUrl : "",
 				showImage: formData.showImage,
 				allowNote: formData.allowNote,
@@ -620,7 +620,7 @@ export const ProductForm = () => {
 						placeholder="0.00"
 						value={formData.price}
 						onChangeText={(val) => {
-							setFormData({ ...formData, price: decimalInput(val) });
+							setFormData({ ...formData, price: moneyInput(val) });
 							clearError("price");
 						}}
 						maxLength={MONEY_INPUT_LENGTH}
@@ -660,7 +660,7 @@ export const ProductForm = () => {
 						placeholder="Para mostrar el precio actual como oferta"
 						value={formData.compareAtPrice}
 						onChangeText={(val) => {
-							setFormData({ ...formData, compareAtPrice: decimalInput(val) });
+							setFormData({ ...formData, compareAtPrice: moneyInput(val) });
 							clearError("compareAt");
 						}}
 						maxLength={MONEY_INPUT_LENGTH}
@@ -732,7 +732,7 @@ export const ProductForm = () => {
 							items={options.variants.map((v) => ({
 								id: v.id!,
 								title: v.name,
-								subtitle: v.price !== "" ? `MXN$${Number(v.price).toFixed(2)}` : "Precio del producto",
+								subtitle: v.price !== "" ? `MXN$${parseAmount(v.price).toFixed(2)}` : "Precio del producto",
 								imageUrl: v.imageUrl,
 							}))}
 							disabled={loadings.save}

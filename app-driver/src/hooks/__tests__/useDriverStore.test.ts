@@ -68,11 +68,29 @@ describe("store", () => {
 
 	it("appendOrders no duplica pedidos existentes", () => {
 		const s = useDriverStore.getState();
-		s.setOrders([make({ id: "a" })]);
+		s.setOrders([make({ id: "a" })], true);
 		s.appendOrders([make({ id: "a", total: 1 }), make({ id: "b" })]);
 		const orders = useDriverStore.getState().orders;
 		expect(orders.map((o) => o.id).sort()).toEqual(["a", "b"]);
 		expect(orders.find((o) => o.id === "a")?.total).toBe(120);
+	});
+
+	it("recargar la primera página no borra el historial ya bajado", () => {
+		const done = (id: string, hour: number) =>
+			make({ id, status: "delivered", createdAt: new Date(Date.UTC(2026, 11, 6, hour)) });
+		const s = useDriverStore.getState();
+		s.setOrders([done("c", 11), done("b", 10)], false);
+		s.appendOrders([done("a", 9)]);
+		s.setHistoryDone(true);
+
+		// Llega una entrega nueva: la página ya no alcanza a "b".
+		s.setOrders([done("d", 12), done("c", 11)], false);
+		expect(useDriverStore.getState().orders.map((o) => o.id)).toEqual(["d", "c", "b", "a"]);
+		expect(useDriverStore.getState().historyDone).toBe(true);
+
+		// Si la página trae todo el historial, manda la base.
+		s.setOrders([done("d", 12)], true);
+		expect(useDriverStore.getState().orders.map((o) => o.id)).toEqual(["d"]);
 	});
 
 	it("expireOffers quita solo ofertas vencidas", () => {
@@ -82,7 +100,7 @@ describe("store", () => {
 			make({ id: "vencida", offerExpiresAt: new Date(now - 1000) }),
 			make({ id: "vigente", offerExpiresAt: new Date(now + 60_000) }),
 			make({ id: "mia", status: "assigned", driverId: "d1", offerExpiresAt: new Date(now - 1000) }),
-		]);
+		], true);
 		s.expireOffers(now);
 		const ids = useDriverStore.getState().orders.map((o) => o.id).sort();
 		expect(ids).toEqual(["mia", "vigente"]);
@@ -91,7 +109,7 @@ describe("store", () => {
 	it("reset deja el estado inicial", () => {
 		const s = useDriverStore.getState();
 		s.setAvailability(true, true);
-		s.setOrders([make({})]);
+		s.setOrders([make({})], true);
 		s.reset();
 		const after = useDriverStore.getState();
 		expect(after.orders).toHaveLength(0);

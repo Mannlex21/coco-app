@@ -8,7 +8,8 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import type { DriverOrder } from "@/hooks/useDriverStore";
 import { whatsappUrl, type MapTarget } from "@/utils/geo";
-import { changeFor, parseAmount } from "@/utils/money";
+import { parseAmount } from "@coco/shared/utils/numberInput";
+import { changeFor } from "@/utils/money";
 import { amountToCollect, cashToBusiness, driverShare, formatMoney } from "@/utils/orderUi";
 
 /** Lo demás de un pedido en «Mi ruta»: cliente, negocio, productos y cobro. */

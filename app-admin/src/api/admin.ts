@@ -693,12 +693,12 @@ export const sendPush = (a: { audience: PushAudience; roles?: string[]; userIds?
 /** Todas las cuentas (para elegir destinatarios), pidiendo páginas hasta agotarlas. */
 export const listAllUsers = async () => {
 	const all: AdminUser[] = [];
-	for (let offset = 0; offset < 3000; offset += PAGE_SIZE) {
-		const page = await listUsers({ offset });
+	const limit = 100; // el máximo que entrega app_admin_users
+	for (let offset = 0; ; offset += limit) {
+		const page = await listUsers({ offset, limit });
 		all.push(...page);
-		if (page.length < PAGE_SIZE) break;
+		if (page.length < limit) return all;
 	}
-	return all;
 };
 
 // ---------------------------------------------------------------- apertura y promociones

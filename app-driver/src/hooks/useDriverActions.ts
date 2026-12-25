@@ -249,7 +249,8 @@ export const useDriverActions = () => {
 		}
 		// Al ponerse en línea la base le abre las ofertas que ya estaban esperando.
 		if (next.is_online) {
-			store.setOrders((await fetchDriverOrders(supabase)).orders);
+			const { orders, historyDone } = await fetchDriverOrders(supabase);
+			store.setOrders(orders, historyDone);
 		}
 	};
 

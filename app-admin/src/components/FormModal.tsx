@@ -14,6 +14,7 @@ import { AnimatedModal, PrimaryButton, SecondaryButton } from "@coco/shared/comp
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
+import { moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
 
 type Option = { value: string; label: string };
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -41,14 +42,16 @@ const clean = (f: FormField, raw: string) => {
 		return [d.slice(0, 4), d.slice(4, 6), d.slice(6)].filter(Boolean).join("-");
 	}
 	if (f.type !== "number") return raw;
-	if (f.decimals === 0) return raw.replace(/\D/g, "");
-	const [int, ...rest] = raw.replace(/,/g, ".").replace(/[^\d.]/g, "").split(".");
-	return rest.length ? `${int}.${rest.join("").slice(0, 2)}` : int;
+	return f.decimals === 0 ? raw.replace(/\D/g, "") : moneyInput(raw);
 };
 
 const maxLengthOf = (f: FormField) => {
 	if (f.type === "date") return 10;
-	if (f.type === "number") return f.maxLength ?? String(Math.trunc(f.max ?? 1_000_000)).length + (f.decimals === 0 ? 0 : 3);
+	if (f.type === "number") {
+		const digits = String(Math.trunc(f.max ?? 1_000_000)).length;
+		// Con decimales caben también las comas de miles y «.00».
+		return f.maxLength ?? (f.decimals === 0 ? digits : digits + Math.floor((digits - 1) / 3) + 3);
+	}
 	return f.type === "text" || f.type === "multiline" ? f.maxLength : undefined;
 };
 
@@ -59,7 +62,7 @@ const problem = (f: FormField, v: string | boolean | string[]) => {
 	if (empty) return "required" in f && f.required ? `Completa «${f.label}».` : null;
 	if ("minLength" in f && f.minLength && text.length < f.minLength) return `«${f.label}» necesita al menos ${f.minLength} caracteres.`;
 	if (f.type === "number") {
-		const n = Number(text);
+		const n = parseAmount(text);
 		if (!Number.isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) {
 			return `«${f.label}» debe estar entre ${f.min ?? 0} y ${f.max ?? "lo permitido"}.`;
 		}
@@ -147,7 +150,9 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 		}
 		setErrors(found);
 		if (!form.report(found)) return;
-		onSubmit(values);
+		// Quien guarda recibe los números ya sin comas de miles.
+		const numbers = shown.filter((f) => f.type === "number" && f.decimals !== 0 && values[f.key]);
+		onSubmit({ ...values, ...Object.fromEntries(numbers.map((f) => [f.key, String(parseAmount(String(values[f.key])))])) });
 	};
 
 	return (

@@ -1,7 +1,7 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
+import { MONEY_INPUT_LENGTH, moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { useToast } from "@coco/shared/providers/ToastContext";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
@@ -74,10 +74,10 @@ export const ModifierForm = () => {
 	}, [modifier]);
 
 	const handleSave = async () => {
-		const price = parseFloat(form.extraPrice) || 0;
+		const price = parseAmount(form.extraPrice) || 0;
 		const found: { name?: string; price?: string } = {};
 		if (!form.name.trim()) found.name = "Escribe el nombre del modificador";
-		if (price < 0) found.price = "El precio extra no puede ser negativo";
+		if (form.extraPrice.trim() && !(parseAmount(form.extraPrice) >= 0)) found.price = "Escribe un precio válido";
 		setErrors(found);
 		if (!validation.report(found)) return;
 
@@ -148,7 +148,7 @@ export const ModifierForm = () => {
 						value={form.extraPrice}
 						editable={canEditPrices}
 						onChangeText={(val) => {
-							setForm({ ...form, extraPrice: decimalInput(val) });
+							setForm({ ...form, extraPrice: moneyInput(val) });
 							if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
 						}}
 						maxLength={MONEY_INPUT_LENGTH}

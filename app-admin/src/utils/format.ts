@@ -30,5 +30,4 @@ export const initials = (name: string | null | undefined) =>
 		.join("")
 		.toUpperCase() || "?";
 
-/** Convierte "12.5" o "12,5" en número; NaN si no lo es. */
-export const parseAmount = (raw: string) => Number(raw.replace(",", ".").trim());
+export { parseAmount } from "@coco/shared/utils/numberInput";

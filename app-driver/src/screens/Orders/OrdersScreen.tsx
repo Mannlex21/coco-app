@@ -112,8 +112,7 @@ export const OrdersScreen = () => {
 		setRefreshing(true);
 		try {
 			const { orders: fresh, historyDone } = await fetchDriverOrders(supabase);
-			useDriverStore.getState().setOrders(fresh);
-			useDriverStore.getState().setHistoryDone(historyDone);
+			useDriverStore.getState().setOrders(fresh, historyDone);
 		} catch (err) {
 			console.error("Error actualizando pedidos:", err);
 		} finally {

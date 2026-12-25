@@ -1,5 +1,5 @@
-import { changeFor, parseAmount } from "../money";
-import { parseAmount as parseSharedAmount } from "@coco/shared/utils/numberInput";
+import { changeFor } from "../money";
+import { moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
 import { formatCountdown } from "../countdown";
 import { clampGoal, goalProgress } from "../goals";
 import {
@@ -58,12 +58,6 @@ describe("money", () => {
 		expect(changeFor(100, 50)).toBeNull();
 		expect(changeFor(100, NaN)).toBeNull();
 	});
-
-	it("interpreta lo que se escribe", () => {
-		expect(parseAmount("1,000.50")).toBe(1000.5);
-		expect(parseAmount(" 200 ")).toBe(200);
-		expect(parseAmount("abc")).toBeNaN();
-	});
 });
 
 describe("countdown y metas", () => {
@@ -84,10 +78,21 @@ describe("countdown y metas", () => {
 
 describe("parseAmount compartido", () => {
 	it("distingue miles de decimales", () => {
-		expect(parseSharedAmount("1,500")).toBe(1500);
-		expect(parseSharedAmount("1,234,567.50")).toBe(1234567.5);
-		expect(parseSharedAmount("12,5")).toBe(12.5);
-		expect(parseSharedAmount("12,50")).toBe(12.5);
-		expect(parseSharedAmount("abc")).toBeNaN();
+		expect(parseAmount("1,500")).toBe(1500);
+		expect(parseAmount("1,234,567.50")).toBe(1234567.5);
+		expect(parseAmount("1,000.50")).toBe(1000.5);
+		expect(parseAmount("12,5")).toBe(12.5);
+		expect(parseAmount("45,50")).toBe(45.5);
+		expect(parseAmount(" 200 ")).toBe(200);
+		expect(parseAmount("abc")).toBeNaN();
+	});
+
+	it("moneyInput conserva la coma mientras se teclea", () => {
+		const type = (keys: string) => [...keys].reduce((text, key) => moneyInput(text + key), "");
+		expect(parseAmount(type("1,500"))).toBe(1500);
+		expect(parseAmount(type("45,50"))).toBe(45.5);
+		expect(type("1,5000")).toBe("1,500");
+		expect(type("12.345")).toBe("12.34");
+		expect(type("$ 999999999")).toBe("99999999");
 	});
 });
