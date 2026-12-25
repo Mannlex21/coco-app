@@ -25,9 +25,6 @@ export const CrossSellGridItem = React.memo(
 		onAdd = () => {},
 		role,
 	}: CrossSellGridItemProps) => {
-		// 💰 Manejo de precios combo/normal
-		const finalPrice = item.overridePrice ?? item.normalPrice;
-
 		return (
 			<CatalogCard
 				layout="cover"
@@ -64,7 +61,7 @@ export const CrossSellGridItem = React.memo(
 								{ color: colors.textSecondaryLight },
 							]}
 						>
-							MXN${finalPrice.toFixed(2)}{" "}
+							MXN${item.normalPrice.toFixed(2)}{" "}
 						</Text>
 
 						{!item.isAvailable && (

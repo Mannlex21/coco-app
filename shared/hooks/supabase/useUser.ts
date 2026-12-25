@@ -262,6 +262,13 @@ export const useUser = () => {
 		}
 		const { error } = await supabase.rpc("delete_my_account");
 		if (error) throw error;
+		// La foto de perfil es pública. Se borra ya eliminada la cuenta (si algo la bloquea, se conserva); el token aún sirve.
+		const userId = auth.user?.id;
+		if (userId) {
+			await Promise.all(
+				(["customers", "drivers", "merchants"] as const).map((folder) => storageRepository.deleteFolder(folder, userId, ["avatar"])),
+			);
+		}
 		await unregisterPushToken(supabase);
 		await supabase.auth.signOut();
 		useAppStore.getState().clearCart();

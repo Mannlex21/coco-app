@@ -12,7 +12,6 @@ import {
 // Interfaz para los items que vas a guardar
 interface SaveItemsPayload {
 	suggested_product_id: string;
-	override_price?: number | null;
 	position: number;
 }
 
@@ -93,7 +92,6 @@ export const useCrossSells = () => {
                             id,
                             group_id,
                             suggested_product_id,
-                            override_price,
                             position,
                             created_at,
                             products:suggested_product_id (
@@ -226,7 +224,6 @@ export const useCrossSells = () => {
 					.map((item) => ({
 						group_id: finalGroupId,
 						suggested_product_id: item.suggested_product_id,
-						override_price: item.override_price ?? null,
 						position: item.position,
 					}));
 
@@ -273,7 +270,6 @@ export const useCrossSells = () => {
 				const payload = items.map((item) => ({
 					group_id: groupId,
 					suggested_product_id: item.suggested_product_id,
-					override_price: item.override_price ?? null,
 					position: item.position,
 				}));
 

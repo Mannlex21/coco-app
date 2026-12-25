@@ -52,6 +52,7 @@ import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAdd
 import { ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
 import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
 import { formatMoney } from "@/utils/orderUi";
+import { parseAmount } from "@coco/shared/utils/numberInput";
 
 const FEE_STEP = 5;
 
@@ -149,7 +150,7 @@ export const ErrandScreen = () => {
 	const minFee = info.minFee + info.extraStopFee * places.length;
 	const maxAdvance = settings.errand_max_advance ?? 0;
 	const fee = minFee + feeDelta;
-	const advance = Number(advanceText.replace(",", ".")) || 0;
+	const advance = parseAmount(advanceText) || 0;
 	const freightVehicles = vehicleTypes.filter((v) => v.allowsFreight);
 	const minVehicle = type === "freight" ? (vehicle ?? freightVehicles[0]?.id) : undefined;
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
@@ -195,9 +196,10 @@ export const ErrandScreen = () => {
 			if (type === "freight") {
 				if (!user) throw new Error("Vuelve a iniciar sesión.");
 				const storage = new StorageRepository(supabase);
+				// El nombre cambia en cada intento: el almacén privado no sobrescribe y el reintento fallaba.
 				const uploads = await Promise.all(
 					photos.map((uri, i) =>
-						storage.uploadPrivateImage(uri, "customers", user.id, ["freight", requestId.current], `carga-${i}`),
+						storage.uploadPrivateImage(uri, "customers", user.id, ["freight", requestId.current], `carga-${Date.now()}-${i}`),
 					),
 				);
 				const failed = uploads.find((u) => !u.url);

@@ -107,7 +107,9 @@ export const ModifierGroupForm = () => {
 		const found: GroupErrors = {};
 		if (!formData.name.trim()) found.name = "Escribe el nombre visible";
 		if (!formData.internalName.trim()) found.internalName = "Escribe el nombre interno";
+		const options = formData.selectedModifier.length;
 		if (min > max) found.range = "El mínimo supera al máximo";
+		else if (min > options) found.range = `El mínimo es ${min} y el grupo tiene ${options} ${options === 1 ? "opción" : "opciones"}`;
 		setErrors(found);
 		if (!validation.report(found)) return;
 

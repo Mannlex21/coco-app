@@ -391,7 +391,7 @@ Tablas: `modifier_groups`, `modifier_options`. El hook también expone `products
 
 #### ProductCrossSellGroup / Item
 
-Grupos de sugerencias por `originProductId`, con `visualizationType: "list" | "grid"`, items con `overridePrice` opcional y snapshot del producto sugerido.
+Grupos de sugerencias por `originProductId`, con `visualizationType: "list" | "grid"`, items con snapshot del producto sugerido (se cobra su precio normal; la columna `override_price` queda sin uso).
 
 #### Order (implementado en `app-business`)
 
@@ -957,6 +957,7 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
 1. `20260101020100_audit_rules.sql` y las funciones `send-push` y `purge-attachments`: sirven con las apps actuales.
 2. `20260101020200_review_fixes.sql` (el resto): sirve con las apps actuales.
 3. `20260101020300_indexes_and_amounts.sql` y la función `mp-pay`: sirven con las apps actuales.
+   `20260101020500_payment_once.sql` (pago o ajuste de administración no se anota dos veces): igual.
 4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 

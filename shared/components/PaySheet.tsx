@@ -1,3 +1,4 @@
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -120,7 +121,7 @@ export const PaySheet = ({
 	};
 
 	const send = async () => {
-		const value = Number(amount.replace(",", "."));
+		const value = parseAmount(amount);
 		if (!(value > 0)) {
 			setAmountError("Escribe cuánto transferiste");
 			return notice.show("error", "Escribe cuánto transferiste");

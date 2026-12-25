@@ -1,3 +1,4 @@
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -35,7 +36,7 @@ const Sheet = ({ defaultPrice, agreedPrice, loading, onClose, onOffer }: Omit<Pr
 	const [text, setText] = useState(defaultPrice > 0 ? String(defaultPrice) : "");
 	const [error, setError] = useState<string | null>(null);
 	const form = useFormErrors();
-	const price = Number(text.replace(",", "."));
+	const price = parseAmount(text);
 	const min = Math.max(agreedPrice, 0.01);
 	const valid = text.trim() !== "" && Number.isFinite(price) && price >= min && price <= 99000;
 	const covered = valid ? Math.max(Math.round((price - agreedPrice) * 100) / 100, 0) : 0;

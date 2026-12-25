@@ -17,7 +17,6 @@ export interface DBProductCrossSellItem {
 	id: string;
 	group_id: string;
 	suggested_product_id: string;
-	override_price: number | null;
 	position: number;
 	created_at: string;
 	products?: {
@@ -45,7 +44,6 @@ export interface ProductCrossSellItem {
 	id: string;
 	groupId: string;
 	suggestedProductId: string;
-	overridePrice: number | null;
 	position: number;
 	createdAt: Date;
 	name: string;
@@ -72,9 +70,6 @@ export const mapDBCrossSellToFrontend = (
 						id: item.id,
 						groupId: item.group_id,
 						suggestedProductId: item.suggested_product_id,
-						overridePrice: item.override_price
-							? Number(item.override_price)
-							: null,
 						position: item.position,
 						createdAt: new Date(item.created_at),
 

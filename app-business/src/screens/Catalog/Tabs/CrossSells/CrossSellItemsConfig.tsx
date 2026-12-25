@@ -2,7 +2,6 @@ import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { decimalInput, MONEY_INPUT_LENGTH } from "@coco/shared/utils/numberInput";
 import React, { useState, useMemo } from "react";
 import {
 	View,
@@ -21,7 +20,6 @@ import {
 	CustomDropdown,
 	InputField,
 } from "@coco/shared/components";
-import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 
@@ -31,25 +29,16 @@ export const CrossSellItemsConfig = () => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const validation = useFormErrors();
-	const keys = useFormKeys();
 
 	const {
 		onSaveConfig,
 		alreadySelectedProductIds = [],
 		originProductId,
-		// Si viene, se edita el precio de una sugerencia ya agregada (el producto no se puede cambiar).
-		editingItem,
 	} = route.params || {};
-	const isEditing = !!editingItem;
 
 	const allStoreProducts = useProductStore((state) => state.products || []);
 
-	const [selectedProductId, setSelectedProductId] = useState<string | null>(
-		editingItem?.id ?? null,
-	);
-	const [overridePrice, setOverridePrice] = useState(
-		editingItem?.override_price != null ? String(editingItem.override_price) : "",
-	);
+	const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
 	const productOptions = useMemo(() => {
 		return allStoreProducts
@@ -68,46 +57,27 @@ export const CrossSellItemsConfig = () => {
 		return allStoreProducts.find((p) => p.id === selectedProductId);
 	}, [selectedProductId, allStoreProducts]);
 
-	const handlePriceChange = (text: string) => {
-		setOverridePrice(decimalInput(text));
-	};
-
 	const { errorOf, validate } = validation.check({ product: !selectedProductId && "Selecciona un producto" });
 
 	const handleFinish = () => {
 		if (!validate()) return;
 		if (!selectedProductId) return;
 
-		// 1. Limpiamos espacios en blanco
-		const trimmedPrice = overridePrice.trim();
-
-		// 2. Evaluamos si el string no está vacío y si es un número válido
-		const parsedPrice =
-			trimmedPrice == "" ? null : Number.parseFloat(trimmedPrice);
-
-		// 3. Verificamos que no sea un NaN por accidente
-		const finalOverridePrice = Number.isNaN(parsedPrice)
-			? null
-			: parsedPrice;
-
 		if (selectedProductInfo && onSaveConfig) {
 			onSaveConfig({
 				id: selectedProductInfo.id,
 				name: selectedProductInfo.name,
 				price: selectedProductInfo.price,
-				override_price: finalOverridePrice,
 			});
 		}
 
 		navigation.goBack();
 	};
 
-	const isPriceEditable = !!selectedProductId;
-
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
-				title={isEditing ? "Editar sugerencia" : "Agregar sugerencia"}
+				title="Agregar sugerencia"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
@@ -120,8 +90,7 @@ export const CrossSellItemsConfig = () => {
 						{ color: colors.textSecondaryLight },
 					]}
 				>
-					Selecciona un producto y asígnale un precio especial de
-					venta cruzada si lo deseas.
+					El cliente lo paga a su precio normal.
 				</Text>
 
 				{/* Dropdown de productos */}
@@ -129,28 +98,19 @@ export const CrossSellItemsConfig = () => {
 					<FormGroupLabel style={{ marginBottom: 8, marginTop: 10 }}>
 						Producto Sugerido
 					</FormGroupLabel>
-					{isEditing ? (
-						<Text style={[styles.priceText, { color: colors.textPrimaryLight }]}>
-							{selectedProductInfo?.name ?? editingItem.name}
-						</Text>
-					) : (
-						<CustomDropdown
-							placeholder="Selecciona un producto..."
-							options={productOptions}
-							value={selectedProductId}
-							onChange={(val) => {
-								setSelectedProductId(val);
-								if (!val) setOverridePrice("");
-							}}
-							colors={colors}
-						/>
-					)}
+					<CustomDropdown
+						placeholder="Selecciona un producto..."
+						options={productOptions}
+						value={selectedProductId}
+						onChange={setSelectedProductId}
+						colors={colors}
+					/>
 					<FieldError flush message={errorOf("product")} />
 				</View>
 
 				<View style={styles.fieldWrapper}>
 					<InputField money
-						label="Precio Original"
+						label="Precio"
 						value={
 							selectedProductInfo?.price != null
 								? `$${Number(selectedProductInfo.price).toFixed(2)}`
@@ -162,21 +122,6 @@ export const CrossSellItemsConfig = () => {
 					/>
 				</View>
 
-				<View style={styles.fieldWrapper}>
-					<InputField money
-						label="Precio Modificado (Opcional)"
-						placeholder={
-							isPriceEditable ? "0.00" : "Selecciona un producto"
-						}
-						value={overridePrice}
-						onChangeText={handlePriceChange}
-						keyboardType="decimal-pad"
-						maxLength={MONEY_INPUT_LENGTH}
-						editable={isPriceEditable}
-						showLabel={true}
-						{...keys.last(0, handleFinish)}
-					/>
-				</View>
 				<ColumnBreak />
 				</FormColumns>
 			</View>
@@ -191,7 +136,7 @@ export const CrossSellItemsConfig = () => {
 				]}
 			>
 				<PrimaryButton
-					title={isEditing ? "Listo" : "Agregar"}
+					title="Agregar"
 					style={saveBarButtonStyle}
 					onPress={handleFinish}
 					marginBottom={
@@ -225,12 +170,6 @@ const styles = StyleSheet.create({
 		fontWeight: FontWeight.bold,
 		marginBottom: 8,
 		marginTop: 10,
-	},
-	priceText: {
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.medium,
-		paddingHorizontal: Spacing.sm,
-		paddingVertical: 4,
 	},
 	bottomContainer: {
 		padding: Spacing.md,

@@ -1,4 +1,5 @@
 import { changeFor, parseAmount } from "../money";
+import { parseAmount as parseSharedAmount } from "@coco/shared/utils/numberInput";
 import { formatCountdown } from "../countdown";
 import { clampGoal, goalProgress } from "../goals";
 import {
@@ -78,5 +79,15 @@ describe("countdown y metas", () => {
 		expect(goalProgress(4, 8)).toBe(0.5);
 		expect(goalProgress(10, 8)).toBe(1);
 		expect(goalProgress(1, 0)).toBe(0);
+	});
+});
+
+describe("parseAmount compartido", () => {
+	it("distingue miles de decimales", () => {
+		expect(parseSharedAmount("1,500")).toBe(1500);
+		expect(parseSharedAmount("1,234,567.50")).toBe(1234567.5);
+		expect(parseSharedAmount("12,5")).toBe(12.5);
+		expect(parseSharedAmount("12,50")).toBe(12.5);
+		expect(parseSharedAmount("abc")).toBeNaN();
 	});
 });

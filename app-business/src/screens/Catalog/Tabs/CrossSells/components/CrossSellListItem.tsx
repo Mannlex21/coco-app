@@ -27,9 +27,6 @@ export const CrossSellListItem = memo(
 		onAdd = () => {},
 		role,
 	}: CrossSellListItemProps) => {
-		// 💰 Si hay un precio de sobreescritura lo usamos, si no, el normal
-		const finalPrice = item.overridePrice ?? item.normalPrice;
-
 		return (
 			<CatalogCard
 				layout="list"
@@ -66,7 +63,7 @@ export const CrossSellListItem = memo(
 								{ color: colors.textPrimaryLight },
 							]}
 						>
-							MXN${finalPrice.toFixed(2)}
+							MXN${item.normalPrice.toFixed(2)}
 						</Text>
 
 						{!item.isAvailable && (

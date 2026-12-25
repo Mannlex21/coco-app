@@ -1,3 +1,4 @@
+import { parseAmount } from "@coco/shared/utils/numberInput";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useCallback, useEffect, useState } from "react";
@@ -20,7 +21,7 @@ import { formatMoney } from "@/screens/Orders/orderUi";
 
 /** Costo de envío válido (0 a 1,000, mismo límite que la base) o null. */
 const parseCost = (text: string) => {
-	const n = Number(text.replace(",", ".").trim());
+	const n = parseAmount(text);
 	return text.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 1000 ? Math.round(n * 100) / 100 : null;
 };
 const COST_ERROR = "Escribe un monto entre $0 y $1,000.";

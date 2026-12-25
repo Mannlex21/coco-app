@@ -42,12 +42,6 @@ interface RouteParams {
 
 const money = (n: number) => `$${Number(n).toFixed(2)}`;
 
-/** Precio normal y, si lo hay, el especial de venta cruzada. */
-const describePrice = (p: { price?: number; override_price?: number | null }) =>
-	p.override_price != null
-		? `Precio especial ${money(p.override_price)} (normal ${money(p.price ?? 0)})`
-		: `Precio normal ${money(p.price ?? 0)}`;
-
 export const CrossSellAssociation = () => {
 	const navigation = useNavigation<any>();
 	const route = useRoute();
@@ -99,8 +93,6 @@ export const CrossSellAssociation = () => {
 								id: i.suggestedProductId || i.id,
 								name: i.name || "Producto sin nombre",
 								price: i.normalPrice || 0,
-								// 🛡️ Mapeamos la variable en camelCase como viene en el log
-								override_price: i.overridePrice ?? null,
 							};
 						})
 					: [];
@@ -136,8 +128,6 @@ export const CrossSellAssociation = () => {
 			const itemsToSave = formData.selectedCrossSellProducts.map(
 				(p, index) => ({
 					suggested_product_id: p.id,
-					// 🛡️ Ahora sí mandamos el precio modificado si es que existe
-					override_price: p.override_price ?? null,
 					position: index + 1,
 				}),
 			);
@@ -157,17 +147,8 @@ export const CrossSellAssociation = () => {
 		}
 	};
 
-	// Agrega la sugerencia o, si ya estaba, actualiza su precio sin mover su lugar en la lista.
-	const upsertProduct = (item: any) =>
-		setFormData((prev) => {
-			const exists = prev.selectedCrossSellProducts.some((p) => p.id === item.id);
-			return {
-				...prev,
-				selectedCrossSellProducts: exists
-					? prev.selectedCrossSellProducts.map((p) => (p.id === item.id ? item : p))
-					: [...prev.selectedCrossSellProducts, item],
-			};
-		});
+	const addProduct = (item: any) =>
+		setFormData((prev) => ({ ...prev, selectedCrossSellProducts: [...prev.selectedCrossSellProducts, item] }));
 
 	const handleRemoveProduct = (productId: string) => {
 		const filtered = formData.selectedCrossSellProducts.filter(
@@ -233,21 +214,14 @@ export const CrossSellAssociation = () => {
 					items={formData.selectedCrossSellProducts.map((p) => ({
 						id: p.id,
 						title: p.name,
-						subtitle: describePrice(p),
+						subtitle: money(p.price ?? 0),
 					}))}
 					disabled={isSaving}
 					onAdd={() =>
 						navigation.navigate("CrossSellItemsConfig", {
 							originProductId,
 							alreadySelectedProductIds: formData.selectedCrossSellProducts.map((p) => p.id),
-							onSaveConfig: upsertProduct,
-						})
-					}
-					onPressItem={(id) =>
-						navigation.navigate("CrossSellItemsConfig", {
-							originProductId,
-							editingItem: formData.selectedCrossSellProducts.find((p) => p.id === id),
-							onSaveConfig: upsertProduct,
+							onSaveConfig: addProduct,
 						})
 					}
 					onOrder={() =>
@@ -257,7 +231,7 @@ export const CrossSellAssociation = () => {
 							items: formData.selectedCrossSellProducts.map((p) => ({
 								id: p.id,
 								title: p.name,
-								subtitle: describePrice(p),
+								subtitle: money(p.price ?? 0),
 							})),
 							onChange: (ids: string[]) =>
 								setFormData((prev) => ({
