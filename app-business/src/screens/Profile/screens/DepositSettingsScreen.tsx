@@ -16,6 +16,7 @@ import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
 import { countOf } from "@coco/shared/utils/plural";
 
 /** Apartado de citas y anticipo de encargos de un negocio (se entra desde Información del negocio). */
@@ -54,7 +55,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 	const handleSave = async () => {
 		if (!business) return;
 		// Sin apartado el monto no aplica: se guarda en 0 y las inasistencias se reportan a la plataforma.
-		const amount = required ? Number(deposit) : 0;
+		const amount = required ? parseAmount(deposit) : 0;
 		const refund = Number(refundDays);
 		const hold = Number(holdMinutes);
 		const minDeposit = settings?.service_min_deposit ?? 0;
@@ -123,7 +124,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 										maxLength={7}
 										error={errors.deposit}
 										onChangeText={(v) => {
-											setDeposit(v.replace(/[^0-9.]/g, ""));
+											setDeposit(moneyInput(v));
 											clearError("deposit");
 										}}
 										editable={!saving}

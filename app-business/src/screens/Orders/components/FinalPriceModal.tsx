@@ -7,6 +7,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
+import { moneyInput, parseAmount } from "@coco/shared/utils/numberInput";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { AnimatedModal, InputField, SheetActions } from "@coco/shared/components";
 
@@ -30,7 +31,7 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 	const { colors } = useTheme();
 	const keys = useFormKeys();
 	const [value, setValue] = useState(String(estimate));
-	const amount = Number(value);
+	const amount = parseAmount(value);
 	const valid = value.trim() !== "" && !Number.isNaN(amount) && amount >= 0;
 	const form = useFormErrors();
 	const { errorOf, validate } = form.check({ amount: !valid && "Escribe un monto de 0 o más" });
@@ -48,7 +49,7 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 				keyboardType="numeric"
 				maxLength={9}
 				error={errorOf("amount")}
-				onChangeText={(v) => setValue(v.replace(/[^0-9.]/g, ""))}
+				onChangeText={(v) => setValue(moneyInput(v))}
 				editable={!loading}
 				showLabel
 				{...keys.last(0)}
