@@ -290,6 +290,9 @@ DECLARE
   urls text[] := '{}';
   files text[];
   kept boolean := false;
+  -- Cómo estaba antes del candado (NULL si ya estaba oculto); «mostrar» lo devuelve así.
+  was boolean;
+  back boolean;
   owner_id uuid;
   biz public.businesses;
 BEGIN
@@ -320,10 +323,21 @@ BEGIN
     IF tbl IS NULL OR p_action IS NULL OR p_action NOT IN ('hide', 'show', 'remove', 'remove_images') THEN
       RAISE EXCEPTION 'Acción no válida';
     END IF;
-    EXECUTE format('SELECT name FROM public.%I WHERE id = $1 AND business_id = $2 FOR UPDATE', tbl)
-      INTO label USING p_id, p_business;
+    EXECUTE format('SELECT name, CASE WHEN NOT admin_hidden THEN is_available END FROM public.%I
+                    WHERE id = $1 AND business_id = $2 FOR UPDATE', tbl)
+      INTO label, was USING p_id, p_business;
     IF label IS NULL THEN
       RAISE EXCEPTION 'Ya no existe: actualiza la pantalla';
+    END IF;
+    IF p_action = 'show' THEN
+      IF was IS NOT NULL THEN
+        RAISE EXCEPTION 'No está oculto: actualiza la pantalla';
+      END IF;
+      SELECT (l.detail ->> 'was_available')::boolean INTO back FROM public.admin_audit_log l
+      WHERE l.target_type = 'business' AND l.target_id = p_business::text
+        AND l.detail ->> 'id' = p_id::text AND l.detail ? 'was_available'
+      ORDER BY l.created_at DESC LIMIT 1;
+      back := coalesce(back, true);
     END IF;
 
     IF p_action IN ('remove', 'remove_images') THEN
@@ -346,7 +360,7 @@ BEGIN
 
     IF p_action IN ('hide', 'show') THEN
       EXECUTE format('UPDATE public.%I SET admin_hidden = $1, is_available = $2 WHERE id = $3', tbl)
-        USING p_action = 'hide', p_action = 'show', p_id;
+        USING p_action = 'hide', coalesce(back, false), p_id;
     ELSIF p_action = 'remove' THEN
       -- Un producto ya pedido no se puede borrar (historial): queda oculto, sin fotos y fuera del menú.
       kept := p_kind = 'product' AND EXISTS (SELECT 1 FROM public.order_items i WHERE i.product_id = p_id);
@@ -369,10 +383,12 @@ BEGIN
   PERFORM public.admin_log(
     CASE p_action WHEN 'hide' THEN 'content_hidden' WHEN 'show' THEN 'content_shown' ELSE 'content_removed' END,
     'business', p_business::text,
-    jsonb_build_object('kind', p_kind, 'id', p_id, 'name', label, 'action', p_action, 'reason', nullif(why, '')));
+    jsonb_build_object('kind', p_kind, 'id', p_id, 'name', label, 'action', p_action, 'reason', nullif(why, ''))
+      || CASE WHEN was IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('was_available', was) END);
   PERFORM public.send_push(ARRAY[owner_id], 'Aviso de la plataforma',
     CASE p_action WHEN 'hide' THEN 'Ocultamos «' || label || '»: ' || why
-                  WHEN 'show' THEN 'Volvimos a mostrar «' || label || '».'
+                  WHEN 'show' THEN CASE WHEN back THEN 'Volvimos a mostrar «' || label || '».'
+                                        ELSE 'Quitamos el bloqueo de «' || label || '»: sigue en pausa, como lo tenías.' END
                   WHEN 'remove' THEN 'Eliminamos «' || label || '»: ' || why
                   WHEN 'remove_images' THEN 'Quitamos las fotos de «' || label || '»: ' || why
                   ELSE 'Quitamos «' || label || '» de tu negocio: ' || why END,

@@ -94,7 +94,7 @@ export const BusinessCatalogScreen = ({ navigation, route }: any) => {
 						onPress={() =>
 							confirm({
 								title: "Volver a mostrar",
-								message: `«${e.name}» quedará activo otra vez.`,
+								message: `«${e.name}» vuelve como estaba antes de ocultarlo (activo o en pausa).`,
 								action: () => moderate({ business: id, kind, id: e.id, action: "show" }),
 								successMessage: "Se avisó al dueño.",
 								onDone: reload,

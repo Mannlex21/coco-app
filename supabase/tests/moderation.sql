@@ -86,6 +86,19 @@ BEGIN
   RESET ROLE;
   ASSERT (SELECT is_available AND NOT admin_hidden FROM public.products WHERE id = prod), 'mostrar no restauró';
 
+  -- Lo que el negocio ya tenía en pausa sigue en pausa al mostrarlo, aunque se eliminara con pedidos estando oculto.
+  UPDATE public.products SET is_available = false WHERE id = sold;
+  SET LOCAL ROLE authenticated;
+  PERFORM public.app_admin_moderate(own, 'product', sold, 'hide', 'Contenido no permitido');
+  PERFORM public.app_admin_moderate(own, 'product', sold, 'show');
+  BEGIN
+    PERFORM public.app_admin_moderate(own, 'product', sold, 'show');
+    ASSERT false, 'mostró algo que no estaba oculto';
+  EXCEPTION WHEN raise_exception THEN NULL;
+  END;
+  RESET ROLE;
+  ASSERT (SELECT NOT is_available AND NOT admin_hidden FROM public.products WHERE id = sold), 'activó lo que estaba en pausa';
+
   SET LOCAL ROLE authenticated;
   r := public.app_admin_moderate(own, 'product', prod, 'remove', 'Contenido no permitido');
   ASSERT jsonb_array_length(r -> 'files') = 2 AND NOT (r ->> 'kept')::boolean, 'fotos a borrar: ' || r::text;
