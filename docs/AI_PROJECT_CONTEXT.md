@@ -950,10 +950,10 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 **Ya aplicado a mano (24-Dic-2026)**, sin registrar en el historial de migraciones (se puede repetir sin daño):
 - `20260101020000_private_media_kinds.sql` completa: vuelve a permitir el comprobante de cuotas y la foto de espera.
 - De `20260101020200_review_fixes.sql`, solo el cambio a la regla `product_sections_write` (nadie mete productos en el menú de otro negocio).
+- `20260101020400_order_columns.sql` completa (25-Dic-2026): desde la sesión de un usuario, en `orders` solo se escriben `status`, `driver_id` y `cancellation_reason`; una columna nueva nace protegida.
 
 Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las tiendas, en este orden:
 
-0. **Cuanto antes:** `20260101020400_order_columns.sql` (un negocio puede abonarse envíos). Sirve con las apps actuales; se puede correr suelta.
 1. `20260101020100_audit_rules.sql` y las funciones `send-push` y `purge-attachments`: sirven con las apps actuales.
 2. `20260101020200_review_fixes.sql` (el resto): sirve con las apps actuales.
 3. `20260101020300_indexes_and_amounts.sql` y la función `mp-pay`: sirven con las apps actuales.
