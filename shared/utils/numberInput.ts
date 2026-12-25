@@ -16,13 +16,10 @@ export const decimalInput = (text: string, intDigits = 8, decimals = 2) => {
  * (lo decide parseAmount al leerlo). 8 enteros y 2 decimales, como numeric(10,2).
  */
 export const moneyInput = (text: string) => {
-	const [int, ...rest] = text
-		.replace(/[^\d.,]/g, "")
-		.replace(/(,\d{3})\d+/g, "$1") // tras una coma de miles no cabe un cuarto dígito
-		.split(".");
+	// Miles en grupos de tres y un solo separador decimal con hasta dos cifras; lo demás no entra.
+	const [, whole, decimals = ""] = text.replace(/[^\d.,]/g, "").match(/^(\d*(?:,\d{3})*)([.,]\d{0,2})?/)!;
 	let digits = 0;
-	const whole = int.replace(/\d/g, (d) => (++digits <= 8 ? d : ""));
-	return rest.length === 0 ? whole : `${whole}.${rest.join("").replace(/,/g, "").slice(0, 2)}`;
+	return whole.replace(/\d/g, (d) => (++digits <= 8 ? d : "")) + decimals;
 };
 
 /** Monto tecleado a número: «1,500» es mil quinientos y «12,5», doce y medio. NaN si no es un número. */

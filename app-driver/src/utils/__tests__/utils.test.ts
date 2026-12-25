@@ -93,6 +93,12 @@ describe("parseAmount compartido", () => {
 		expect(parseAmount(type("45,50"))).toBe(45.5);
 		expect(type("1,5000")).toBe("1,500");
 		expect(type("12.345")).toBe("12.34");
+
+		// Un solo separador decimal.
+		expect(type("12,5.5")).toBe("12,55");
+		expect(type("1,5,5")).toBe("1,55");
+		expect(type("12..5")).toBe("12.5");
+		expect(type("1,500.505")).toBe("1,500.50");
 		expect(type("$ 999999999")).toBe("99999999");
 	});
 });
