@@ -19,7 +19,7 @@ import { useProductStore } from "@coco/shared/hooks/useProductStore";
 import { useSectionStore } from "@coco/shared/hooks/useSectionStore";
 import { StorageRepository } from "../../infrastructure/supabase/StorageRepository";
 import { GENERIC_UPLOAD_ERROR, ImageUploadError } from "../../infrastructure/supabase/imageRules";
-import { hasNoStock } from "@coco/shared/core/productOptions";
+import { hasNoStock, matchVariantIds } from "@coco/shared/core/productOptions";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 
 // Agotado por hoy y todavía vigente.
@@ -39,7 +39,8 @@ export interface ProductOptionsInput {
 	unitStep: number;
 	priceTiers: PriceTier[];
 	variantNames: string[];
-	variants: (Omit<ProductVariant, "id"> & { id?: string; position: number })[];
+	// Sin `stock` no se toca el inventario guardado.
+	variants: (Omit<ProductVariant, "id" | "stock"> & { id?: string; stock?: number | null; position: number })[];
 	extraImages: string[];
 	leadTimeHours: number | null;
 	attachmentKind: AttachmentKind | null;
@@ -214,7 +215,8 @@ export const useProduct = () => {
 			imageUrl?: string; // Aquí puede venir un "file://..." de ImagePicker o una URL de red
 			isAvailable: boolean;
 			maxPerOrder: number | null;
-			stock: number | null;
+			/** Sin valor no se toca: no cambió en el formulario. */
+			stock?: number | null;
 			tags: string[];
 			compareAtPrice: number | null;
 			calories: number | null;
@@ -346,16 +348,17 @@ export const useProduct = () => {
 			// Variantes: se quitan las que ya no están y las demás conservan su id (los carritos lo guardan).
 			const { data: oldVariants, error: oldError } = await supabase
 				.from("product_variants")
-				.select("id")
+				.select("id, value1, value2")
 				.eq("product_id", savedProductId);
 			if (oldError) throw oldError;
-			const kept = new Set(variants.map((v) => v.id).filter(Boolean));
+			const rows = matchVariantIds(variants, oldVariants ?? []);
+			const kept = new Set(rows.map((v) => v.id).filter(Boolean));
 			const removed = (oldVariants ?? []).map((v) => v.id).filter((id) => !kept.has(id));
 			if (removed.length > 0) {
 				const { error: removeError } = await supabase.from("product_variants").delete().in("id", removed);
 				if (removeError) throw removeError;
 			}
-			for (const v of variants) {
+			for (const v of rows) {
 				const row = {
 					product_id: savedProductId,
 					value1: v.value1,

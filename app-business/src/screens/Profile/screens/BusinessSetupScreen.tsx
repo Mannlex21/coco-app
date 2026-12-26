@@ -1,3 +1,4 @@
+import { friendlyError } from "@coco/shared/utils/friendlyError";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { parseAmount } from "@coco/shared/utils/numberInput";
@@ -380,7 +381,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		} catch (error: any) {
 			console.error("Error al guardar negocio:", error);
 			await endLoading();
-			validation.notice.show("error", "No pudimos guardar los cambios. Inténtalo de nuevo.");
+			validation.notice.show("error", friendlyError(error, "No pudimos guardar los cambios. Inténtalo de nuevo."));
 		} finally {
 			setLoading(false);
 		}

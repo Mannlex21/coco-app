@@ -9,7 +9,8 @@ import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
 import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 import { countOf } from "@coco/shared/utils/plural";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { friendlyError } from "@coco/shared/utils/friendlyError";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -53,7 +54,7 @@ import {
 	type ProductKind,
 } from "@coco/shared/core/entities";
 import * as ImagePicker from "expo-image-picker";
-import { amountLabel } from "@coco/shared/core/productOptions";
+import { amountLabel, stockToSave } from "@coco/shared/core/productOptions";
 import { ImageField } from "@/screens/Catalog/components/ImageField";
 import { ExtraPhotosField, ProductOptionsFields } from "./components/ProductOptionsFields";
 import { emptyOptions, MAX_VARIANTS, optionsFromProduct, optionsProblem, toOptionsInput, type VariantRow } from "./productOptionsForm";
@@ -152,6 +153,8 @@ export const ProductForm = () => {
 
 	const [loading, setLoading] = useState(false);
 	const [options, setOptions] = useState(emptyOptions);
+	// Inventario al abrir el formulario: por id de variante, y "" para el del producto.
+	const loadedStock = useRef(new Map<string, number | null>());
 	// Un producto sin sección es un borrador: los clientes no lo ven.
 	const [inSections, setInSections] = useState(!!productId ? true : false);
 	// Propiedades opcionales activadas (solo duran mientras el formulario está abierto).
@@ -213,10 +216,12 @@ export const ProductForm = () => {
 			await fetchModifierGroups("");
 
 			if (currentProductId) {
-				const currentProduct = await getProductById(currentProductId);
+				// Recién leído, para mostrar el inventario de ahora; sin red, la copia del catálogo.
+				const currentProduct = await getProductById(currentProductId, true).catch(() => getProductById(currentProductId));
 
 				if (currentProduct) {
 					const nextOptions = optionsFromProduct(currentProduct);
+					loadedStock.current = new Map([["", currentProduct.stock], ...currentProduct.variants.map((v) => [v.id, v.stock] as const)]);
 					setFormData({
 						name: currentProduct.name,
 						description: currentProduct.description || "",
@@ -392,6 +397,7 @@ export const ProductForm = () => {
 		if (!validation.report(found)) return;
 
 		try {
+			const input = toOptionsInput(options, isService);
 			const saved = await saveProduct(currentProductId, {
 				name: formData.name.trim(),
 				description: formData.description.trim(),
@@ -402,14 +408,17 @@ export const ProductForm = () => {
 				isAvailable: formData.isAvailable,
 				compareAtPrice,
 				maxPerOrder: toPositiveInt(formData.maxPerOrder),
-				stock: isService ? null : toPositiveInt(formData.stock, true),
+				stock: isService ? null : stockToSave(toPositiveInt(formData.stock, true), loadedStock.current.get("")),
 				calories: toPositiveInt(formData.calories, true),
 				kind: formData.kind,
 				priceType: formData.priceType,
 				durationMinutes: isService ? duration : null,
 				tags: formData.tags,
 				modifierGroupIds: formData.selectedModifierGroups,
-				options: toOptionsInput(options, isService),
+				options: {
+					...input,
+					variants: input.variants.map((v) => (v.id ? { ...v, stock: stockToSave(v.stock ?? null, loadedStock.current.get(v.id)) } : v)),
+				},
 			}, setCurrentProductId);
 			setCurrentProductId(saved.id);
 			if (onCreated && !currentProductId) {
@@ -426,7 +435,7 @@ export const ProductForm = () => {
 			console.error(error);
 			// La foto no subió: el producto no se guardó y el formulario conserva lo escrito para reintentar.
 			const imageError = error instanceof ImageUploadError;
-			validation.notice.show("error", imageError ? `No se pudo subir la foto: ${error.message}` : `No pudimos guardar el ${isService ? "servicio" : "producto"} en este momento.`);
+			validation.notice.show("error", imageError ? `No se pudo subir la foto: ${error.message}` : friendlyError(error, `No pudimos guardar el ${isService ? "servicio" : "producto"} en este momento.`));
 		}
 	};
 

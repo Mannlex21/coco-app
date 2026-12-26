@@ -1,3 +1,4 @@
+import { friendlyError } from "@coco/shared/utils/friendlyError";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
@@ -92,7 +93,7 @@ export const ModifierForm = () => {
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
-			validation.notice.show("error", "No pudimos guardar el modificador en este momento.");
+			validation.notice.show("error", friendlyError(error, "No pudimos guardar el modificador en este momento."));
 		} finally {
 			setSaving(false);
 		}

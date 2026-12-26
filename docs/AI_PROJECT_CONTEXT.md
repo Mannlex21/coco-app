@@ -1016,7 +1016,12 @@ El orden para publicarlo está en «Por aplicar en producción».
 - [x] Moderación en admin y botón «Reportar» en cliente.
 - [x] Si al reintentar un pedido, cita o mandado el anterior ya había llegado y algo cambió, se avisa y se muestra ese.
 - [x] El aviso de sin conexión ya no sale tan alto.
-- [x] La píldora de la barra inferior se desliza entre pestañas.
+- [x] La píldora de la barra inferior se mueve como gota y entra al botón redondo.
+- [x] Editar un producto ya no regresa el inventario viejo: solo se manda si se cambió.
+- [x] Los guardados rechazados por la base dicen el motivo (palabras prohibidas, permisos).
+- [x] Reintentar un guardado a medias ya no repite variantes; las sugerencias no se vacían si se corta.
+- [x] Con tarjeta, el negocio oye el pedido al cobrarse, no antes.
+- [x] El envío de un reporte avisa con el aviso flotante, como pide la guía.
 
 **Sitio web (`coco-web`)**
 - [x] Términos de moderación, en la rama `feat/terminos-contenido`.

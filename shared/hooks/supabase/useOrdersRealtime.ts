@@ -51,12 +51,12 @@ export const useOrdersRealtime = () => {
 				},
 				(payload) => {
 					if (payload.eventType === "DELETE") return;
-					if (
-						payload.eventType === "INSERT" &&
-						payload.new.status === "pending"
-					) {
-						Vibration.vibrate(NEW_ORDER_VIBRATION);
-					}
+					// Con tarjeta el pedido no existe para el negocio hasta que se cobra: suena entonces, no al crearse.
+					const arrived =
+						payload.new.payment_method === "card"
+							? !!payload.new.card_paid_at && !useOrderStore.getState().orders.some((o) => o.id === payload.new.id)
+							: payload.eventType === "INSERT";
+					if (arrived && payload.new.status === "pending") Vibration.vibrate(NEW_ORDER_VIBRATION);
 					safeRefresh(payload.new.id);
 				},
 			)

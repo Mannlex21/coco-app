@@ -208,15 +208,7 @@ export const useCrossSells = () => {
 				const validProductIds =
 					validProducts?.map((p: any) => p.id) || [];
 
-				// 2. Limpiamos los items viejos de este grupo (Estrategia Clean Sweep)
-				const { error: deleteError } = await supabase
-					.from(TABLES.PRODUCT_CROSS_SELL_ITEMS)
-					.delete()
-					.eq("group_id", finalGroupId);
-
-				if (deleteError) throw deleteError;
-
-				// 3. Insertamos el nuevo set completo de items
+				// 2. Primero se escriben los nuevos y después se quitan los que sobran: un corte no deja el grupo vacío.
 				const itemsPayload = newItems
 					.filter((item) =>
 						validProductIds.includes(item.suggested_product_id),
@@ -228,12 +220,19 @@ export const useCrossSells = () => {
 					}));
 
 				if (itemsPayload.length > 0) {
-					const { error: insertError } = await supabase
+					const { error: writeError } = await supabase
 						.from(TABLES.PRODUCT_CROSS_SELL_ITEMS)
-						.insert(itemsPayload);
+						.upsert(itemsPayload, { onConflict: "group_id,suggested_product_id" });
 
-					if (insertError) throw insertError;
+					if (writeError) throw writeError;
 				}
+
+				const stale = supabase.from(TABLES.PRODUCT_CROSS_SELL_ITEMS).delete().eq("group_id", finalGroupId);
+				const { error: deleteError } = await (itemsPayload.length > 0
+					? stale.not("suggested_product_id", "in", `(${itemsPayload.map((i) => i.suggested_product_id).join(",")})`)
+					: stale);
+
+				if (deleteError) throw deleteError;
 			}
 
 			// Refrescamos todo el store global una sola vez al final
@@ -243,48 +242,6 @@ export const useCrossSells = () => {
 			throw err;
 		} finally {
 			setFunctionLoading("saveGroup", false);
-			setFunctionLoading("saveItems", false);
-		}
-	};
-
-	/**
-	 * 🔗 SAVE ITEMS: Guarda (o pisa) los productos sugeridos de un grupo
-	 */
-	const saveCrossSellItems = async (
-		originProductId: string,
-		groupId: string,
-		items: SaveItemsPayload[],
-	) => {
-		setFunctionLoading("saveItems", true);
-		try {
-			// 1. Borramos los items actuales del grupo para reescribirlos
-			const { error: deleteError } = await supabase
-				.from(TABLES.PRODUCT_CROSS_SELL_ITEMS)
-				.delete()
-				.eq("group_id", groupId);
-
-			if (deleteError) throw deleteError;
-
-			// 2. Si hay items nuevos, los insertamos
-			if (items.length > 0) {
-				const payload = items.map((item) => ({
-					group_id: groupId,
-					suggested_product_id: item.suggested_product_id,
-					position: item.position,
-				}));
-
-				const { error: insertError } = await supabase
-					.from(TABLES.PRODUCT_CROSS_SELL_ITEMS)
-					.insert(payload);
-
-				if (insertError) throw insertError;
-			}
-
-			await fetchCrossSellByProduct(originProductId);
-		} catch (err: any) {
-			console.error("Error saving cross-sell items:", err);
-			throw err;
-		} finally {
 			setFunctionLoading("saveItems", false);
 		}
 	};
@@ -351,7 +308,6 @@ export const useCrossSells = () => {
 		fetchCrossSellByProduct,
 		fetchGroupCounts,
 		saveCrossSellGroup,
-		saveCrossSellItems,
 		updateGroupsOrder,
 		deleteCrossSellGroup,
 		setError,

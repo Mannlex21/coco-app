@@ -13,7 +13,7 @@ const NETWORK_PATTERN =
 
 // Texto técnico que no debe verse: errores de motores y de JS, o códigos de Postgres/PostgREST.
 const INTERNAL_PATTERN =
-	/^(?:error: )?(?:typeerror|referenceerror|syntaxerror|rangeerror)\b|\bundefined is not|\bnull is not|cannot read propert|is not a function|json parse|\bpgrst\d+|\bduplicate key value|violates (?:check|foreign key|not-null|unique)|invalid input syntax|\bsqlstate\b|\bat [\w.<>]+ \(|supabase\.co/i;
+	/^(?:error: )?(?:typeerror|referenceerror|syntaxerror|rangeerror)\b|\bundefined is not|\bnull is not|cannot read propert|is not a function|json parse|\bpgrst\d+|\bduplicate key value|violates (?:check|foreign key|not-null|unique)|invalid input syntax|\bsqlstate\b|\bat [\w.<>]+ \(|supabase\.co|row-level security|permission denied|json object requested|\bjwt\b/i;
 
 /** Traduce un mensaje de error a uno apto para mostrarse. */
 export const friendlyMessage = (message?: string | null, fallback = GENERIC_ERROR_MESSAGE): string => {

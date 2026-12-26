@@ -371,59 +371,6 @@ export const useSection = () => {
 		}
 	};
 
-	const updateSectionsOrder = async (updatedSections: Section[]) => {
-		setFunctionLoading("move", true);
-		try {
-			setSections(updatedSections);
-
-			const updates = updatedSections.map((section) => ({
-				id: section.id,
-				position: section.position,
-				business_id: activeBusiness?.id ?? null,
-				name: section.name,
-			}));
-
-			const { error } = await supabase
-				.from(TABLES.SECTIONS)
-				.upsert(updates, { onConflict: "id" });
-
-			if (error) throw error;
-		} catch (error) {
-			console.error("Error al actualizar el orden masivo:", error);
-			throw error;
-		} finally {
-			setFunctionLoading("move", false);
-		}
-	};
-
-	const updateSectionPosition = async (
-		sectionId: string,
-		newPosition: number,
-	) => {
-		try {
-			const { error } = await supabase
-				.from(TABLES.SECTIONS)
-				.update({ position: newPosition })
-				.eq("id", sectionId);
-
-			if (error) throw error;
-
-			const updatedSections = sections.map((section) =>
-				section.id === sectionId
-					? { ...section, position: newPosition }
-					: section,
-			);
-
-			setSections(updatedSections);
-		} catch (error) {
-			console.error(
-				`Error al actualizar la posición de la sección ${sectionId}:`,
-				error,
-			);
-			throw error;
-		}
-	};
-
 	// Guarda un nuevo orden completo (botones subir/bajar y arrastre): posiciones 1..n.
 	const reorderSections = async (ordered: Section[]) => {
 		if (searchTerm.trim() !== "") {
@@ -557,8 +504,6 @@ export const useSection = () => {
 		deleteSection,
 		toggleSectionAvailability,
 		refetch: fetchSections,
-		updateSectionsOrder,
-		updateSectionPosition,
 		searchTerm,
 		setSearchTerm,
 		moveSection,

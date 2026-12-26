@@ -57,3 +57,17 @@ export const displayPrice = (product: Product) => {
 	const varies = prices.some((p) => p !== min);
 	return { price: min, from: varies || product.priceType === "estimated" };
 };
+
+/** Inventario que se manda al guardar: si en el formulario no cambió, no se toca (pisaría las ventas hechas mientras tanto). */
+export const stockToSave = (now: number | null, loaded: number | null | undefined) => (now === loaded ? undefined : now);
+
+/** Las variantes sin id que ya están guardadas (un guardado que falló a medias) se actualizan en vez de repetirse. */
+export const matchVariantIds = <T extends { id?: string; value1: string; value2?: string | null }>(
+	incoming: T[],
+	saved: { id: string; value1: string; value2: string | null }[],
+): (T & { id?: string })[] => {
+	const used = new Set(incoming.map((v) => v.id));
+	return incoming.map((v) =>
+		v.id ? v : { ...v, id: saved.find((s) => !used.has(s.id) && s.value1 === v.value1 && s.value2 === (v.value2 ?? null))?.id },
+	);
+};

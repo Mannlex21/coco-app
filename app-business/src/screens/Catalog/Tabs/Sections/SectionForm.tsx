@@ -1,3 +1,4 @@
+import { friendlyError } from "@coco/shared/utils/friendlyError";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
@@ -188,7 +189,7 @@ export const SectionForm = () => {
 			showToast(currentSectionId ? "Sección actualizada" : "Sección creada");
 			navigation.goBack();
 		} catch (error: any) {
-			validation.notice.show("error", error.message || "No se pudo guardar la sección.");
+			validation.notice.show("error", friendlyError(error, "No se pudo guardar la sección."));
 		}
 	};
 

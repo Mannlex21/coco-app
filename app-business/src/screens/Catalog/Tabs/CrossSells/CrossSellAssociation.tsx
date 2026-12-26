@@ -1,3 +1,4 @@
+import { friendlyError } from "@coco/shared/utils/friendlyError";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
@@ -143,7 +144,7 @@ export const CrossSellAssociation = () => {
 			navigation.goBack();
 		} catch (error) {
 			console.error(error);
-			validation.notice.show("error", "No pudimos guardar las ventas cruzadas en este momento.");
+			validation.notice.show("error", friendlyError(error, "No pudimos guardar las ventas cruzadas en este momento."));
 		}
 	};
 

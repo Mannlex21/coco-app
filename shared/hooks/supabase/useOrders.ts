@@ -302,27 +302,6 @@ export const useOrders = () => {
 		await callOrderRpc("business_confirm_refund", { p_order_id: order.id, p_evidence_url: url }, order.id);
 	};
 
-	// El cliente cancela su cita. Devuelve 'pending' (se le devolverá el apartado), 'forfeited'
-	// (lo pierde por cancelar tarde) o 'none' (no había apartado pagado).
-	const cancelService = async (orderId: string, reason?: string) => {
-		const { data, error: rpcError } = await supabase.rpc("client_cancel_service", {
-			p_order_id: orderId,
-			p_reason: reason,
-		});
-		if (rpcError) throw rpcError;
-		await refreshOrder(orderId);
-		return data as "pending" | "forfeited" | "none";
-	};
-
-	// El cliente reporta que no recibió la devolución de su apartado (la revisa el administrador).
-	const reportService = async (orderId: string, reason: string) => {
-		const { error: rpcError } = await supabase.rpc("client_report_service", {
-			p_order_id: orderId,
-			p_reason: reason,
-		});
-		if (rpcError) throw rpcError;
-	};
-
 	// El cliente no llegó a su cita: queda cancelada como inasistencia y se conserva el apartado.
 	const markNoShow = (orderId: string) =>
 		callOrderRpc("business_mark_no_show", { p_order_id: orderId }, orderId);
@@ -458,8 +437,6 @@ export const useOrders = () => {
 		markNoShow,
 		confirmRefund,
 		reportNoShowClient,
-		cancelService,
-		reportService,
 		completeService,
 		releaseDeliveryPin,
 		confirmCash,
