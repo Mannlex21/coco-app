@@ -978,3 +978,36 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 - [ ] Actualizar el CLI de Supabase (hoy 3.5.0; el 25-Dic-2026 ya había 3.8.0). La versión está en dos sitios y se cambian juntos: `package.json` y `.github/workflows/revision.yml` (fija a propósito: con `latest` las pruebas de la base fallan a veces por el límite de consultas de GitHub).
 - [ ] `coco-qr-redirect`: `npm run deploy` (`cf deploy`) usa `cloudflare.config.ts`, una plantilla sin el KV ni las rutas `/q`, y podría dejar sin funcionar los QR impresos. Hasta corregirlo, publicar solo con `npx wrangler deploy` (usa `wrangler.jsonc`).
 - [ ] Dependencias (25-Dic-2026): quedan 4 avisos altos de `npm audit` (`react-native-svg` → `css-select`/`domutils`, en una parte que Coco no usa; `zod` dentro de la herramienta `@expo/cli`), 10 moderados y 1 bajo sin revisar uno por uno. Revisarlos al actualizar Expo; no usar `npm audit fix` mientras las apps estén en revisión (mueve Expo y módulos nativos).
+
+### Ya realizado en `dev` (25-Dic-2026), falta publicar
+
+El orden para publicarlo está en «Por aplicar en producción».
+
+**Base de datos**
+- [x] Faltas en citas: el dueño no puede borrarlas.
+- [x] Permisos: cada empleado sube solo archivos de su área, el precio de un extra pide permiso y en el catálogo solo se enlaza lo propio.
+- [x] Pedidos y dinero: la fecha del pedido la pone el sistema, no se aceptan montos inválidos y un pago de admin no se anota dos veces.
+- [x] Comprobantes enviados: no se borran.
+- [x] Avisos: el de pedido nuevo sale con sus artículos y el de reseña reportada abre Reseñas.
+- [x] Mandado soltado vuelve a poder tomarse, ingresos en hora de México, tope a formularios web e índices.
+- [x] Moderación: palabras prohibidas, reportes y ocultar o eliminar.
+- [x] El token de avisos se borra al cerrar sesión (19900: solo con las apps nuevas instaladas).
+- [x] Privacidad de datos del usuario (`supabase/pendientes/`: al final, con las apps nuevas en todos los teléfonos).
+
+**Funciones del servidor**
+- [x] `send-push` y `purge-attachments`: listas largas.
+- [x] `mp-pay`: el cobro de un adeudo se aprueba o rechaza al momento.
+- [x] `mp-refund`: regla de reintento de devoluciones.
+
+**Apps (y app web)**
+- [x] Avisos registrados en cada sesión; cerrar sesión solo en este equipo.
+- [x] Totales completos en tablero y ganancias; historial del repartidor.
+- [x] Montos con coma y máximo dos decimales.
+- [x] Comprobantes sin sobrescribir; foto de perfil borrada al eliminar la cuenta.
+- [x] El mandado no se duplica al reintentar.
+- [x] Mínimo de extras correcto; sin el precio especial de sugeridos.
+- [x] El negocio no ve «Recibirás del repartidor» en pedidos con tarjeta.
+- [x] Moderación en admin y botón «Reportar» en cliente.
+
+**Sitio web (`coco-web`)**
+- [x] Términos de moderación, en la rama `feat/terminos-contenido`.
