@@ -633,7 +633,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								</>
 							)}
 						</>
-					) : offer ? (
+					) : (
 						<>
 							{order.freeShipping && order.paymentMethod === "cash" && (
 								<Text
@@ -647,78 +647,6 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								</Text>
 							)}
 							<OfferInfo order={order} showTimer={false} />
-						</>
-					) : (
-						<>
-							<Line
-								label="Productos"
-								value={formatMoney(order.subtotal)}
-								colors={colors}
-							/>
-							<Line
-								label={order.freeShipping ? "Envío (gratis para el cliente)" : "Envío"}
-								value={formatMoney(order.deliveryCost)}
-								colors={colors}
-							/>
-							<Line
-								label={order.paymentMethod === "card" && toCollect === 0 ? "Pagado con tarjeta: cobras" : "Cobrar en efectivo"}
-								value={formatMoney(toCollect)}
-								bold
-								colors={colors}
-							/>
-							{driverShare(order) > 0 && (
-								<>
-									<Line
-										label={order.paymentMethod === "card" ? "Tu parte (Coco te la abona)" : "Tu parte (te la quedas)"}
-										value={formatMoney(driverShare(order))}
-										colors={colors}
-									/>
-									{order.paymentMethod === "cash" && (
-										<Line
-										label={prepaid ? "Pagaste al negocio" : "Entregas al negocio"}
-										value={formatMoney(cashToBusiness(order))}
-										colors={colors}
-									/>
-									)}
-									{businessOwesDriver(order) > 0 && (
-										<Line
-											label="El negocio te debe"
-											value={formatMoney(businessOwesDriver(order))}
-											bold
-											colors={colors}
-										/>
-									)}
-								</>
-							)}
-							<Text
-								style={{
-									color: colors.textSecondaryLight,
-									fontSize: FontSize.xs,
-								}}
-							>
-								{order.paymentMethod === "card"
-									? "El cliente ya pagó: no cobres nada."
-									: order.paymentStatus === "paid"
-										? "Cobrado"
-										: "Se cobra al cliente al entregar."}
-							</Text>
-					{cashDue && (
-						<Text
-							style={{
-								color: order.cashHandedAt
-									? colors.success
-									: colors.warning,
-								fontSize: FontSize.sm,
-								fontWeight: FontWeight.semibold,
-							}}
-						>
-							{order.cashReportOpenAt
-								? "Reportaste un problema con el efectivo. El administrador lo está revisando."
-								: order.cashHandedAt
-									? `Marcaste el efectivo como entregado. Falta que ${order.businessName} confirme que lo recibió.`
-									: `Aún debes entregar ${formatMoney(cashToBusiness(order))} a ${order.businessName}.`}
-						</Text>
-					)}
 						</>
 					)}
 				</Card>
@@ -782,14 +710,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 									flush
 									error={pinMissing && pin.length < 4 ? "Escribe el PIN de 4 dígitos" : null}
 								/>
-								{errand ? (
-									<>
-										<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-											Pide el PIN a quien recibe. Si no te lo puede dar, avisa a soporte para que lo libere.
-										</Text>
-										<SecondaryButton title="No puedo confirmar con PIN" onPress={() => setReportingPin(true)} />
-									</>
-								) : null}
+								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+									Pide el PIN a quien recibe. Si no te lo puede dar, avisa a soporte para que lo libere.
+								</Text>
+								<SecondaryButton title="No puedo confirmar con PIN" onPress={() => setReportingPin(true)} />
 							</Card>
 						)}
 						{pinReleased && (
@@ -800,7 +724,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										fontWeight: FontWeight.semibold,
 									}}
 								>
-									{errand ? "Liberaron el PIN: confirma la entrega sin código." : "El negocio liberó el PIN: confirma la entrega sin código."}
+									Liberaron el PIN: confirma la entrega sin código.
 								</Text>
 							</Card>
 						)}

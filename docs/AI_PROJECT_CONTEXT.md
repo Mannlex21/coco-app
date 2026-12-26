@@ -962,11 +962,16 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
    `20260101020700_guard_fixes.sql` y la función `mp-refund` (faltas en citas protegidas, catálogo solo con lo propio, aviso de reseña reportada): sirven con las apps actuales. **No olvidar:** hasta aplicarla, en producción el dueño de un negocio puede borrar sus faltas en citas.
    `20260101020800_account_limits_and_cron_log.sql` (no borrar la cuenta con dinero pendiente, máximo por pedido y limpieza de la bitácora de tareas): sirve con las apps actuales. La bitácora crece unos 2 MB al día mientras no se aplique.
    `20260101020900_public_media_limits.sql` (almacén de fotos públicas y su límite, ya puestos a mano en producción): no cambia nada allí.
+   `20260101021000_orphan_files_external_refund.sql` y la función `purge-attachments` (limpieza de archivos sin uso y aviso de devolución hecha en Mercado Pago): sirven con las apps actuales. El primer borrado corre esa noche; el 26-Dic-2026 eran 21 archivos (unos 2 MB), ninguno enlazado.
 4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 6. Antes de lanzar: `npx supabase functions delete mp-checkout` (cobro viejo que se dejó para APK de prueba; ignora el interruptor de pago con tarjeta).
 
 Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Si las apps nuevas aún no están instaladas, correr el SQL de cada una suelto.
+
+## Almacenamiento de archivos (26-Dic-2026)
+
+`purge-attachments` (cron diario) borra lo que `public.orphan_files()` devuelve: archivos de `coco-media` y `coco-private` en `customers/`, `drivers/` y `merchants/` que ninguna columna de texto de `public` menciona y con más de dos días. Cubre fotos reemplazadas, productos o cuentas borrados y subidas cuyo guardado falló. Cualquier otra carpeta (p. ej. `seed/`) no se toca. **Regla:** el enlace a un archivo se guarda en una tabla de `public`; si solo se guarda fuera (metadatos de `auth`, código), la limpieza lo borra. Pendiente de decidir: cuánto conservar lo que sí está enlazado (comprobantes, evidencias, fotos de mandado), que hoy no se borra nunca. La foto principal de producto aún se sube con nombre fijo y pisa la anterior. Prueba: `supabase/tests/storage.sql`.
 
 ## Moderación de contenido (25-Dic-2026)
 
@@ -1004,6 +1009,8 @@ El orden para publicarlo está en «Por aplicar en producción».
 - [x] `send-push` y `purge-attachments`: listas largas.
 - [x] `mp-pay`: el cobro de un adeudo se aprueba o rechaza al momento.
 - [x] `mp-refund`: regla de reintento de devoluciones.
+- [x] `purge-attachments` también borra los archivos que ningún dato usa (dos días de margen).
+- [x] Aviso a admin cuando un pago se devuelve desde Mercado Pago.
 
 **Apps (y app web)**
 - [x] Avisos registrados en cada sesión; cerrar sesión solo en este equipo.
@@ -1022,6 +1029,7 @@ El orden para publicarlo está en «Por aplicar en producción».
 - [x] Reintentar un guardado a medias ya no repite variantes; las sugerencias no se vacían si se corta.
 - [x] Con tarjeta, el negocio oye el pedido al cobrarse, no antes.
 - [x] El envío de un reporte avisa con el aviso flotante, como pide la guía.
+- [x] El negocio confirma antes de marcar «No asistió» o liberar al repartidor.
 
 **Sitio web (`coco-web`)**
 - [x] Términos de moderación, en la rama `feat/terminos-contenido`.

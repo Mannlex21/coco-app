@@ -261,6 +261,28 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			intent: "warning",
 			onConfirm: () => run(() => releaseDeliveryPin(order.id)),
 		});
+	// Los dos cambian dinero o quitan el pedido a alguien: se preguntan antes.
+	const releaseLabel = isMine ? "Liberar pedido" : "Liberar repartidor";
+	const release = () =>
+		showDialog({
+			title: releaseLabel,
+			message: `${order.cashHandedAt ? "El repartidor marcó que ya te pagó por adelantado: si recibiste el dinero, tendrás que devolverlo. " : ""}El pedido queda sin repartidor y tendrás que repartirlo de nuevo.`,
+			type: "options",
+			confirmText: "Liberar",
+			cancelText: "Volver",
+			intent: "warning",
+			onConfirm: () => run(() => releaseDriver(order.id)),
+		});
+	const noShow = () =>
+		showDialog({
+			title: "El cliente no asistió",
+			message: `La cita se cancela${order.depositPaidAt ? " y conservas el apartado" : ""}. No se puede deshacer.`,
+			type: "options",
+			confirmText: "No asistió",
+			cancelText: "Volver",
+			intent: "warning",
+			onConfirm: () => run(() => markNoShow(order.id)),
+		});
 	const deliveryOptions: DeliveryOption[] = [
 		...(isOwner && !!userId
 			? [
@@ -905,10 +927,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						primary={primary}
 						actions={[
 							isMine && order.status === "in_transit" && canReleasePin && canAdvance && { label: "Liberar PIN", onPress: releasePin },
-							canAssign && order.status === "assigned" && {
-								label: isMine ? "Liberar pedido" : "Liberar repartidor",
-								onPress: () => run(() => releaseDriver(order.id)),
-							},
+							canAssign && order.status === "assigned" && { label: releaseLabel, onPress: release },
 							hasDeposit && canDeposit && (order.status === "pending" || order.status === "accepted") && {
 								label: order.depositPaidAt ? "Marcar como no recibido" : `Confirmar ${depositWord} recibido`,
 								disabled: loading,
@@ -919,7 +938,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 								onPress: () => setProposeVisible(true),
 							},
 							isService && canRespond && order.status === "accepted" && { label: "Reprogramar", onPress: () => setRescheduleVisible(true) },
-							canAdvance && canMarkNoShow && { label: "No asistió", negative: true, onPress: () => run(() => markNoShow(order.id)) },
+							canAdvance && canMarkNoShow && { label: "No asistió", negative: true, onPress: noShow },
 							canCancel && (canCancelOrders || (isPending && canRespond)) && {
 								label: isPending ? "Rechazar pedido" : "Cancelar pedido",
 								negative: true,
