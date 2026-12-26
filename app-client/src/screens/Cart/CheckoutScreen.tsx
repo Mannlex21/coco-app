@@ -46,7 +46,7 @@ import { PaymentMethod } from "@/components/PaymentMethod";
 import { AddressSheet } from "@/components/AddressSheet";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { useBusinessById } from "@/hooks/useBusinessDirectory";
-import { PriceChangedError, useClientActions } from "@/hooks/clientOrders";
+import { PreviousOrderError, PriceChangedError, useClientActions } from "@/hooks/clientOrders";
 import { formatAppointment, formatMoney } from "@/utils/orderUi";
 
 type Fulfillment = "delivery" | "pickup" | "service";
@@ -248,6 +248,18 @@ export const CheckoutScreen = () => {
 				confirmText: "Revisar pedido",
 			});
 		}
+		// No se da por enviado lo de ahora: se muestra el que sí llegó.
+		if (err instanceof PreviousOrderError) {
+			setPaying(false);
+			navigation.popToTop();
+			showOrder(err.orderId);
+			if (!err.unpaidCard) clearCart(isService ? "service" : "product");
+			showDialog({
+				title: "Tu pedido anterior sí llegó",
+				message: "Quedó como lo pediste la primera vez. Revísalo; si quieres cambiarlo, cancélalo y pide de nuevo.",
+				intent: "warning",
+			});
+		}
 	};
 
 	/** Sin envío a la zona: se explica y, si falta la tarifa de Coco, la base avisa al administrador. */
@@ -283,7 +295,7 @@ export const CheckoutScreen = () => {
 			await openOrder(await placeOrder());
 		} catch (err: any) {
 			orderFailed(err);
-			if (!(err instanceof PriceChangedError)) form.notice.show("error", err?.message ?? "No se pudo crear el pedido. Inténtalo de nuevo.");
+			if (!(err instanceof PriceChangedError) && !(err instanceof PreviousOrderError)) form.notice.show("error", err?.message ?? "No se pudo crear el pedido. Inténtalo de nuevo.");
 		} finally {
 			setSubmitting(false);
 		}

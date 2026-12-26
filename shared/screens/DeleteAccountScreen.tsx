@@ -64,6 +64,14 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 		blockers.push(
 			`Tienes un adeudo de $${summary.debt.toFixed(2)} con la plataforma. Liquídalo primero.`,
 		);
+	if (summary?.cashToHand)
+		blockers.push(
+			`Tienes $${summary.cashToHand.toFixed(2)} en efectivo de pedidos que el negocio no ha confirmado. Entrégalo y pide que lo confirme.`,
+		);
+	if (summary?.refundsPending)
+		blockers.push(
+			`Te falta devolver ${plural(summary.refundsPending, "apartado", "apartados")} a tus clientes. Devuélvelos y sube el comprobante.`,
+		);
 
 	const { errorOf, validate } = validation.check({
 		password: hasPassword

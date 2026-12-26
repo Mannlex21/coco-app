@@ -10,6 +10,7 @@ import { TABLES } from "@coco/shared/constants";
 import { useAppStore, cartItemUnitPrice, countsFiles, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { sameOrderChoices } from "@coco/shared/utils/previousOrder";
 import { useClientStore } from "@/hooks/useClientStore";
 
 const ORDER_SELECT = "*, order_items(*)";
@@ -198,6 +199,14 @@ export class PriceChangedError extends Error {
 	}
 }
 
+/** El intento anterior sí había llegado, con datos distintos a los de ahora. */
+export class PreviousOrderError extends Error {
+	constructor(public orderId: string, public unpaidCard: boolean) {
+		super("Tu pedido anterior sí llegó");
+		this.name = "PreviousOrderError";
+	}
+}
+
 export const useClientActions = () => {
 	const supabase = useSupabaseContext();
 	const userId = useAppStore((state) => state.user?.id);
@@ -262,7 +271,9 @@ export const useClientActions = () => {
 						: `${item.productName} solo tiene ${stock} disponibles.`,
 				);
 			}
-			if (p.max_per_order != null && item.quantity > p.max_per_order) {
+			// El máximo es del producto: cuentan todos sus renglones.
+			const units = cart.filter((c) => c.productId === item.productId).reduce((n, c) => n + c.quantity, 0);
+			if (p.max_per_order != null && units > p.max_per_order) {
 				throw new Error(`${item.productName} permite máximo ${p.max_per_order} por pedido.`);
 			}
 		}
@@ -322,7 +333,7 @@ export const useClientActions = () => {
 			if (orderError.code !== "23505" || !requestId) throw orderError;
 			const { data: existing, error: lookupError } = await supabase
 				.from(TABLES.ORDERS)
-				.select("id")
+				.select("id, fulfillment, payment_method, address_id, scheduled_for, card_paid_at")
 				.eq("client_id", userId)
 				.eq("request_id", requestId)
 				.single();
@@ -333,6 +344,18 @@ export const useClientActions = () => {
 				.select("id", { count: "exact", head: true })
 				.eq("order_id", orderId);
 			alreadyHasItems = (count ?? 0) > 0;
+			const same = sameOrderChoices(
+				{ fulfillment: existing.fulfillment, paymentMethod: existing.payment_method, addressId: existing.address_id, at: existing.scheduled_for },
+				{ fulfillment, paymentMethod, addressId: fulfillment === "delivery" ? addressId : null, at: scheduledFor },
+			);
+			if (!same) {
+				if (!alreadyHasItems) {
+					await supabase.rpc("discard_empty_order", { p_order_id: orderId });
+					throw new Error("Cambiaste los datos de tu pedido. Toca de nuevo para enviarlo.");
+				}
+				await reload(orderId);
+				throw new PreviousOrderError(orderId, existing.payment_method === "card" && !existing.card_paid_at);
+			}
 		} else {
 			orderId = order.id;
 		}
@@ -380,6 +403,10 @@ export const useClientActions = () => {
 		if (error) throw error;
 		clearCart("service");
 		await reload(data as string);
+		const booked = useOrderStore.getState().orders.find((o) => o.id === data);
+		if (booked && !sameOrderChoices({ at: booked.scheduledFor, place: booked.servicePlace }, { at, place })) {
+			throw new PreviousOrderError(booked.id, false);
+		}
 		return data as string;
 	};
 

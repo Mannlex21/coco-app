@@ -18,6 +18,9 @@ export interface DeletionSummary {
 	ordersInProgress: number;
 	ordersKept: number;
 	debt: number;
+	/** Efectivo de pedidos sin confirmar por el negocio y apartados por devolver. Faltan si la base es anterior. */
+	cashToHand?: number;
+	refundsPending?: number;
 }
 
 export const useUser = () => {
