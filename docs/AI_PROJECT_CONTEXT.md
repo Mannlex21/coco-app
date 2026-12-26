@@ -971,7 +971,7 @@ Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la
 
 ## Almacenamiento de archivos (26-Dic-2026)
 
-`purge-attachments` (cron diario) borra lo que `public.orphan_files()` devuelve: archivos de `coco-media` y `coco-private` en `customers/`, `drivers/` y `merchants/` que ninguna columna de texto de `public` menciona y con más de dos días. Cubre fotos reemplazadas, productos o cuentas borrados y subidas cuyo guardado falló. Cualquier otra carpeta (p. ej. `seed/`) no se toca. **Regla:** el enlace a un archivo se guarda en una tabla de `public`; si solo se guarda fuera (metadatos de `auth`, código), la limpieza lo borra. Pendiente de decidir: cuánto conservar lo que sí está enlazado (comprobantes, evidencias, fotos de mandado), que hoy no se borra nunca. La foto principal de producto aún se sube con nombre fijo y pisa la anterior. Prueba: `supabase/tests/storage.sql`.
+`purge-attachments` (cron diario) borra lo que `public.orphan_files()` devuelve: archivos de `coco-media` y `coco-private` en `customers/`, `drivers/` y `merchants/` que ninguna columna de texto de `public` menciona y con más de dos días. Cubre fotos reemplazadas, productos o cuentas borrados y subidas cuyo guardado falló. Cualquier otra carpeta (p. ej. `seed/`) no se toca. **Regla:** el enlace a un archivo se guarda en una tabla de `public`; si solo se guarda fuera (metadatos de `auth`, código), la limpieza lo borra. Pendiente de decidir: cuánto conservar lo que sí está enlazado (comprobantes, evidencias, fotos de mandado), que hoy no se borra nunca. Las fotos de producto llevan un nombre nuevo en cada subida (no pisan la anterior); logo, portada y avatar sí usan nombre fijo y se sobrescriben. Prueba: `supabase/tests/storage.sql`.
 
 ## Moderación de contenido (25-Dic-2026)
 
@@ -1030,6 +1030,7 @@ El orden para publicarlo está en «Por aplicar en producción».
 - [x] Con tarjeta, el negocio oye el pedido al cobrarse, no antes.
 - [x] El envío de un reporte avisa con el aviso flotante, como pide la guía.
 - [x] El negocio confirma antes de marcar «No asistió» o liberar al repartidor.
+- [x] Cambiar la foto de un producto ya no pisa la anterior (ni la de su copia).
 
 **Sitio web (`coco-web`)**
 - [x] Términos de moderación, en la rama `feat/terminos-contenido`.

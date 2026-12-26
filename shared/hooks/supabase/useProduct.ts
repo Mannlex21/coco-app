@@ -243,15 +243,14 @@ export const useProduct = () => {
 			if (showImage && dataToSave?.imageUrl?.startsWith("file://")) {
 				const entityFolder = "merchants"; // O la carpeta que uses para productos
 
-				// Generamos un identificador único para la imagen si es un producto nuevo
-				const fileNameId = productId || `new-${Date.now()}`;
-
 				const imageResult = await storageRepository.uploadImage(
 					dataToSave.imageUrl,
 					entityFolder,
 					activeBusiness.id, // Usamos el ID del negocio como agrupador
 					["products"], // Subcarpetas
-					`product-${fileNameId}`, // Nombre del archivo
+					// Nombre nuevo en cada foto: no pisa la que está en uso (ni la de un producto duplicado).
+					// La anterior la borra la limpieza diaria cuando ya nadie la enlaza.
+					`product-${Date.now()}`,
 				);
 
 				// Antes de tocar la fila: si la imagen no sube, el producto no se guarda con una URL rota.
