@@ -2,6 +2,7 @@
 // (desplegar con --no-verify-jwt): se autentica con el mismo secreto que send-push.
 // Secretos: MP_ACCESS_TOKEN y PUSH_FUNCTION_SECRET.
 import { admin, fail, mp } from "../_shared/mp.ts";
+import { refundOutcome } from "./outcome.ts";
 
 Deno.serve(async (req) => {
 	const secret = Deno.env.get("PUSH_FUNCTION_SECRET");
@@ -25,11 +26,11 @@ Deno.serve(async (req) => {
 		});
 		const detail = res.ok ? null : (await res.text()).slice(0, 500);
 		if (detail) console.error("refund", mp_payment_id, res.status, detail);
-		// Error pasajero (servidor, demasiadas peticiones o llave vencida): se queda pendiente y el cron lo reintenta.
-		if (!res.ok && (res.status >= 500 || res.status === 429 || res.status === 401)) continue;
+		const status = refundOutcome(res.ok, res.status);
+		if (!status) continue;
 		await db
 			.from("order_payments")
-			.update({ status: res.ok ? "refunded" : "refund_failed", error: detail, updated_at: new Date().toISOString() })
+			.update({ status, error: detail, updated_at: new Date().toISOString() })
 			.eq("mp_payment_id", mp_payment_id)
 			.eq("status", "refund_pending");
 	}

@@ -959,6 +959,7 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
 3. `20260101020300_indexes_and_amounts.sql` y la función `mp-pay`: sirven con las apps actuales.
    `20260101020500_payment_once.sql` (pago o ajuste de administración no se anota dos veces): igual.
    `20260101020600_content_moderation.sql` (palabras prohibidas, reportes, ocultar): igual. El botón «Reportar» y la moderación solo aparecen en las apps nuevas; los términos están en la rama `feat/terminos-contenido` de `coco-web` y se publican al unirla a `main`.
+   `20260101020700_guard_fixes.sql` y la función `mp-refund` (faltas en citas protegidas, catálogo solo con lo propio, aviso de reseña reportada): sirven con las apps actuales.
 4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 

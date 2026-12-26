@@ -81,7 +81,7 @@ const usePendingCount = () => {
 		let alive = true;
 		const load = () =>
 			getDashboard()
-				.then((d) => alive && setCount(d.businesses_pending + d.reports_open + d.client_reports_open + d.content_reports_open))
+				.then((d) => alive && setCount(d.businesses_pending + d.reports_open + d.client_reports_open + d.content_reports_open + d.review_reports_open))
 				.catch(() => {});
 		load();
 		const id = setInterval(load, 60_000);
@@ -136,6 +136,7 @@ export const MainNavigator = () => {
 			admin_report: "Billing",
 			admin_zone_fee: "MunicipalityFees",
 			admin_content: { name: "Tabs", params: { screen: "Pendientes", params: { section: "content", nonce: Date.now() } } },
+			admin_review: { name: "Tabs", params: { screen: "Pendientes", params: { section: "reviews", nonce: Date.now() } } },
 		});
 	});
 	return (

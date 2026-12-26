@@ -293,13 +293,14 @@ export const PAGE_SIZE = 30;
 // ---------------------------------------------------------------- lecturas
 
 export const getDashboard = async () => {
-	const [stats, content] = await Promise.all([
+	const [stats, content, reviews] = await Promise.all([
 		call<DashboardStats>("app_admin_dashboard"),
 		// Si la base aún no tiene los reportes, el resumen sigue funcionando.
-		// shortcut: cuenta la primera página (hasta 30); sumarlo a app_admin_dashboard si la cola crece.
+		// shortcut: cuentan la primera página (hasta 30); sumarlos a app_admin_dashboard si las colas crecen.
 		listContentReports().catch(() => []),
+		listReviewReports().catch(() => []),
 	]);
-	return { ...stats, content_reports_open: content.length };
+	return { ...stats, content_reports_open: content.length, review_reports_open: reviews.length };
 };
 
 export const listBusinesses = (a: {

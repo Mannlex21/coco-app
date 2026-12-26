@@ -252,7 +252,7 @@ BEGIN
               'errand_counteroffer', 'deposit_received', 'refund_done', 'reschedule_proposed', 'order_rescheduled',
               'report_resolved', 'client_warning') THEN
     RETURN 'client';
-  ELSIF t IN ('admin_approval', 'admin_receipt', 'admin_report', 'admin_access', 'admin_content') THEN
+  ELSIF t IN ('admin_approval', 'admin_receipt', 'admin_report', 'admin_access', 'admin_content', 'admin_review') THEN
     RETURN 'admin';
   ELSIF t = 'account_status' AND p_data ? 'approved' THEN
     RETURN 'driver';
