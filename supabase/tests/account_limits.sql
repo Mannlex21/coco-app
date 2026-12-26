@@ -53,6 +53,12 @@ BEGIN
   END;
   RESET ROLE;
 
+  -- Si el dueño borra su cuenta, ese efectivo ya no atrapa al repartidor.
+  ASSERT public.account_cash_to_hand(drv) > 0;
+  UPDATE auth.users SET email = 'eliminado-' || own || '@eliminado.invalid' WHERE id = own;
+  ASSERT public.account_cash_to_hand(drv) = 0, 'el repartidor queda atrapado';
+  UPDATE auth.users SET email = own || '@t.test' WHERE id = own;
+
   -- Ya confirmado, el dueño debe un apartado de una cita.
   PERFORM set_config('request.jwt.claims', '', true);
   UPDATE public.orders SET status = 'cancelled', fulfillment = 'service', scheduled_for = now(), duration_minutes = 30,

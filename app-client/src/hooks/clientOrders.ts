@@ -10,7 +10,7 @@ import { TABLES } from "@coco/shared/constants";
 import { useAppStore, cartItemUnitPrice, countsFiles, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
-import { sameOrderChoices } from "@coco/shared/utils/previousOrder";
+import { changedSinceSent, rememberSent } from "@coco/shared/utils/previousOrder";
 import { useClientStore } from "@/hooks/useClientStore";
 
 const ORDER_SELECT = "*, order_items(*)";
@@ -201,11 +201,17 @@ export class PriceChangedError extends Error {
 
 /** El intento anterior sí había llegado, con datos distintos a los de ahora. */
 export class PreviousOrderError extends Error {
-	constructor(public orderId: string, public unpaidCard: boolean) {
+	constructor(public orderId: string) {
 		super("Tu pedido anterior sí llegó");
 		this.name = "PreviousOrderError";
 	}
 }
+
+export const PREVIOUS_ORDER_DIALOG = {
+	title: "Tu pedido anterior sí llegó",
+	message: "Quedó como lo enviaste la primera vez. Si quieres cambiarlo, cancélalo y envíalo de nuevo.",
+	intent: "warning" as const,
+};
 
 export const useClientActions = () => {
 	const supabase = useSupabaseContext();
@@ -292,9 +298,35 @@ export const useClientActions = () => {
 		if (Object.keys(changed).length > 0) throw new PriceChangedError(changed);
 	};
 
+	/** Si se reintenta con otros datos y el intento anterior llegó, no se da por enviado lo de ahora. */
+	const checkPrevious = async (requestId: string, data: unknown) => {
+		if (changedSinceSent(requestId, data)) {
+			const { data: previous, error } = await supabase
+				.from(TABLES.ORDERS)
+				.select("id, kind, fulfillment, order_items(id)")
+				.eq("client_id", userId!)
+				.eq("request_id", requestId)
+				.maybeSingle();
+			if (error) throw error;
+			if (previous) {
+				// Un pedido que quedó sin artículos no sirve: se descarta y se envía el de ahora.
+				if (previous.kind === "business" && previous.order_items.length === 0) {
+					const { error: discardError } = await supabase.rpc("discard_empty_order", { p_order_id: previous.id });
+					if (discardError) throw discardError;
+				} else {
+					await reload(previous.id);
+					throw new PreviousOrderError(previous.id);
+				}
+			}
+		}
+		rememberSent(requestId, data);
+	};
+
 	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPaths = {}, paymentMethod = "cash" }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
 		await assertCartIsCurrent(cart, business.id, fulfillment, !!scheduledFor);
+
+		if (requestId) await checkPrevious(requestId, { business: business.id, cart, fulfillment, address, addressId, location, notes, driverNotes, scheduledFor, paymentMethod });
 
 		const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 
@@ -333,7 +365,7 @@ export const useClientActions = () => {
 			if (orderError.code !== "23505" || !requestId) throw orderError;
 			const { data: existing, error: lookupError } = await supabase
 				.from(TABLES.ORDERS)
-				.select("id, fulfillment, payment_method, address_id, scheduled_for, card_paid_at")
+				.select("id")
 				.eq("client_id", userId)
 				.eq("request_id", requestId)
 				.single();
@@ -344,18 +376,6 @@ export const useClientActions = () => {
 				.select("id", { count: "exact", head: true })
 				.eq("order_id", orderId);
 			alreadyHasItems = (count ?? 0) > 0;
-			const same = sameOrderChoices(
-				{ fulfillment: existing.fulfillment, paymentMethod: existing.payment_method, addressId: existing.address_id, at: existing.scheduled_for },
-				{ fulfillment, paymentMethod, addressId: fulfillment === "delivery" ? addressId : null, at: scheduledFor },
-			);
-			if (!same) {
-				if (!alreadyHasItems) {
-					await supabase.rpc("discard_empty_order", { p_order_id: orderId });
-					throw new Error("Cambiaste los datos de tu pedido. Toca de nuevo para enviarlo.");
-				}
-				await reload(orderId);
-				throw new PreviousOrderError(orderId, existing.payment_method === "card" && !existing.card_paid_at);
-			}
 		} else {
 			orderId = order.id;
 		}
@@ -390,6 +410,7 @@ export const useClientActions = () => {
 	// Las citas se crean solo con book_service: la base calcula precio y duración desde los servicios.
 	const bookService = async ({ business, cart, at, place, address, notes, requestId, location }: NewBookingInput) => {
 		await assertCartIsCurrent(cart, business.id, "service");
+		if (requestId) await checkPrevious(requestId, { business: business.id, cart, at, place, address, location, notes });
 		const { data, error } = await supabase.rpc("book_service", {
 			p_business: business.id,
 			p_items: cart.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
@@ -403,10 +424,6 @@ export const useClientActions = () => {
 		if (error) throw error;
 		clearCart("service");
 		await reload(data as string);
-		const booked = useOrderStore.getState().orders.find((o) => o.id === data);
-		if (booked && !sameOrderChoices({ at: booked.scheduledFor, place: booked.servicePlace }, { at, place })) {
-			throw new PreviousOrderError(booked.id, false);
-		}
 		return data as string;
 	};
 
@@ -496,6 +513,8 @@ export const useClientActions = () => {
 
 	// La base valida tipo, tarifa mínima, tope del dinero y mandados abiertos (create_errand).
 	const createErrand = async (e: NewErrandInput) => {
+		// Las fotos se suben con nombre nuevo en cada intento: solo cuenta cuántas son.
+		if (e.requestId) await checkPrevious(e.requestId, { ...e, freightPhotos: e.freightPhotos?.length });
 		const { data, error } = await supabase.rpc("create_errand", {
 			p_type: e.type,
 			p_description: e.description.trim(),

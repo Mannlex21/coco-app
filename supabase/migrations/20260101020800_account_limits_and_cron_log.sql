@@ -5,9 +5,13 @@
 CREATE OR REPLACE FUNCTION public.account_cash_to_hand(p_user uuid) RETURNS numeric
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
   AS $$
-  SELECT coalesce(sum(total - driver_fee), 0) FROM public.orders
-  WHERE driver_id = p_user AND driver_type = 'independent' AND kind = 'business' AND payment_method = 'cash'
-    AND status = 'delivered' AND total > driver_fee AND cash_confirmed_at IS NULL
+  SELECT coalesce(sum(o.total - o.driver_fee), 0) FROM public.orders o
+  WHERE o.driver_id = p_user AND o.driver_type = 'independent' AND o.kind = 'business' AND o.payment_method = 'cash'
+    AND o.status = 'delivered' AND o.total > o.driver_fee AND o.cash_confirmed_at IS NULL
+    -- Si el dueño ya borró su cuenta no queda quien confirme: no se atrapa al repartidor.
+    AND NOT EXISTS (
+      SELECT 1 FROM public.businesses b JOIN auth.users u ON u.id = b."ownerId"
+      WHERE b.id = o.business_id AND u.email = 'eliminado-' || u.id || '@eliminado.invalid')
 $$;
 
 -- Apartados que los negocios de la cuenta deben devolver.

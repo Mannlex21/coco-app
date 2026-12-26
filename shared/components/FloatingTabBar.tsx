@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useRef, useState } from "react";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 import {
 	Pressable,
 	StyleSheet,
@@ -58,6 +59,18 @@ export const FloatingTabBar = ({
 	const bottom = useTabBarBottom();
 	const { colors } = useTheme();
 
+	const tabs = state.routes.filter((r) => r.name !== roundRoute);
+	const active = tabs.findIndex((r) => r.key === state.routes[state.index].key);
+	// En el botón redondo la píldora se oculta y recuerda dónde estaba, para no entrar desde fuera al volver.
+	const lastActive = useRef(0);
+	if (active >= 0) lastActive.current = active;
+	const [capsuleWidth, setCapsuleWidth] = useState(0);
+	// Ancho de la cápsula menos su borde (1) y relleno (6) de cada lado.
+	const tabWidth = Math.max(0, capsuleWidth - 14) / (tabs.length || 1);
+	const offset = tabWidth * lastActive.current;
+	// withTiming respeta solo el ajuste del sistema de reducir movimiento.
+	const glide = useAnimatedStyle(() => ({ transform: [{ translateX: withTiming(offset, { duration: 220 }) }] }), [offset]);
+
 	const go = (routeName: string, key: string, focused: boolean) => {
 		const event = navigation.emit({
 			type: "tabPress",
@@ -79,10 +92,14 @@ export const FloatingTabBar = ({
 			pointerEvents="box-none"
 		>
 			<View style={styles.row}>
-			<View style={[styles.capsule, surface]}>
-				{state.routes
-					.filter((r) => r.name !== roundRoute)
-					.map((route) => {
+			<View style={[styles.capsule, surface]} onLayout={(e) => setCapsuleWidth(e.nativeEvent.layout.width)}>
+				{tabWidth > 0 && (
+					<Animated.View
+						pointerEvents="none"
+						style={[styles.pill, { width: tabWidth, backgroundColor: colors.inputBg, opacity: active < 0 ? 0 : 1 }, glide]}
+					/>
+				)}
+				{tabs.map((route) => {
 						const focused = state.routes[state.index].key === route.key;
 						const { options } = descriptors[route.key];
 						const label =
@@ -97,10 +114,7 @@ export const FloatingTabBar = ({
 							<Pressable
 								key={route.key}
 								onPress={() => go(route.name, route.key, focused)}
-								style={[
-									styles.tab,
-									focused && { backgroundColor: colors.inputBg },
-								]}
+								style={styles.tab}
 								accessibilityRole="button"
 								accessibilityState={{ selected: focused }}
 								accessibilityLabel={label}
@@ -210,6 +224,7 @@ const styles = StyleSheet.create({
 		borderRadius: 9999,
 		borderWidth: 1,
 	},
+	pill: { position: "absolute", top: 6, bottom: 6, left: 6, borderRadius: 9999 },
 	tab: {
 		flex: 1,
 		alignItems: "center",

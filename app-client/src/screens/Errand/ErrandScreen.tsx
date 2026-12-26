@@ -47,7 +47,8 @@ import { emptyAddress, formatAddress, zoneKeyOf } from "@coco/shared/utils/addre
 import { PaymentMethod } from "@/components/PaymentMethod";
 import { AddressSheet } from "@/components/AddressSheet";
 import { PickupSheet, type PickupPlace } from "@/components/PickupSheet";
-import { useClientActions } from "@/hooks/clientOrders";
+import { PREVIOUS_ORDER_DIALOG, PreviousOrderError, useClientActions } from "@/hooks/clientOrders";
+import { useDialog } from "@coco/shared/providers";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { ERRAND_PAYMENT_LABELS } from "@/utils/errandUi";
 import { useErrandTypes } from "@coco/shared/hooks/useErrandTypes";
@@ -95,6 +96,7 @@ export const ErrandScreen = () => {
 	const [photos, setPhotos] = useState<string[]>([]);
 	const supabase = useSupabaseContext();
 	const requestId = useRef(newRequestId());
+	const { showDialog } = useDialog();
 	const keys = useFormKeys();
 	const form = useFormErrors();
 
@@ -235,7 +237,13 @@ export const ErrandScreen = () => {
 			navigation.navigate("OrderDetail", { orderId });
 		} catch (err: any) {
 			if (!isNetworkError(err)) requestId.current = newRequestId();
-			form.notice.show("error", err?.message ?? "No se pudo crear el mandado. Inténtalo de nuevo.");
+			if (err instanceof PreviousOrderError) {
+				navigation.popToTop();
+				navigation.navigate("OrderDetail", { orderId: err.orderId });
+				showDialog(PREVIOUS_ORDER_DIALOG);
+			} else {
+				form.notice.show("error", err?.message ?? "No se pudo crear el mandado. Inténtalo de nuevo.");
+			}
 		} finally {
 			setSubmitting(false);
 		}

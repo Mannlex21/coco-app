@@ -961,6 +961,7 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
    `20260101020600_content_moderation.sql` (palabras prohibidas, reportes, ocultar): igual. El botón «Reportar» y la moderación solo aparecen en las apps nuevas; los términos están en la rama `feat/terminos-contenido` de `coco-web` y se publican al unirla a `main`.
    `20260101020700_guard_fixes.sql` y la función `mp-refund` (faltas en citas protegidas, catálogo solo con lo propio, aviso de reseña reportada): sirven con las apps actuales. **No olvidar:** hasta aplicarla, en producción el dueño de un negocio puede borrar sus faltas en citas.
    `20260101020800_account_limits_and_cron_log.sql` (no borrar la cuenta con dinero pendiente, máximo por pedido y limpieza de la bitácora de tareas): sirve con las apps actuales. La bitácora crece unos 2 MB al día mientras no se aplique.
+   `20260101020900_public_media_limits.sql` (límite de las fotos públicas, ya puesto a mano en producción): no cambia nada allí.
 4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 6. Antes de lanzar: `npx supabase functions delete mp-checkout` (cobro viejo que se dejó para APK de prueba; ignora el interruptor de pago con tarjeta).
@@ -1013,7 +1014,9 @@ El orden para publicarlo está en «Por aplicar en producción».
 - [x] Mínimo de extras correcto; sin el precio especial de sugeridos.
 - [x] El negocio no ve «Recibirás del repartidor» en pedidos con tarjeta.
 - [x] Moderación en admin y botón «Reportar» en cliente.
-- [x] Si al reintentar un pedido ya había llegado con otros datos, se avisa y se muestra ese pedido.
+- [x] Si al reintentar un pedido, cita o mandado el anterior ya había llegado y algo cambió, se avisa y se muestra ese.
+- [x] El aviso de sin conexión ya no sale tan alto.
+- [x] La píldora de la barra inferior se desliza entre pestañas.
 
 **Sitio web (`coco-web`)**
 - [x] Términos de moderación, en la rama `feat/terminos-contenido`.

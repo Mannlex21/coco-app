@@ -51,6 +51,8 @@ BEGIN
     END;
   END LOOP;
   RESET ROLE;
+  ASSERT (SELECT file_size_limit = 2097152 AND cardinality(allowed_mime_types) = 3 FROM storage.buckets WHERE id = 'coco-media'),
+    'las fotos públicas quedaron sin límite';
   RAISE NOTICE 'OK guardas';
 END $$;
 ROLLBACK;

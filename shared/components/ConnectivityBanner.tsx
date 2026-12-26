@@ -4,6 +4,7 @@ import { Text } from "@coco/shared/components/Typography";
 import NetInfo from "@react-native-community/netinfo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useImmersive } from "@coco/shared/hooks/useImmersive";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 
 /**
@@ -15,6 +16,8 @@ export const ConnectivityBanner = ({ message }: { message: string }) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const [offline, setOffline] = useState(false);
+	// Fuera del mapa la app ya deja libre la barra de estado: sumarla otra vez dejaba la franja muy alta.
+	const immersive = useImmersive((s) => s.on);
 
 	useEffect(
 		() =>
@@ -33,7 +36,7 @@ export const ConnectivityBanner = ({ message }: { message: string }) => {
 				{
 					backgroundColor: colors.error,
 					color: colors.textOnPrimary,
-					paddingTop: insets.top + 4,
+					paddingTop: immersive ? insets.top + 4 : 6,
 				},
 			]}
 		>

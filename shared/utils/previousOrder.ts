@@ -1,19 +1,10 @@
-/** Lo que el cliente elige al confirmar y cambia lo que el negocio prepara. */
-export interface OrderChoices {
-	fulfillment?: string;
-	paymentMethod?: string;
-	addressId?: string | null;
-	place?: string | null;
-	/** Fecha del encargo o de la cita. */
-	at?: string | Date | null;
-}
+/** Lo último que se envió con cada número de solicitud. */
+const sent = new Map<string, string>();
 
-const time = (value: OrderChoices["at"]) => (value ? new Date(value).getTime() : null);
+/** ¿Se reintenta con algo distinto? Entonces hay que ver si el intento anterior llegó. */
+export const changedSinceSent = (requestId: string, data: unknown) => {
+	const before = sent.get(requestId);
+	return before !== undefined && before !== JSON.stringify(data);
+};
 
-/** ¿El pedido que ya había llegado coincide con lo elegido ahora? */
-export const sameOrderChoices = (sent: OrderChoices, now: OrderChoices) =>
-	sent.fulfillment === now.fulfillment &&
-	sent.paymentMethod === now.paymentMethod &&
-	sent.addressId === now.addressId &&
-	sent.place === now.place &&
-	time(sent.at) === time(now.at);
+export const rememberSent = (requestId: string, data: unknown) => void sent.set(requestId, JSON.stringify(data));

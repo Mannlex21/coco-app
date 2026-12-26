@@ -1,16 +1,18 @@
 // Reintento de un pedido (shared): no dar por enviado lo de ahora si llegó lo de antes.
-import { sameOrderChoices } from "@coco/shared/utils/previousOrder";
+import { changedSinceSent, rememberSent } from "@coco/shared/utils/previousOrder";
 
-const sent = { fulfillment: "delivery", paymentMethod: "cash", addressId: "a", at: "2026-12-26T18:00:00+00:00" };
+const order = { cart: [{ productId: "a", quantity: 1 }], notes: "" };
 
-describe("sameOrderChoices", () => {
-	it("la misma fecha en otro formato sigue siendo la misma", () => {
-		expect(sameOrderChoices(sent, { ...sent, at: new Date("2026-12-26T18:00:00Z") })).toBe(true);
+describe("changedSinceSent", () => {
+	it("el primer envío y el reintento idéntico no cambian nada", () => {
+		expect(changedSinceSent("1", order)).toBe(false);
+		rememberSent("1", order);
+		expect(changedSinceSent("1", { ...order })).toBe(false);
 	});
 
-	it("cambiar entrega, pago, dirección, lugar o fecha es otro pedido", () => {
-		for (const change of [{ fulfillment: "pickup" }, { paymentMethod: "card" }, { addressId: "b" }, { place: "at_client" }, { at: null }]) {
-			expect(sameOrderChoices(sent, { ...sent, ...change })).toBe(false);
-		}
+	it("agregar un producto o una nota es otro envío", () => {
+		rememberSent("2", order);
+		expect(changedSinceSent("2", { ...order, cart: [...order.cart, { productId: "b", quantity: 1 }] })).toBe(true);
+		expect(changedSinceSent("2", { ...order, notes: "sin cebolla" })).toBe(true);
 	});
 });
