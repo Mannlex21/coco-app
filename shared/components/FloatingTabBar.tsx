@@ -1,6 +1,8 @@
-import React, { useRef, useState } from "react";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import React, { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "react-native-reanimated";
 import {
+	Animated,
+	Platform,
 	Pressable,
 	StyleSheet,
 	View,
@@ -60,16 +62,65 @@ export const FloatingTabBar = ({
 	const { colors } = useTheme();
 
 	const tabs = state.routes.filter((r) => r.name !== roundRoute);
-	const active = tabs.findIndex((r) => r.key === state.routes[state.index].key);
-	// En el botón redondo la píldora se oculta y recuerda dónde estaba, para no entrar desde fuera al volver.
-	const lastActive = useRef(0);
-	if (active >= 0) lastActive.current = active;
-	const [capsuleWidth, setCapsuleWidth] = useState(0);
+	const current = state.routes[state.index].key;
+	const active = tabs.findIndex((r) => r.key === current);
+
+	// Posición de la cápsula y del botón dentro de la fila: la gota viaja entre los dos.
+	const [capsule, setCapsule] = useState({ x: 0, width: 0 });
+	const [button, setButton] = useState({ x: 0, width: 0 });
 	// Ancho de la cápsula menos su borde (1) y relleno (6) de cada lado.
-	const tabWidth = Math.max(0, capsuleWidth - 14) / (tabs.length || 1);
-	const offset = tabWidth * lastActive.current;
-	// withTiming respeta solo el ajuste del sistema de reducir movimiento.
-	const glide = useAnimatedStyle(() => ({ transform: [{ translateX: withTiming(offset, { duration: 220 }) }] }), [offset]);
+	const tabWidth = Math.max(0, capsule.width - 14) / (tabs.length || 1);
+	const target = active < 0 ? button : { x: capsule.x + 7 + tabWidth * active, width: tabWidth };
+
+	// Efecto de gota: el borde que va adelante llega antes que el de atrás, así se estira y se recoge.
+	// Con Animated nativo: con Reanimated la gota se quedaba a medio camino al dibujarse la pantalla nueva.
+	const left = useRef(new Animated.Value(0)).current;
+	const right = useRef(new Animated.Value(0)).current;
+	const reducedMotion = useReducedMotion();
+	const lastX = useRef<number | null>(null);
+	useEffect(() => {
+		if (!target.width) return;
+		const from = lastX.current;
+		lastX.current = target.x;
+		// La primera vez, o si el sistema pide reducir movimiento, se coloca sin animar.
+		if (from === null || reducedMotion) {
+			left.setValue(target.x);
+			right.setValue(target.x + target.width);
+			return;
+		}
+		const forward = target.x > from;
+		const spring = (value: Animated.Value, toValue: number, leading: boolean) =>
+			Animated.spring(value, {
+				toValue,
+				mass: 1,
+				stiffness: leading ? 255 : 150,
+				damping: leading ? 26 : 20,
+				useNativeDriver: Platform.OS !== "web",
+			});
+		Animated.parallel([spring(left, target.x, !forward), spring(right, target.x + target.width, forward)]).start();
+	}, [target.x, target.width, reducedMotion, left, right]);
+
+	// Cada contenedor dibuja la misma gota y la recorta: sale de uno y entra en el otro. Solo usa transform.
+	const drop = (originX: number, restWidth: number) => {
+		const rest = restWidth || 1;
+		const width = Animated.subtract(right, left);
+		return {
+			transform: [
+				{ translateX: Animated.add(Animated.multiply(Animated.add(left, right), 0.5), -(originX + 1 + restWidth / 2)) },
+				{ scaleX: Animated.divide(width, rest) },
+				// Al estirarse se aplana un poco, como el agua.
+				{ scaleY: width.interpolate({ inputRange: [rest, rest * 1.72], outputRange: [1, 0.82], extrapolate: "clamp" }) },
+			],
+		};
+	};
+	// El icono del botón cambia a claro según cuánto lo cubre la gota, para no perderse sobre el fondo.
+	const covered = right.interpolate({
+		inputRange: [button.x, button.x + (button.width || 1)],
+		outputRange: [0, 1],
+		extrapolate: "clamp",
+	});
+	const lightIcon = { opacity: covered };
+	const darkIcon = { opacity: Animated.subtract(1, covered) };
 
 	const go = (routeName: string, key: string, focused: boolean) => {
 		const event = navigation.emit({
@@ -92,12 +143,9 @@ export const FloatingTabBar = ({
 			pointerEvents="box-none"
 		>
 			<View style={styles.row}>
-			<View style={[styles.capsule, surface]} onLayout={(e) => setCapsuleWidth(e.nativeEvent.layout.width)}>
+			<View style={[styles.capsule, surface]} onLayout={(e) => setCapsule(e.nativeEvent.layout)}>
 				{tabWidth > 0 && (
-					<Animated.View
-						pointerEvents="none"
-						style={[styles.pill, { width: tabWidth, backgroundColor: colors.inputBg, opacity: active < 0 ? 0 : 1 }, glide]}
-					/>
+					<Animated.View pointerEvents="none" style={[styles.pill, { width: tabWidth, backgroundColor: colors.inputBg }, drop(capsule.x, tabWidth)]} />
 				)}
 				{tabs.map((route) => {
 						const focused = state.routes[state.index].key === route.key;
@@ -167,8 +215,9 @@ export const FloatingTabBar = ({
 							styles.round,
 							!!roundBadge && styles.roundWide,
 							surface,
-							focused && { backgroundColor: accent, borderColor: accent },
+							focused && { borderColor: accent },
 						]}
+						onLayout={(e) => setButton(e.nativeEvent.layout)}
 						accessibilityRole="button"
 						accessibilityState={{ selected: focused }}
 						accessibilityLabel={
@@ -176,14 +225,20 @@ export const FloatingTabBar = ({
 							route.name
 						}
 					>
-						<Ionicons
-							name={focused ? roundIconActive : roundIcon}
-							size={22}
-							color={focused ? colors.textOnPrimary : colors.textPrimaryLight}
-						/>
+						{button.width > 0 && (
+							<Animated.View pointerEvents="none" style={[styles.fill, { width: button.width, backgroundColor: accent }, drop(button.x, button.width)]} />
+						)}
+						<View>
+							<Animated.View style={darkIcon}>
+								<Ionicons name={roundIcon} size={22} color={colors.textPrimaryLight} />
+							</Animated.View>
+							<Animated.View style={[StyleSheet.absoluteFill, lightIcon]}>
+								<Ionicons name={roundIconActive} size={22} color={colors.textOnPrimary} />
+							</Animated.View>
+						</View>
 						{!!roundBadge && (
 							// Insignia circular: invertida cuando el botón está activo (su fondo ya es el color del rol).
-							<View style={[styles.roundCount, { backgroundColor: focused ? colors.textOnPrimary : accent }]}>
+							<View style={[styles.roundCount, { backgroundColor: focused ? colors.textOnPrimary : accent, borderWidth: 1, borderColor: accent }]}>
 								<Text style={[styles.roundCountText, { color: focused ? accent : colors.textOnPrimary }]}>
 									{roundBadge > 9 ? "+9" : roundBadge}
 								</Text>
@@ -223,8 +278,10 @@ const styles = StyleSheet.create({
 		padding: 6,
 		borderRadius: 9999,
 		borderWidth: 1,
+		overflow: "hidden",
 	},
-	pill: { position: "absolute", top: 6, bottom: 6, left: 6, borderRadius: 9999 },
+	pill: { position: "absolute", top: 6, bottom: 6, left: 0, borderRadius: 9999 },
+	fill: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 30 },
 	tab: {
 		flex: 1,
 		alignItems: "center",
@@ -238,6 +295,7 @@ const styles = StyleSheet.create({
 		height: 60,
 		borderRadius: 30,
 		borderWidth: 1,
+		overflow: "hidden",
 		alignItems: "center",
 		justifyContent: "center",
 	},
