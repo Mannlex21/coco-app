@@ -31,6 +31,10 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 - `Split` + `Dock`: el contenido a la izquierda; el pie fijo se vuelve una tarjeta a la derecha (360) en pantalla
   ancha, con el resumen y el botón principal juntos.
 - `PageTitle`: título de una pestaña en pantalla ancha (la barra de arriba ya trae logo y campana).
+- `TopBar` + `TopBarLayout`: la barra de arriba. Cada app pone sus pestañas en `components/TopNav.tsx` y **oculta la
+  barra flotante** en pantalla ancha (`tabBar={(props) => wide ? null : …}`), o el contenido queda tapado.
+- `ProfileShell` (`components/profile`): el menú del perfil (o «Más») a la izquierda y la sección a la derecha.
+- `AuthFrame` + `AuthHeader`: acceso, registro, recuperar contraseña y confirmar correo.
 - `MapSheet`: en pantalla ancha, mapa completo y panel a la derecha en vez de hoja deslizable.
 - `OrderColumns` (detalle de pedido), `FormColumns` (formularios).
 - Para una pantalla que solo necesita centrarse, `layout` en el navegador (ver `MainNavigator`), sin tocarla.
@@ -45,10 +49,11 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 4. **Botón principal**: nunca de orilla a orilla. En pantalla ancha va en la tarjeta lateral o abajo a la derecha
    de su bloque. Botones lado a lado, no apilados.
 5. **Resumen y dinero**: siempre visibles al lado mientras se llena el formulario.
-6. **Perfil**: menú fijo a la izquierda (320) y la sección a la derecha.
+6. **Perfil**: menú fijo a la izquierda (380) y la sección a la derecha.
 7. **Acceso**: panel de marca con decoración wixárika solo en horizontal; en vertical se quita. El slogan cambia
-   por app: cliente «Pídelo, lo llevamos.», negocios «Publícalo, te lo piden.», repartidor «Llévalo, gánalo.».
+   por app: cliente «Pídelo, lo llevamos.», negocios «Publícalo, te lo piden.», repartidor «Llévalo, gánalo.»; administración no lleva.
 8. Mismos colores, letra y controles que en teléfono. En tablet la letra escala 1.25.
+9. **Web**: un `ScrollView` horizontal encima de una lista necesita `flexShrink: 0`, o se aplasta hasta no verse.
 
 ## Cómo revisar
 
