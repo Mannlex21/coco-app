@@ -134,7 +134,7 @@ export const MainNavigator = () => {
 	const { missing: missingAddress, pending: addressPending } = useAddressGate();
 	if (suspended) return <SuspendedScreen />;
 	if (addressPending) return <AddressGatePending />;
-	if (missingAddress) return <AddressRequiredScreen />;
+	if (missingAddress) return <PageColumn max={PAGE.split}><AddressRequiredScreen /></PageColumn>;
 
 	const getScreenOptions = (
 		defaultTitle: string,

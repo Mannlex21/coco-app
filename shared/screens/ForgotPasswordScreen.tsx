@@ -25,13 +25,15 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { StatusBar } from "expo-status-bar";
 
 interface Props {
+	/** El logo ya está al lado (panel de marca en pantalla ancha). */
+	hideBrand?: boolean;
 	role: "business" | "driver" | "client" | "admin";
 	onBack: () => void;
 }
 
 // Recuperar contraseña con un código de 6 dígitos enviado al correo.
 // (Requiere que la plantilla "Reset Password" de Supabase incluya {{ .Token }}.)
-export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
+export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack, hideBrand }) => {
 	const supabase = useSupabaseContext();
 	const { colors, isDark } = useTheme();
 	const accent =
@@ -115,7 +117,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ role, onBack }) => {
 				showsVerticalScrollIndicator={false}
 			>
 				<StatusBar style={isDark ? "light" : "dark"} animated />
-				<CocoWordmark width={200} color={accent} />
+				{!hideBrand && <CocoWordmark width={200} color={accent} />}
 				<Text
 					style={[styles.title, { color: colors.textPrimaryLight }]}
 				>

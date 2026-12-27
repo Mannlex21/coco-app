@@ -21,6 +21,8 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { StatusBar } from "expo-status-bar";
 
 interface Props {
+	/** El logo ya está al lado (panel de marca en pantalla ancha). */
+	hideBrand?: boolean;
 	role: "business" | "driver" | "client" | "admin";
 	email: string;
 	/** Contraseña con la que se registró: se usa para entrar solo en cuanto el correo queda confirmado. */
@@ -38,7 +40,7 @@ const POLL_MS = 5000;
  * navegador; aquí se intenta iniciar sesión (al volver a la app y cada pocos segundos) y, en cuanto el
  * correo está confirmado, el listener de sesión entra a la app solo.
  */
-export const ConfirmEmailScreen: React.FC<Props> = ({ role, email, password, resendOnMount, onBack }) => {
+export const ConfirmEmailScreen: React.FC<Props> = ({ role, email, password, resendOnMount, onBack, hideBrand }) => {
 	const supabase = useSupabaseContext();
 	const { colors, isDark } = useTheme();
 	const { showDialog } = useDialog();
@@ -119,7 +121,7 @@ export const ConfirmEmailScreen: React.FC<Props> = ({ role, email, password, res
 				showsVerticalScrollIndicator={false}
 			>
 				<StatusBar style={isDark ? "light" : "dark"} animated />
-				<CocoWordmark width={200} color={accent} />
+				{!hideBrand && <CocoWordmark width={200} color={accent} />}
 				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Confirma tu correo</Text>
 				<View style={styles.inputContainer}>
 					<Text style={[styles.hint, { color: colors.textSecondaryLight }]}>

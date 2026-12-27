@@ -8,7 +8,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { AuthFrame, AuthHeader } from "@/components/AuthFrame";
 import { StyleSheet, View } from "react-native";
 
@@ -16,6 +16,7 @@ export const AuthStack: React.FC = () => {
 	const [isRegistering, setIsRegistering] = useState(false);
 	const { colors } = useTheme();
 	const isTablet = useIsTablet();
+	const wide = useIsWide();
 	// Términos o aviso abiertos desde el registro, encima de él para no perder lo escrito.
 	const [legal, setLegal] = useState<"terms" | "privacy" | null>(null);
 	const [isRecovering, setIsRecovering] = useState(false);
@@ -24,21 +25,28 @@ export const AuthStack: React.FC = () => {
 
 	if (confirming) {
 		return (
-			<ConfirmEmailScreen
-				role="client"
-				email={confirming.email}
+			<AuthFrame>
+				<ConfirmEmailScreen
+					role="client"
+					hideBrand={wide}
+					email={confirming.email}
 					password={confirming.password}
-				resendOnMount={confirming.resend}
-				onBack={() => {
-					setConfirming(null);
-					setIsRegistering(false);
-				}}
-			/>
+					resendOnMount={confirming.resend}
+					onBack={() => {
+						setConfirming(null);
+						setIsRegistering(false);
+					}}
+				/>
+			</AuthFrame>
 		);
 	}
 
 	if (isRecovering) {
-		return <ForgotPasswordScreen role="client" onBack={() => setIsRecovering(false)} />;
+		return (
+			<AuthFrame>
+				<ForgotPasswordScreen role="client" hideBrand={wide} onBack={() => setIsRecovering(false)} />
+			</AuthFrame>
+		);
 	}
 
 	const link = (kind: "terms" | "privacy", label: string) => (
