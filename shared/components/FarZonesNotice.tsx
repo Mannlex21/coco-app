@@ -31,7 +31,8 @@ export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string
 	const municipalities = [...new Set([...(from.key ? [from.key] : []), ...picked].map(municipalityOf))].sort().join("\n");
 
 	useEffect(() => {
-		if (!municipalities) return;
+		// Sin el ajuste general la base aún no tiene las distancias: no se consulta.
+		if (general === undefined || !municipalities) return;
 		let cancelled = false;
 		supabase
 			.from("mx_zones")
@@ -51,7 +52,7 @@ export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string
 		return () => {
 			cancelled = true;
 		};
-	}, [supabase, municipalities]);
+	}, [supabase, general, municipalities]);
 
 	const origin = from.key ? centers[from.key] : undefined;
 	const limit = origin?.warnKm ?? general;
