@@ -947,33 +947,20 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 
 **Página `/store` y tarjeta de presentación (22-Dic-2026):** `coco-web` ya tiene `coco.mannlex21.dev/store` (`src/app/store/page.tsx` + `src/components/StorePicker.tsx` + `src/lib/platform.ts`), destino del QR de la tarjeta de presentación (`marca/tarjeta/`, cuyo generador es `generar_tarjeta.py`). Detecta Android o Apple por `user-agent`/`sec-ch-ua-platform` en el servidor (sin parpadeo) y refina en cliente iPad con User-Agent de Mac por `maxTouchPoints`; selector manual lado a lado Android/iPhone. Muestra solo el botón de Google Play o App Store de cada app con `StoreLink` (`StoreButtons.tsx`, mismo contrato del Inicio: con `href` si existe la URL y «Próximamente» si está vacía; sin logo de Apple). Si falta enlace da alternativas: prerregistro en negocio/repartidor, WhatsApp con mensaje prellenado para avisar cuando abra, e Instagram en clientes. Acepta `?os=android|apple` y `?app=client|business|driver` (o `?tipo=`). Usa las 6 variables `NEXT_PUBLIC_PLAY_URL_*` y `NEXT_PUBLIC_APPSTORE_URL_*` (client/business/driver): como son `NEXT_PUBLIC_*`, al ponerlas en Vercel hay que hacer **Redeploy** para que entren al build.
 
-## Por aplicar en producción (en `dev` desde el 24-Dic-2026)
+## Por aplicar en producción
 
-**Ya aplicado a mano (24-Dic-2026)**, sin registrar en el historial de migraciones (se puede repetir sin daño):
-- `20260101020000_private_media_kinds.sql` completa: vuelve a permitir el comprobante de cuotas y la foto de espera.
-- De `20260101020200_review_fixes.sql`, solo el cambio a la regla `product_sections_write` (nadie mete productos en el menú de otro negocio).
-- `20260101020400_order_columns.sql` completa (25-Dic-2026): desde la sesión de un usuario, en `orders` solo se escriben `status`, `driver_id` y `cancellation_reason`; una columna nueva nace protegida.
-- De `20260101020100_audit_rules.sql`, solo el tope de los formularios de la web (`web_forms_limit`, 26-Dic-2026).
+**Aplicado el 27-Dic-2026** (con respaldo previo en `respaldos/antes-de-publicar-2026-12-27/`): las migraciones `20260101020000` a `20260101021400`, ya registradas en el historial, y las funciones `send-push`, `purge-attachments`, `mp-pay`, `mp-refund`, `mp-webhook` y `mp-order-pay`. La primera limpieza de archivos sin uso corre la noche del 27.
 
-Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las tiendas, en este orden:
+Falta, en este orden:
 
-1. `20260101020100_audit_rules.sql` y las funciones `send-push` y `purge-attachments`: sirven con las apps actuales.
-2. `20260101020200_review_fixes.sql` (el resto): sirve con las apps actuales.
-3. `20260101020300_indexes_and_amounts.sql` y la función `mp-pay`: sirven con las apps actuales.
-   `20260101020500_payment_once.sql` (pago o ajuste de administración no se anota dos veces): igual.
-   `20260101020600_content_moderation.sql` (palabras prohibidas, reportes, ocultar): igual. El botón «Reportar» y la moderación solo aparecen en las apps nuevas; los términos están en la rama `feat/terminos-contenido` de `coco-web` y se publican al unirla a `main`.
-   `20260101020700_guard_fixes.sql` y la función `mp-refund` (faltas en citas protegidas, catálogo solo con lo propio, aviso de reseña reportada): sirven con las apps actuales. **No olvidar:** hasta aplicarla, en producción el dueño de un negocio puede borrar sus faltas en citas.
-   `20260101020800_account_limits_and_cron_log.sql` (no borrar la cuenta con dinero pendiente, máximo por pedido y limpieza de la bitácora de tareas): sirve con las apps actuales. La bitácora crece unos 2 MB al día mientras no se aplique.
-   `20260101020900_public_media_limits.sql` (almacén de fotos públicas y su límite, ya puestos a mano en producción): no cambia nada allí.
-   `20260101021000_orphan_files_external_refund.sql` y la función `purge-attachments` (limpieza de archivos sin uso y aviso de devolución hecha en Mercado Pago): sirven con las apps actuales. El primer borrado corre esa noche; el 26-Dic-2026 eran 21 archivos (unos 2 MB), ninguno enlazado.
-   `20260101021100_min_build_partial_refund.sql` y **después** las funciones `mp-webhook` y `mp-order-pay` (versión mínima de las apps y aviso de devolución parcial): sirven con las apps actuales.
-   `20260101021200_zone_far_warning.sql` y **después** `20260101021300_zone_warn_per_zone.sql` (distancia del aviso de zona lejana, general y por zona): sirven con las apps actuales; deben estar aplicadas antes de publicar las nuevas y la web.
-   `20260101021400_anonymize_deleted_client_orders.sql` (al eliminar la cuenta, sus pedidos quedan sin nombre, teléfono ni dirección): sirve con las apps actuales.
-4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
-5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
-6. Antes de lanzar: `npx supabase functions delete mp-checkout` (cobro viejo que se dejó para APK de prueba; ignora el interruptor de pago con tarjeta).
+1. Publicar la app web y compilar las apps para las tiendas. El botón «Reportar», la moderación y los términos nuevos solo salen en las apps nuevas.
+2. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
+3. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
+4. Antes de lanzar: `npx supabase functions delete mp-checkout` (cobro viejo que se dejó para APK de prueba; ignora el interruptor de pago con tarjeta).
 
-Ojo: `supabase db push` aplica **todas** las migraciones pendientes, incluida la 19900. Si las apps nuevas aún no están instaladas, correr el SQL de cada una suelto.
+Ojo: la 19900 quedó sin aplicar y es anterior a las ya registradas; `supabase db push` solo la incluye con `--include-all`. No usarlo hasta que toque.
+
+Queda 1 pedido de una cuenta eliminada antes del 27-Dic-2026 que conserva sus datos de contacto (la 21400 no toca cuentas ya borradas).
 
 ## Almacenamiento de archivos (26-Dic-2026)
 
@@ -1002,7 +989,7 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 - [ ] Cuando aprueben las tiendas: borrar de producción los datos de prueba (negocios, productos, pedidos, cuentas y fotos de `seed/`), con respaldo previo. El dueño marca qué es real; conservar las cuentas de los revisores.
 - [ ] Poner los enlaces de Google Play y App Store en `coco-web` (`NEXT_PUBLIC_PLAY_URL_*`, `NEXT_PUBLIC_APPSTORE_URL_*`) y volver a publicarla: el QR impreso lleva a `/store`, que hoy dice «Próximamente».
 - [ ] Supabase > Authentication > Rate Limits: correos por hora en 100. «Confirm email» está encendido en producción. Resend gratis permite 100 al día (compartidos con los formularios de la web): vigilar y pasar a Pro si se acerca.
-- [ ] Publicar los términos con los productos prohibidos (`feat/terminos-contenido` de `coco-web`) y copiar esa sección a `shared/screens/legalTexts.ts`.
+- [x] Términos con los productos prohibidos publicados en `coco-web` y copiados a `shared/screens/legalTexts.ts` (27-Dic-2026).
 - [ ] Guardar fuera de la computadora lo que solo vive ahí: redirector del QR (sin git; no subir sus llaves), proyecto de videos, ramas sin subir y respaldos.
 - [ ] Renovación automática del dominio y verificación en dos pasos en GitHub, Supabase, Cloudflare, Google y Apple.
 - [ ] Cada semana: cierres en Play Console y App Store Connect, registros de Supabase y `respaldos/diario/ultimo.log`.
@@ -1014,9 +1001,9 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 - [x] `coco-qr-redirect`: ruta `/q*` publicada el 26-Dic-2026 (`npm run deploy`, usa `wrangler.jsonc`). `cloudflare.config.ts` es una plantilla sin el KV: no publicar con `cf`.
 - [ ] Dependencias (25-Dic-2026): quedan 4 avisos altos de `npm audit` (`react-native-svg` → `css-select`/`domutils`, en una parte que Coco no usa; `zod` dentro de la herramienta `@expo/cli`), 10 moderados y 1 bajo sin revisar uno por uno. Revisarlos al actualizar Expo; no usar `npm audit fix` mientras las apps estén en revisión (mueve Expo y módulos nativos).
 
-### Ya realizado en `dev` (25-Dic-2026), falta publicar
+### Realizado el 25-Dic-2026
 
-El orden para publicarlo está en «Por aplicar en producción».
+Base y funciones: en producción desde el 27-Dic. Apps y web: falta publicar (ver «Por aplicar en producción»).
 
 **Base de datos**
 - [x] Faltas en citas: el dueño no puede borrarlas.
