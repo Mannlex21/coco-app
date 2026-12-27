@@ -1,8 +1,13 @@
 import React, { useState } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PrimaryButton } from "@coco/shared/components";
+import { AddZonesSheet } from "@coco/shared/components/AddZonesSheet";
+import { InputField } from "@coco/shared/components/InputField";
 import { Text } from "@coco/shared/components/Typography";
-import { FontSize, FontWeight } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listZoneWarnings, setZoneWarning, type ZoneWarning } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
@@ -18,6 +23,56 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 	const [editing, setEditing] = useState<ZoneWarning | null>(null);
 	const general = usePlatformSettings("zone_")?.zone_warn_km;
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(listZoneWarnings, []);
+	const tablet = useIsTablet();
+	const insets = useSafeAreaInsets();
+	const [adding, setAdding] = useState(false);
+	const [newKm, setNewKm] = useState("");
+	const [saving, setSaving] = useState(false);
+	// Las que ya tienen distancia propia se editan en la lista, no se agregan otra vez.
+	const own = (data ?? []).filter((z) => z.warn_km != null).map((z) => z.zone_key);
+
+	const openAdd = () => {
+		setNewKm("");
+		setAdding(true);
+	};
+
+	const add = async (keys: string[]) => {
+		const km = Number(newKm);
+		if (newKm === "" || km > 500) return "Escribe la distancia, de 0 a 500 kilómetros";
+		setSaving(true);
+		try {
+			await Promise.all(keys.filter((k) => !own.includes(k)).map((k) => setZoneWarning(k, km)));
+			return true;
+		} catch (e: any) {
+			return e?.message ?? "No se pudo guardar. Inténtalo de nuevo.";
+		} finally {
+			setSaving(false);
+			reload();
+		}
+	};
+
+	const addSheet = (
+		<AddZonesSheet
+			visible={adding}
+			onClose={() => setAdding(false)}
+			onAdd={add}
+			saving={saving}
+			existing={own}
+			renderExtra={() => (
+				<InputField
+					label="Kilómetros para avisar"
+					placeholder="Ej. 25"
+					value={newKm}
+					onChangeText={(t) => setNewKm(t.replace(/\D/g, ""))}
+					keyboardType="number-pad"
+					maxLength={3}
+					flush
+				/>
+			)}
+		/>
+	);
+	// En tablet y web agregar es una página en el lugar de la lista.
+	if (tablet && adding) return addSheet;
 
 	const distance = (km: number) => (km === 0 ? "Sin aviso" : `${km} km`);
 	const summary = (z: ZoneWarning) => {
@@ -32,14 +87,14 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 			) : error || !data ? (
 				<ErrorState message={error ?? ""} onRetry={reload} />
 			) : (
-				<Body refreshing={refreshing} onRefresh={refresh}>
+				<Body refreshing={refreshing} onRefresh={refresh} bottomSpace={96}>
 					<Text style={[styles.intro, { color: colors.textSecondaryLight }]}>
 						Al agregar una zona más lejos que esta distancia, se avisa al negocio o repartidor de lo que cuesta cancelar.
 						Se mide desde la zona del negocio o de la dirección del repartidor. La distancia general está en Ajustes de la
 						plataforma.
 					</Text>
 					{data.length === 0 ? (
-						<Empty icon="map-outline" title="Aún no hay zonas" text="Aparecen cuando hay negocios o repartidores registrados." />
+						<Empty icon="map-outline" title="Aún no hay zonas" text="Agrega una, o aparecerán cuando haya negocios o repartidores registrados." />
 					) : (
 						<Card style={styles.flush}>
 							{data.map((z, i) => (
@@ -59,6 +114,13 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 					)}
 				</Body>
 			)}
+
+			{!!data && !loading && (
+				<View pointerEvents="box-none" style={[styles.floating, { bottom: insets.bottom + Spacing.md }]}>
+					<PrimaryButton title="Agregar zona" leftIcon="add" onPress={openAdd} style={styles.floatingButton} />
+				</View>
+			)}
+			{!tablet && addSheet}
 
 			<FormModal
 				visible={!!editing}
@@ -93,6 +155,8 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
 	intro: { fontSize: FontSize.md },
+	floating: { position: "absolute", left: Spacing.md, right: Spacing.md, alignItems: "center" },
+	floatingButton: { width: "100%", maxWidth: 420 },
 	flush: { paddingVertical: 0, gap: 0 },
 	value: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

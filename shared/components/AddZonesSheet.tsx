@@ -23,8 +23,8 @@ interface Props {
 	initial?: string[];
 	/** Zonas que ya se tienen: salen marcadas al elegir su municipio (no se vuelven a agregar). */
 	existing?: string[];
-	/** Desde dónde medir para avisar de las zonas lejanas. */
-	farFrom: FarFrom;
+	/** Desde dónde medir para avisar de las zonas lejanas. Sin él no hay aviso (admin). */
+	farFrom?: FarFrom;
 	/** Campos extra bajo el selector (p. ej. el costo de envío del negocio). Reciben las zonas marcadas. */
 	renderExtra?: (picked: string[]) => React.ReactNode;
 }
@@ -64,7 +64,7 @@ const Sheet = ({ onClose, onAdd, saving, initial, existing, farFrom, renderExtra
 	const fields = (
 		<>
 			<ZoneMultiPicker values={picked} onChange={setPicked} existing={existing} />
-			<FarZonesNotice from={farFrom} picked={fresh} />
+			{farFrom && <FarZonesNotice from={farFrom} picked={fresh} />}
 			{renderExtra?.(picked)}
 		</>
 	);
