@@ -30,14 +30,16 @@ interface Props {
 	right?: ReactNode;
 	/** Distancia desde el inicio del encabezado hasta donde arranca el título (junto a la foto de perfil). */
 	onTitleY?: (y: number) => void;
+	/** Acomodo del cliente en pantallas grandes: datos a la derecha del nombre y, en `wide`, portada encuadrada. */
+	layout?: "tablet" | "wide";
 }
 
 /** Portada, foto, nombre, giro, descripción y datos del negocio: lo primero que ve el cliente. */
-export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: Props) => {
+export const StorefrontHeader = ({ business, topInset, left, right, onTitleY, layout }: Props) => {
 	const { colors } = useTheme();
 	const isTablet = useIsTablet();
 	// En tablet la portada y la foto de perfil son más grandes: en una pantalla ancha las de teléfono se ven pequeñas.
-	const coverHeight = isTablet ? 220 : 108;
+	const coverHeight = layout === "wide" ? 190 : isTablet ? 220 : 108;
 	const avatarSize = isTablet ? 80 : 56;
 	// La fila de foto y título arranca justo donde termina la portada (la hoja sube SHEET_RADIUS y su relleno superior lo compensa).
 	const titleY = coverHeight + topInset;
@@ -58,9 +60,38 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 	const sellsProducts = modes.includes("delivery") || modes.includes("pickup");
 	const sellsServices = modes.includes("service");
 
+	const chips = (
+		<View style={[styles.chips, layout && styles.chipsSide]}>
+			<Chip
+				label={business.isOpen ? "Abierto" : "Cerrado"}
+				fg={business.isOpen ? colors.success : colors.error}
+				bg={business.isOpen ? colors.successLight : colors.errorLight}
+			/>
+			{!layout && modes.map((m) => (
+				<Chip key={m} label={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
+			))}
+			{modes.includes("delivery") && (
+				<Chip
+					label={shippingSummary(business, feeHints[business.id], deliverySettings)}
+					fg={colors.textPrimaryLight}
+					bg={colors.inputBg}
+				/>
+			)}
+			{sellsProducts && business.minOrder > 0 && (
+				<Chip label={`Mínimo ${formatMoney(business.minOrder)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+			)}
+			{sellsProducts && (
+				<Chip label={`${business.prepTimeMinutes} min de preparación`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+			)}
+			{sellsServices && business.depositRequired && pay?.pay_service_transfer !== 0 && business.depositAmount > 0 && (
+				<Chip label={`Apartado hasta ${formatMoney(business.depositAmount)}`} fg={colors.textPrimaryLight} bg={colors.inputBg} />
+			)}
+		</View>
+	);
+
 	return (
 		<View>
-			<View style={[styles.cover, { backgroundColor: colors.clientBg, height: coverHeight + topInset }]}>
+			<View style={[styles.cover, { backgroundColor: colors.clientBg, height: coverHeight + topInset }, layout === "wide" && styles.coverWide]}>
 				<TouchableOpacity
 					style={StyleSheet.absoluteFill}
 					activeOpacity={0.9}
@@ -84,7 +115,7 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 					<View style={styles.coverActions}>{right}</View>
 				</View>
 			</View>
-			<View style={[styles.info, { backgroundColor: colors.backgroundLight }]}>
+			<View style={[styles.info, { backgroundColor: colors.backgroundLight }, layout === "wide" && styles.infoWide]}>
 				<View style={styles.identity}>
 					{/* Foto de perfil: dentro de la hoja, con el mismo margen arriba y a la izquierda y el mismo redondeo que la hoja. */}
 					<TouchableOpacity
@@ -115,57 +146,18 @@ export const StorefrontHeader = ({ business, topInset, left, right, onTitleY }: 
 						<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>
 							{business.name}
 						</Text>
-						<Text numberOfLines={1} style={{ color: colors.textSecondaryLight }}>
-							{categoryLabel(business.category)}
+						<Text numberOfLines={layout ? 2 : 1} style={{ color: colors.textSecondaryLight }}>
+							{[categoryLabel(business.category), ...(layout ? modes.map((m) => FULFILLMENT_LABELS[m]) : [])].join(" · ")}
 						</Text>
 					</View>
+					{layout && chips}
 				</View>
 				{!!business.description && (
 					<Text numberOfLines={2} style={{ color: colors.textSecondaryLight }}>
 						{business.description}
 					</Text>
 				)}
-				<View style={styles.chips}>
-					<Chip
-						label={business.isOpen ? "Abierto" : "Cerrado"}
-						fg={business.isOpen ? colors.success : colors.error}
-						bg={business.isOpen ? colors.successLight : colors.errorLight}
-					/>
-					{modes.map((m) => (
-						<Chip key={m} label={FULFILLMENT_LABELS[m]} fg={colors.clientBg} bg={colors.clientLight} />
-					))}
-					{modes.includes("delivery") && (
-						<Chip
-							label={shippingSummary(business, feeHints[business.id], deliverySettings)}
-							fg={colors.textPrimaryLight}
-							bg={colors.inputBg}
-						/>
-					)}
-					{sellsProducts && business.minOrder > 0 && (
-						<Chip
-							label={`Mínimo ${formatMoney(business.minOrder)}`}
-							fg={colors.textPrimaryLight}
-							bg={colors.inputBg}
-						/>
-					)}
-					{sellsProducts && (
-						<Chip
-							label={`${business.prepTimeMinutes} min de preparación`}
-							fg={colors.textPrimaryLight}
-							bg={colors.inputBg}
-						/>
-					)}
-					{sellsServices &&
-						business.depositRequired &&
-						pay?.pay_service_transfer !== 0 &&
-						business.depositAmount > 0 && (
-							<Chip
-								label={`Apartado hasta ${formatMoney(business.depositAmount)}`}
-								fg={colors.textPrimaryLight}
-								bg={colors.inputBg}
-							/>
-						)}
-				</View>
+				{!layout && chips}
 				{!business.isOpen && sellsProducts && (
 					<Text style={{ color: colors.warning, marginTop: Spacing.sm, fontSize: FontSize.sm }}>
 						Por ahora está cerrado: puedes ver el menú, pero no hacer pedidos.
@@ -231,4 +223,7 @@ const styles = StyleSheet.create({
 	identityText: { flex: 1, gap: 2 },
 	name: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
+	chipsSide: { maxWidth: "50%", justifyContent: "flex-end", marginTop: 0 },
+	coverWide: { marginTop: Spacing.md, marginHorizontal: Spacing.lg, borderRadius: BorderRadius.lg },
+	infoWide: { marginTop: 0, paddingTop: Spacing.md, paddingBottom: Spacing.sm },
 });

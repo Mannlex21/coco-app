@@ -17,11 +17,14 @@ interface Props {
 	onAdd?: (p: CatalogProduct) => void;
 	onStepUp?: (p: CatalogProduct) => void;
 	onStepDown?: (p: CatalogProduct) => void;
+	/** Columnas de la cuadrícula cuando no ocupa toda la pantalla. */
+	columns?: number;
 }
 
 /** Productos de una sección en cuadrícula, carrusel (una fila que se desliza) o lista en columnas (tablet). */
-export const ProductGroup = ({ group, blockReason, inCart, onOpen, onAdd, onStepUp, onStepDown }: Props) => {
-	const columns = useGridColumns(2);
+export const ProductGroup = ({ group, blockReason, inCart, onOpen, onAdd, onStepUp, onStepDown, columns: fixed }: Props) => {
+	const auto = useGridColumns(2);
+	const columns = fixed ?? auto;
 	const tile = (p: CatalogProduct) => (
 		<ProductTile
 			big={group.layout === "big"}

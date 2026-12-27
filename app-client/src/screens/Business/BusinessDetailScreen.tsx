@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
 	PINNED_ROW_HEIGHT,
 	STICKY_BAR_HEIGHT,
+	SectionTabs,
 	StorefrontStickyBar,
 	TABS_ROW_HEIGHT,
 } from "@coco/shared/storefront/StorefrontStickyBar";
@@ -19,6 +20,7 @@ import {
 	SectionList,
 	StyleSheet,
 	TouchableOpacity,
+	useWindowDimensions,
 	View,
 } from "react-native";
 import Reanimated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -37,7 +39,9 @@ import {
 import type { Business } from "@coco/shared/core/entities";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
+import { OrderPanel, PANEL_WIDTH } from "@/components/OrderPanel";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { CartBar } from "@/components/CartBar";
@@ -215,6 +219,12 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	const kind = mixed && !searching ? tab : undefined;
 	const isTablet = useIsTablet();
 	const listColumns = isTablet ? 2 : 1;
+	// Pantalla ancha: el pedido va en un panel a la derecha de los productos, y la cuadrícula cuenta sin él.
+	const wide = useIsWide();
+	const { width } = useWindowDimensions();
+	const panel = wide && !searching;
+	const gridColumns = panel ? Math.floor((Math.min(width, PAGE.grid) - PANEL_WIDTH - Spacing.lg) / 170) : undefined;
+	const beside = panel && styles.beside;
 	const data = useMemo(() => buildStorefrontData(sections, query, kind, listColumns), [sections, query, kind, listColumns]);
 	const small = useMemo(
 		() => isSmallStore(sections.map((s) => ({ ...s, products: s.products.filter((p) => !kind || p.kind === kind) }))),
@@ -223,6 +233,11 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	const dataRef = useRef(data);
 	dataRef.current = data;
 	const barTotal = barInset + STICKY_BAR_HEIGHT + (mixed ? PINNED_ROW_HEIGHT : 0);
+	// El panel acompaña a la lista y se detiene bajo la barra fija, como el selector.
+	const panelStyle = useAnimatedStyle(() => ({
+		opacity: listTop.value > 0 ? 1 : 0,
+		transform: [{ translateY: Math.max(barTotal, listTop.value - scrollY.value) }],
+	}));
 
 	// Con el selector ya fijo, la otra lista empieza desde arriba sin soltarlo.
 	const selectKind = (next: "product" | "service") => {
@@ -311,8 +326,9 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	const header = (
 		<StorefrontHeader
 			business={business}
-			topInset={insets.top}
+			topInset={wide ? 0 : insets.top}
 			onTitleY={onTitleY}
+			layout={wide ? "wide" : isTablet ? "tablet" : undefined}
 			left={<StorefrontRoundButton icon="arrow-back" label="Volver" onPress={() => navigation.goBack()} />}
 			right={
 				<>
@@ -336,6 +352,7 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 				{ backgroundColor: colors.backgroundLight },
 			]}
 		>
+			<PageColumn max={PAGE.grid}>
 			{searching && (
 				<View
 					style={[
@@ -408,6 +425,11 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 							}}
 						>
 							{header}
+							{isTablet && !small && data.length > 1 && (
+								<View style={[styles.inlineTabs, { borderColor: colors.borderLight }]}>
+									<SectionTabs titles={data.map((s) => s.title)} activeIndex={activeIndex} onSelect={selectSection} />
+								</View>
+							)}
 							{/* Guarda el sitio del selector, que se dibuja encima de la lista. */}
 							{mixed && (
 								<View
@@ -443,6 +465,7 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 								color: colors.textPrimaryLight,
 								backgroundColor: colors.backgroundLight,
 							},
+							beside,
 						]}
 					>
 						{section.title}
@@ -451,27 +474,32 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 				renderItem={({ item }) => {
 					if (isGroup(item)) {
 						return (
-							<ProductGroup
-								group={item}
-								blockReason={blockReason}
-								inCart={inCart}
-								onOpen={openProduct}
-								onAdd={quickAdd}
-								onStepUp={stepUp}
-								onStepDown={stepDown}
-							/>
+							<View style={beside}>
+								<ProductGroup
+									group={item}
+									columns={gridColumns}
+									blockReason={blockReason}
+									inCart={inCart}
+									onOpen={openProduct}
+									onAdd={quickAdd}
+									onStepUp={stepUp}
+									onStepDown={stepDown}
+								/>
+							</View>
 						);
 					}
 					return (
-						<ProductRow
-							product={item}
-							blocked={blockReason(item)}
-							quantity={inCart[item.id] ?? 0}
-							onOpen={() => openProduct(item)}
-							onAdd={() => quickAdd(item)}
-							onStepUp={() => stepUp(item)}
-							onStepDown={() => stepDown(item)}
-						/>
+						<View style={beside}>
+							<ProductRow
+								product={item}
+								blocked={blockReason(item)}
+								quantity={inCart[item.id] ?? 0}
+								onOpen={() => openProduct(item)}
+								onAdd={() => quickAdd(item)}
+								onStepUp={() => stepUp(item)}
+								onStepDown={() => stepDown(item)}
+							/>
+						</View>
 					);
 				}}
 				ListEmptyComponent={
@@ -501,7 +529,13 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 					{kindChoice}
 				</Reanimated.View>
 			)}
-			<CartBar />
+			{panel && (
+				<Reanimated.View style={[styles.panel, panelStyle]}>
+					<OrderPanel businessId={business.id} minOrder={business.minOrder} />
+				</Reanimated.View>
+			)}
+			</PageColumn>
+			{!wide && <CartBar />}
 		</View>
 	);
 };
@@ -520,6 +554,9 @@ const styles = StyleSheet.create({
 	kindSpace: { height: PINNED_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
 	// Por debajo de la barra fija (zIndex 10), que le deja el hueco.
 	kindRow: { position: "absolute", top: 0, left: 0, right: 0, height: PINNED_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm, zIndex: 9 },
+	inlineTabs: { marginHorizontal: Spacing.lg - Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+	beside: { paddingRight: PANEL_WIDTH },
+	panel: { position: "absolute", top: 0, right: Spacing.lg, width: PANEL_WIDTH - Spacing.lg, paddingTop: Spacing.md, zIndex: 8 },
 	// En tablet va centrado, largo pero sin estirarse de lado a lado.
 	kindTablet: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 	sectionTitle: {

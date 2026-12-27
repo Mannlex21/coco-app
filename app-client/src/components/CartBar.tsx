@@ -21,7 +21,7 @@ import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButto
 interface Props {
 	/**
 	 * bar: pie de una pantalla (cantidad y total arriba del botón). floating: píldora sobre la barra de pestañas.
-	 * header: botón en el encabezado (tablet y computadora).
+	 * header: botón en el encabezado (tablet y computadora). panel: como `bar`, dentro de una tarjeta.
 	 */
 	variant?: Variant;
 	/** Solo floating: separación entre la píldora y la barra de pestañas. */
@@ -29,7 +29,7 @@ interface Props {
 }
 
 type Kind = "product" | "service";
-type Variant = "bar" | "floating" | "header";
+type Variant = "bar" | "floating" | "header" | "panel";
 
 /**
  * Accesos al carrito de productos y a los servicios por agendar; solo aparecen los que tienen algo. Con los dos, van
@@ -52,6 +52,7 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 	);
 
 	if (variant === "header") return <View style={styles.header}>{buttons}</View>;
+	if (variant === "panel") return <View style={styles.panel}>{buttons}</View>;
 	if (variant === "floating") {
 		return (
 			<View style={[styles.floatingWrap, { bottom: TAB_BAR_CONTENT_HEIGHT + tabBarBottom + gap }]} pointerEvents="box-none">
@@ -76,7 +77,7 @@ const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 	const total = list.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 	const label = kind === "service" ? "Agendar" : "Ver carrito";
 	const open = () => navigation.navigate("Cart", { kind });
-	if (variant === "bar") {
+	if (variant === "bar" || variant === "panel") {
 		return (
 			<View style={styles.column}>
 				<View style={styles.totalRow}>
@@ -128,6 +129,7 @@ const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 
 const styles = StyleSheet.create({
 	header: { flexDirection: "row", gap: Spacing.sm },
+	panel: { flexDirection: "row", gap: Spacing.sm },
 	headerButton: { width: 44, height: 44, borderRadius: BorderRadius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.sm },
 	headerButtonRoomy: { width: "auto", paddingHorizontal: Spacing.md },
 	headerText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
