@@ -7,8 +7,8 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
-/** Anchos máximos del contenido: lista o formulario, dos columnas, y catálogo. */
-export const PAGE = { narrow: 720, split: 1080, full: 1440 } as const;
+/** Anchos máximos del contenido: lista o formulario, dos columnas, rejilla de tarjetas y catálogo. */
+export const PAGE = { narrow: 720, split: 1080, grid: 1200, full: 1440 } as const;
 
 /** Columna centrada. En teléfono devuelve los hijos tal cual. */
 export const PageColumn = ({ children, max = PAGE.narrow }: { children: React.ReactNode; max?: number }) => {
