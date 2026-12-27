@@ -7,6 +7,8 @@ import {
 	StackNavigationOptions,
 } from "@react-navigation/stack";
 import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { TopNavLayout } from "@/components/TopNav";
 import { ConnectivityBanner } from "@coco/shared/components/ConnectivityBanner";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
@@ -90,12 +92,14 @@ const TabNavigator = () => {
 	usePushNotifications((data) => openFromPush(navigation, data, {}));
 	const activeOrders = useOrderStore((s) => s.orders.filter(isActiveOrder).length);
 	const { colors } = useTheme();
+	const wide = useIsWide();
 
 	return (
 		<>
 		<ConnectivityBanner message="Sin conexión: lo que ves puede no estar actualizado." />
 		<Tab.Navigator
-			tabBar={(props) => (
+			// En pantalla ancha las pestañas van arriba (TopNav).
+			tabBar={(props) => wide ? null : (
 				<FloatingTabBar
 					{...props}
 					accent={colors.clientBg}
@@ -139,6 +143,7 @@ export const MainNavigator = () => {
 
 	return (
 		<RootStack.Navigator
+			layout={(props) => <TopNavLayout {...props} />}
 			screenOptions={{
 				headerShown: false,
 				cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],

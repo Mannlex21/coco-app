@@ -44,10 +44,11 @@ export const KeyboardRoot = ({ children }: { children: ReactNode }) => {
 
 	const reveal = useCallback(() => {
 		const shown = keyboard.current;
-		if (handledScreens > 0) return;
+		// Sin teclado en pantalla no hay nada que subir. En web nunca lo hay, y ahí `currentlyFocusedInput` no existe.
+		if (!shown || handledScreens > 0) return;
 		const input = TextInput.State.currentlyFocusedInput();
 		const content = inner.current;
-		if (!shown || !input || !content) return;
+		if (!input || !content) return;
 		// El campo se mide dentro del contenido (no cambia al subirlo) y la pantalla de partida con `outer` (tampoco se mueve).
 		input.measureLayout(
 			content,

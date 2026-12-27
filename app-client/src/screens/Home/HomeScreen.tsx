@@ -2,11 +2,15 @@ import { Chip } from "@coco/shared/components/Chip";
 import { plain } from "@coco/shared/utils/text";
 import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { useBusinessCardView } from "@coco/shared/hooks/useBusinessCardView";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
-import { BusinessCard } from "@coco/shared/storefront/BusinessCard";
+import { CONTENT_MAX_WIDTH, useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { CocoWordmark } from "@coco/shared/components/CocoWordmark";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
+import { countOf } from "@coco/shared/utils/plural";
+import { useHomeSearch } from "@/hooks/useHomeSearch";
+import { BUSINESS_CARD_VIEWS, BusinessCard } from "@coco/shared/storefront/BusinessCard";
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
 	ActivityIndicator,
 	FlatList,
@@ -21,6 +25,7 @@ import {
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import type { Business } from "@coco/shared/core/entities";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
@@ -70,6 +75,12 @@ const matchesFilter = (b: Business, f: FilterId, liked: Set<string>) => {
 	}
 };
 
+const SIDEBAR_WIDTH = 228;
+/** Categorías visibles en la columna antes de «Ver todas». */
+const SIDEBAR_CATEGORIES = 12;
+/** Ancho mínimo de una tarjeta grande en la cuadrícula. */
+const MIN_CARD_WIDTH = 240;
+
 /** Tarjeta de Inicio: la compartida más el «Me gusta» del cliente. */
 const HomeCard = (props: Omit<React.ComponentProps<typeof BusinessCard>, "liked" | "onToggleLike">) => {
 	const { liked, toggle } = useFavorite(props.business.id);
@@ -79,6 +90,7 @@ const HomeCard = (props: Omit<React.ComponentProps<typeof BusinessCard>, "liked"
 export const HomeScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const insets = useSafeAreaInsets();
 	const navigation = useNavigation<any>();
 	const user = useAppStore((s) => s.user);
 	const address = useAddressStore(selectCurrentAddress);
@@ -93,7 +105,9 @@ export const HomeScreen = () => {
 
 	const [category, setCategory] = useState<string | null>(null);
 	const [filters, setFilters] = useState<FilterId[]>([]);
-	const [search, setSearch] = useState("");
+	const { search, setSearch } = useHomeSearch();
+	useEffect(() => () => setSearch(""), [setSearch]);
+	const [allCategories, setAllCategories] = useState(false);
 	const [addressOpen, setAddressOpen] = useState(false);
 	const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -121,10 +135,69 @@ export const HomeScreen = () => {
 
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
+	const [view, setView] = useBusinessCardView();
+	const isTablet = useIsTablet();
+	const wide = useIsWide();
+	const { width } = useWindowDimensions();
+	// En pantalla ancha el contenido queda centrado, alineado con la barra de arriba.
+	const edge = wide ? Math.max(0, (width - CONTENT_MAX_WIDTH) / 2) + Spacing.lg : Spacing.lg;
+	const listWidth = width - edge * 2 - (wide ? SIDEBAR_WIDTH + Spacing.lg : 0);
+	// Columnas según la vista; en tablet y computadora caben más cuanto más ancha es la pantalla.
+	const columns = !isTablet
+		? 1
+		: view === "list" ? 2
+			: Math.max(2, Math.min(4, Math.floor((listWidth + Spacing.md) / (MIN_CARD_WIDTH + Spacing.md))));
+	// Ancho fijo por celda: así la última fila incompleta no se estira.
+	const cellWidth = (listWidth - Spacing.md * (columns - 1)) / columns;
+
+	const searchBox = (
+		<SearchInput value={search} onChangeText={setSearch} onClear={() => setSearch("")} colors={colors} placeholder="Buscar negocios, productos o servicios" />
+	);
+	const categoryChips = (
+		<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={styles.row}>
+			{[null, ...categories].map((id) => (
+				<Chip
+					key={id ?? "all"}
+					label={id ? categoryLabel(id) : "Todos"}
+					active={id === category}
+					activeColor={colors.textPrimaryLight}
+					onPress={() => setCategory(id)}
+				/>
+			))}
+		</ScrollView>
+	);
+	// Tablet y computadora: los filtros van a la vista, no en una hoja.
+	const filterChips = FILTERS.map((f) => (
+		<Chip key={f.id} label={f.label} active={filters.includes(f.id)} activeColor={colors.textPrimaryLight} onPress={() => toggleFilter(f.id)} />
+	));
+	const viewToggle = (
+		<View style={styles.viewToggle}>
+			<SegmentedChoice value={view} options={BUSINESS_CARD_VIEWS} onChange={setView} />
+		</View>
+	);
+
 	// Fijo bajo la dirección: solo la lista de negocios se desplaza.
-	const header = (
+	const header = wide ? (
+		<View style={[styles.fixed, styles.wideFixed, { paddingRight: edge }]}>
+			<View style={styles.titleRow}>
+				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Negocios cerca de ti</Text>
+				{!loading && <Text style={[styles.titleCount, { color: colors.textSecondaryLight }]}>{countOf(visible.length, "disponible")}</Text>}
+				{viewToggle}
+			</View>
+			<View style={styles.wrapRow}>{filterChips}</View>
+		</View>
+	) : isTablet ? (
 		<View style={styles.fixed}>
-			<SearchInput value={search} onChangeText={setSearch} onClear={() => setSearch("")} colors={colors} placeholder="Buscar negocios, productos o servicios" />
+			{searchBox}
+			{categoryChips}
+			<View style={styles.wrapRow}>
+				{filterChips}
+				{viewToggle}
+			</View>
+		</View>
+	) : (
+		<View style={styles.fixed}>
+			{searchBox}
 			<View style={styles.rowWithFilter}>
 				<TouchableOpacity onPress={() => setFiltersOpen(true)} hitSlop={8} style={styles.filterBtn} accessibilityLabel="Filtros">
 					<Ionicons name="options-outline" size={22} color={colors.textPrimaryLight} />
@@ -134,34 +207,10 @@ export const HomeScreen = () => {
 						</View>
 					)}
 				</TouchableOpacity>
-				<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.row}>
-					{[null, ...categories].map((id) => {
-						const active = id === category;
-						return (
-							<Chip
-								key={id ?? "all"}
-								label={id ? categoryLabel(id) : "Todos"}
-								active={active}
-								activeColor={colors.textPrimaryLight}
-								onPress={() => setCategory(id)}
-							/>
-						);
-					})}
-				</ScrollView>
+				{categoryChips}
 			</View>
 		</View>
 	);
-
-	const [view, setView] = useBusinessCardView();
-	const isTablet = useIsTablet();
-	const { width } = useWindowDimensions();
-	// Columnas según la vista; en tablet caben más cuanto más ancha es la pantalla.
-	const columns = !isTablet
-		? 1
-		: view === "list" ? 2
-			: Math.max(2, Math.min(4, Math.floor(width / 320)));
-	// Ancho fijo por celda: así la última fila incompleta no se estira.
-	const cellWidth = (width - Spacing.lg * 2 - Spacing.md * (columns - 1)) / columns;
 
 	const renderItem = ({ item }: { item: Business }) => (
 		<View style={columns > 1 ? { width: cellWidth } : undefined}>
@@ -182,14 +231,51 @@ export const HomeScreen = () => {
 			onStartShouldSetResponder={() => true}
 			onResponderRelease={Keyboard.dismiss}
 		>
-			<TabHeader
-				label={firstName ? `¡Hola, ${firstName}!` : "¡Hola!"}
-				title={address ? address.name : "Agregar dirección"}
-				// Sin dirección guardada no hay nada que elegir: va directo al formulario.
-				onTitlePress={() => (address ? setAddressOpen(true) : navigation.navigate("AddressForm", {}))}
-				right={<NotificationBell />}
-			/>
+			{/* En pantalla ancha saludo, dirección, campana y carrito están en la barra de arriba (TopNav). */}
+			{!wide && (
+				<TabHeader
+					left={isTablet ? <CocoWordmark width={110} color={colors.clientBg} /> : undefined}
+					label={`${firstName ? `¡Hola, ${firstName}!` : "¡Hola!"}${isTablet ? " · Entregar en" : ""}`}
+					title={address ? address.name : "Agregar dirección"}
+					// Sin dirección guardada no hay nada que elegir: va directo al formulario.
+					onTitlePress={() => (address ? setAddressOpen(true) : navigation.navigate("AddressForm", {}))}
+					right={
+						<>
+							<NotificationBell />
+							{isTablet && <CartBar variant="header" />}
+						</>
+					}
+				/>
+			)}
 
+			<View style={wide ? styles.wideBody : styles.container}>
+			{wide && (
+				<ScrollView style={[styles.sidebar, { marginLeft: edge }]} contentContainerStyle={[styles.sidebarContent, { paddingBottom: Spacing.lg + insets.bottom }]} showsVerticalScrollIndicator={false}>
+					<Text style={[styles.sidebarTitle, { color: colors.textSecondaryLight }]}>Categorías</Text>
+					{[null, ...(allCategories ? categories : categories.slice(0, SIDEBAR_CATEGORIES))].map((id) => {
+						const active = id === category;
+						return (
+							<TouchableOpacity
+								key={id ?? "all"}
+								onPress={() => setCategory(id)}
+								style={[styles.sidebarItem, active && { backgroundColor: colors.textPrimaryLight }]}
+								accessibilityRole="button"
+								accessibilityState={{ selected: active }}
+							>
+								<Text style={[styles.sidebarText, { color: active ? colors.backgroundLight : colors.textPrimaryLight }]}>
+									{id ? categoryLabel(id) : "Todos"}
+								</Text>
+							</TouchableOpacity>
+						);
+					})}
+					{categories.length > SIDEBAR_CATEGORIES && (
+						<TouchableOpacity onPress={() => setAllCategories((v) => !v)} style={styles.sidebarItem} accessibilityRole="button">
+							<Text style={[styles.sidebarText, { color: colors.textSecondaryLight }]}>{allCategories ? "Ver menos" : "Ver todas"}</Text>
+						</TouchableOpacity>
+					)}
+				</ScrollView>
+			)}
+			<View style={styles.container}>
 			{header}
 
 			<FlatList
@@ -199,7 +285,7 @@ export const HomeScreen = () => {
 				data={visible}
 				keyExtractor={(b) => b.id}
 				renderItem={renderItem}
-				contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
+				contentContainerStyle={[styles.list, { paddingBottom: wide ? Spacing.xl + insets.bottom : tabClearance }, wide && { paddingRight: edge }]}
 				keyboardShouldPersistTaps="handled"
 				keyboardDismissMode="on-drag"
 				refreshControl={
@@ -224,6 +310,8 @@ export const HomeScreen = () => {
 					)
 				}
 			/>
+			</View>
+			</View>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
 			<FilterSheet
 				visible={filtersOpen}
@@ -235,14 +323,26 @@ export const HomeScreen = () => {
 				view={view}
 				onViewChange={setView}
 			/>
-			{/* Carrito flotante: solo en Inicio y Pedidos. */}
-			<CartBar variant="floating" />
+			{/* Carrito flotante: solo en Inicio y Pedidos. En tablet y computadora va en el encabezado. */}
+			{!isTablet && <CartBar variant="floating" />}
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
 	searching: { paddingVertical: Spacing.lg },
+	wideBody: { flex: 1, flexDirection: "row" },
+	sidebar: { width: SIDEBAR_WIDTH, flexGrow: 0 },
+	sidebarContent: { paddingVertical: Spacing.lg, gap: 2 },
+	sidebarTitle: { fontSize: FontSize.xs, paddingHorizontal: 12, paddingBottom: Spacing.sm },
+	sidebarItem: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: BorderRadius.md },
+	sidebarText: { fontSize: FontSize.sm, fontWeight: FontWeight.medium },
+	wideFixed: { paddingTop: Spacing.lg, gap: 12 },
+	titleRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+	titleCount: { fontSize: FontSize.sm },
+	wrapRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm },
+	viewToggle: { width: 220, marginLeft: "auto" },
 	columnRow: { gap: Spacing.md },
 	container: { flex: 1 },
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },

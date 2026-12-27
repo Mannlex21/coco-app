@@ -2,7 +2,10 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	View,
+	useWindowDimensions,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { ROOMY_WIDTH, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { FIT_LINE, Text } from "@coco/shared/components/Typography";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useNavigation } from "@react-navigation/native";
@@ -16,13 +19,17 @@ import { TAB_BAR_CONTENT_HEIGHT, useTabBarBottom } from "@coco/shared/components
 import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 
 interface Props {
-	/** bar: pie de una pantalla (cantidad y total arriba del botón). floating: píldora sobre la barra de pestañas. */
-	variant?: "bar" | "floating";
+	/**
+	 * bar: pie de una pantalla (cantidad y total arriba del botón). floating: píldora sobre la barra de pestañas.
+	 * header: botón en el encabezado (tablet y computadora).
+	 */
+	variant?: Variant;
 	/** Solo floating: separación entre la píldora y la barra de pestañas. */
 	gap?: number;
 }
 
 type Kind = "product" | "service";
+type Variant = "bar" | "floating" | "header";
 
 /**
  * Accesos al carrito de productos y a los servicios por agendar; solo aparecen los que tienen algo. Con los dos, van
@@ -32,9 +39,11 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const tabBarBottom = useTabBarBottom();
+	const wide = useIsWide();
 	const hasProducts = useAppStore((s) => s.cart.length > 0);
 	const hasServices = useAppStore((s) => s.serviceCart.length > 0);
-	if (!hasProducts && !hasServices) return null;
+	// En pantalla ancha el carrito ya está en la barra de arriba.
+	if ((!hasProducts && !hasServices) || (wide && variant === "floating")) return null;
 	const buttons = (
 		<>
 			{hasProducts && <Button kind="product" variant={variant} />}
@@ -42,6 +51,7 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 		</>
 	);
 
+	if (variant === "header") return <View style={styles.header}>{buttons}</View>;
 	if (variant === "floating") {
 		return (
 			<View style={[styles.floatingWrap, { bottom: TAB_BAR_CONTENT_HEIGHT + tabBarBottom + gap }]} pointerEvents="box-none">
@@ -56,9 +66,11 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 	);
 };
 
-const Button = ({ kind, variant }: { kind: Kind; variant: "bar" | "floating" }) => {
+const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
+	// Solo en monitores cabe el texto junto al icono.
+	const roomy = useWindowDimensions().width >= ROOMY_WIDTH;
 	const list = useAppStore((s) => (kind === "service" ? s.serviceCart : s.cart));
 	const count = list.reduce((n, i) => n + i.quantity, 0);
 	const total = list.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
@@ -73,6 +85,28 @@ const Button = ({ kind, variant }: { kind: Kind; variant: "bar" | "floating" }) 
 				</View>
 				<PrimaryButton title={label} onPress={open} />
 			</View>
+		);
+	}
+	if (variant === "header") {
+		return (
+			<TouchableOpacity
+				style={[styles.headerButton, roomy && styles.headerButtonRoomy, { backgroundColor: colors.clientBg }]}
+				onPress={open}
+				activeOpacity={0.85}
+				accessibilityRole="button"
+				accessibilityLabel={`${label}, ${countOf(count, "artículo")}, ${formatMoney(total)}`}
+			>
+				<Ionicons name={kind === "service" ? "calendar-outline" : "cart-outline"} size={22} color={colors.textOnPrimary} />
+				{roomy ? (
+					<Text style={[styles.headerText, { color: colors.textOnPrimary }]}>
+						{kind === "service" ? "Agendar" : "Carrito"} · {formatMoney(total)}
+					</Text>
+				) : (
+					<View style={[styles.headerCount, { backgroundColor: colors.textOnPrimary, borderColor: colors.clientBg }]}>
+						<Text style={[styles.countText, { color: colors.clientBg }]}>{count > 99 ? "99+" : count}</Text>
+					</View>
+				)}
+			</TouchableOpacity>
 		);
 	}
 	return (
@@ -93,6 +127,11 @@ const Button = ({ kind, variant }: { kind: Kind; variant: "bar" | "floating" }) 
 };
 
 const styles = StyleSheet.create({
+	header: { flexDirection: "row", gap: Spacing.sm },
+	headerButton: { width: 44, height: 44, borderRadius: BorderRadius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.sm },
+	headerButtonRoomy: { width: "auto", paddingHorizontal: Spacing.md },
+	headerText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
+	headerCount: { position: "absolute", top: -6, right: -6, minWidth: 22, height: 22, paddingHorizontal: 4, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 	// En tablet los botones no se estiran de lado a lado.
 	wrap: { flexDirection: "row", gap: Spacing.sm, width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },

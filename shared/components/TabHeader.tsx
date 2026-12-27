@@ -15,6 +15,8 @@ interface Props {
 	loadingTitle?: boolean;
 	/** Si se da, muestra la flecha de regreso a la izquierda de los textos. */
 	onBack?: () => void;
+	/** Antes de los textos (el logo en tablet). */
+	left?: ReactNode;
 	/** Acciones a la derecha (campana de notificaciones, etc.). */
 	right?: ReactNode;
 	/** Si se da, el título es un botón (con flecha), p. ej. para elegir la dirección de entrega. */
@@ -25,7 +27,7 @@ interface Props {
  * Encabezado de las pantallas principales de las 4 apps (referencia: app-business). Siempre el mismo
  * orden y estilo: texto pequeño arriba, texto grande debajo y las acciones a la derecha.
  */
-export const TabHeader = ({ label, title, loadingLabel, loadingTitle, right, onTitlePress, onBack }: Props) => {
+export const TabHeader = ({ label, title, loadingLabel, loadingTitle, right, onTitlePress, onBack, left }: Props) => {
 	const { colors } = useTheme();
 	return (
 		<View style={[styles.header, { backgroundColor: colors.surfaceLight, borderBottomColor: colors.borderLight }]}>
@@ -40,6 +42,7 @@ export const TabHeader = ({ label, title, loadingLabel, loadingTitle, right, onT
 					<Ionicons name="arrow-back" size={24} color={colors.textPrimaryLight} />
 				</TouchableOpacity>
 			)}
+			{!!left && <View style={styles.back}>{left}</View>}
 			<View style={styles.texts}>
 				<View style={styles.labelBox}>
 					{loadingLabel ? (
