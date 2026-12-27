@@ -5,7 +5,6 @@ import { Chip } from "@coco/shared/components/Chip";
 import { SingleSelectField } from "@coco/shared/components/SingleSelectField";
 import { Stepper } from "@coco/shared/components/Stepper";
 import { SelectField } from "@coco/shared/components/SelectField";
-import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
@@ -34,6 +33,8 @@ import { useSupabaseContext } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { Dock, PAGE, PageColumn, Split } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { ColumnBreak, FormColumns } from "@coco/shared/components/FormColumns";
 import { FormSection } from "@coco/shared/components/FormHeadings";
@@ -61,6 +62,7 @@ export const ErrandScreen = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
+	const wide = useIsWide();
 	const { createErrand } = useClientActions();
 	const { vehicleTypes } = useCatalogs();
 	const settings = usePlatformSettings("errand_");
@@ -250,9 +252,61 @@ export const ErrandScreen = () => {
 		}
 	};
 
+	// En pantalla ancha van en el panel de la derecha, con el botón.
+	const charges = (
+		<>
+			<FormSection title="Tarifa para el repartidor">
+				<Stepper
+					value={formatMoney(fee)}
+					onMinus={() => setFeeDelta((d) => Math.max(0, d - FEE_STEP))}
+					onPlus={() => setFeeDelta((d) => d + FEE_STEP)}
+					minusDisabled={feeDelta === 0}
+					minusLabel="Bajar la tarifa"
+					plusLabel="Subir la tarifa"
+					style={styles.feeRow}
+				/>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, textAlign: "center" }}>
+					Mínimo {formatMoney(minFee)}. Una tarifa más alta se toma más rápido; el repartidor puede proponerte otra.
+				</Text>
+			</FormSection>
+
+			<FormSection title="Forma de pago">
+				<PaymentMethod
+					type="errand"
+					hint="Le pagas en efectivo al repartidor."
+					cardHint="Pagas la tarifa cuando un repartidor lo tome; el dinero de las compras va en efectivo."
+					value={paymentMethod}
+					onChange={setMethodChoice}
+				/>
+			</FormSection>
+
+			<FormSection title="Resumen">
+				<View style={styles.sumRow}>
+					<Text style={{ color: colors.textSecondaryLight }}>Tarifa</Text>
+					<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(fee)}</Text>
+				</View>
+				{advance > 0 && (
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.textSecondaryLight }}>Dinero del mandado</Text>
+						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(advance)}</Text>
+					</View>
+				)}
+				<View style={styles.sumRow}>
+					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total</Text>
+					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(fee + advance)}</Text>
+				</View>
+				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+					Si nadie lo toma en {settings.errand_open_minutes ?? 30} min, el mandado se cancela solo.
+				</Text>
+			</FormSection>
+		</>
+	);
+
 	return (
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<PageColumn max={PAGE.split}>
 			<ScreenHeader title="Pedir un mandado" onBack={() => navigation.goBack()} />
+			<Split>
 			<FormScrollView ref={form.scrollRef} contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.md }} keyboardShouldPersistTaps="handled">
 				{/* En tablet ancha: el mandado a la izquierda; el dinero y el resumen a la derecha. */}
 				<FormColumns gap={Spacing.lg}>
@@ -453,7 +507,7 @@ export const ErrandScreen = () => {
 					</FormSection>
 				)}
 
-				<ColumnBreak />
+				{!wide && <ColumnBreak />}
 
 				<FormSection title="Dinero del mandado (opcional)">
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
@@ -488,56 +542,16 @@ export const ErrandScreen = () => {
 						})}
 				</FormSection>
 
-				<FormSection title="Tarifa para el repartidor">
-					<Stepper
-						value={formatMoney(fee)}
-						onMinus={() => setFeeDelta((d) => Math.max(0, d - FEE_STEP))}
-						onPlus={() => setFeeDelta((d) => d + FEE_STEP)}
-						minusDisabled={feeDelta === 0}
-						minusLabel="Bajar la tarifa"
-						plusLabel="Subir la tarifa"
-						style={styles.feeRow}
-					/>
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm, textAlign: "center" }}>
-						Mínimo {formatMoney(minFee)}. Una tarifa más alta se toma más rápido; el repartidor puede proponerte otra.
-					</Text>
-				</FormSection>
-
-				<FormSection title="Forma de pago">
-					<PaymentMethod
-						type="errand"
-						hint="Le pagas en efectivo al repartidor."
-						cardHint="Pagas la tarifa cuando un repartidor lo tome; el dinero de las compras va en efectivo."
-						value={paymentMethod}
-						onChange={setMethodChoice}
-					/>
-				</FormSection>
-
-				<FormSection title="Resumen">
-					<View style={styles.sumRow}>
-						<Text style={{ color: colors.textSecondaryLight }}>Tarifa</Text>
-						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(fee)}</Text>
-					</View>
-					{advance > 0 && (
-						<View style={styles.sumRow}>
-							<Text style={{ color: colors.textSecondaryLight }}>Dinero del mandado</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(advance)}</Text>
-						</View>
-					)}
-					<View style={styles.sumRow}>
-						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total</Text>
-						<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(fee + advance)}</Text>
-					</View>
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						Si nadie lo toma en {settings.errand_open_minutes ?? 30} min, el mandado se cancela solo.
-					</Text>
-				</FormSection>
+				{!wide && charges}
 				</FormColumns>
 			</FormScrollView>
 
-			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+			<Dock notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+				{wide && charges}
 				<PrimaryButton title="Pedir mandado" style={styles.submit} loading={submitting} onPress={submit} />
-			</StickyFooter>
+			</Dock>
+			</Split>
+			</PageColumn>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
 			<PickupSheet
 				visible={editing !== null}
