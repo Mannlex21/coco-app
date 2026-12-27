@@ -225,7 +225,7 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	const wide = useIsWide();
 	const { width } = useWindowDimensions();
 	const panel = wide && !searching;
-	const gridColumns = panel ? Math.floor((Math.min(width, PAGE.grid) - PANEL_WIDTH - Spacing.lg) / 170) : undefined;
+	const gridColumns = panel ? Math.floor((Math.min(width, PAGE.full) - PANEL_WIDTH - Spacing.lg) / 170) : undefined;
 	const beside = panel && styles.beside;
 	const data = useMemo(() => buildStorefrontData(sections, query, kind, listColumns), [sections, query, kind, listColumns]);
 	const small = useMemo(
@@ -354,7 +354,7 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 				{ backgroundColor: colors.backgroundLight },
 			]}
 		>
-			<PageColumn max={PAGE.grid}>
+			<PageColumn max={PAGE.full}>
 			{searching && (
 				<View
 					style={[

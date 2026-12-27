@@ -23,7 +23,7 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 | `narrow` | 720 | listas y formularios de una columna |
 | `split` | 1080 | dos columnas (contenido y resumen, menú y sección) |
 | `grid` | 1200 | rejillas de tarjetas y catálogo |
-| `full` | 1440 | Inicio |
+| `full` | 1440 | Inicio y la página de un negocio (alineadas con la barra de arriba; «Tu pedido» mide 360) |
 
 ## Piezas (usar estas, no dibujar otras)
 

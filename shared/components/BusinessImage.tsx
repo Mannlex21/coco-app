@@ -3,8 +3,9 @@ import { Image, ImageStyle, LayoutChangeEvent, Platform, StyleProp, View, ViewSt
 import { Ionicons } from "@expo/vector-icons";
 
 const COVER_DEFAULT = require("../assets/business-cover-default.png");
-// En web `undefined` no quita el alto original de la imagen: hace falta `auto`.
-const NATURAL_SIZE = { width: undefined, height: Platform.OS === "web" ? ("auto" as const) : undefined };
+// En web `undefined` no quita el ancho ni el alto originales de la imagen: hace falta `auto`.
+const UNSET = Platform.OS === "web" ? ("auto" as const) : undefined;
+const NATURAL_SIZE = { width: UNSET, height: UNSET };
 
 interface Props {
 	/** Imagen del negocio; sin ella (o si no carga) se muestra la imagen por defecto de Coco. */

@@ -6,7 +6,8 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { CartBar } from "@/components/CartBar";
 import { formatMoney } from "@/utils/orderUi";
 
-export const PANEL_WIDTH = 320;
+/** Lo que ocupa a la derecha del menú: la tarjeta (360) y su margen. */
+export const PANEL_WIDTH = 360 + Spacing.lg;
 const NONE: CartItem[] = [];
 
 /** «Tu pedido» junto al menú (pantalla ancha): lo que ya llevas de este negocio y el paso al carrito. */
