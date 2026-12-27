@@ -26,6 +26,10 @@ import { DeleteAccountScreen } from "@coco/shared/screens/DeleteAccountScreen";
 import { CardsScreen } from "@coco/shared/screens/CardsScreen";
 import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen";
 import { LocationOffBanner } from "@/components/LocationOffBanner";
+import { TopNavLayout } from "@/components/TopNav";
+import { ProfileShell } from "@coco/shared/components/profile/ProfileShell";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { useDriverSync } from "@/hooks/useDriverSync";
 import { useLocationTracking } from "@/hooks/useLocationTracking";
 import { TONE_SOUNDS, useOfferSound } from "@/hooks/useOfferSound";
@@ -84,6 +88,20 @@ export const WEB_ROUTES: WebRoutes = {
 	},
 };
 
+// En tablet y computadora las pantallas se centran o llevan el menú del perfil al lado, sin tocarlas.
+const profile = ({ children }: { children: React.ReactNode }) => <ProfileShell menu={<ProfileScreen />}>{children}</ProfileShell>;
+const centered = (max: number) =>
+	function Centered({ children }: { children: React.ReactNode }) {
+		return <PageColumn max={max}>{children}</PageColumn>;
+	};
+const narrow = centered(PAGE.narrow);
+const split = centered(PAGE.split);
+
+const ProfileTab = () => {
+	const wide = useIsWide();
+	return <ProfileShell menu={<ProfileScreen />}>{wide ? <UserSetupScreen embedded /> : <ProfileScreen />}</ProfileShell>;
+};
+
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -95,6 +113,7 @@ const TAB_ICONS: Record<string, [any, any]> = {
 const TabNavigator = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
+	const wide = useIsWide();
 	useDriverSync();
 	const { refreshOrder, acceptOffer, rejectOffer } = useDriverActions();
 	const { showDialog } = useDialog();
@@ -160,7 +179,8 @@ const TabNavigator = () => {
 		<ConnectivityBanner message="Sin conexión: no recibirás pedidos hasta que vuelva el internet." />
 		<OfferAlert navigation={navigation} />
 		<Tab.Navigator
-			tabBar={(props) => (
+			// En pantalla ancha las pestañas van arriba (TopNav).
+			tabBar={(props) => wide ? null : (
 				<FloatingTabBar
 					{...props}
 					accent={colors.driverBg}
@@ -180,7 +200,7 @@ const TabNavigator = () => {
 		>
 			<Tab.Screen name="Inicio" component={DashboardScreen} />
 			<Tab.Screen name="Pedidos" component={OrdersScreen} />
-			<Tab.Screen name="Perfil" component={ProfileScreen} />
+			<Tab.Screen name="Perfil" component={ProfileTab} />
 		</Tab.Navigator>
 		</>
 	);
@@ -196,7 +216,7 @@ export const MainNavigator = () => {
 	const { missing: missingAddress, pending: addressPending } = useAddressGate();
 	if (suspended) return <SuspendedScreen />;
 	if (addressPending) return <AddressGatePending />;
-	if (missingAddress) return <AddressRequiredScreen />;
+	if (missingAddress) return <PageColumn max={PAGE.split}><AddressRequiredScreen /></PageColumn>;
 
 	const getScreenOptions = (
 		defaultTitle: string,
@@ -211,13 +231,18 @@ export const MainNavigator = () => {
 	};
 
 	if (vehiclesLoaded && vehicles.length === 0 && !skippedVehicle) {
-		return <VehicleOnboardingScreen save={saveVehicle} onSkip={() => setSkippedVehicle(true)} />;
+		return (
+			<PageColumn max={PAGE.narrow}>
+				<VehicleOnboardingScreen save={saveVehicle} onSkip={() => setSkippedVehicle(true)} />
+			</PageColumn>
+		);
 	}
 
 	return (
 		<>
 			<LocationOffBanner />
 			<RootStack.Navigator
+				layout={(props) => <TopNavLayout {...props} />}
 				screenOptions={{
 					headerShown: false,
 					cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
@@ -231,59 +256,59 @@ export const MainNavigator = () => {
 				/>
 				<RootStack.Screen name="MyRoute" component={RouteScreen} options={getScreenOptions("Mi ruta")} />
 				<RootStack.Screen
-					name="MyCode"
+					name="MyCode" layout={profile}
 					component={MyCodeScreen}
 					options={getScreenOptions("Mi código")}
 				/>
 				<RootStack.Screen
-					name="Businesses"
+					name="Businesses" layout={profile}
 					component={BusinessesScreen}
 					options={getScreenOptions("Mis negocios")}
 				/>
 				<RootStack.Screen
-					name="Vehicles"
+					name="Vehicles" layout={profile}
 					component={VehiclesScreen}
 					options={getScreenOptions("Mis vehículos")}
 				/>
-				<RootStack.Screen name="Billing" component={BillingScreen} options={getScreenOptions("Mis cobros")} />
-				<RootStack.Screen name="Tone" options={getScreenOptions("Tono de avisos")}>
+				<RootStack.Screen name="Billing" layout={profile} component={BillingScreen} options={getScreenOptions("Mis cobros")} />
+				<RootStack.Screen name="Tone" layout={profile} options={getScreenOptions("Tono de avisos")}>
 					{(props) => <ToneScreen {...props} role="driver" sounds={TONE_SOUNDS} />}
 				</RootStack.Screen>
 				<RootStack.Screen
-					name="Coverage"
+					name="Coverage" layout={profile}
 					component={CoverageScreen}
 					options={getScreenOptions("Zonas donde trabajas")}
 				/>
 				<RootStack.Screen
-					name="UserSetup"
+					name="UserSetup" layout={profile}
 					component={UserSetupScreen}
 					options={getScreenOptions("Editar Perfil", "modal")}
 				/>
 				<RootStack.Screen
-					name="Legal"
+					name="Legal" layout={profile}
 					component={LegalScreen}
 					options={getScreenOptions("Legal")}
 				/>
-				<RootStack.Screen name="Reviews" component={ReviewsScreen} options={getScreenOptions("Calificaciones")} />
-				<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+				<RootStack.Screen name="Reviews" layout={narrow} component={ReviewsScreen} options={getScreenOptions("Calificaciones")} />
+				<RootStack.Screen name="Inbox" layout={narrow} component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 				<RootStack.Screen
-					name="NotificationPrefs"
+					name="NotificationPrefs" layout={profile}
 					component={NotificationsScreen}
 					options={getScreenOptions("Notificaciones")}
 				/>
 				<RootStack.Screen
-					name="DeleteAccount"
+					name="DeleteAccount" layout={profile}
 					component={DeleteAccountScreen}
 					options={getScreenOptions("Eliminar cuenta")}
 				/>
 				<RootStack.Screen
-					name="ChangePassword"
+					name="ChangePassword" layout={profile}
 					component={ChangePasswordScreen}
 					options={getScreenOptions("Cambiar contraseña")}
 				/>
-				<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Tarjetas y cuenta bancaria")} />
-				<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
-				<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
+				<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={getScreenOptions("Tarjetas y cuenta bancaria")} />
+				<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+				<RootStack.Screen name="AddressForm" layout={split} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			</RootStack.Navigator>
 		</>
 	);

@@ -18,7 +18,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import {
@@ -50,6 +50,7 @@ import { DriverCashDue } from "@/components/DriverCashDue";
 import { formatMoney } from "@/utils/orderUi";
 import { countOf } from "@coco/shared/utils/plural";
 import { splitColumns } from "@coco/shared/utils/splitColumns";
+import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
 
 const PERIODS: { id: StatsPeriod; label: string }[] = [
 	{ id: "today", label: "Hoy" },
@@ -61,6 +62,7 @@ export const DashboardScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
 	const isTablet = useIsTablet();
+	const wide = useIsWide();
 	const navigation = useNavigation<any>();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
@@ -388,7 +390,7 @@ export const DashboardScreen = () => {
 			)}
 		</View>,
 	].filter(Boolean);
-	const columns = isTablet ? 2 : 1;
+	const columns = wide ? 3 : isTablet ? 2 : 1;
 	// Peso aproximado de cada tarjeta (1 ≈ 100 px de alto); el efectivo a veces no se muestra y la entrega en curso crece con los pedidos.
 	const parts = splitColumns(cards as ReactElement[], { status: 1.5, cash: 0.7, active: 1 + 1.4 * activeOrders.length, stats: 3, goal: 1.8 }, columns);
 
@@ -503,46 +505,53 @@ export const DashboardScreen = () => {
 		<View
 			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
 		>
-			<TabHeader
-				label={`¡Hola, ${user?.name?.split(" ")[0] ?? "repartidor"}!`}
-				title="Coco Repartidor"
-				right={<NotificationBell />}
-			/>
-			<ScrollView
-				contentContainerStyle={[
-					styles.content,
-					{ paddingTop: Spacing.md, paddingBottom: tabClearance },
-				]}
-				refreshControl={
-					<RefreshControl
-						refreshing={refreshing}
-						onRefresh={onRefresh}
-						colors={[colors.driverBg]}
-					/>
-				}
-			>
-				{columns === 1 ? (
-					// Celular: En línea, efectivo por entregar, calificación y luego lo demás.
-					<>
-						{cards.slice(0, 2)}
-						{ratingCard}
-						{banners}
-						{cards.slice(2)}
-					</>
+			<PageColumn max={PAGE.grid}>
+				{/* En pantalla ancha saludo y campana están en la barra de arriba (TopNav). */}
+				{wide ? (
+					<PageTitle title="Inicio" />
 				) : (
-					<>
-						{ratingCard}
-						{banners}
-						<View style={styles.columns}>
-							{parts.map((part, c) => (
-								<View key={c} style={styles.column}>
-									{part}
-								</View>
-							))}
-						</View>
-					</>
+					<TabHeader
+						label={`¡Hola, ${user?.name?.split(" ")[0] ?? "repartidor"}!`}
+						title="Coco Repartidor"
+						right={<NotificationBell />}
+					/>
 				)}
-			</ScrollView>
+				<ScrollView
+					contentContainerStyle={[
+						styles.content,
+						{ paddingTop: Spacing.md, paddingBottom: tabClearance },
+					]}
+					refreshControl={
+						<RefreshControl
+							refreshing={refreshing}
+							onRefresh={onRefresh}
+							colors={[colors.driverBg]}
+						/>
+					}
+				>
+					{columns === 1 ? (
+						// Celular: En línea, efectivo por entregar, calificación y luego lo demás.
+						<>
+							{cards.slice(0, 2)}
+							{ratingCard}
+							{banners}
+							{cards.slice(2)}
+						</>
+					) : (
+						<>
+							{ratingCard}
+							{banners}
+							<View style={styles.columns}>
+								{parts.map((part, c) => (
+									<View key={c} style={styles.column}>
+										{part}
+									</View>
+								))}
+							</View>
+						</>
+					)}
+				</ScrollView>
+			</PageColumn>
 		</View>
 	);
 };
