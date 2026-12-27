@@ -32,6 +32,8 @@ import {
 } from "@/hooks/useDriverStore";
 import { OrderCard } from "@/components/OrderCard";
 import { DriverCashDue } from "@/components/DriverCashDue";
+import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 
 type OrdersTab = "offers" | "active" | "history";
 
@@ -71,6 +73,7 @@ export const OrdersScreen = () => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const wide = useIsWide();
 	const supabase = useSupabaseContext();
 	const user = useAppStore((state) => state.user);
 	const orders = useDriverStore((state) => state.orders);
@@ -124,107 +127,117 @@ export const OrdersScreen = () => {
 		<View
 			style={[styles.container, { backgroundColor: colors.backgroundLight }]}
 		>
-			<TabHeader label="Pedidos" title="Coco Repartidor" right={<NotificationBell />} />
+			<PageColumn max={PAGE.grid}>
+				{/* En pantalla ancha saludo y campana están en la barra de arriba (TopNav). */}
+				{wide ? <PageTitle title="Pedidos" /> : <TabHeader label="Pedidos" title="Coco Repartidor" right={<NotificationBell />} />}
 
-			<View
-				style={[styles.tabs, { borderBottomColor: colors.borderLight }]}
-			>
-				{TABS.map((tab) => {
-					const selected = activeTab === tab.id;
-					const count = byTab[tab.id].length;
-					const showCount = tab.id !== "history" && count > 0;
-					return (
-						<TouchableOpacity
-							key={tab.id}
-							style={[
-								styles.tabButton,
-								{
-									borderBottomColor: selected
-										? colors.textPrimaryLight
-										: colors.backgroundLight,
-								},
-							]}
-							onPress={() => setActiveTab(tab.id)}
-							activeOpacity={0.8}
-						>
-							<Text
-								numberOfLines={1}
-								style={{
-									fontSize: FontSize.sm,
-									color: selected
-										? colors.textPrimaryLight
-										: colors.textSecondaryLight,
-									fontWeight: selected
-										? FontWeight.bold
-										: FontWeight.medium,
-								}}
+				<View
+					style={[styles.tabs, { borderBottomColor: colors.borderLight }]}
+				>
+					{TABS.map((tab) => {
+						const selected = activeTab === tab.id;
+						const count = byTab[tab.id].length;
+						const showCount = tab.id !== "history" && count > 0;
+						return (
+							<TouchableOpacity
+								key={tab.id}
+								style={[
+									styles.tabButton,
+									{
+										borderBottomColor: selected
+											? colors.textPrimaryLight
+											: colors.backgroundLight,
+									},
+								]}
+								onPress={() => setActiveTab(tab.id)}
+								activeOpacity={0.8}
 							>
-								{tab.title}
-							</Text>
-							{showCount && (
-								<View
-									style={[
-										styles.countBubble,
-										{
-											backgroundColor:
-												tab.id === "offers"
-													? colors.warning
-													: colors.driverBg,
-										},
-									]}
+								<Text
+									numberOfLines={1}
+									style={{
+										fontSize: FontSize.sm,
+										color: selected
+											? colors.textPrimaryLight
+											: colors.textSecondaryLight,
+										fontWeight: selected
+											? FontWeight.bold
+											: FontWeight.medium,
+									}}
 								>
-									<Text style={[styles.countText, { color: colors.textOnPrimary }]}>
-										{count}
-									</Text>
-								</View>
-							)}
-						</TouchableOpacity>
-					);
-				})}
-			</View>
-
-			<FlatList
-				data={byTab[activeTab]}
-				ListHeaderComponent={activeTab === "history" ? <DriverCashDue /> : undefined}
-				keyExtractor={(item) => item.id}
-				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
-				ItemSeparatorComponent={() => (
-					<View style={{ height: Spacing.sm }} />
-				)}
-				renderItem={({ item }) => (
-					<OrderCard
-						order={item}
-						onPress={() =>
-							navigation.navigate("OrderDetail", { orderId: item.id })
-						}
-					/>
-				)}
-				refreshControl={
-					<RefreshControl
-						refreshing={refreshing}
-						onRefresh={onRefresh}
-						colors={[colors.driverBg]}
-					/>
-				}
-				onEndReachedThreshold={0.4}
-				onEndReached={() => {
-					if (activeTab === "history" && !historyDone) {
-						loadMoreHistory().catch((err) =>
-							console.error("Error cargando historial:", err),
+									{tab.title}
+								</Text>
+								{showCount && (
+									<View
+										style={[
+											styles.countBubble,
+											{
+												backgroundColor:
+													tab.id === "offers"
+														? colors.warning
+														: colors.driverBg,
+											},
+										]}
+									>
+										<Text style={[styles.countText, { color: colors.textOnPrimary }]}>
+											{count}
+										</Text>
+									</View>
+								)}
+							</TouchableOpacity>
 						);
-					}
-				}}
-				ListEmptyComponent={
-					loaded ? (
-						<EmptyState
-							isFiltering={false}
-							colors={colors}
-							title={EMPTY_COPY[activeTab].title}
-							description={EMPTY_COPY[activeTab].description}
+					})}
+				</View>
+
+				<FlatList
+					// Cambiar de columnas exige montar la lista de nuevo.
+					key={wide ? 2 : 1}
+					numColumns={wide ? 2 : 1}
+					columnWrapperStyle={wide ? styles.gridRow : undefined}
+					data={byTab[activeTab]}
+					ListHeaderComponent={activeTab === "history" ? <DriverCashDue /> : undefined}
+					keyExtractor={(item) => item.id}
+					contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
+					ItemSeparatorComponent={() => (
+						<View style={{ height: Spacing.sm }} />
+					)}
+					renderItem={({ item }) => {
+						const card = (
+							<OrderCard
+								order={item}
+								onPress={() =>
+									navigation.navigate("OrderDetail", { orderId: item.id })
+								}
+							/>
+						);
+						return wide ? <View style={styles.gridCell}>{card}</View> : card;
+					}}
+					refreshControl={
+						<RefreshControl
+							refreshing={refreshing}
+							onRefresh={onRefresh}
+							colors={[colors.driverBg]}
 						/>
-					) : undefined
-				}
-			/>
+					}
+					onEndReachedThreshold={0.4}
+					onEndReached={() => {
+						if (activeTab === "history" && !historyDone) {
+							loadMoreHistory().catch((err) =>
+								console.error("Error cargando historial:", err),
+							);
+						}
+					}}
+					ListEmptyComponent={
+						loaded ? (
+							<EmptyState
+								isFiltering={false}
+								colors={colors}
+								title={EMPTY_COPY[activeTab].title}
+								description={EMPTY_COPY[activeTab].description}
+							/>
+						) : undefined
+					}
+				/>
+			</PageColumn>
 		</View>
 	);
 };
@@ -259,6 +272,8 @@ const styles = StyleSheet.create({
 		fontSize: FontSize.xs,
 		fontWeight: FontWeight.bold,
 	},
+	gridRow: { gap: Spacing.sm },
+	gridCell: { flex: 1, maxWidth: "49.5%" },
 	listContent: {
 		padding: Spacing.md,
 		flexGrow: 1,

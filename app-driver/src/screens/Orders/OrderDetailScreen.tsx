@@ -27,7 +27,8 @@ import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import {
@@ -108,6 +109,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const mapOn = usePlatformSettings("map_")?.map_enabled === 1;
 	const keys = useFormKeys();
 	const isTablet = useIsTablet();
+	const wide = useIsWide();
 	const order = useDriverStore((state) =>
 		state.orders.find((o) => o.id === orderId),
 	);
@@ -280,8 +282,146 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				action: () => completeStop(order.id, stop!.position),
 			};
 
+	// Los botones de acción: en teléfono flotan abajo; en pantalla ancha van al final de la columna derecha.
+	const routeBar = isOnRoute(order) && (
+		<ActionBar embedded={wide} primary={{ title: "Ver mi ruta", onPress: () => navigation.navigate("MyRoute") }} />
+	);
+	const actionBar = hasFooter && (errand || offer) && (() => {
+		const assigned = order.status === "assigned";
+		const pendingAdvance = assigned && needsAdvance && !advanceDone;
+		// Sin ubicación el repartidor no tiene cómo probar que llegó: se le pide encenderla antes de salir.
+		const leave = async () => {
+			const problem = mapOn ? await locationProblem(true).catch(() => null) : null;
+			confirm(
+				"Salir a entregar",
+				problem
+					? "Tu ubicación está apagada. Si el negocio libera el PIN y no hay registro de que llegaste, la responsabilidad de la entrega será tuya."
+					: "El negocio y el cliente verán que el pedido va en camino.",
+				() => startDelivery(order.id),
+				problem ? "error" : "primary",
+			);
+		};
+		const runStep = () =>
+			errand
+				? confirm(errandStep.title, errandStep.message, async () => {
+						await errandStep.action();
+						await reloadTrip();
+					})
+				: void leave();
+		const stepDisabled = errand ? errandStep.disabled : pendingAdvance;
+		const stepTitle = errand ? errandStep.title : "Confirmar recolección";
+		const collect = () =>
+			confirm(
+				"Recoger el dinero",
+				`Pasa con el cliente y recibe ${formatMoney(order.subtotal)} en efectivo para el mandado. Confirma cuando lo tengas.`,
+				() => collectAdvance(order.id),
+			);
+		// Antes de iniciar, el siguiente paso es iniciar; ya en marcha, cobrar el dinero si falta.
+		const collectFirst = pendingAdvance && (!errand || !!trip?.started_at);
+		const deliver = () =>
+			confirm(
+				"Confirmar entrega",
+				order.paymentMethod === "card" && toCollect === 0
+					? `¿Entregaste ${errand ? "el mandado" : "el pedido"}? Ya está pagado con tarjeta.`
+					: `¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
+				async () => {
+					const ok = await confirmDelivery(order.id, pinNeeded ? pin : undefined);
+					if (!ok) {
+						throw new Error(
+							errand
+								? "El PIN no es correcto. Pídeselo de nuevo al cliente."
+								: "El PIN no es correcto. Pídeselo de nuevo al cliente o llama al negocio para que lo libere.",
+						);
+					}
+				},
+			);
+		const tryDeliver = () => {
+			if (pinNeeded && pin.length < 4) {
+				setPinMissing(true);
+				return notice.show("error", "Escribe el PIN de 4 dígitos");
+			}
+			deliver();
+		};
+		const accept = () =>
+			confirm(
+				errand ? "Aceptar mandado" : "Aceptar pedido",
+				errand
+					? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${order.paymentMethod === "card" ? " (el cliente la paga con tarjeta y se te abona menos la comisión de Mercado Pago)" : ""}${
+							order.subtotal > 0
+								? order.errandPayment === "driver_picks_up"
+									? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
+									: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
+								: ""
+						}.`
+					: order.paymentMethod === "card"
+					? `Recogerás en ${order.businessName}. Está pagado con tarjeta: no cobras nada${order.driverType === "business" ? "" : ` y Coco te abona ${formatMoney(driverShare(order))}`}.`
+					: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
+				async () => {
+					await acceptOffer(order.id);
+					if (!errand) navigation.navigate("MyRoute");
+				},
+			);
+
+		return (
+			<ActionBar
+				embedded={wide}
+				notice={notice}
+				deadline={offer ? order.offerExpiresAt : undefined}
+				amount={
+					offer
+						? { label: errand ? "Tarifa" : "Tu parte", value: formatMoney(errand ? order.deliveryCost : driverShare(order)) }
+						: assigned || order.status === "in_transit"
+							? { label: "Por cobrar", value: formatMoney(toCollect) }
+							: undefined
+				}
+				primary={
+					offer
+						? { title: errand ? "Aceptar mandado" : "Aceptar pedido", loading: busy, onPress: accept }
+						: assigned
+							? collectFirst
+								? { title: `Cobré ${formatMoney(order.subtotal)}`, loading: busy, onPress: collect }
+								: { title: stepTitle, loading: busy, disabled: stepDisabled, onPress: runStep }
+							: order.status === "in_transit"
+								? { title: "Confirmar entrega", loading: busy, onPress: tryDeliver }
+								: undefined
+				}
+				actions={[
+					offer &&
+						errand && {
+							label: order.myCounteroffer !== undefined ? "Retirar propuesta" : "Contraofertar",
+							disabled: busy || (order.myCounteroffer === undefined && !trip),
+							onPress: () => (order.myCounteroffer !== undefined ? run(() => withdrawCounterOffer(order.id)) : setCountering(true)),
+						},
+					pendingAdvance && collectFirst && !stepDisabled && { label: stepTitle, onPress: runStep },
+					pendingAdvance && !collectFirst && { label: `Cobré ${formatMoney(order.subtotal)}`, onPress: collect },
+					// Mandado «pasa por el dinero»: no se suelta (driver_release_order lo rechaza); un problema se reporta.
+					assigned && !needsAdvance && !advanceDone && { label: "Soltar pedido", negative: true, onPress: () => setReleasing(true) },
+					offer && {
+						label: "Rechazar oferta",
+						negative: true,
+						onPress: () =>
+							run(async () => {
+								await rejectOffer(order.id);
+								navigation.goBack();
+							}),
+					},
+				]}
+			>
+				{assigned && needsAdvance && advanceDone && (
+					<Text style={{ color: colors.success, textAlign: "center", fontWeight: FontWeight.semibold }}>Dinero recogido ✓</Text>
+				)}
+				{offer && errand && order.myCounteroffer !== undefined && (
+					<Text style={{ color: colors.textSecondaryLight, textAlign: "center", fontSize: FontSize.sm }}>
+						Tu propuesta de {formatMoney(order.myCounteroffer)} espera la respuesta del cliente.
+					</Text>
+				)}
+			</ActionBar>
+		);
+	})();
+
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<PageColumn max={PAGE.split}>
 			<ScreenHeader
 				title={`Pedido #${shortOrderId(order.id)}`}
 				onBack={() => navigation.goBack()}
@@ -322,7 +462,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			<ScrollView
 				contentContainerStyle={[
 					styles.content,
-					{ paddingBottom: hasFooter || isOnRoute(order) ? Spacing.md : insets.bottom + Spacing.lg },
+					{ paddingBottom: !wide && (hasFooter || isOnRoute(order)) ? Spacing.md : insets.bottom + Spacing.lg },
 				]}
 			>
 				<OrderStatusCard
@@ -368,6 +508,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				)}
 
 				<OrderColumns
+					footer={wide ? <>{routeBar}{actionBar}</> : undefined}
 				left={<>
 				{errand && <ErrandExtras orderId={order.id} status={order.status} />}
 
@@ -734,141 +875,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				/>
 			</ScrollView>
 
-			{/* Los botones de acción quedan flotando abajo; el scroll termina justo encima. */}
-			{isOnRoute(order) && (
-				<ActionBar primary={{ title: "Ver mi ruta", onPress: () => navigation.navigate("MyRoute") }} />
-			)}
-			{hasFooter && (errand || offer) && (() => {
-				const assigned = order.status === "assigned";
-				const pendingAdvance = assigned && needsAdvance && !advanceDone;
-				// Sin ubicación el repartidor no tiene cómo probar que llegó: se le pide encenderla antes de salir.
-				const leave = async () => {
-					const problem = mapOn ? await locationProblem(true).catch(() => null) : null;
-					confirm(
-						"Salir a entregar",
-						problem
-							? "Tu ubicación está apagada. Si el negocio libera el PIN y no hay registro de que llegaste, la responsabilidad de la entrega será tuya."
-							: "El negocio y el cliente verán que el pedido va en camino.",
-						() => startDelivery(order.id),
-						problem ? "error" : "primary",
-					);
-				};
-				const runStep = () =>
-					errand
-						? confirm(errandStep.title, errandStep.message, async () => {
-								await errandStep.action();
-								await reloadTrip();
-							})
-						: void leave();
-				const stepDisabled = errand ? errandStep.disabled : pendingAdvance;
-				const stepTitle = errand ? errandStep.title : "Confirmar recolección";
-				const collect = () =>
-					confirm(
-						"Recoger el dinero",
-						`Pasa con el cliente y recibe ${formatMoney(order.subtotal)} en efectivo para el mandado. Confirma cuando lo tengas.`,
-						() => collectAdvance(order.id),
-					);
-				// Antes de iniciar, el siguiente paso es iniciar; ya en marcha, cobrar el dinero si falta.
-				const collectFirst = pendingAdvance && (!errand || !!trip?.started_at);
-				const deliver = () =>
-					confirm(
-						"Confirmar entrega",
-						order.paymentMethod === "card" && toCollect === 0
-							? `¿Entregaste ${errand ? "el mandado" : "el pedido"}? Ya está pagado con tarjeta.`
-							: `¿Entregaste ${errand ? "el mandado" : "el pedido"} y cobraste ${formatMoney(toCollect)} en efectivo?`,
-						async () => {
-							const ok = await confirmDelivery(order.id, pinNeeded ? pin : undefined);
-							if (!ok) {
-								throw new Error(
-									errand
-										? "El PIN no es correcto. Pídeselo de nuevo al cliente."
-										: "El PIN no es correcto. Pídeselo de nuevo al cliente o llama al negocio para que lo libere.",
-								);
-							}
-						},
-					);
-				const tryDeliver = () => {
-					if (pinNeeded && pin.length < 4) {
-						setPinMissing(true);
-						return notice.show("error", "Escribe el PIN de 4 dígitos");
-					}
-					deliver();
-				};
-				const accept = () =>
-					confirm(
-						errand ? "Aceptar mandado" : "Aceptar pedido",
-						errand
-							? `Cobrarás una tarifa de ${formatMoney(order.deliveryCost)}${order.paymentMethod === "card" ? " (el cliente la paga con tarjeta y se te abona menos la comisión de Mercado Pago)" : ""}${
-									order.subtotal > 0
-										? order.errandPayment === "driver_picks_up"
-											? ` y recogerás ${formatMoney(order.subtotal)} con el cliente antes de empezar`
-											: ` y adelantarás ${formatMoney(order.subtotal)} de tu bolsillo`
-										: ""
-								}.`
-							: order.paymentMethod === "card"
-							? `Recogerás en ${order.businessName}. Está pagado con tarjeta: no cobras nada${order.driverType === "business" ? "" : ` y Coco te abona ${formatMoney(driverShare(order))}`}.`
-							: `Recogerás en ${order.businessName}. Te quedas con ${formatMoney(driverShare(order))} del efectivo que cobres${order.freeShipping ? " (envío gratis para el cliente)" : ""}.`,
-						async () => {
-							await acceptOffer(order.id);
-							if (!errand) navigation.navigate("MyRoute");
-						},
-					);
+			{!wide && routeBar}
+			{!wide && actionBar}
 
-				return (
-					<ActionBar
-						notice={notice}
-						deadline={offer ? order.offerExpiresAt : undefined}
-						amount={
-							offer
-								? { label: errand ? "Tarifa" : "Tu parte", value: formatMoney(errand ? order.deliveryCost : driverShare(order)) }
-								: assigned || order.status === "in_transit"
-									? { label: "Por cobrar", value: formatMoney(toCollect) }
-									: undefined
-						}
-						primary={
-							offer
-								? { title: errand ? "Aceptar mandado" : "Aceptar pedido", loading: busy, onPress: accept }
-								: assigned
-									? collectFirst
-										? { title: `Cobré ${formatMoney(order.subtotal)}`, loading: busy, onPress: collect }
-										: { title: stepTitle, loading: busy, disabled: stepDisabled, onPress: runStep }
-									: order.status === "in_transit"
-										? { title: "Confirmar entrega", loading: busy, onPress: tryDeliver }
-										: undefined
-						}
-						actions={[
-							offer &&
-								errand && {
-									label: order.myCounteroffer !== undefined ? "Retirar propuesta" : "Contraofertar",
-									disabled: busy || (order.myCounteroffer === undefined && !trip),
-									onPress: () => (order.myCounteroffer !== undefined ? run(() => withdrawCounterOffer(order.id)) : setCountering(true)),
-								},
-							pendingAdvance && collectFirst && !stepDisabled && { label: stepTitle, onPress: runStep },
-							pendingAdvance && !collectFirst && { label: `Cobré ${formatMoney(order.subtotal)}`, onPress: collect },
-							// Mandado «pasa por el dinero»: no se suelta (driver_release_order lo rechaza); un problema se reporta.
-							assigned && !needsAdvance && !advanceDone && { label: "Soltar pedido", negative: true, onPress: () => setReleasing(true) },
-							offer && {
-								label: "Rechazar oferta",
-								negative: true,
-								onPress: () =>
-									run(async () => {
-										await rejectOffer(order.id);
-										navigation.goBack();
-									}),
-							},
-						]}
-					>
-						{assigned && needsAdvance && advanceDone && (
-							<Text style={{ color: colors.success, textAlign: "center", fontWeight: FontWeight.semibold }}>Dinero recogido ✓</Text>
-						)}
-						{offer && errand && order.myCounteroffer !== undefined && (
-							<Text style={{ color: colors.textSecondaryLight, textAlign: "center", fontSize: FontSize.sm }}>
-								Tu propuesta de {formatMoney(order.myCounteroffer)} espera la respuesta del cliente.
-							</Text>
-						)}
-					</ActionBar>
-				);
-			})()}
+			</PageColumn>
 
 			<MapPickerSheet
 				target={routeTo}
