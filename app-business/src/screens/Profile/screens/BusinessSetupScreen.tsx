@@ -4,7 +4,7 @@ import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAv
 import { parseAmount } from "@coco/shared/utils/numberInput";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ActionBar } from "@coco/shared/components/ActionBar";
-import { FormSection, FormSubsection } from "@coco/shared/components/FormHeadings";
+import { FieldLabel, FormSection, FormSubsection } from "@coco/shared/components/FormHeadings";
 import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { isValidGeo } from "@coco/shared/utils/maps";
 import { useMemo, useState } from "react";
@@ -445,8 +445,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			>
 				<View style={[styles.section, { borderColor }]}>
 				<FormSection title="Datos del negocio" />
-				<FormSubsection title="Portada y logo" />
 				<View>
+				<FieldLabel>Portada y logo</FieldLabel>
 				<TouchableOpacity
 					style={[
 						styles.cover,

@@ -60,6 +60,13 @@ export const FormGroupLabel = ({ children, style }: { children?: React.ReactNode
 	);
 };
 
+/** Etiqueta de un campo que no es `InputField` (p. ej. una imagen): se ve igual que las suyas. */
+export const FieldLabel = ({ children }: { children: React.ReactNode }) => {
+	const { colors } = useTheme();
+	return <Text style={[styles.field, { color: colors.textSecondaryLight }]}>{children}</Text>;
+};
+
 const styles = StyleSheet.create({
 	stack: { gap: Spacing.sm },
+	field: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, marginTop: 10, marginBottom: 6 },
 });
