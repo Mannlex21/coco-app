@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@coco/shared/components/Typography";
-import { BorderRadius, FontSize, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
@@ -63,15 +63,9 @@ export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string
 		.sort((a, b) => b.km - a.km);
 	if (far.length === 0) return null;
 
-	const { zone, municipality } = splitZoneKey(far[0].key);
-	const name = zone || municipality;
-	const km = Math.round(far[0].km);
 	const business = from.who === "business";
-	const reference = business ? "de tu negocio" : "de tu dirección";
-	const where =
-		far.length === 1
-			? `${name} está a ${km} km ${reference}.`
-			: `${far.length} zonas están a más de ${limit} km ${reference} (${name}, a ${km} km).`;
+	const many = far.length > 1;
+	const where = `${many ? "Estas zonas están" : "Esta zona está"} a más de ${limit} km ${business ? "de tu negocio" : "de tu dirección"}.`;
 	const cost = business
 		? `Si cancelas pedidos ya aceptados más de ${free} veces al mes, cada una extra se puede cobrar.`
 		: `Si sueltas más de ${free} mandados al mes, cada uno extra se puede cobrar.`;
@@ -79,15 +73,34 @@ export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string
 	return (
 		<View accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.warningLight }]}>
 			<Ionicons name="warning-outline" size={20} color={colors.warning} />
-			<Text style={[styles.text, { color: colors.textPrimaryLight }]}>
-				{where} Agrégala{far.length > 1 ? "s" : ""} solo si de verdad puedes dar servicio ahí.
-				{free != null ? ` ${cost}` : ""}
-			</Text>
+			<View style={styles.body}>
+				<Text style={[styles.text, { color: colors.textPrimaryLight }]}>
+					{where} Agrégala{many ? "s" : ""} solo si de verdad puedes dar servicio ahí.
+					{free != null ? ` ${cost}` : ""}
+				</Text>
+				<View style={[styles.list, { borderTopColor: colors.warning }]}>
+					{far.map(({ key, km }) => {
+						const { zone, municipality } = splitZoneKey(key);
+						return (
+							<View key={key} style={styles.row}>
+								<Text style={[styles.text, { color: colors.textPrimaryLight }]}>•</Text>
+								<Text style={[styles.text, styles.name, { color: colors.textPrimaryLight }]}>{zone || municipality}</Text>
+								<Text style={[styles.text, styles.km, { color: colors.textPrimaryLight }]}>{Math.round(km)} km</Text>
+							</View>
+						);
+					})}
+				</View>
+			</View>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
 	box: { flexDirection: "row", gap: Spacing.sm, padding: Spacing.md, borderRadius: BorderRadius.md },
-	text: { flex: 1, fontSize: FontSize.sm },
+	body: { flex: 1, gap: Spacing.xs },
+	text: { fontSize: FontSize.sm },
+	list: { marginTop: Spacing.sm, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, gap: Spacing.xs },
+	row: { flexDirection: "row", gap: Spacing.sm },
+	name: { flex: 1 },
+	km: { fontWeight: FontWeight.bold },
 });
