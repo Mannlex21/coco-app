@@ -94,7 +94,7 @@ export const DriverSettingsScreen = () => {
 					borderBottomColor: colors.borderLight,
 				}}
 			>
-				<ScreenHeader
+				<ScreenHeader step
 					title={driver?.name ?? "Repartidor"}
 					onBack={() => navigation.goBack()}
 					fontSizeTitle={FontSize.xl}

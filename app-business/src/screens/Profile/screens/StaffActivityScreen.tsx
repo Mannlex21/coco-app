@@ -64,7 +64,7 @@ export const StaffActivityScreen = () => {
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }}>
-				<ScreenHeader title="Actividad del equipo" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+				<ScreenHeader step title="Actividad del equipo" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			</View>
 			{failed ? (
 				<Text style={[styles.state, { color: colors.error }]}>No se pudo cargar la actividad.</Text>

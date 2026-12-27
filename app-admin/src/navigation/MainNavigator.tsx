@@ -159,7 +159,7 @@ export const MainNavigator = () => {
 			layout={(props) => <TopNavLayout {...props} />}
 			screenOptions={{
 				headerShown: false,
-				cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
+				cardStyle: [{ backgroundColor: colors.backgroundLight }, webCardStyle],
 			}}
 		>
 			<RootStack.Screen name="Tabs" component={TabNavigator} />

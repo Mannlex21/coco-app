@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useTheme } from "@coco/shared/hooks/useTheme";
 
 const Reserved = createContext(0);
 
@@ -11,11 +12,12 @@ const Reserved = createContext(0);
 export const BottomInset = ({ children }: { children: ReactNode }) => {
 	const insets = useSafeAreaInsets();
 	const reserved = useIsTablet() ? insets.bottom : 0;
+	const { colors } = useTheme();
 	const inside = useMemo(() => (reserved ? { ...insets, bottom: 0 } : insets), [insets, reserved]);
 	return (
 		<Reserved.Provider value={reserved}>
 			<SafeAreaInsetsContext.Provider value={inside}>
-				<View style={{ flex: 1, paddingBottom: reserved }}>{children}</View>
+				<View style={{ flex: 1, paddingBottom: reserved, backgroundColor: colors.backgroundLight }}>{children}</View>
 			</SafeAreaInsetsContext.Provider>
 		</Reserved.Provider>
 	);

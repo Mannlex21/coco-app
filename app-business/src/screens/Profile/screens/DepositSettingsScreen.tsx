@@ -87,7 +87,7 @@ export const DepositSettingsScreen = ({ route, navigation }: any) => {
 
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader
+			<ScreenHeader step
 				title="Apartado y anticipos"
 				subtitle={business?.name}
 				onBack={() => navigation.goBack()}

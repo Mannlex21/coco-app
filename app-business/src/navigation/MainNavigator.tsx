@@ -285,7 +285,7 @@ export const MainNavigator = () => {
 			layout={(props) => <TopNavLayout {...props} />}
 			screenOptions={{
 				headerShown: false,
-				cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
+				cardStyle: [{ backgroundColor: colors.backgroundLight }, webCardStyle],
 			}}
 		>
 			<RootStack.Screen name="Tabs" component={TabNavigator} />
@@ -398,9 +398,9 @@ export const MainNavigator = () => {
 				options={section(getScreenOptions("Mis repartidores"))}
 			/>
 			<RootStack.Screen name="Staff" layout={profile} component={StaffScreen} options={section(getScreenOptions("Trabajadores"))} />
-			<RootStack.Screen name="StaffAdd" layout={narrow} component={StaffAddScreen} options={getScreenOptions("Agregar trabajador", "modal")} />
-			<RootStack.Screen name="StaffDetail" layout={narrow} component={StaffDetailScreen} options={getScreenOptions("Trabajador")} />
-			<RootStack.Screen name="StaffActivity" layout={narrow} component={StaffActivityScreen} options={getScreenOptions("Actividad del equipo")} />
+			<RootStack.Screen name="StaffAdd" layout={profile} component={StaffAddScreen} options={section(getScreenOptions("Agregar trabajador", "modal"))} />
+			<RootStack.Screen name="StaffDetail" layout={profile} component={StaffDetailScreen} options={section(getScreenOptions("Trabajador"))} />
+			<RootStack.Screen name="StaffActivity" layout={profile} component={StaffActivityScreen} options={section(getScreenOptions("Actividad del equipo"))} />
 			<RootStack.Screen name="MyStaff" layout={profile} component={MyStaffScreen} options={section(getScreenOptions("Trabajar en un negocio"))} />
 			<RootStack.Screen name="Tone" layout={profile} options={section(getScreenOptions("Tono de avisos"))}>
 				{(props) => <ToneScreen {...props} role="business" sounds={TONE_SOUNDS} />}
@@ -411,19 +411,19 @@ export const MainNavigator = () => {
 				options={section(getScreenOptions("Saldo y movimientos"))}
 			/>
 			<RootStack.Screen
-				name="DepositSettings" layout={narrow}
+				name="DepositSettings" layout={profile}
 				component={DepositSettingsScreen}
-				options={getScreenOptions("Apartado y anticipos")}
+				options={section(getScreenOptions("Apartado y anticipos"))}
 			/>
 			<RootStack.Screen
-				name="DriverSettings" layout={narrow}
+				name="DriverSettings" layout={profile}
 				component={DriverSettingsScreen}
-				options={getScreenOptions("Repartidor")}
+				options={section(getScreenOptions("Repartidor"))}
 			/>
 			<RootStack.Screen
-				name="DriverAdd" layout={narrow}
+				name="DriverAdd" layout={profile}
 				component={DriverAddScreen}
-				options={getScreenOptions("Agregar repartidor", "modal")}
+				options={section(getScreenOptions("Agregar repartidor", "modal"))}
 			/>
 			<RootStack.Screen
 				name="Legal" layout={profile}
@@ -459,7 +459,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="BusinessCoverage" layout={profile} component={BusinessCoverageScreen} options={section(getScreenOptions("Zonas que atiendes"))} />
 			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={section(getScreenOptions("Tarjetas y cuenta bancaria"))} />
 			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={section(getScreenOptions("Direcciones"))} />
-			<RootStack.Screen name="AddressForm" layout={split} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
+			<RootStack.Screen name="AddressForm" layout={profile} component={AddressFormScreen} options={section(getScreenOptions("Dirección"))} />
 		</RootStack.Navigator>
 	);
 };

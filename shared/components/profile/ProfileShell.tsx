@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { createContext, useCallback, useRef } from "react";
 import { NativeScrollEvent, NativeSyntheticEvent, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { getFocusedRouteNameFromRoute, useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { HideBack } from "@coco/shared/components/ScreenHeader";
@@ -35,32 +35,44 @@ export const useMenuScroll = () => {
 	};
 };
 
+/** La pantalla va al lado del menú: le queda la mitad de ancho y no debe partirse en dos columnas. */
+export const InMenu = createContext(false);
+
 /** Pantallas que ya muestran el menú. */
 const sections = new Set<string>();
 
 /** Se llegó desde el menú (otra sección o la pestaña). Desde Inicio o al confirmar un pedido la flecha se queda. */
 const useCameFromMenu = () => {
 	const navigation = useNavigation();
-	const { key } = useRoute();
+	// `path` solo lo trae la pantalla abierta por su dirección (recargar la página).
+	const { key, path } = useRoute();
 	sections.add(key);
 	const routes = navigation.getState()?.routes ?? [];
 	const previous = routes[routes.findIndex((r) => r.key === key) - 1];
-	return !!previous && (sections.has(previous.key) || ["Perfil", "Más"].includes(getFocusedRouteNameFromRoute(previous) ?? ""));
+	return !!path || (!!previous && (sections.has(previous.key) || ["Perfil", "Más"].includes(getFocusedRouteNameFromRoute(previous) ?? "")));
 };
 
 /** Perfil y sus secciones: centrado en tablet y, en pantalla ancha, con el menú a la izquierda. */
-export const ProfileShell = ({ menu, children }: { menu: React.ReactNode; children: React.ReactNode }) => {
+export const ProfileShell = ({ menu, onlyFromMenu, children }: {
+	menu: React.ReactNode;
+	/** Para pantallas que también se abren desde fuera de Perfil: ahí van solas, sin menú. */
+	onlyFromMenu?: boolean;
+	children: React.ReactNode;
+}) => {
 	const tablet = useIsTablet();
 	const wide = useIsWide();
 	const { colors } = useTheme();
 	const fromMenu = useCameFromMenu();
 	if (!tablet) return <>{children}</>;
+	if (onlyFromMenu && !fromMenu) return <PageColumn max={PAGE.split}>{children}</PageColumn>;
 	return (
 		<PageColumn max={wide ? PAGE.split : PAGE.narrow}>
 			<View style={[styles.flex, wide && styles.row]}>
 				{wide && <View style={[styles.menu, { borderColor: colors.borderLight }]}>{menu}</View>}
 				<View style={styles.flex}>
-					<HideBack.Provider value={wide && fromMenu}>{children}</HideBack.Provider>
+					<InMenu.Provider value={wide}>
+						<HideBack.Provider value={wide && fromMenu}>{children}</HideBack.Provider>
+					</InMenu.Provider>
 				</View>
 			</View>
 		</PageColumn>

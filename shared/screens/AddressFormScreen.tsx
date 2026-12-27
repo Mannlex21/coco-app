@@ -3,7 +3,7 @@ import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAv
 import { SingleSelectField } from "@coco/shared/components/SingleSelectField";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, BackHandler, StyleSheet, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
@@ -21,6 +21,7 @@ import { isValidGeo } from "@coco/shared/utils/maps";
 import { SavedAddress, useAddresses } from "@coco/shared/hooks/useAddresses";
 import { FormSection } from "@coco/shared/components/FormHeadings";
 import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { InMenu } from "@coco/shared/components/profile/ProfileShell";
 
 const PRESETS = ["Casa", "Trabajo", "Otra"];
 const PRESET_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -70,7 +71,9 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const { height: windowHeight } = useWindowDimensions();
 	const PinField = useAddressMap();
 	const tablet = useIsTablet();
-	const wide = useIsWide();
+	const inMenu = useContext(InMenu);
+	// Dos columnas solo si la pantalla es ancha y no comparte el espacio con el menú.
+	const wide = useIsWide() && !inMenu;
 	const [step, setStep] = useState<"form" | "details">("form");
 	/** Punto del mapa. Solo lo marca la persona (o su ubicación). */
 	const [pin, setPin] = useState(isValidGeo(editing?.location) ? editing.location : null);
@@ -242,7 +245,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	);
 
 	const footer = (children: ReactNode) => (
-		<StickyFooter notice={validation.notice} style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
+		<StickyFooter notice={validation.notice} style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }, tablet && [styles.divider, { borderTopColor: colors.borderLight }]]}>
 			<View style={styles.footerRow}>{children}</View>
 		</StickyFooter>
 	);
@@ -368,6 +371,7 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
+				step
 				title={editing ? "Editar dirección" : "Nueva dirección"}
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
@@ -384,6 +388,7 @@ const styles = StyleSheet.create({
 	mapColumn: { flex: 1, padding: Spacing.md },
 	pair: { flexDirection: "row", gap: Spacing.sm },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
+	divider: { borderTopWidth: StyleSheet.hairlineWidth },
 	footerRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
 	locate: { width: 48, minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	save: { flex: 1, width: "auto", maxWidth: 420 },

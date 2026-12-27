@@ -17,7 +17,9 @@ import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 
 /** Las secciones de Perfil comparten el menú lateral. */
-export const ProfileShell = ({ children }: { children: React.ReactNode }) => <Shell menu={<ProfileMenu />}>{children}</Shell>;
+export const ProfileShell = ({ children, onlyFromMenu }: { children: React.ReactNode; onlyFromMenu?: boolean }) => (
+	<Shell menu={<ProfileMenu />} onlyFromMenu={onlyFromMenu}>{children}</Shell>
+);
 
 export const ProfileScreen = () => {
 	const wide = useIsWide();
@@ -30,7 +32,7 @@ const ProfileMenu = () => {
 	const menuScroll = useMenuScroll();
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
+		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ProfileHeader />
 
 			<View style={[styles.body, { backgroundColor: colors.backgroundLight }]}>

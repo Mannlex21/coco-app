@@ -103,7 +103,7 @@ export const DriverAddScreen = () => {
 					borderBottomColor: colors.borderLight,
 				}}
 			>
-				<ScreenHeader
+				<ScreenHeader step
 					title="Agregar repartidor"
 					onBack={() => navigation.goBack()}
 					fontSizeTitle={FontSize.xl}

@@ -96,7 +96,6 @@ const centered = (max: number) =>
 		return <PageColumn max={max}>{children}</PageColumn>;
 	};
 const narrow = centered(PAGE.narrow);
-const split = centered(PAGE.split);
 
 const ProfileTab = () => {
 	const wide = useIsWide();
@@ -247,7 +246,7 @@ export const MainNavigator = () => {
 				layout={(props) => <TopNavLayout {...props} />}
 				screenOptions={{
 					headerShown: false,
-					cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
+					cardStyle: [{ backgroundColor: colors.backgroundLight }, webCardStyle],
 				}}
 			>
 				<RootStack.Screen name="Tabs" component={TabNavigator} />
@@ -310,7 +309,7 @@ export const MainNavigator = () => {
 				/>
 				<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={section(getScreenOptions("Tarjetas y cuenta bancaria"))} />
 				<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={section(getScreenOptions("Direcciones"))} />
-				<RootStack.Screen name="AddressForm" layout={split} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
+				<RootStack.Screen name="AddressForm" layout={profile} component={AddressFormScreen} options={section(getScreenOptions("Dirección"))} />
 			</RootStack.Navigator>
 		</>
 	);

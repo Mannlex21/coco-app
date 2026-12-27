@@ -32,7 +32,7 @@ export const ProfileScreen = () => {
 	);
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
+		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<ProfileHeader badge={approval ? DRIVER_APPROVAL_BADGE[approval] : null} />
 
 			<View style={[styles.body, { backgroundColor: colors.backgroundLight }]}>

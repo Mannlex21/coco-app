@@ -55,7 +55,7 @@ export const StaffAddScreen = () => {
 	return (
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }}>
-				<ScreenHeader title="Agregar trabajador" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+				<ScreenHeader step title="Agregar trabajador" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			</View>
 			<ScrollView
 				contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}

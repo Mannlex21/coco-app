@@ -111,7 +111,7 @@ export const StaffDetailScreen = () => {
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }}>
-				<ScreenHeader title={member?.name ?? "Trabajador"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+				<ScreenHeader step title={member?.name ?? "Trabajador"} onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			</View>
 
 			<ScrollView
