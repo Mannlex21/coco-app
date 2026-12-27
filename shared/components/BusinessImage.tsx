@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Image, ImageStyle, LayoutChangeEvent, StyleProp, View, ViewStyle } from "react-native";
+import { Image, ImageStyle, LayoutChangeEvent, Platform, StyleProp, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 const COVER_DEFAULT = require("../assets/business-cover-default.png");
+// En web `undefined` no quita el alto original de la imagen: hace falta `auto`.
+const NATURAL_SIZE = { width: undefined, height: Platform.OS === "web" ? ("auto" as const) : undefined };
 
 interface Props {
 	/** Imagen del negocio; sin ella (o si no carga) se muestra la imagen por defecto de Coco. */
@@ -27,7 +29,7 @@ export const BusinessImage = ({ uri, kind, style, onFail }: Props) => {
 		return <Image source={{ uri }} style={style} resizeMode="cover" onError={() => { setFailed(true); onFail?.(); }} />;
 	}
 	// Una imagen incluida en la app trae su tamaño original y anularía la proporción que pida quien la usa.
-	if (kind === "cover") return <Image source={COVER_DEFAULT} style={[{ width: undefined, height: undefined }, style]} resizeMode="cover" />;
+	if (kind === "cover") return <Image source={COVER_DEFAULT} style={[NATURAL_SIZE, style]} resizeMode="cover" />;
 
 	const onLayout = (e: LayoutChangeEvent) => setSize(Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height));
 	return (

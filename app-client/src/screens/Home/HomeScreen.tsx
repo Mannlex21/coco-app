@@ -4,10 +4,9 @@ import { useBootPending } from "@coco/shared/hooks/useBootPending";
 import { useBusinessCardView } from "@coco/shared/hooks/useBusinessCardView";
 import { CONTENT_MAX_WIDTH, useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { CocoWordmark } from "@coco/shared/components/CocoWordmark";
-import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { countOf } from "@coco/shared/utils/plural";
 import { useHomeSearch } from "@/hooks/useHomeSearch";
-import { BUSINESS_CARD_VIEWS, BusinessCard } from "@coco/shared/storefront/BusinessCard";
+import { BusinessCard } from "@coco/shared/storefront/BusinessCard";
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import React, { useEffect, useMemo, useState } from "react";
@@ -135,18 +134,17 @@ export const HomeScreen = () => {
 
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
-	const [view, setView] = useBusinessCardView();
+	const [savedView, setView] = useBusinessCardView();
 	const isTablet = useIsTablet();
+	// En tablet y computadora la tarjeta siempre es grande; elegirla es cosa del teléfono.
+	const view = isTablet ? "cover" : savedView;
 	const wide = useIsWide();
 	const { width } = useWindowDimensions();
 	// En pantalla ancha el contenido queda centrado, alineado con la barra de arriba.
 	const edge = wide ? Math.max(0, (width - CONTENT_MAX_WIDTH) / 2) + Spacing.lg : Spacing.lg;
 	const listWidth = width - edge * 2 - (wide ? SIDEBAR_WIDTH + Spacing.lg : 0);
-	// Columnas según la vista; en tablet y computadora caben más cuanto más ancha es la pantalla.
-	const columns = !isTablet
-		? 1
-		: view === "list" ? 2
-			: Math.max(2, Math.min(4, Math.floor((listWidth + Spacing.md) / (MIN_CARD_WIDTH + Spacing.md))));
+	// En tablet y computadora caben más columnas cuanto más ancha es la pantalla.
+	const columns = !isTablet ? 1 : Math.max(2, Math.min(4, Math.floor((listWidth + Spacing.md) / (MIN_CARD_WIDTH + Spacing.md))));
 	// Ancho fijo por celda: así la última fila incompleta no se estira.
 	const cellWidth = (listWidth - Spacing.md * (columns - 1)) / columns;
 
@@ -170,11 +168,6 @@ export const HomeScreen = () => {
 	const filterChips = FILTERS.map((f) => (
 		<Chip key={f.id} label={f.label} active={filters.includes(f.id)} activeColor={colors.textPrimaryLight} onPress={() => toggleFilter(f.id)} />
 	));
-	const viewToggle = (
-		<View style={styles.viewToggle}>
-			<SegmentedChoice value={view} options={BUSINESS_CARD_VIEWS} onChange={setView} />
-		</View>
-	);
 
 	// Fijo bajo la dirección: solo la lista de negocios se desplaza.
 	const header = wide ? (
@@ -182,7 +175,6 @@ export const HomeScreen = () => {
 			<View style={styles.titleRow}>
 				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Negocios cerca de ti</Text>
 				{!loading && <Text style={[styles.titleCount, { color: colors.textSecondaryLight }]}>{countOf(visible.length, "disponible")}</Text>}
-				{viewToggle}
 			</View>
 			<View style={styles.wrapRow}>{filterChips}</View>
 		</View>
@@ -190,10 +182,7 @@ export const HomeScreen = () => {
 		<View style={styles.fixed}>
 			{searchBox}
 			{categoryChips}
-			<View style={styles.wrapRow}>
-				{filterChips}
-				{viewToggle}
-			</View>
+			<View style={styles.wrapRow}>{filterChips}</View>
 		</View>
 	) : (
 		<View style={styles.fixed}>
@@ -342,7 +331,6 @@ const styles = StyleSheet.create({
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	titleCount: { fontSize: FontSize.sm },
 	wrapRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm },
-	viewToggle: { width: 220, marginLeft: "auto" },
 	columnRow: { gap: Spacing.md },
 	container: { flex: 1 },
 	top: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
