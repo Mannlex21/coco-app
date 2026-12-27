@@ -50,6 +50,7 @@ export const SERVICE_PLACES = [
 
 /** Agrupa las claves de platform_settings por prefijo para mostrarlas ordenadas. */
 export const SETTING_GROUPS: { prefix: string; title: string }[] = [
+	{ prefix: "min_build_", title: "Versión mínima obligatoria" },
 	{ prefix: "pay_", title: "Formas de pago" },
 	{ prefix: "errand_", title: "Mandados" },
 	{ prefix: "service_", title: "Citas y servicios" },

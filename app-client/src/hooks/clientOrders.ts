@@ -10,6 +10,7 @@ import { TABLES } from "@coco/shared/constants";
 import { useAppStore, cartItemUnitPrice, countsFiles, type CartItem, type CartPricePatch } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { onRejoin } from "@coco/shared/utils/onRejoin";
 import { changedSinceSent, rememberSent } from "@coco/shared/utils/previousOrder";
 import { useClientStore } from "@/hooks/useClientStore";
 
@@ -129,7 +130,7 @@ export const useClientSync = () => {
 					if (payload.eventType !== "DELETE") safeRefresh((payload.new as { id: string }).id);
 				},
 			)
-			.subscribe();
+			.subscribe(onRejoin(() => handlers.current.fetchAll()));
 
 		const appStateSub = AppState.addEventListener("change", (state) => {
 			if (state === "active") handlers.current.fetchAll();

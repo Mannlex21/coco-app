@@ -8,7 +8,7 @@ import type { Business } from "@coco/shared/core/entities";
 import { selectScopeKey, useAddressStore } from "@coco/shared/hooks/useAddresses";
 
 /** El horario abre y cierra negocios cada minuto en la base: la pantalla a la vista se vuelve a consultar sola. */
-const REFRESH_MS = 30_000;
+const REFRESH_MS = 120_000;
 
 /** Repite `refresh` mientras la pantalla está a la vista: cada tanto, al volver a ella y al volver a la app. */
 const useAutoRefresh = (refresh: () => unknown) => {

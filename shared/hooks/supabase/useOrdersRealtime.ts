@@ -5,6 +5,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useOrders } from "@coco/shared/hooks/supabase/useOrders";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { onRejoin } from "@coco/shared/utils/onRejoin";
 
 const NEW_ORDER_VIBRATION = [0, 300, 150, 300];
 
@@ -60,7 +61,7 @@ export const useOrdersRealtime = () => {
 					safeRefresh(payload.new.id);
 				},
 			)
-			.subscribe();
+			.subscribe(onRejoin(() => handlers.current.fetchOrders()));
 
 		const appStateSub = AppState.addEventListener("change", (state) => {
 			if (state === "active") handlers.current.fetchOrders();

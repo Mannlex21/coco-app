@@ -65,6 +65,24 @@ BEGIN
   ASSERT public.billing_gateway_payment('g1', b, NULL, 50, true), 'no revirtió';
   ASSERT NOT public.billing_gateway_payment('g1', b, NULL, 50, true), 'revirtió dos veces';
   ASSERT (SELECT "weeklyDebt" FROM public.businesses WHERE id = b) = debt, 'saldo tras la devolución';
+  -- Nadie ve ni paga el adeudo de un negocio ajeno (de aquí sale el monto de mp-pay).
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  BEGIN
+    PERFORM public.billing_summary(b);
+    RAISE EXCEPTION 'ajeno vio el adeudo';
+  EXCEPTION WHEN raise_exception THEN
+    ASSERT SQLERRM = 'Cuenta no encontrada', SQLERRM;
+  END;
+  PERFORM set_config('request.jwt.claims', '', true);
+
+  -- Devolución parcial hecha en Mercado Pago: se avisa a los administradores una sola vez.
+  INSERT INTO public.user_roles (user_id, role, status) VALUES (d, 'admin', 'active');
+  INSERT INTO public.order_payments (mp_payment_id, order_id, amount, mp_fee, status) VALUES ('p4', o2, 140, 5, 'approved');
+  UPDATE public.order_payments SET refunded_amount = 20 WHERE mp_payment_id = 'p4';
+  UPDATE public.order_payments SET refunded_amount = 20 WHERE mp_payment_id = 'p4';
+  ASSERT (SELECT count(*) FROM public.user_notifications WHERE user_id = d AND title = 'Devolución parcial fuera de la app') = 1,
+    'aviso de devolución parcial';
+  ASSERT (SELECT count(*) FROM public.platform_settings WHERE key LIKE 'min_build_%' AND value = 0) = 6, 'versión mínima';
   RAISE NOTICE 'OK tarjeta';
 END $$;
 ROLLBACK;

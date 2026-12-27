@@ -963,6 +963,7 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
    `20260101020800_account_limits_and_cron_log.sql` (no borrar la cuenta con dinero pendiente, máximo por pedido y limpieza de la bitácora de tareas): sirve con las apps actuales. La bitácora crece unos 2 MB al día mientras no se aplique.
    `20260101020900_public_media_limits.sql` (almacén de fotos públicas y su límite, ya puestos a mano en producción): no cambia nada allí.
    `20260101021000_orphan_files_external_refund.sql` y la función `purge-attachments` (limpieza de archivos sin uso y aviso de devolución hecha en Mercado Pago): sirven con las apps actuales. El primer borrado corre esa noche; el 26-Dic-2026 eran 21 archivos (unos 2 MB), ninguno enlazado.
+   `20260101021100_min_build_partial_refund.sql` y **después** las funciones `mp-webhook` y `mp-order-pay` (versión mínima de las apps y aviso de devolución parcial): sirven con las apps actuales.
 4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 6. Antes de lanzar: `npx supabase functions delete mp-checkout` (cobro viejo que se dejó para APK de prueba; ignora el interruptor de pago con tarjeta).
@@ -981,10 +982,15 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 - **Reportes**: el cliente reporta un producto o negocio (`report_content`, 10 por día); admin los ve en Pendientes > Contenido.
 - **Medidas**: admin > negocio > «Ver y moderar catálogo». Cubre productos, secciones, grupos, extras, sugeridos, logo, portada y descripción. Ocultar una sección no bloquea sus productos. Ocultar = `admin_hidden` + pausado, y el negocio no puede reactivarlo; «Mostrar» lo devuelve como estaba (activo o en pausa). Eliminar borra la fila; un producto con pedidos solo se oculta, sin fotos y fuera del menú. Las fotos sin uso se borran del almacenamiento. El dueño recibe aviso con el motivo, y queda en el historial.
 
+## Respaldos y versión mínima (26-Dic-2026)
+
+- `scripts/respaldo.ps1` vuelca la base de producción (solo lee) a `respaldos/diario/<fecha>/` y conserva 14. Lo corre cada día a las 13:00 la tarea «Coco respaldo diario» de la computadora del dueño (registro en `respaldos/diario/ultimo.log`). Probado restaurando en local. No incluye las fotos y vive en el mismo disco: copiar fuera de vez en cuando.
+- Versión mínima: admin > Más > Ajustes > «Versión mínima obligatoria», por app y sistema (`min_build_<android|ios>_<client|business|driver>`, 0 = ninguna). `UpdateGate` la aplica con sesión iniciada. Solo la obedecen las apps compiladas desde el 26-Dic-2026.
+
 ## Por hacer (mantenimiento)
 
 - [ ] Actualizar el CLI de Supabase (hoy 3.5.0; el 25-Dic-2026 ya había 3.8.0). La versión está en dos sitios y se cambian juntos: `package.json` y `.github/workflows/revision.yml` (fija a propósito: con `latest` las pruebas de la base fallan a veces por el límite de consultas de GitHub).
-- [ ] `coco-qr-redirect`: `npm run deploy` (`cf deploy`) usa `cloudflare.config.ts`, una plantilla sin el KV ni las rutas `/q`, y podría dejar sin funcionar los QR impresos. Hasta corregirlo, publicar solo con `npx wrangler deploy` (usa `wrangler.jsonc`).
+- [ ] `coco-qr-redirect`: publicar la ruta `/q*` (hoy `/q?algo` da 404) con `npm run deploy`, que ya usa `wrangler.jsonc`. `cloudflare.config.ts` es una plantilla sin el KV: no publicar con `cf`.
 - [ ] Dependencias (25-Dic-2026): quedan 4 avisos altos de `npm audit` (`react-native-svg` → `css-select`/`domutils`, en una parte que Coco no usa; `zod` dentro de la herramienta `@expo/cli`), 10 moderados y 1 bajo sin revisar uno por uno. Revisarlos al actualizar Expo; no usar `npm audit fix` mientras las apps estén en revisión (mueve Expo y módulos nativos).
 
 ### Ya realizado en `dev` (25-Dic-2026), falta publicar

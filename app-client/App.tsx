@@ -12,6 +12,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useImmersive } from "@coco/shared/hooks/useImmersive";
 import { StatusBar } from "expo-status-bar";
 import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
+import { UpdateGate } from "@coco/shared/components/UpdateGate";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
@@ -92,7 +93,9 @@ function AppContent() {
 								<KeyboardRoot>
 									<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme} linking={LINKING}>
 										{user ? (
-											<MainNavigator />
+											<UpdateGate app="client" color={currentColors.clientBg}>
+												<MainNavigator />
+											</UpdateGate>
 										) : (
 											<AuthStack />
 										)}

@@ -62,6 +62,15 @@ Deno.serve(async (req) => {
 				p_amount: Math.round(Number(payment.transaction_amount) * 100) / 100,
 				p_fee: mpFee(payment),
 			}));
+			// Una devolución parcial deja el pago «approved»: se anota y la base avisa a los administradores.
+			const partial = Math.round(Number(payment.transaction_amount_refunded ?? 0) * 100) / 100;
+			if (!failure && partial > 0) {
+				({ error: failure } = await supabase
+					.from("order_payments")
+					.update({ refunded_amount: partial, updated_at: new Date().toISOString() })
+					.eq("mp_payment_id", dataId)
+					.eq("status", "approved"));
+			}
 		}
 		if (failure) {
 			console.error("order payment", dataId, failure.message);

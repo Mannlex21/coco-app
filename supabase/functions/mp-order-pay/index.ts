@@ -2,7 +2,7 @@
 // Sin `card` devuelve la llave publica y el monto; con `card` hace el cargo. El monto sale del pedido, nunca de la app.
 // Secretos: MP_ACCESS_TOKEN y MP_PUBLIC_KEY.
 import { admin, customerOf, fail, logMp, mp, session, text } from "../_shared/mp.ts";
-import { mpFee } from "../_shared/orderPayment.ts";
+import { mpFee, orderCharge } from "../_shared/orderPayment.ts";
 
 Deno.serve(async (req) => {
 	if (req.method !== "POST") return fail("Method not allowed", 405);
@@ -17,12 +17,10 @@ Deno.serve(async (req) => {
 		.select("id, client_id, kind, total, delivery_cost, status, payment_method, card_paid_at")
 		.eq("id", orderId)
 		.maybeSingle();
-	if (!order || order.client_id !== user.id || order.payment_method !== "card") return fail("Pedido no encontrado.", 404);
-	if (order.card_paid_at) return Response.json({ status: "approved" });
-	// Un mandado se paga cuando ya tiene repartidor, y solo la tarifa.
-	const errand = order.kind === "errand";
-	if (order.status !== (errand ? "assigned" : "pending")) return fail("Este pedido ya no se puede pagar.", 409);
-	const amount = Number(errand ? order.delivery_cost : order.total);
+	const charge = orderCharge(order, user.id);
+	if ("error" in charge) return fail(charge.error, charge.status);
+	if ("paid" in charge) return Response.json({ status: "approved" });
+	const { amount, errand } = charge;
 
 	const card = body?.card;
 	if (!card) {
@@ -53,7 +51,7 @@ Deno.serve(async (req) => {
 			// Aprobado o rechazado al momento: un pedido no espera a un cargo en revisión.
 			binary_mode: true,
 			description: errand ? "Mandado Coco" : "Pedido Coco",
-			external_reference: `o:${order.id}`,
+			external_reference: `o:${order!.id}`,
 			statement_descriptor: "COCO",
 		}),
 	});
@@ -65,7 +63,7 @@ Deno.serve(async (req) => {
 	if (payment.status !== "approved") return fail("La tarjeta fue rechazada. Revisa los datos o usa otra.", 402);
 
 	const { data: result, error } = await admin().rpc("order_card_paid", {
-		p_order: order.id,
+		p_order: order!.id,
 		p_payment_id: String(payment.id),
 		p_amount: amount,
 		p_fee: mpFee(payment),

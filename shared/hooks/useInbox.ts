@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import { create } from "zustand";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
+import { onRejoin } from "@coco/shared/utils/onRejoin";
 
 export interface InboxItem {
 	id: string;
@@ -85,7 +86,7 @@ export const useInboxSync = () => {
 		const channel = supabase
 			.channel(`inbox:${userId}`)
 			.on("postgres_changes", { event: "*", schema: "public", table: "user_notifications", filter: `user_id=eq.${userId}` }, load)
-			.subscribe();
+			.subscribe(onRejoin(load));
 		return () => {
 			supabase.removeChannel(channel);
 		};

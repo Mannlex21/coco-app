@@ -8,13 +8,14 @@ import Constants, { ExecutionEnvironment } from "expo-constants";
  * En Expo Go el binario es el de Expo Go, por eso ahí se muestra la versión base tal cual.
  */
 const base: string = Constants.expoConfig?.version ?? "dev";
-const build =
+/** versionCode / buildNumber instalado. 0 en web y Expo Go. */
+export const APP_BUILD =
 	Constants.executionEnvironment === ExecutionEnvironment.StoreClient
 		? 0
 		: Number(Application.nativeBuildVersion) || 0;
 const [major = "1", minor = "0"] = base.split(".");
 
-export const APP_VERSION: string = build > 0 ? `${major}.${minor}.${build}` : base;
+export const APP_VERSION: string = APP_BUILD > 0 ? `${major}.${minor}.${APP_BUILD}` : base;
 
 /** «Versión 1.0.29». */
 export const APP_VERSION_LABEL = `Versión ${APP_VERSION}`;

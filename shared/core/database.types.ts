@@ -2183,6 +2183,7 @@ export type Database = {
           mp_fee: number
           mp_payment_id: string
           order_id: string
+          refunded_amount: number
           status: string
           updated_at: string
         }
@@ -2194,6 +2195,7 @@ export type Database = {
           mp_fee?: number
           mp_payment_id: string
           order_id: string
+          refunded_amount?: number
           status: string
           updated_at?: string
         }
@@ -2204,6 +2206,7 @@ export type Database = {
           mp_fee?: number
           mp_payment_id?: string
           order_id?: string
+          refunded_amount?: number
           status?: string
           updated_at?: string
         }
