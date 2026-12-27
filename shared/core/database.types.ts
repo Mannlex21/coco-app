@@ -1844,6 +1844,7 @@ export type Database = {
           locality: string | null
           municipality_key: string
           population: number | null
+          zone_warn_km: number | null
         }
         ComputedFields: never
         Insert: {
@@ -1855,6 +1856,7 @@ export type Database = {
           locality?: string | null
           municipality_key: string
           population?: number | null
+          zone_warn_km?: number | null
         }
         Update: {
           center_lat?: number | null
@@ -1865,6 +1867,7 @@ export type Database = {
           locality?: string | null
           municipality_key?: string
           population?: number | null
+          zone_warn_km?: number | null
         }
         Relationships: [
           {

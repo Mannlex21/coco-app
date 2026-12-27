@@ -1,3 +1,4 @@
+import { splitZoneKey } from "@coco/shared/utils/address";
 import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 
 const MONEY = new Intl.NumberFormat("es-MX", {
@@ -31,3 +32,9 @@ export const initials = (name: string | null | undefined) =>
 		.toUpperCase() || "?";
 
 export { parseAmount } from "@coco/shared/utils/numberInput";
+
+/** "Tuxpan (Nayarit)" para una zona base o "Coamiles, Tuxpan (Nayarit)" para una localidad foránea. */
+export const zoneLabel = (key: string) => {
+	const { state, municipality, zone } = splitZoneKey(key);
+	return `${zone ? `${zone}, ` : ""}${municipality} (${state})`;
+};

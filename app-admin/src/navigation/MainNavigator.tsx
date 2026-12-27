@@ -30,6 +30,7 @@ import { DriverEarningsScreen } from "@/screens/More/DriverEarningsScreen";
 import { RevenueScreen } from "@/screens/More/RevenueScreen";
 import { SettingsScreen } from "@/screens/More/SettingsScreen";
 import { MunicipalityFeesScreen } from "@/screens/More/MunicipalityFeesScreen";
+import { ZoneWarningsScreen } from "@/screens/More/ZoneWarningsScreen";
 import { CatalogsScreen } from "@/screens/More/CatalogsScreen";
 import { AuditScreen } from "@/screens/More/AuditScreen";
 import { PushScreen } from "@/screens/More/PushScreen";
@@ -56,6 +57,7 @@ export const WEB_ROUTES: WebRoutes = {
 		CardPayments: "pagos-tarjeta",
 		Settings: "ajustes",
 		MunicipalityFees: "cuotas-municipio",
+		ZoneWarnings: "aviso-zonas",
 		Catalogs: "catalogos",
 		Audit: "auditoria",
 		Push: "avisos",
@@ -173,6 +175,7 @@ export const MainNavigator = () => {
 				<RootStack.Screen name="CardPayments" layout={more} component={CardPaymentsScreen} />
 				<RootStack.Screen name="Settings" layout={more} component={SettingsScreen} />
 				<RootStack.Screen name="MunicipalityFees" layout={more} component={MunicipalityFeesScreen} />
+				<RootStack.Screen name="ZoneWarnings" layout={more} component={ZoneWarningsScreen} />
 				<RootStack.Screen name="Catalogs" layout={more} component={CatalogsScreen} />
 				<RootStack.Screen name="Audit" layout={more} component={AuditScreen} />
 				<RootStack.Screen name="Push" layout={more} component={PushScreen} />

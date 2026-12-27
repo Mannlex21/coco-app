@@ -81,6 +81,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
 	driver_review: "Revisó una solicitud de repartidor",
 	push_broadcast: "Envió un aviso push",
 	municipality_fee: "Cambió la tarifa entre dos zonas",
+	zone_warn: "Cambió la distancia de aviso de una zona",
 	catalog_group: "Guardó un grupo de giros",
 	catalog_category: "Guardó un giro",
 	catalog_vehicle: "Guardó un tipo de vehículo",

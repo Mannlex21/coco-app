@@ -17,22 +17,25 @@ export interface FarFrom {
 
 const municipalityOf = (key: string) => key.split("|").slice(0, 2).join("|");
 
-/** Aviso al agregar zonas lejanas (platform_settings.zone_warn_km): no bloquea, explica qué cuesta cancelar. */
+/**
+ * Aviso al agregar zonas lejanas: no bloquea, explica qué cuesta cancelar. La distancia es la de la zona de origen
+ * (mx_zones.zone_warn_km) o, si no tiene, la general (platform_settings.zone_warn_km).
+ */
 export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string[] }) => {
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
-	const limit = usePlatformSettings("zone_")?.zone_warn_km;
+	const general = usePlatformSettings("zone_")?.zone_warn_km;
 	const free = usePlatformSettings("free_cancels")?.free_cancels_month;
-	const [centers, setCenters] = useState<Record<string, { lat: number; lng: number }>>({});
+	const [centers, setCenters] = useState<Record<string, { lat: number; lng: number; warnKm: number | null }>>({});
 	// Se piden por municipio: la consulta no crece al elegir «Todas».
 	const municipalities = [...new Set([...(from.key ? [from.key] : []), ...picked].map(municipalityOf))].sort().join("\n");
 
 	useEffect(() => {
-		if (!limit || !municipalities) return;
+		if (!municipalities) return;
 		let cancelled = false;
 		supabase
 			.from("mx_zones")
-			.select("key, center_lat, center_lng")
+			.select("key, center_lat, center_lng, zone_warn_km")
 			.in("municipality_key", municipalities.split("\n"))
 			.then(({ data, error }) => {
 				if (cancelled) return;
@@ -40,7 +43,7 @@ export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string
 				setCenters((prev) => {
 					const next = { ...prev };
 					for (const z of data ?? []) {
-						if (z.center_lat != null && z.center_lng != null) next[z.key!] = { lat: z.center_lat, lng: z.center_lng };
+						if (z.center_lat != null && z.center_lng != null) next[z.key!] = { lat: z.center_lat, lng: z.center_lng, warnKm: z.zone_warn_km };
 					}
 					return next;
 				});
@@ -48,9 +51,10 @@ export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string
 		return () => {
 			cancelled = true;
 		};
-	}, [supabase, limit, municipalities]);
+	}, [supabase, municipalities]);
 
 	const origin = from.key ? centers[from.key] : undefined;
+	const limit = origin?.warnKm ?? general;
 	if (!limit || !origin) return null;
 	const far = picked
 		.flatMap((key) => (centers[key] ? [{ key, km: kmBetween(origin, centers[key]) }] : []))

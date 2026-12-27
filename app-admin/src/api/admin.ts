@@ -600,6 +600,17 @@ export const resolveReport = (a: {
 export const setSetting = (key: string, value: number) =>
 	call<void>("app_admin_set_setting", { p_key: key, p_value: value });
 
+export interface ZoneWarning {
+	zone_key: string;
+	/** null = usa la distancia general. */
+	warn_km: number | null;
+}
+
+export const listZoneWarnings = () => call<ZoneWarning[]>("app_admin_zone_warnings");
+
+export const setZoneWarning = (key: string, km: number | null) =>
+	call<void>("app_admin_set_zone_warn", { p_key: key, p_km: km });
+
 /**
  * Pareja de zonas (claves "Estado|Municipio" o "Estado|Municipio|Localidad", a <= b; a = b es la misma zona): su envío
  * (monto fijo, o % del pedido con mínimo y máximo), el tiempo de entrega esperado y la gracia para poder reportar al

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
-import { splitZoneKey } from "@coco/shared/utils/address";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listMunicipalityFees, setMunicipalityFee, MUNICIPALITY_FEE_MAX, type MunicipalityFee, type MunicipalityFeeInput } from "@/api/admin";
@@ -9,13 +8,7 @@ import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { Badge, Body, Card, Empty, ErrorState, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
-import { money, parseAmount } from "@/utils/format";
-
-/** "Tuxpan (Nayarit)" para una zona base o "Coamiles, Tuxpan (Nayarit)" para una localidad foránea. */
-const label = (key: string) => {
-	const { state, municipality, zone } = splitZoneKey(key);
-	return `${zone ? `${zone}, ` : ""}${municipality} (${state})`;
-};
+import { money, parseAmount, zoneLabel } from "@/utils/format";
 
 /** Resumen de la tarifa de una pareja: "$25 · 40 min", "10% ($15–$40) · 40 min" o "Sin tarifa". */
 const summary = (f: MunicipalityFee) => {
@@ -52,7 +45,7 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 		});
 
 	const pairTitle = (f: MunicipalityFee) =>
-		f.municipality_a === f.municipality_b ? `${label(f.municipality_a)} (misma zona)` : `${label(f.municipality_a)} ↔ ${label(f.municipality_b)}`;
+		f.municipality_a === f.municipality_b ? `${zoneLabel(f.municipality_a)} (misma zona)` : `${zoneLabel(f.municipality_a)} ↔ ${zoneLabel(f.municipality_b)}`;
 
 	const section = (title: string, items: MunicipalityFee[]) =>
 		items.length > 0 && (
