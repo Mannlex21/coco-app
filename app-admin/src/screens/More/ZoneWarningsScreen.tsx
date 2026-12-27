@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { PrimaryButton } from "@coco/shared/components";
 import { AddZonesSheet } from "@coco/shared/components/AddZonesSheet";
 import { InputField } from "@coco/shared/components/InputField";
@@ -9,6 +10,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useDialog } from "@coco/shared/providers/DialogContext";
 import { listZoneWarnings, setZoneWarning, type ZoneWarning } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
@@ -20,6 +22,7 @@ import { zoneLabel } from "@/utils/format";
 export const ZoneWarningsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const { busy, run } = useRunAction();
+	const { showDialog } = useDialog();
 	const [editing, setEditing] = useState<ZoneWarning | null>(null);
 	const general = usePlatformSettings("zone_")?.zone_warn_km;
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(listZoneWarnings, []);
@@ -30,6 +33,18 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 	const [saving, setSaving] = useState(false);
 	// Las que ya tienen distancia propia se editan en la lista, no se agregan otra vez.
 	const own = (data ?? []).filter((z) => z.warn_km != null).map((z) => z.zone_key);
+
+	const remove = (key: string) =>
+		showDialog({
+			title: "Quitar distancia",
+			message: `${zoneLabel(key)} volverá a usar la distancia general${general == null ? "" : ` (${distance(general)})`}. Si no tiene negocios ni repartidores, sale de la lista.`,
+			type: "options",
+			intent: "error",
+			confirmText: "Quitar",
+			onConfirm: async () => {
+				if (await run(() => setZoneWarning(key, null))) reload();
+			},
+		});
 
 	const openAdd = () => {
 		setNewKm("");
@@ -104,9 +119,24 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 									title={zoneLabel(z.zone_key)}
 									onPress={() => setEditing(z)}
 									right={
-										<Text style={[styles.value, { color: z.warn_km == null ? colors.textSecondaryLight : colors.textPrimaryLight }]}>
-											{summary(z)}
-										</Text>
+										<View style={styles.right}>
+											<Text style={[styles.value, { color: z.warn_km == null ? colors.textSecondaryLight : colors.textPrimaryLight }]}>
+												{summary(z)}
+											</Text>
+											{/* El hueco se reserva en todas para que las distancias queden alineadas. */}
+											<View style={styles.trash}>
+												{z.warn_km != null && (
+													<TouchableOpacity
+														onPress={() => remove(z.zone_key)}
+														hitSlop={10}
+														accessibilityRole="button"
+														accessibilityLabel={`Quitar distancia de ${zoneLabel(z.zone_key)}`}
+													>
+														<Ionicons name="trash-outline" size={20} color={colors.textSecondaryLight} />
+													</TouchableOpacity>
+												)}
+											</View>
+										</View>
 									}
 								/>
 							))}
@@ -159,4 +189,6 @@ const styles = StyleSheet.create({
 	floatingButton: { width: "100%", maxWidth: 420 },
 	flush: { paddingVertical: 0, gap: 0 },
 	value: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	right: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	trash: { width: 24, alignItems: "center" },
 });
