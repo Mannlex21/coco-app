@@ -23,6 +23,8 @@ import {
 	BorderRadius,
 } from "@coco/shared/config/theme";
 import { EmptyState } from "@coco/shared/components";
+import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { OrderCard } from "@/screens/Orders/components/OrderCard";
 import { NoDriversNotice } from "@/components/NoDriversNotice";
 import { BusinessCashDue } from "@/screens/Orders/components/BusinessCashDue";
@@ -55,6 +57,7 @@ export const OrdersScreen = () => {
 	const insets = useSafeAreaInsets();
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const wide = useIsWide();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const { orders, loadings, error, onRefresh } = useOrders();
 	const route = useRoute<any>();
@@ -93,7 +96,10 @@ export const OrdersScreen = () => {
 				{ backgroundColor: colors.backgroundLight },
 			]}
 		>
-			<DashboardHeader label="Pedidos" />
+			{/* En pantalla ancha el negocio y la campana están en la barra de arriba (TopNav). */}
+			{!wide && <DashboardHeader label="Pedidos" />}
+			<PageColumn max={PAGE.grid}>
+			{wide && <PageTitle title="Pedidos" />}
 
 			<View
 				style={[styles.tabs, { borderBottomColor: colors.borderLight }]}
@@ -170,21 +176,28 @@ export const OrdersScreen = () => {
 			) : null}
 
 			<FlatList
+				// Cambiar de columnas exige montar la lista de nuevo.
+				key={wide ? 2 : 1}
+				numColumns={wide ? 2 : 1}
+				columnWrapperStyle={wide ? styles.row : undefined}
 				data={visibleOrders}
 				ListHeaderComponent={activeTab === "history" ? <BusinessCashDue /> : undefined}
 				keyExtractor={(item) => item.id}
 				contentContainerStyle={[styles.listContent, { paddingBottom: tabClearance }]}
 				ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
-				renderItem={({ item }) => (
-					<OrderCard
-						order={item}
-						onPress={(order) =>
-							navigation.navigate("OrderDetail", {
-								orderId: order.id,
-							})
-						}
-					/>
-				)}
+				renderItem={({ item }) => {
+					const card = (
+						<OrderCard
+							order={item}
+							onPress={(order) =>
+								navigation.navigate("OrderDetail", {
+									orderId: order.id,
+								})
+							}
+						/>
+					);
+					return wide ? <View style={styles.half}>{card}</View> : card;
+				}}
 				refreshControl={
 					<RefreshControl
 						refreshing={loadings.refresh}
@@ -210,6 +223,7 @@ export const OrdersScreen = () => {
 					)
 				}
 			/>
+			</PageColumn>
 		</View>
 	);
 };
@@ -245,6 +259,8 @@ const styles = StyleSheet.create({
 		fontSize: FontSize.xs,
 		fontWeight: FontWeight.bold,
 	},
+	row: { gap: Spacing.sm },
+	half: { flex: 1, maxWidth: "49.5%" },
 	listContent: {
 		padding: Spacing.md,
 		flexGrow: 1,
