@@ -60,7 +60,7 @@ const BRANDS = {
 	client: { label: "Cliente", slogan: "Pídelo, lo llevamos." },
 	business: { label: "Negocios", slogan: "Publícalo, te lo piden." },
 	driver: { label: "Repartidor", slogan: "Llévalo, gánalo." },
-	admin: { label: "Admin", slogan: "" },
+	admin: { label: "Administración", slogan: "" },
 };
 export type BrandRole = keyof typeof BRANDS;
 
