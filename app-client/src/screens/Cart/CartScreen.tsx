@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Stepper } from "@coco/shared/components/Stepper";
-import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { Dock, PAGE, PageColumn, Split } from "@coco/shared/components/WideLayout";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { NOTICE_HEIGHT } from "@coco/shared/components/NoticeBar";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
@@ -69,6 +70,7 @@ export const CartScreen = () => {
 
 	return (
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<PageColumn max={PAGE.split}>
 			<ScreenHeader title={isService ? "Por agendar" : "Tu carrito"} onBack={() => navigation.goBack()} />
 			{cart.length === 0 ? (
 				<EmptyState
@@ -78,7 +80,7 @@ export const CartScreen = () => {
 					description="Agrega productos o servicios de un negocio para continuar."
 				/>
 			) : (
-				<>
+				<Split>
 					<FlatList
 						data={cart}
 						keyExtractor={(i) => i.lineId}
@@ -117,7 +119,12 @@ export const CartScreen = () => {
 							/>
 						}
 					/>
-					<StickyFooter notice={notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+					<Dock
+						notice={notice}
+						title="Resumen"
+						style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}
+						extra={<SecondaryButton title="Seguir comprando" onPress={() => (businessId ? navigation.navigate("BusinessDetail", { businessId }) : navigation.goBack())} />}
+					>
 						<View style={styles.totalRow}>
 							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
 							<Text {...FIT_LINE} style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
@@ -140,9 +147,10 @@ export const CartScreen = () => {
 								!minimumText && navigation.navigate("Checkout", { kind: isService ? "service" : "product" })
 							}
 						/>
-					</StickyFooter>
-				</>
+					</Dock>
+				</Split>
 			)}
+			</PageColumn>
 		</SoftKeyboardAvoidingView>
 	);
 };
