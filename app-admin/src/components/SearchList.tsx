@@ -5,6 +5,7 @@ import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import type { usePagedList } from "@/hooks/useAdminData";
 import { Card, Empty, ErrorState, Loading } from "@/components/ui";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 
 /** Buscador + lista paginada dentro de una tarjeta, reutilizada por Negocios, Usuarios y Pedidos. */
 export function SearchList<T>({
@@ -31,6 +32,7 @@ export function SearchList<T>({
 	bottomSpace: number;
 }) {
 	const { colors } = useTheme();
+	const wide = useIsWide();
 	return (
 		<View style={styles.flex}>
 			<View style={styles.search}>
@@ -49,11 +51,16 @@ export function SearchList<T>({
 				<ErrorState message={list.error} onRetry={list.reload} />
 			) : (
 				<FlatList
+					// Cambiar de columnas exige montar la lista de nuevo.
+					key={wide ? 2 : 1}
+					numColumns={wide ? 2 : 1}
+					columnWrapperStyle={wide ? styles.columns : undefined}
 					data={list.items}
 					keyExtractor={keyOf}
-					renderItem={({ item, index }) => (
-						<Card style={styles.cardRow}>{renderRow(item, index === list.items.length - 1)}</Card>
-					)}
+					renderItem={({ item, index }) => {
+						const card = <Card style={styles.cardRow}>{renderRow(item, index === list.items.length - 1)}</Card>;
+						return wide ? <View style={styles.half}>{card}</View> : card;
+					}}
 					ItemSeparatorComponent={() => <View style={styles.sep} />}
 					contentContainerStyle={[styles.list, { paddingBottom: bottomSpace }]}
 					ListEmptyComponent={<Empty icon="search-outline" title={emptyTitle} text={emptyText} />}
@@ -79,5 +86,7 @@ const styles = StyleSheet.create({
 	search: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xs },
 	list: { padding: Spacing.md },
 	sep: { height: Spacing.sm },
+	columns: { gap: Spacing.sm },
+	half: { flex: 1, maxWidth: "49.5%" },
 	cardRow: { paddingVertical: 0, paddingHorizontal: Spacing.md, gap: 0 },
 });

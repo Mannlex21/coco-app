@@ -2,6 +2,7 @@ import React, { ReactNode, createContext, useContext } from "react";
 import {
 	ActivityIndicator,
 	Image,
+	Platform,
 	Pressable,
 	RefreshControl,
 	ScrollView,
@@ -16,6 +17,8 @@ import { Text } from "@coco/shared/components/Typography";
 import { NotificationBell, PrimaryButton, ScreenHeader, TabHeader } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { initials } from "@/utils/format";
 import type { Tone } from "@/utils/labels";
 
@@ -49,19 +52,27 @@ export const TabScreen = ({
 	children: ReactNode;
 }) => {
 	const { colors } = useTheme();
+	const wide = useIsWide();
 	return (
 		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
-			<TabHeader
-				label={label ?? title}
-				title="Coco Admin"
-				right={
-					<>
-						{right}
-						<NotificationBell />
-					</>
-				}
-			/>
-			{children}
+			<PageColumn max={PAGE.grid}>
+				{/* En pantalla ancha saludo y campana están en la barra de arriba (TopNav). */}
+				{wide ? (
+					<PageTitle title={title} right={right} />
+				) : (
+					<TabHeader
+						label={label ?? title}
+						title="Coco Admin"
+						right={
+							<>
+								{right}
+								<NotificationBell />
+							</>
+						}
+					/>
+				)}
+				{children}
+			</PageColumn>
 		</View>
 	);
 };
@@ -83,8 +94,10 @@ export const StackScreen = ({
 	const { bottom } = useSafeAreaInsets();
 	return (
 		<View style={[styles.flex, { backgroundColor: colors.backgroundLight, paddingBottom: bottom }]}>
-			<ScreenHeader title={title} onBack={onBack} rightActions={right} />
-			{children}
+			<PageColumn max={PAGE.split}>
+				<ScreenHeader title={title} onBack={onBack} rightActions={right} />
+				{children}
+			</PageColumn>
 		</View>
 	);
 };
@@ -210,19 +223,21 @@ export const StatTile = ({
 }) => {
 	const { colors } = useTheme();
 	const toneColor = useToneColor();
+	// En tablet y computadora las tarjetas son angostas para el texto grande: se deja bajar en vez de cortar.
+	const isTablet = useIsTablet();
 	return (
 		<Pressable
 			onPress={onPress}
 			disabled={!onPress}
 			style={[styles.tile, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}
 		>
-			<View style={styles.tileHead}>
+			<View style={[styles.tileHead, isTablet && styles.tileHeadWrap]}>
 				<Ionicons name={icon} size={22} color={tone ? toneColor(tone) : colors.textSecondaryLight} />
-				<Text style={[styles.tileValue, { color: colors.textPrimaryLight }]} numberOfLines={1} adjustsFontSizeToFit>
+				<Text style={[styles.tileValue, isTablet && styles.tileValueSmall, { color: colors.textPrimaryLight }]} numberOfLines={1} adjustsFontSizeToFit>
 					{value}
 				</Text>
 			</View>
-			<Text style={[styles.tileLabel, { color: colors.textSecondaryLight }]} numberOfLines={1}>
+			<Text style={[styles.tileLabel, { color: colors.textSecondaryLight }]} numberOfLines={isTablet ? 2 : 1}>
 				{label}
 			</Text>
 			{!!hint && (
@@ -350,12 +365,14 @@ export function FilterTabs<T extends string | null>({
 	leading?: ReactNode;
 }) {
 	const { colors } = useTheme();
+	// En web la lista de abajo aplasta los filtros hasta ocultarlos; el teléfono nativo no se toca.
+	const noShrink = (useIsTablet() || Platform.OS === "web") && styles.noShrink;
 	const tabs = (
 		<ScrollView
 			horizontal
 			showsHorizontalScrollIndicator={false}
 			contentContainerStyle={styles.tabsRow}
-			style={leading ? styles.tabsFlex : [styles.tabsWrap, { borderBottomColor: colors.borderLight }]}
+			style={leading ? styles.tabsFlex : [styles.tabsWrap, noShrink, { borderBottomColor: colors.borderLight }]}
 		>
 			{options.map((o) => {
 				const active = o.value === value;
@@ -486,7 +503,10 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	tileHead: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.xs },
+	tileHeadWrap: { flexWrap: "wrap" },
 	tileValue: { flexShrink: 1, fontSize: FontSize.hero, fontWeight: FontWeight.black },
+	// La web no encoge sola (adjustsFontSizeToFit): los importes largos se cortaban.
+	tileValueSmall: { fontSize: FontSize.xxl },
 	tileLabel: { fontSize: FontSize.md, fontWeight: FontWeight.medium },
 	tileHint: { fontSize: FontSize.sm },
 	avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
@@ -502,6 +522,7 @@ const styles = StyleSheet.create({
 	tabsFlex: { flex: 1 },
 	tabsWithTrailing: { flexDirection: "row", alignItems: "stretch", borderBottomWidth: StyleSheet.hairlineWidth },
 	tabsWrap: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
+	noShrink: { flexShrink: 0 },
 	tabsRow: { paddingHorizontal: Spacing.md, gap: Spacing.lg },
 	tab: { paddingVertical: Spacing.sm + 2, borderBottomWidth: 2, borderBottomColor: "transparent" },
 	tabText: { fontSize: FontSize.md },

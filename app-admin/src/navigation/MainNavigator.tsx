@@ -12,6 +12,10 @@ import { useInboxSync } from "@coco/shared/hooks/useInbox";
 import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNotifications";
 import { useNavigation } from "@react-navigation/native";
 import { getDashboard } from "@/api/admin";
+import { TopNavLayout, usePendingStore } from "@/components/TopNav";
+import { ProfileShell } from "@coco/shared/components/profile/ProfileShell";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
 import { PendingScreen } from "@/screens/Pending/PendingScreen";
 import { BusinessesScreen } from "@/screens/Businesses/BusinessesScreen";
@@ -64,6 +68,14 @@ export const WEB_ROUTES: WebRoutes = {
 	},
 };
 
+// En tablet y computadora las secciones de «Más» llevan su menú al lado, sin tocar las pantallas.
+const more = ({ children }: { children: React.ReactNode }) => <ProfileShell menu={<MoreScreen />}>{children}</ProfileShell>;
+
+const MoreTab = () => {
+	const wide = useIsWide();
+	return <ProfileShell menu={<MoreScreen />}>{wide ? <UserSetupScreen embedded /> : <MoreScreen />}</ProfileShell>;
+};
+
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -76,12 +88,12 @@ const TAB_ICONS: Record<string, [any, any]> = {
 
 /** Lo que espera revisión: negocios por aprobar y reportes de citas. */
 const usePendingCount = () => {
-	const [count, setCount] = useState(0);
+	const count = usePendingStore((s) => s.count);
 	useEffect(() => {
 		let alive = true;
 		const load = () =>
 			getDashboard()
-				.then((d) => alive && setCount(d.businesses_pending + d.reports_open + d.client_reports_open + d.content_reports_open + d.review_reports_open))
+				.then((d) => alive && usePendingStore.setState({ count: d.businesses_pending + d.reports_open + d.client_reports_open + d.content_reports_open + d.review_reports_open }))
 				.catch(() => {});
 		load();
 		const id = setInterval(load, 60_000);
@@ -97,10 +109,12 @@ const TabNavigator = () => {
 	const { colors } = useTheme();
 	useInboxSync();
 	const pending = usePendingCount();
+	const wide = useIsWide();
 
 	return (
 		<Tab.Navigator
-			tabBar={(props) => (
+			// En pantalla ancha las pestañas van arriba (TopNav).
+			tabBar={(props) => wide ? null : (
 				<FloatingTabBar
 					{...props}
 					accent={colors.adminBg}
@@ -117,7 +131,7 @@ const TabNavigator = () => {
 			<Tab.Screen name="Negocios" component={BusinessesScreen} />
 			<Tab.Screen name="Pendientes" component={PendingScreen} />
 			<Tab.Screen name="Usuarios" component={UsersScreen} />
-			<Tab.Screen name="Más" component={MoreScreen} />
+			<Tab.Screen name="Más" component={MoreTab} />
 		</Tab.Navigator>
 	);
 };
@@ -141,6 +155,7 @@ export const MainNavigator = () => {
 	});
 	return (
 		<RootStack.Navigator
+			layout={(props) => <TopNavLayout {...props} />}
 			screenOptions={{
 				headerShown: false,
 				cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],
@@ -150,21 +165,21 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="BusinessDetail" component={BusinessDetailScreen} />
 			<RootStack.Screen name="BusinessCatalog" component={BusinessCatalogScreen} />
 			<RootStack.Screen name="UserDetail" component={UserDetailScreen} />
-			<RootStack.Screen name="Orders" component={OrdersScreen} />
-			<RootStack.Screen name="Revenue" component={RevenueScreen} />
-			<RootStack.Screen name="DriverEarnings" component={DriverEarningsScreen} />
-			<RootStack.Screen name="CardPayments" component={CardPaymentsScreen} />
-			<RootStack.Screen name="Settings" component={SettingsScreen} />
-			<RootStack.Screen name="MunicipalityFees" component={MunicipalityFeesScreen} />
-			<RootStack.Screen name="Catalogs" component={CatalogsScreen} />
-			<RootStack.Screen name="Audit" component={AuditScreen} />
-			<RootStack.Screen name="Push" component={PushScreen} />
-			<RootStack.Screen name="Billing" component={BillingScreen} />
-			<RootStack.Screen name="Promotions" component={PromotionsScreen} />
-			<RootStack.Screen name="Notices" component={NoticesScreen} />
-			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} />
-			<RootStack.Screen name="UserSetup" component={UserSetupScreen} />
-			<RootStack.Screen name="Inbox" component={InboxScreen} />
+			<RootStack.Screen name="Orders" layout={more} component={OrdersScreen} />
+			<RootStack.Screen name="Revenue" layout={more} component={RevenueScreen} />
+			<RootStack.Screen name="DriverEarnings" layout={more} component={DriverEarningsScreen} />
+			<RootStack.Screen name="CardPayments" layout={more} component={CardPaymentsScreen} />
+			<RootStack.Screen name="Settings" layout={more} component={SettingsScreen} />
+			<RootStack.Screen name="MunicipalityFees" layout={more} component={MunicipalityFeesScreen} />
+			<RootStack.Screen name="Catalogs" layout={more} component={CatalogsScreen} />
+			<RootStack.Screen name="Audit" layout={more} component={AuditScreen} />
+			<RootStack.Screen name="Push" layout={more} component={PushScreen} />
+			<RootStack.Screen name="Billing" layout={more} component={BillingScreen} />
+			<RootStack.Screen name="Promotions" layout={more} component={PromotionsScreen} />
+			<RootStack.Screen name="Notices" layout={more} component={NoticesScreen} />
+			<RootStack.Screen name="ChangePassword" layout={more} component={ChangePasswordScreen} />
+			<RootStack.Screen name="UserSetup" layout={more} component={UserSetupScreen} />
+			<RootStack.Screen name="Inbox" component={InboxScreen} layout={({ children }) => <PageColumn max={PAGE.narrow}>{children}</PageColumn>} />
 		</RootStack.Navigator>
 	);
 };

@@ -37,6 +37,7 @@ import { useAdminData, usePagedList } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
 import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, FilterTabs, InfoLine, Loading, TabScreen } from "@/components/ui";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { FormModal, type FormField, type FormValues } from "@/components/FormModal";
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
@@ -106,13 +107,18 @@ function PagedCards<T>({
 }) {
 	const { colors } = useTheme();
 	const tabBarSpace = useTabBarClearance();
+	const wide = useIsWide();
 	if (list.loading) return <Loading />;
 	if (list.error && list.items.length === 0) return <ErrorState message={list.error} onRetry={list.reload} />;
 	return (
 		<FlatList
+			// Cambiar de columnas exige montar la lista de nuevo.
+			key={wide ? 2 : 1}
+			numColumns={wide ? 2 : 1}
+			columnWrapperStyle={wide ? styles.columns : undefined}
 			data={list.items}
 			keyExtractor={keyOf}
-			renderItem={({ item }) => render(item)}
+			renderItem={({ item }) => (wide ? <View style={styles.half}>{render(item)}</View> : render(item))}
 			contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
 			ItemSeparatorComponent={() => <View style={styles.gap} />}
 			ListEmptyComponent={<Empty icon="checkmark-done-outline" title={emptyTitle} text={emptyText} />}
@@ -538,6 +544,8 @@ const ClientReports = ({ onChanged }: { onChanged: () => void }) => {
 const styles = StyleSheet.create({
 	switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs },
 	list: { padding: Spacing.md },
+	columns: { gap: Spacing.sm },
+	half: { flex: 1, maxWidth: "49.5%" },
 	gap: { height: Spacing.md },
 	flex: { flex: 1 },
 	head: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
