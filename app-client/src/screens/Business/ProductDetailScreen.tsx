@@ -15,6 +15,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 import type { Business } from "@coco/shared/core/entities";
 import { attachmentUnits, cartItemUnitPrice, useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { ProductDetailView } from "@coco/shared/storefront/ProductDetailView";
 import { useProductSelection } from "@coco/shared/storefront/useProductSelection";
 import { productHasOptions, type CatalogProduct } from "@/hooks/useBusinessCatalog";
@@ -49,6 +50,8 @@ export const ProductDetailScreen = () => {
 	const business = given ?? fetched.business;
 	const { colors } = useTheme();
 	const bottom = useTabBarBottom();
+	const tablet = useIsTablet();
+	const wide = useIsWide();
 	const { product, crossSells, loading, error } = useProductDetail(productId);
 	const addToCart = useAddToCart(business?.id ?? "");
 	const editing = useAppStore((s) =>
@@ -194,6 +197,7 @@ export const ProductDetailScreen = () => {
 	return (
 		<ProductDetailView
 			errorAt={errorAt}
+			layout={wide ? "wide" : tablet ? "tablet" : undefined}
 			business={business}
 			product={product}
 			crossSells={crossSells}
