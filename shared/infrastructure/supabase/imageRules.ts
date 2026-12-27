@@ -21,6 +21,16 @@ export const IMAGE_RULES: Record<MediaBucket, { maxBytes: number; types: readonl
 	},
 };
 
+// Lado mayor con el que se sube una foto: de sobra para verla en tableta (público) y para leer un comprobante (privado).
+export const MAX_SIDE: Record<MediaBucket, number> = { "coco-media": 1280, "coco-private": 1600 };
+
+/** Medida a la que hay que reducir (solo el lado mayor; el otro sale en proporción). null si ya cabe. */
+export function shrinkSize(width: number, height: number, bucket: MediaBucket): { width: number } | { height: number } | null {
+	const max = MAX_SIDE[bucket];
+	if (Math.max(width, height) <= max) return null;
+	return width >= height ? { width: max } : { height: max };
+}
+
 const EXTENSION: Record<string, string> = {
 	"image/jpeg": "jpg",
 	"image/png": "png",

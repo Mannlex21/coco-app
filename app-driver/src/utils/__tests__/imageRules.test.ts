@@ -1,5 +1,6 @@
 // Reglas de subida de imágenes de shared (StorageRepository): tipo real, tamaño y traducción de errores.
 import {
+	shrinkSize,
 	GENERIC_UPLOAD_ERROR,
 	IMAGE_RULES,
 	detectImageType,
@@ -73,4 +74,10 @@ describe("translateUploadError", () => {
 		);
 		expect(translateUploadError(undefined, 0, "coco-private")).toBe(GENERIC_UPLOAD_ERROR);
 	});
+});
+
+test("reduce solo las fotos grandes, por su lado mayor", () => {
+	expect(shrinkSize(4000, 3000, "coco-media")).toEqual({ width: 1280 });
+	expect(shrinkSize(1000, 2400, "coco-private")).toEqual({ height: 1600 });
+	expect(shrinkSize(1280, 1280, "coco-media")).toBeNull();
 });

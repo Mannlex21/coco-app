@@ -1,4 +1,5 @@
 import { File } from "expo-file-system";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { SupabaseClient } from "@supabase/supabase-js";
 import {
 	GENERIC_UPLOAD_ERROR,
@@ -6,6 +7,7 @@ import {
 	checkAttachment,
 	detectImageType,
 	extensionFor,
+	shrinkSize,
 	translateUploadError,
 	validateImage,
 	type MediaBucket,
@@ -29,6 +31,31 @@ const SIGNED_URL_SECONDS = 300;
 interface LocalImage {
 	body: ArrayBuffer;
 	type: string;
+}
+
+// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
+// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
+// Los archivos locales se leen con expo-file-system: el fetch de React Native decodifica dos veces la ruta
+// y en Expo Go (carpeta «%40usuario%2Fapp», ya codificada) responde «File not found» en vez de la imagen.
+const readBytes = async (uri: string) =>
+	uri.startsWith("file://") ? await new File(uri).arrayBuffer() : await (await fetch(uri)).arrayBuffer();
+
+const typeOf = (body: ArrayBuffer) => detectImageType(new Uint8Array(body, 0, Math.min(body.byteLength, 16)));
+
+/** Copia reducida de una foto grande. null si ya es chica o no se pudo reducir: entonces se sube la original. */
+async function shrinkImage(uri: string, type: string, bucket: MediaBucket): Promise<string | null> {
+	try {
+		const original = await ImageManipulator.manipulate(uri).renderAsync();
+		const size = shrinkSize(original.width, original.height, bucket);
+		if (!size) return null;
+		const resized = await ImageManipulator.manipulate(original).resize(size).renderAsync();
+		// PNG y WebP conservan su formato para no perder la transparencia de un logo.
+		const format = type === "image/png" ? SaveFormat.PNG : type === "image/webp" ? SaveFormat.WEBP : SaveFormat.JPEG;
+		return (await resized.saveAsync({ format, compress: 0.7 })).uri;
+	} catch (err) {
+		console.warn("No se pudo reducir la imagen:", err);
+		return null;
+	}
 }
 
 export class StorageRepository {
@@ -154,16 +181,15 @@ export class StorageRepository {
 		return error ? null : data.signedUrl;
 	}
 
-	/** Lee la imagen local y valida tipo real (por sus bytes) y tamaño según el bucket destino. */
+	/** Lee la imagen local, la reduce si es grande y valida tipo real (por sus bytes) y tamaño según el bucket destino. */
 	private async readImage(fileUri: string, bucket: MediaBucket): Promise<LocalImage> {
-		// Se suben los bytes: el FormData de React Native ({ uri, name, type }) ya no lo
-		// acepta el fetch de Expo ("Unsupported FormDataPart implementation").
-		// Los archivos locales se leen con expo-file-system: el fetch de React Native decodifica dos veces la ruta
-		// y en Expo Go (carpeta «%40usuario%2Fapp», ya codificada) responde «File not found» en vez de la imagen.
-		const body = fileUri.startsWith("file://")
-			? await new File(fileUri).arrayBuffer()
-			: await (await fetch(fileUri)).arrayBuffer();
-		const type = detectImageType(new Uint8Array(body, 0, Math.min(body.byteLength, 16)));
+		let body = await readBytes(fileUri);
+		let type = typeOf(body);
+		const smaller = type && (await shrinkImage(fileUri, type, bucket));
+		if (smaller) {
+			body = await readBytes(smaller);
+			type = typeOf(body);
+		}
 		const problem = validateImage(body.byteLength, type, bucket);
 		if (problem) {
 			if (__DEV__) {

@@ -13,6 +13,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { StatusBar } from "expo-status-bar";
 import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
 import { UpdateGate } from "@coco/shared/components/UpdateGate";
+import { recordErrors } from "@coco/shared/utils/lastError";
 import { supabase } from "@/infrastructure/supabase/config";
 import { ContextMenuProvider, DialogProvider, ToastProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
@@ -23,6 +24,7 @@ import { PinField } from "@coco/shared/components/LocationPinPicker";
 import { useAppFonts, useBootSplash, useLoaderGate, useSessionBootstrap } from "@coco/shared/hooks";
 import { CocoLoader, CocoSplash, SessionRetryScreen } from "@coco/shared/components";
 
+recordErrors();
 
 const LINKING = webLinking(WEB_ROUTES);
 

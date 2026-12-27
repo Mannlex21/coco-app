@@ -988,6 +988,22 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 - `scripts/respaldo.ps1` vuelca la base de producción (solo lee) a `respaldos/diario/<fecha>/` y conserva 14. Lo corre cada día a las 13:00 la tarea «Coco respaldo diario» de la computadora del dueño (registro en `respaldos/diario/ultimo.log`). Probado restaurando en local. No incluye las fotos y vive en el mismo disco: copiar fuera de vez en cuando.
 - Versión mínima: admin > Más > Ajustes > «Versión mínima obligatoria», por app y sistema (`min_build_<android|ios>_<client|business|driver>`, 0 = ninguna). `UpdateGate` la aplica con sesión iniciada. Solo la obedecen las apps compiladas desde el 26-Dic-2026.
 
+## Reporte de fallas y peso de las fotos (26-Dic-2026)
+
+- Perfil > «Reportar un problema» (cliente, negocio y repartidor) abre WhatsApp con la app, la versión, el sistema y el último error sin atrapar (`shared/utils/lastError.ts`). No avisa solo: depende de que el usuario lo envíe.
+- Las fotos se reducen antes de subirse (`StorageRepository`, `shrinkImage`): lado mayor 1280 en público y 1600 en privado. Los adjuntos de pedidos (archivos para imprimir, recetas) no se tocan. Las fotos ya subidas quedan como están. Requiere compilar de nuevo (`expo-image-manipulator`).
+
+## Pendientes para abrir (26-Dic-2026)
+
+- [ ] Cuando aprueben las tiendas: borrar de producción los datos de prueba (negocios, productos, pedidos, cuentas y fotos de `seed/`), con respaldo previo. El dueño marca qué es real; conservar las cuentas de los revisores.
+- [ ] Poner los enlaces de Google Play y App Store en `coco-web` (`NEXT_PUBLIC_PLAY_URL_*`, `NEXT_PUBLIC_APPSTORE_URL_*`) y volver a publicarla: el QR impreso lleva a `/store`, que hoy dice «Próximamente».
+- [ ] Supabase > Authentication > Rate Limits: correos por hora en 100. «Confirm email» está encendido en producción. Resend gratis permite 100 al día (compartidos con los formularios de la web): vigilar y pasar a Pro si se acerca.
+- [ ] Publicar los términos con los productos prohibidos (`feat/terminos-contenido` de `coco-web`) y copiar esa sección a `shared/screens/legalTexts.ts`.
+- [ ] Guardar fuera de la computadora lo que solo vive ahí: redirector del QR (sin git; no subir sus llaves), proyecto de videos, ramas sin subir y respaldos.
+- [ ] Renovación automática del dominio y verificación en dos pasos en GitHub, Supabase, Cloudflare, Google y Apple.
+- [ ] Cada semana: cierres en Play Console y App Store Connect, registros de Supabase y `respaldos/diario/ultimo.log`.
+- [ ] Pasar a Supabase Pro antes de operar con negocios reales (pausas, respaldos y descarga de fotos).
+
 ## Por hacer (mantenimiento)
 
 - [ ] Actualizar el CLI de Supabase (hoy 3.5.0; el 25-Dic-2026 ya había 3.8.0). La versión está en dos sitios y se cambian juntos: `package.json` y `.github/workflows/revision.yml` (fija a propósito: con `latest` las pruebas de la base fallan a veces por el límite de consultas de GitHub).
