@@ -7,7 +7,6 @@ import { ActionBar } from "@coco/shared/components/ActionBar";
 import { FormSection, FormSubsection } from "@coco/shared/components/FormHeadings";
 import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { isValidGeo } from "@coco/shared/utils/maps";
-import { FormColumns, ColumnBreak } from "@coco/shared/components/FormColumns";
 import { useMemo, useState } from "react";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import {
@@ -429,7 +428,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
-				<FormColumns>
 				<View style={[styles.section, { borderColor }]}>
 				<FormSection title="Datos del negocio" />
 				<FormSubsection title="Portada y logo" />
@@ -579,7 +577,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				{PinField && <FieldError flush message={errors.pin} />}
 				</View>
 
-				<ColumnBreak />
 				<View style={[styles.section, { borderColor }]}>
 					<FormSection title="Categoría" />
 					<CustomDropdown
@@ -846,7 +843,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				</View>
 				)}
 
-				</FormColumns>
 			</FormScrollView>
 			<ActionBar
 				notice={validation.notice}
