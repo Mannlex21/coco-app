@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useWindowInsets } from "@coco/shared/components/BottomInset";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
@@ -20,6 +20,8 @@ export const BankAccountSection = ({ businessId }: { businessId?: string }) => {
 	const keys = useFormKeys();
 	const name = useBusinessStore((s) => s.businesses.find((b) => b.id === businessId)?.name);
 	const insets = useWindowInsets();
+	// En puntos y no en %: un porcentaje se mediría contra la propia hoja y dejaría un hueco transparente abajo.
+	const maxSheetHeight = useWindowDimensions().height * 0.9;
 	const userId = useAppStore((s) => s.user?.id);
 	const { info, loaded, save } = useBusinessPaymentInfo(businessId ?? userId, businessId ? "business" : "driver");
 	const [open, setOpen] = useState(false);
@@ -79,7 +81,7 @@ export const BankAccountSection = ({ businessId }: { businessId?: string }) => {
 			</Pressable>
 
 			<AnimatedModal visible={open} onRequestClose={() => !saving && setOpen(false)} variant="sheet">
-				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+				<View style={[styles.sheet, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight }]}>
 					<ScrollView
 						style={styles.scroll}
 						contentContainerStyle={styles.form}
@@ -155,7 +157,7 @@ const styles = StyleSheet.create({
 		padding: Spacing.md,
 	},
 	info: { flex: 1 },
-	sheet: { borderTopLeftRadius: BorderRadius.lg, borderTopRightRadius: BorderRadius.lg, maxHeight: "90%" },
+	sheet: { borderTopLeftRadius: BorderRadius.lg, borderTopRightRadius: BorderRadius.lg },
 	scroll: { flexShrink: 1 },
 	form: { padding: Spacing.md, gap: Spacing.sm },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
