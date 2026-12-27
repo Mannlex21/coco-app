@@ -956,7 +956,7 @@ Falta, en este orden:
 1. Publicar la app web y compilar las apps para las tiendas. El botón «Reportar», la moderación y los términos nuevos solo salen en las apps nuevas.
 2. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 3. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
-4. Antes de lanzar: `npx supabase functions delete mp-checkout` (cobro viejo que se dejó para APK de prueba; ignora el interruptor de pago con tarjeta).
+4. Hecho el 27-Dic-2026: borrada de producción la función `mp-checkout` (pago viejo del adeudo; su código está en `9cbc5db~1`). «Tarjeta en pedidos» quedó apagada.
 
 Ojo: la 19900 quedó sin aplicar y es anterior a las ya registradas; `supabase db push` solo la incluye con `--include-all`. No usarlo hasta que toque.
 
