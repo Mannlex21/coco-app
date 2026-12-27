@@ -84,6 +84,12 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '', true);
   UPDATE public.orders SET deposit_refund = NULL, client_name = 'Ana', client_phone = '3110000000',
     delivery_address_text = 'Casa 5', delivery_location = '{"lat":21.9,"lng":-105.3}' WHERE id = cash;
+  -- Un mandado que sale de su casa: el origen y esa parada también son su dirección.
+  INSERT INTO public.orders (id, client_id, kind, errand_type, errand_description, errand_payment, pickup_address, delivery_address_text, delivery_location, subtotal, delivery_cost, platform_fee, total, status, fulfillment)
+  VALUES (ord, cli, 'errand', 'send', 'paquete', 'driver_advances', 'Casa 5', 'Tienda', '{"lat":21.9,"lng":-105.3}', 0, 40, 0, 40, 'cancelled', 'delivery');
+  DELETE FROM public.errand_stops WHERE order_id = ord;
+  INSERT INTO public.errand_stops (order_id, position, place, address, location)
+  VALUES (ord, 1, 'client', 'Casa 5', '{"lat":21.9,"lng":-105.3}'), (ord, 2, 'place', 'Tienda', NULL);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', cli)::text, true);
   SET LOCAL ROLE authenticated;
   PERFORM public.delete_my_account();
@@ -92,6 +98,8 @@ BEGIN
             AND delivery_address_text = 'Dirección eliminada' AND delivery_location = '{"lat":0,"lng":0}'::jsonb
             AND delivery_reference IS NULL AND delivered_location IS NULL AND route_snapshot IS NULL
           FROM public.orders WHERE id = cash), 'el pedido conserva datos de contacto';
+  ASSERT (SELECT pickup_address = 'Dirección eliminada' AND client_phone IS NULL FROM public.orders WHERE id = ord), 'el mandado conserva el origen';
+  ASSERT (SELECT array_agg(address ORDER BY position) = ARRAY['Dirección eliminada', 'Tienda'] FROM public.errand_stops WHERE order_id = ord), 'las paradas';
   ASSERT auth.uid() = cli, 'la sesión no se restauró';
 
   ASSERT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'purge-cron-history'), 'falta limpiar la bitácora';
