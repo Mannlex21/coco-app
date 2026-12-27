@@ -6,7 +6,7 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
@@ -75,8 +75,8 @@ const styles = StyleSheet.create({
 	sheet: {
 		padding: Spacing.lg,
 		gap: Spacing.sm,
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
+		borderTopLeftRadius: BorderRadius.xl,
+		borderTopRightRadius: BorderRadius.xl,
 	},
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

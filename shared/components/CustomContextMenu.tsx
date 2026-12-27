@@ -17,6 +17,7 @@ import {
 	FontSize,
 	FontWeight,
 	Shadow,
+	SheetEdge,
 	Spacing,
 } from "../config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -102,7 +103,7 @@ export const CustomContextMenu = ({
 			<TouchableWithoutFeedback onPress={handleClose}>
 				<Animated.View style={[
 						styles.overlay,
-						{ backgroundColor: colors.scrimSoft, opacity: fadeAnim },
+						{ backgroundColor: colors.scrim, opacity: fadeAnim },
 					]}>
 					<TouchableWithoutFeedback>
 						<Animated.View
@@ -110,6 +111,7 @@ export const CustomContextMenu = ({
 								styles.container,
 								{
 									backgroundColor: colors.surfaceLight,
+									borderColor: colors.borderStrong,
 									transform: [{ translateY: slideAnim }],
 									// Libera la barra de navegación del sistema y nunca pasa de la pantalla (en tablet horizontal
 									// el contenido se desplaza en vez de esconder el botón de cerrar).
@@ -244,8 +246,7 @@ const styles = StyleSheet.create({
 		maxWidth: MAX_WIDTH,
 		alignSelf: "center",
 		padding: Spacing.lg,
-		borderTopLeftRadius: BorderRadius.xl,
-		borderTopRightRadius: BorderRadius.xl,
+		...SheetEdge,
 		...Shadow.xl,
 	},
 	menuHeader: {

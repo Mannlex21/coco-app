@@ -10,7 +10,7 @@ import {
 	useWindowDimensions,
 } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaProvider, type EdgeInsets } from "react-native-safe-area-context";
-import { Spacing } from "../config/theme";
+import { SheetEdge, Spacing } from "../config/theme";
 import { closingElsewhere, finishDismissing, forget, notify, startDismissing, track, waitForClosing, type Presence } from "./modalGate";
 import { useTheme } from "../hooks/useTheme";
 
@@ -39,11 +39,13 @@ export const AnimatedModal = ({
 	visible,
 	onRequestClose,
 	variant = "center",
-	backdropOpacity = 0.45,
+	backdropOpacity,
 	dismissOnBackdrop = true,
 	children,
 }: AnimatedModalProps) => {
-	const { colors } = useTheme();
+	const { colors, isDark } = useTheme();
+	// En oscuro un velo ligero casi no se nota sobre un fondo que ya es negro.
+	const dim = backdropOpacity ?? (isDark ? 0.65 : 0.45);
 	// El modal usa ADJUST_RESIZE: según el dispositivo (teléfono, tablet, teclado flotante o físico) la ventana
 	// ya se achicó sola o no. Por eso no se suma la altura del teclado a ciegas: se mide cuánto del contenedor
 	// queda realmente bajo el teclado, y solo ese tramo se deja libre.
@@ -161,7 +163,7 @@ export const AnimatedModal = ({
 						backgroundColor: colors.shadow,
 						opacity: progress.interpolate({
 							inputRange: [0, 1],
-							outputRange: [0, backdropOpacity],
+							outputRange: [0, dim],
 						}),
 					},
 				]}
@@ -183,7 +185,7 @@ export const AnimatedModal = ({
 				<Animated.View
 					style={[
 						variant === "sheet"
-							? styles.sheetContent
+							? [styles.sheetContent, { borderColor: colors.borderStrong }]
 							: styles.centerContent,
 						contentStyle,
 					]}
@@ -229,5 +231,5 @@ const styles = StyleSheet.create({
 	centerContent: { width: "100%", alignItems: "center" },
 	// Una hoja más alta que el espacio libre (p. ej. con el teclado abierto) se encoge hasta él;
 	// la hoja que tenga un ScrollView dentro se desplaza en vez de salirse por arriba.
-	sheetContent: { width: "100%", maxWidth: MAX_SHEET_WIDTH, flexShrink: 1 },
+	sheetContent: { ...SheetEdge, width: "100%", maxWidth: MAX_SHEET_WIDTH, flexShrink: 1, overflow: "hidden" },
 });

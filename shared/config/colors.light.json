@@ -25,7 +25,6 @@
 	"leafRib": "#FFD58A",
 
 	"scrim": "rgba(0, 0, 0, 0.4)",
-	"scrimSoft": "rgba(0, 0, 0, 0.1)",
 	"shadow": "#000000",
 
 	"success": "#1E9E62",

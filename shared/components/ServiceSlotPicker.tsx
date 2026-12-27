@@ -15,7 +15,7 @@ import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { MonthCalendar } from "@coco/shared/components/MonthCalendar";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { WheelSelectField } from "@coco/shared/components/WheelSelectField";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { addDays, dayKey, formatLongDate, formatTimeIn } from "@coco/shared/utils/calendar";
 
 interface Props {
@@ -124,6 +124,6 @@ const Sheet = ({ businessId, timezone, durationMinutes, title, confirmLabel, loa
 };
 
 const styles = StyleSheet.create({
-	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

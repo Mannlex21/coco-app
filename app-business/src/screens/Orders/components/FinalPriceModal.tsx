@@ -8,7 +8,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { parseAmount } from "@coco/shared/utils/numberInput";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { AnimatedModal, InputField, SheetActions } from "@coco/shared/components";
 
 interface Props {
@@ -64,6 +64,6 @@ const Sheet = ({ estimate, loading, onClose, onConfirm }: Props) => {
 };
 
 const styles = StyleSheet.create({
-	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

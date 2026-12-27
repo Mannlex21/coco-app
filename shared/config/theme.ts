@@ -36,7 +36,6 @@ export interface ColorPalette {
 	leafRib: string;
 	/** Fondo que oscurece lo de atrás (modales, menús). */
 	scrim: string;
-	scrimSoft: string;
 	/** Color base de sombras. */
 	shadow: string;
 
@@ -81,6 +80,14 @@ export const BorderRadius = {
 	lg: 8,
 	xl: 12,
 	full: 9999,
+};
+
+/** Borde de una hoja inferior: en oscuro la sombra no se ve y el borde es lo que la separa del velo. */
+export const SheetEdge = {
+	borderWidth: 1,
+	borderBottomWidth: 0,
+	borderTopLeftRadius: BorderRadius.xl,
+	borderTopRightRadius: BorderRadius.xl,
 };
 
 export const FontSize = {

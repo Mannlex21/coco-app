@@ -7,7 +7,7 @@ import { FormSection } from "@coco/shared/components/FormHeadings";
 import { MonthCalendar } from "@coco/shared/components/MonthCalendar";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { WheelSelectField } from "@coco/shared/components/WheelSelectField";
-import { FontSize, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, Spacing } from "@coco/shared/config/theme";
 import type { OpeningDay } from "@coco/shared/core/entities/Business";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
@@ -80,5 +80,5 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 };
 
 const styles = StyleSheet.create({
-	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 });

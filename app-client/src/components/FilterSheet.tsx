@@ -5,7 +5,7 @@ import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SheetActions } from "@coco/shared/components/SheetActions";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { BUSINESS_CARD_VIEWS, type BusinessCardView } from "@coco/shared/storefront/BusinessCard";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 interface Props {
@@ -50,8 +50,8 @@ const styles = StyleSheet.create({
 	sheet: {
 		padding: Spacing.lg,
 		gap: Spacing.md,
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
+		borderTopLeftRadius: BorderRadius.xl,
+		borderTopRightRadius: BorderRadius.xl,
 	},
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },

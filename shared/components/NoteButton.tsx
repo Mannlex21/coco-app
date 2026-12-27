@@ -120,6 +120,6 @@ const NoteSheet = ({
 const styles = StyleSheet.create({
 	row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
 	text: { flex: 1, fontSize: FontSize.md },
-	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

@@ -211,7 +211,7 @@ Sistema **Sol 5** (ver `COCO_PROJECT.md` §11). La paleta está en **JSON**: `sh
 | `backgroundLight`, `surfaceLight` | `#FFFFFF` | Lienzo |
 | `inputBg`, `borderLight`, `borderStrong`, `floatingBg` | grises cálidos | Campos, líneas, barra flotante |
 | `textPrimaryLight`, `textSecondaryLight`, `textOnPrimary` | `#161412` / `#7A726A` / `#FFFFFF` | Texto |
-| `leaf`, `leafRib`, `scrim`, `scrimSoft`, `shadow` | marca y superposiciones | |
+| `leaf`, `leafRib`, `scrim`, `shadow` | marca y superposiciones | |
 | Semánticos | success / error / warning / info + variantes `…Light` | Estados |
 
 También `Spacing`, `BorderRadius` (todo 8, salvo `full`), `FontSize`, `FontWeight` y `Shadow` (sin sombra). Componentes de marca: `CocoSplash`, `CocoLoader` (con `overlay`), `CocoWordmark`. Tipografía Inter: importar `Text`/`TextInput` de `@coco/shared/components/Typography` (no de `react-native`); `useAppFonts` carga las fuentes en `App.tsx`. La mascota (`CocoLogo`) y `CocoLoadingScreen` se eliminaron.

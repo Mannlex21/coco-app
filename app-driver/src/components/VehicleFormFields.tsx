@@ -121,6 +121,6 @@ const styles = StyleSheet.create({
 		padding: Spacing.md,
 	},
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
-	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 	sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });
