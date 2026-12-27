@@ -66,8 +66,8 @@ export const MultiDropdown = ({ placeholder = "Selecciona una o varias", options
 		<View style={styles.container}>
 			<SelectField value={summary} placeholder={placeholder} onPress={() => setIsOpen(true)} />
 
-			<AnimatedModal visible={isOpen} onRequestClose={close} variant="center" backdropOpacity={0.6}>
-				<View style={[styles.modalContent, { maxHeight: windowHeight * 0.7, backgroundColor: colors.surfaceLight }, Shadow.md]}>
+			<AnimatedModal visible={isOpen} onRequestClose={close} variant="center">
+				<View style={[styles.modalContent, { maxHeight: windowHeight * 0.7, backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }, Shadow.md]}>
 					<View style={[styles.header, { borderBottomColor: colors.borderLight }]}>
 						<Text style={[styles.headerTitle, { color: colors.textPrimaryLight }]}>{placeholder}</Text>
 						<TouchableOpacity onPress={close} accessibilityLabel="Cerrar">
@@ -105,7 +105,7 @@ export const MultiDropdown = ({ placeholder = "Selecciona una o varias", options
 
 const styles = StyleSheet.create({
 	container: { width: "100%" },
-	modalContent: { width: "100%", borderRadius: BorderRadius.md, overflow: "hidden" },
+	modalContent: { width: "100%", borderRadius: BorderRadius.md, borderWidth: 1, overflow: "hidden" },
 	header: {
 		flexDirection: "row",
 		justifyContent: "space-between",

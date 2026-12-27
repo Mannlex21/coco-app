@@ -87,7 +87,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 			/>
 			<GatedModal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
 				<View style={[styles.backdrop, { backgroundColor: colors.scrim }]}>
-					<View style={[styles.card, { backgroundColor: colors.surfaceLight }]}>
+					<View style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}>
 						<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
 							{enabled ? `Desactivar ${name}` : `Activar ${name}`}
 						</Text>
@@ -122,7 +122,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 
 const styles = StyleSheet.create({
 	backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: Spacing.lg },
-	card: { alignSelf: "stretch", borderRadius: BorderRadius.xl, padding: Spacing.lg, gap: Spacing.sm },
+	card: { width: "100%", maxWidth: 480, borderRadius: BorderRadius.xl, borderWidth: 1, padding: Spacing.lg, gap: Spacing.sm },
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	actions: { flexDirection: "row", justifyContent: "flex-end", gap: Spacing.lg, marginTop: Spacing.sm },
 	action: { minWidth: 72, height: 40, alignItems: "center", justifyContent: "center" },

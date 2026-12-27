@@ -76,13 +76,12 @@ export const AppDialog = ({
 			visible={visible}
 			onRequestClose={handleClose}
 			variant="center"
-			backdropOpacity={0.25}
 			dismissOnBackdrop={type === "info"}
 		>
 			<View
 				style={[
 					styles.alertContainer,
-					{ backgroundColor: colors.surfaceLight },
+					{ backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong },
 				]}
 			>
 				<View style={styles.header}>
@@ -179,6 +178,7 @@ const styles = StyleSheet.create({
 		maxWidth: 340,
 		borderRadius: BorderRadius.lg,
 		padding: Spacing.lg,
+		borderWidth: 1,
 		...Shadow.md,
 	},
 	header: {

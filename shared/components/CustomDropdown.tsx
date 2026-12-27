@@ -94,13 +94,12 @@ export const CustomDropdown = ({
 					setSearchQuery("");
 				}}
 				variant="center"
-				backdropOpacity={0.6}
 			>
 				<View
 					style={[
 						styles.modalContent,
 						{ maxHeight: windowHeight * 0.6 },
-						{ backgroundColor: colors.surfaceLight },
+						{ backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong },
 						Shadow.md,
 					]}
 				>
@@ -214,6 +213,7 @@ const styles = StyleSheet.create({
 	modalContent: {
 		width: "100%",
 		borderRadius: BorderRadius.md,
+		borderWidth: 1,
 		overflow: "hidden",
 	},
 	header: {

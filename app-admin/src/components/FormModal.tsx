@@ -255,7 +255,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 				{fields.map((f) =>
 					f.type === "icon" ? (
 						<AnimatedModal key={f.key} visible={pickingIcon === f.key} onRequestClose={() => setPickingIcon(null)}>
-							<View style={[styles.picker, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+							<View style={[styles.picker, { maxHeight: maxSheetHeight, backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}>
 								<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{f.label}</Text>
 								<ScrollView contentContainerStyle={styles.iconGrid}>
 									{f.icons.map((name) => {
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
 	// Debajo de su etiqueta y pegado a la izquierda (sin esto se estira al ancho del campo).
 	switch: { alignSelf: "flex-start" },
 	iconName: { flex: 1, fontSize: FontSize.md },
-	picker: { width: "100%", maxWidth: 420, maxHeight: "80%", borderRadius: BorderRadius.xl, borderWidth: 1, padding: Spacing.md, gap: Spacing.md },
+	picker: { width: "100%", maxWidth: 420, borderRadius: BorderRadius.xl, borderWidth: 1, padding: Spacing.md, gap: Spacing.md },
 	iconGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, justifyContent: "center" },
 	iconCell: { width: 64, height: 64, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },
 	hint: { fontSize: FontSize.sm },

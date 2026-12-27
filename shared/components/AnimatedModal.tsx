@@ -19,7 +19,6 @@ interface AnimatedModalProps {
 	onRequestClose: () => void;
 	/** center: tarjeta al centro (aparece con fundido y un leve zoom). sheet: hoja inferior (desliza desde abajo). */
 	variant?: "center" | "sheet";
-	backdropOpacity?: number;
 	/** Si es false, tocar el fondo no cierra. */
 	dismissOnBackdrop?: boolean;
 	children: React.ReactNode;
@@ -41,13 +40,12 @@ export const AnimatedModal = ({
 	visible,
 	onRequestClose,
 	variant = "center",
-	backdropOpacity,
 	dismissOnBackdrop = true,
 	children,
 }: AnimatedModalProps) => {
 	const { colors, isDark } = useTheme();
 	// En oscuro un velo ligero casi no se nota sobre un fondo que ya es negro.
-	const dim = backdropOpacity ?? (isDark ? 0.65 : 0.45);
+	const dim = isDark ? 0.65 : 0.45;
 	// El modal usa ADJUST_RESIZE: según el dispositivo (teléfono, tablet, teclado flotante o físico) la ventana
 	// ya se achicó sola o no. Por eso no se suma la altura del teclado a ciegas: se mide cuánto del contenedor
 	// queda realmente bajo el teclado, y solo ese tramo se deja libre.
