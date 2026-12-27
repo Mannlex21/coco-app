@@ -6,6 +6,7 @@ import { AddressRow } from "@coco/shared/components/AddressRow";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAddresses } from "@coco/shared/hooks/useAddresses";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 
 /**
  * Perfil → Direcciones (cliente, repartidor y negocio). La predeterminada es la de las entregas y define el
@@ -15,10 +16,13 @@ export const AddressesScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const bottomInset = useTabBarBottom();
 	const { addresses, select, confirmRemove } = useAddresses();
+	// En pantalla ancha «Agregar dirección» va junto al título.
+	const wide = useIsWide();
+	const add = <PrimaryButton title="Agregar dirección" onPress={() => navigation.navigate("AddressForm", {})} />;
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title="Direcciones" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title="Direcciones" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} rightActions={wide ? add : undefined} />
 			<ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 				<Text style={{ color: colors.textSecondaryLight }}>
 					{addresses.length === 0
@@ -35,9 +39,9 @@ export const AddressesScreen = ({ navigation }: any) => {
 					/>
 				))}
 			</ScrollView>
-			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
-				<PrimaryButton title="Agregar dirección" onPress={() => navigation.navigate("AddressForm", {})} />
-			</View>
+			{!wide && (
+				<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>{add}</View>
+			)}
 		</View>
 	);
 };

@@ -40,7 +40,8 @@ import { CheckoutScreen } from "@/screens/Cart/CheckoutScreen";
 import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { TrackingScreen } from "@/screens/Orders/TrackingScreen";
-import { ProfileScreen } from "@/screens/Profile/ProfileScreen";
+import { ProfileScreen, ProfileShell } from "@/screens/Profile/ProfileScreen";
+import { PageColumn } from "@coco/shared/components/WideLayout";
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
 import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 
@@ -73,6 +74,10 @@ export const WEB_ROUTES: WebRoutes = {
 	},
 	optional: { ProductDetail: ["business"] },
 };
+
+// Acomodo en pantallas grandes sin tocar la pantalla: columna centrada, o junto al menú del Perfil.
+const narrow = ({ children }: { children: React.ReactNode }) => <PageColumn>{children}</PageColumn>;
+const profile = ({ children }: { children: React.ReactNode }) => <ProfileShell>{children}</ProfileShell>;
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -152,21 +157,21 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Tabs" component={TabNavigator} />
 			<RootStack.Screen name="BusinessDetail" component={BusinessDetailScreen} options={getScreenOptions("Negocio")} />
 			<RootStack.Screen name="ProductDetail" component={ProductDetailScreen} options={getScreenOptions("Producto")} />
-			<RootStack.Screen name="BusinessInfo" component={BusinessInfoScreen} options={getScreenOptions("Información de la tienda")} />
+			<RootStack.Screen name="BusinessInfo" layout={narrow} component={BusinessInfoScreen} options={getScreenOptions("Información de la tienda")} />
 			<RootStack.Screen name="Errand" component={ErrandScreen} options={getScreenOptions("Mandado")} />
 			<RootStack.Screen name="Cart" component={CartScreen} options={getScreenOptions("Carrito")} />
 			<RootStack.Screen name="Checkout" component={CheckoutScreen} options={getScreenOptions("Confirmar pedido")} />
 			<RootStack.Screen name="OrderDetail" component={OrderDetailScreen} options={getScreenOptions("Pedido")} />
 			<RootStack.Screen name="Tracking" component={TrackingScreen} options={getScreenOptions("Seguir mi pedido")} />
-			<RootStack.Screen name="UserSetup" component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
-			<RootStack.Screen name="Cards" component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
-			<RootStack.Screen name="Addresses" component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+			<RootStack.Screen name="UserSetup" layout={profile} component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
+			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
+			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={getScreenOptions("Direcciones")} />
 			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
-			<RootStack.Screen name="Legal" component={LegalScreen} options={getScreenOptions("Legal")} />
-			<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
-			<RootStack.Screen name="NotificationPrefs" component={NotificationsScreen} options={getScreenOptions("Preferencias")} />
-			<RootStack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={getScreenOptions("Eliminar cuenta")} />
-			<RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} options={getScreenOptions("Cambiar contraseña")} />
+			<RootStack.Screen name="Legal" layout={profile} component={LegalScreen} options={getScreenOptions("Legal")} />
+			<RootStack.Screen name="Inbox" layout={narrow} component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+			<RootStack.Screen name="NotificationPrefs" layout={profile} component={NotificationsScreen} options={getScreenOptions("Preferencias")} />
+			<RootStack.Screen name="DeleteAccount" layout={profile} component={DeleteAccountScreen} options={getScreenOptions("Eliminar cuenta")} />
+			<RootStack.Screen name="ChangePassword" layout={profile} component={ChangePasswordScreen} options={getScreenOptions("Cambiar contraseña")} />
 		</RootStack.Navigator>
 	);
 };

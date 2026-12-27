@@ -14,7 +14,8 @@ interface SectionHeaderProps {
 	title: string;
 	/** Texto de apoyo bajo el título. */
 	subtitle?: string;
-	onBack: () => void;
+	/** Sin `onBack` no hay flecha (contenido que ya está junto a su menú). */
+	onBack?: () => void;
 	fontSizeTitle?: number;
 	rightActions?: ReactNode;
 }
@@ -34,17 +35,19 @@ export const ScreenHeader = memo(
 		return (
 			<View style={[styles.headerWrapper, isTablet && styles.headerWrapperTablet]}>
 				<View style={styles.headerContent}>
-					<TouchableOpacity
-						onPress={onBack}
-						style={styles.backButton}
-						activeOpacity={0.7}
-					>
-						<Ionicons
-							name="arrow-back"
-							size={isTablet ? 30 : 24}
-							color={textColor}
-						/>
-					</TouchableOpacity>
+					{onBack && (
+						<TouchableOpacity
+							onPress={onBack}
+							style={styles.backButton}
+							activeOpacity={0.7}
+						>
+							<Ionicons
+								name="arrow-back"
+								size={isTablet ? 30 : 24}
+								color={textColor}
+							/>
+						</TouchableOpacity>
+					)}
 
 					<View style={styles.titleBlock}>
 						<Text

@@ -27,8 +27,12 @@ import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { ScreenHeader, InputField, FloatingSaveButton, useSaveButtonClearance } from "@coco/shared/components";
 import { FormSection } from "@coco/shared/components/FormHeadings";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 
-export const UserSetupScreen = () => {
+/** `embedded`: es el contenido de la pestaña Perfil (pantalla ancha), sin flecha y sin salir al guardar. */
+export const UserSetupScreen = ({ embedded }: { embedded?: boolean }) => {
+	// En pantalla ancha caben las tres secciones juntas: sin pestañas.
+	const wide = useIsWide();
 	const { user } = useAppStore();
 	const { colors } = useTheme();
 	const accent = useRoleColor();
@@ -121,7 +125,8 @@ export const UserSetupScreen = () => {
 			const response = await updateProfile(dataToUpdate);
 
 			if (response.success) {
-				navigation.goBack();
+				if (embedded) validation.notice.show("success", "Tu perfil se guardó.");
+				else navigation.goBack();
 			} else {
 				// Si falló la foto se queda en la pantalla con los datos escritos para reintentar.
 				validation.notice.show("error", response.imageError ?? "No se pudo actualizar el perfil.");
@@ -267,7 +272,7 @@ export const UserSetupScreen = () => {
 		>
 			<ScreenHeader
 				title="Mi Perfil"
-				onBack={() => navigation.goBack()}
+				onBack={embedded ? undefined : () => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
 
@@ -276,6 +281,7 @@ export const UserSetupScreen = () => {
 				style={[
 					styles.tabs,
 					{ borderBottomColor: colors.borderLight },
+					wide && styles.hidden,
 				]}
 			>
 				{tabs.map((t) => {
@@ -314,18 +320,18 @@ export const UserSetupScreen = () => {
 
 			<FormScrollView
 				// El botón flotante tapa el final del scroll.
-				coveredBottom={tab === "personal" ? 64 : 0}
+				coveredBottom={wide || tab === "personal" ? 64 : 0}
 				contentContainerStyle={[
 					styles.scrollContent,
-					{ paddingBottom: tab === "personal" ? saveClearance : Spacing.lg },
+					{ paddingBottom: wide || tab === "personal" ? saveClearance : Spacing.lg },
 				]}
 				keyboardShouldPersistTaps="handled"
 			>
-				{tab === "personal" && renderPersonal()}
-				{tab === "security" && hasPassword && renderSecurity()}
-				{tab === "privacy" && renderPrivacy()}
+				{(wide || tab === "personal") && renderPersonal()}
+				{(wide || tab === "security") && hasPassword && renderSecurity()}
+				{(wide || tab === "privacy") && renderPrivacy()}
 			</FormScrollView>
-			{tab === "personal" && (
+			{(wide || tab === "personal") && (
 				<FloatingSaveButton notice={validation.notice}
 					title="Guardar Cambios"
 					onPress={handleSave}
@@ -389,6 +395,7 @@ const SettingRow = ({
 
 const styles = StyleSheet.create({
 	screenContainer: { flex: 1 },
+	hidden: { display: "none" },
 	scrollContent: {
 		paddingHorizontal: Spacing.lg,
 		paddingTop: Spacing.lg,
