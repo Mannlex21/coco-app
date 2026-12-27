@@ -9,7 +9,7 @@ import { LegalScreen } from "@coco/shared/screens/LegalScreen";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
-import { AuthFrame, AuthHeader } from "@/components/AuthFrame";
+import { AuthFrame, AuthHeader } from "@coco/shared/components/AuthFrame";
 import { StyleSheet, View } from "react-native";
 
 export const AuthStack: React.FC = () => {
@@ -25,7 +25,7 @@ export const AuthStack: React.FC = () => {
 
 	if (confirming) {
 		return (
-			<AuthFrame>
+			<AuthFrame role="client">
 				<ConfirmEmailScreen
 					role="client"
 					hideBrand={wide}
@@ -43,7 +43,7 @@ export const AuthStack: React.FC = () => {
 
 	if (isRecovering) {
 		return (
-			<AuthFrame>
+			<AuthFrame role="client">
 				<ForgotPasswordScreen role="client" hideBrand={wide} onBack={() => setIsRecovering(false)} />
 			</AuthFrame>
 		);
@@ -56,7 +56,7 @@ export const AuthStack: React.FC = () => {
 	);
 
 	return (
-		<AuthFrame>
+		<AuthFrame role="client">
 			{isRegistering ? (
 				<View style={styles.fill}>
 					<RegisterScreen
@@ -64,7 +64,7 @@ export const AuthStack: React.FC = () => {
 						color={colors.clientBg}
 						onBack={() => setIsRegistering(false)}
 						onConfirmEmail={(email, password) => setConfirming({ email, password, resend: false })}
-						header={isTablet ? <AuthHeader title="Crear cuenta" /> : undefined}
+						header={isTablet ? <AuthHeader role="client" title="Crear cuenta" /> : undefined}
 						footer={
 							isTablet && (
 								<Text style={[styles.legal, { color: colors.textSecondaryLight }]}>

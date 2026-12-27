@@ -23,7 +23,7 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { StatusBar } from "expo-status-bar";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
-import { AuthHeader } from "@/components/AuthFrame";
+import { AuthHeader } from "@coco/shared/components/AuthFrame";
 
 interface LoginProps {
 	onRegister: () => void;
@@ -119,7 +119,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			>
 				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
-				{isTablet ? <AuthHeader title="Iniciar sesión" /> : <CocoWordmark width={200} color={colors.clientBg} label="Cliente" />}
+				{isTablet ? <AuthHeader role="client" title="Iniciar sesión" /> : <CocoWordmark width={200} color={colors.clientBg} label="Cliente" />}
 
 				{quickLogin ? (
 					<View style={styles.inputContainer}>

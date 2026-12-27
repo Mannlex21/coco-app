@@ -23,6 +23,8 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { StatusBar } from "expo-status-bar";
 import { AccessModeSelector } from "@/components/AccessModeSelector";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { AuthHeader } from "@coco/shared/components/AuthFrame";
 
 interface LoginProps {
 	onRegister: () => void;
@@ -46,6 +48,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 	const { quickLogin, otherAccount, setOtherAccount } = useQuickLogin();
 	const supabase = useSupabaseContext();
 	const { authError, setAuthError } = useAppStore();
+	const isTablet = useIsTablet();
 
 	// Motivo por el que useSessionBootstrap cerró la sesión (cuenta de otra app).
 	useEffect(() => {
@@ -117,7 +120,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			>
 				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
-				<CocoWordmark width={200} color={colors.businessBg} label="Negocios" />
+				{isTablet ? <AuthHeader role="business" title="Iniciar sesión" /> : <CocoWordmark width={200} color={colors.businessBg} label="Negocios" />}
 
 				{quickLogin ? (
 					<View style={styles.inputContainer}>
