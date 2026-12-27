@@ -130,8 +130,8 @@ export const CocoSplash: React.FC<Props> = ({ color, label, glyph, target, fromL
 	const cover = useSharedValue(0);
 	// Segundo tiempo de la salida desde el acceso (el primero es `exit`).
 	const rise = useSharedValue(0);
-	// Recorrido de la salida. `x`, `y`, `scale` y `labelY` son el sitio del logo del acceso respecto al splash.
-	const to = useSharedValue({ mode: "none" as "none" | "login" | "loader" | "fade" | "fromLogin", x: 0, y: 0, scale: 1, labelY: 0 });
+	// Recorrido de la salida. `x`, `y`, `scale`, `labelX` y `labelY` son el sitio del logo del acceso respecto al splash.
+	const to = useSharedValue({ mode: "none" as "none" | "login" | "loader" | "fade" | "fromLogin", x: 0, y: 0, scale: 1, labelX: 0, labelY: 0 });
 
 	const logoRef = useRef<React.ComponentRef<typeof View>>(null);
 	const tagRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -149,6 +149,8 @@ export const CocoSplash: React.FC<Props> = ({ color, label, glyph, target, fromL
 			x: mark.x + mark.w / 2 - (from.x + from.w / 2),
 			y: mark.y + mark.h / 2 - (from.y + from.h / 2),
 			scale: mark.w / from.w,
+			// En horizontal (tablet y computadora) el logo del acceso está a un lado, no al centro.
+			labelX: toTag.x + toTag.w / 2 - (fromTag.x + fromTag.w / 2),
 			labelY: toTag.y - fromTag.y,
 		};
 	};
@@ -169,7 +171,7 @@ export const CocoSplash: React.FC<Props> = ({ color, label, glyph, target, fromL
 		if (reduced) return endLoader();
 		const frame = requestAnimationFrame(async () => {
 			const at = await measureLogin();
-			to.value = { x: 0, y: 0, scale: 1, labelY: 0, ...at, mode: "fromLogin" };
+			to.value = { x: 0, y: 0, scale: 1, labelX: 0, labelY: 0, ...at, mode: "fromLogin" };
 			useSplashCover.setState({ covered: true });
 			Keyboard.dismiss();
 			cover.value = withTiming(1, { duration: COVER_MS });
@@ -293,13 +295,13 @@ export const CocoSplash: React.FC<Props> = ({ color, label, glyph, target, fromL
 		};
 	});
 	const tagStyle = useAnimatedStyle(() => {
-		const { mode, labelY } = to.value;
+		const { mode, labelX, labelY } = to.value;
 		const e = mode === "login" ? exit.value : mode === "fromLogin" ? 1 : 0;
 		const fades = mode === "loader" || mode === "fade" || mode === "fromLogin";
 		return {
 			opacity:
 				fromLogin && mode === "none" ? 0 : tag.value * (fades ? 1 - Math.min(exit.value * (mode === "fromLogin" ? 1 : 3), 1) : 1),
-			transform: [{ translateY: labelY * e }],
+			transform: [{ translateX: labelX * e }, { translateY: labelY * e }],
 		};
 	});
 	// Al subir, la etiqueta pasa del color del rol al gris que tiene en el acceso.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { CocoWordmark } from "@coco/shared/components/CocoWordmark";
@@ -26,10 +26,14 @@ interface Props {
 	color: string;
 	onBack: () => void;
 	onConfirmEmail: (email: string, password: string) => void;
+	/** En lugar del logo y el título. */
+	header?: ReactNode;
+	/** Bajo el botón «Crear cuenta». */
+	footer?: ReactNode;
 }
 
 /** Alta con correo de las cuatro apps. */
-export const RegisterScreen = ({ role, color, onBack, onConfirmEmail }: Props) => {
+export const RegisterScreen = ({ role, color, onBack, onConfirmEmail, header, footer }: Props) => {
 	const [form, setForm] = useState<Record<Field, string>>({ name: "", phone: "", email: "", password: "" });
 	const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
 	const [loading, setLoading] = useState(false);
@@ -106,8 +110,12 @@ export const RegisterScreen = ({ role, color, onBack, onConfirmEmail }: Props) =
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<FormScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 				<StatusBar style={isDark ? "light" : "dark"} animated />
-				<CocoWordmark width={200} color={color} />
-				<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Crear cuenta</Text>
+				{header ?? (
+					<>
+						<CocoWordmark width={200} color={color} />
+						<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Crear cuenta</Text>
+					</>
+				)}
 
 				<View style={styles.form}>
 					<InputField
@@ -159,6 +167,7 @@ export const RegisterScreen = ({ role, color, onBack, onConfirmEmail }: Props) =
 
 					<BottomNotice notice={validation.notice} />
 					<PrimaryButton title="Crear cuenta" onPress={handleRegister} loading={loading} />
+					{footer}
 
 					<TouchableOpacity style={styles.back} onPress={onBack}>
 						<Text style={[styles.backText, { color }]}>Regresar a iniciar sesión</Text>
