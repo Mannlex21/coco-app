@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { InTabs, ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { Text } from "@coco/shared/components/Typography";
 import { SectionTabs } from "@coco/shared/storefront/StorefrontStickyBar";
-import { FontSize, Spacing } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { usePermissionIn } from "@coco/shared/hooks/useStaffAccess";
@@ -11,6 +14,7 @@ import type { Business } from "@coco/shared/core/entities";
 import { BusinessCoverageScreen } from "@/screens/Profile/screens/BusinessCoverageScreen";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
 import { BusinessSetupScreen } from "@/screens/Profile/screens/BusinessSetupScreen";
+import { useToggleOpen } from "@/hooks/useToggleOpen";
 
 const SCREENS = {
 	BusinessSetup: BusinessSetupScreen,
@@ -28,6 +32,23 @@ export const businessSections = (business: Business, userId: string | undefined,
 		["BusinessSchedule", "Horarios", can(business, "hours_edit")],
 	];
 	return all.filter(([, , allowed]) => allowed).map(([route, title]) => ({ route, title }));
+};
+
+/** «Abierto / Cerrado» en la línea del nombre, como en Inicio. */
+const OpenSwitch = ({ business }: { business: Business }) => {
+	const { colors } = useTheme();
+	const { businesses, loadings } = useBusiness();
+	const toggleOpen = useToggleOpen();
+	// El del parámetro es una foto; el estado vigente está en la lista.
+	const current = businesses.find((b) => b.id === business.id) ?? business;
+	return (
+		<View style={styles.open}>
+			<Text style={{ color: current.isOpen ? colors.success : colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>
+				{current.isOpen ? "Abierto" : "Cerrado"}
+			</Text>
+			<AppSwitch value={current.isOpen} disabled={loadings.toggle} onValueChange={() => toggleOpen(current)} />
+		</View>
+	);
 };
 
 /** En tablet y web las tres partes del negocio son pestañas; en teléfono cada una sigue siendo su pantalla. */
@@ -52,6 +73,7 @@ const BusinessSections = ({ initial, ...props }: { initial: Section; route: any;
 				step={props.route.params?.sub}
 				onBack={() => props.navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
+				rightActions={can(business!, "business_toggle") ? <OpenSwitch business={business!} /> : undefined}
 			/>
 			<View style={[styles.tabs, { borderBottomColor: colors.borderLight }]}>
 				<SectionTabs
@@ -86,5 +108,7 @@ export const BusinessScheduleSection = (props: Props) => <BusinessSections {...p
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	hidden: { display: "none" },
+	// El margen anula el relleno de `rightActions`: queda en la línea del título sin hacer más alta la cabecera.
+	open: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, margin: -15, marginLeft: 0 },
 	tabs: { paddingHorizontal: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
 });

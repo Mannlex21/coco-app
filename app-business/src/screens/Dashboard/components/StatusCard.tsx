@@ -15,18 +15,15 @@ import {
 } from "@coco/shared/config/theme";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDialog } from "@coco/shared/providers/DialogContext";
 import { useNavigation } from "@react-navigation/native";
-import { canOpenBusiness, cannotOpenReason } from "@/utils/businessStatus";
-import { useConfirmClose } from "@/hooks/useConfirmClose";
+import { useToggleOpen } from "@/hooks/useToggleOpen";
 import { usePermission, useStaffAccessStore } from "@coco/shared/hooks/useStaffAccess";
 
 export const StatusCard = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
-	const { showDialog } = useDialog();
-	const { activeBusiness, toggleBusinessStatus, loadings } = useBusiness();
-	const confirmClose = useConfirmClose();
+	const { activeBusiness, loadings } = useBusiness();
+	const toggleOpen = useToggleOpen();
 	const canToggle = usePermission("business_toggle");
 	const isStaffMode = useAppStore((s) => s.accessMode === "staff");
 	const pendingInvites = useStaffAccessStore((s) => s.memberships.filter((m) => m.status === "pending").length);
@@ -34,30 +31,8 @@ export const StatusCard = () => {
 	const cardBg = colors.surfaceLight;
 	const borderColor = colors.borderLight;
 
-	const handleToggle = async () => {
-		if (!activeBusiness || loadings.toggle) return;
-		if (!canOpenBusiness(activeBusiness.status)) {
-			return showDialog({
-				title: "Negocio no disponible",
-				message: cannotOpenReason(activeBusiness.status),
-				intent: "error",
-			});
-		}
-		confirmClose(activeBusiness, async () => {
-			try {
-				await toggleBusinessStatus(
-					activeBusiness.id,
-					activeBusiness.isOpen,
-				);
-			} catch (error) {
-				console.log("Error", error);
-				showDialog({
-					title: "Error",
-					message: "No se pudo cambiar el estado del negocio.",
-					intent: "error",
-				});
-			}
-		});
+	const handleToggle = () => {
+		if (activeBusiness) toggleOpen(activeBusiness);
 	};
 
 	// Si no hay negocio registrado, mostramos el banner de invitación
