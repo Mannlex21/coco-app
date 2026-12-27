@@ -240,7 +240,7 @@ export const UserSetupScreen = ({ embedded }: { embedded?: boolean }) => {
 
 	const renderSecurity = () => (
 		<>
-			<FormSection title="Inicio de sesión" style={{ marginBottom: Spacing.sm }} />
+			<FormSection title="Inicio de sesión" style={[styles.sectionTitle, wide && styles.stacked]} />
 			<SettingRow
 				title="Contraseña"
 				description="Cambia la contraseña con la que inicias sesión."
@@ -252,7 +252,7 @@ export const UserSetupScreen = ({ embedded }: { embedded?: boolean }) => {
 
 	const renderPrivacy = () => (
 		<>
-			<FormSection title="Tus datos" style={{ marginBottom: Spacing.sm }} />
+			<FormSection title="Tus datos" style={[styles.sectionTitle, wide && styles.stacked]} />
 			<SettingRow
 				title="Eliminar mi cuenta"
 				description="Borra tu cuenta y tu información de forma permanente."
@@ -396,6 +396,9 @@ const SettingRow = ({
 const styles = StyleSheet.create({
 	screenContainer: { flex: 1 },
 	hidden: { display: "none" },
+	sectionTitle: { marginBottom: Spacing.sm },
+	// En pantalla ancha las secciones van una bajo otra (en teléfono son pestañas).
+	stacked: { marginTop: Spacing.xl },
 	scrollContent: {
 		paddingHorizontal: Spacing.lg,
 		paddingTop: Spacing.lg,
