@@ -18,7 +18,7 @@ import { PreferencesCard } from "@coco/shared/components/profile/PreferencesCard
 import { AboutCard } from "@coco/shared/components/profile/AboutCard";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
-import { ProfileShell as Shell } from "@coco/shared/components/profile/ProfileShell";
+import { ProfileShell as Shell, useMenuScroll } from "@coco/shared/components/profile/ProfileShell";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 
@@ -33,6 +33,7 @@ export const ProfileScreen = () => {
 const ProfileMenu = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const menuScroll = useMenuScroll();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const isStaffMode = useAppStore((state) => state.accessMode === "staff");
 
@@ -52,6 +53,7 @@ const ProfileMenu = () => {
 
 			<View style={[styles.body, { backgroundColor: backgroundBg }]}>
 				<ScrollView
+					{...menuScroll}
 					contentContainerStyle={[
 						styles.scrollContent,
 						{

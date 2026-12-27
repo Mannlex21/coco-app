@@ -65,6 +65,7 @@ import { AgendaScreen } from "@/screens/Orders/AgendaScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { useOrdersRealtime } from "@coco/shared/hooks/supabase/useOrdersRealtime";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useSectionOptions } from "@coco/shared/components/profile/ProfileShell";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { useBusinessTabs } from "@/hooks/useBusinessTabs";
@@ -224,6 +225,7 @@ const TabNavigator = () => {
 };
 
 export const MainNavigator = () => {
+	const section = useSectionOptions();
 	const { colors } = useTheme();
 	const suspended = useAppStore((state) => state.user?.status === "suspended");
 	// Mis vínculos como trabajador, en vivo (un cambio de permisos u horario se ve al instante) y el reloj de turnos.
@@ -290,9 +292,9 @@ export const MainNavigator = () => {
 
 			{/* 🌟 2. Reducción drástica de código repetido */}
 			<RootStack.Screen
-				name="BusinessSetup" layout={split}
+				name="BusinessSetup" layout={profile}
 				component={BusinessSetupScreen}
-				options={getScreenOptions("Configurar Negocio")}
+				options={section(getScreenOptions("Configurar Negocio"))}
 			/>
 
 			<RootStack.Screen
@@ -383,7 +385,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen
 				name="UserSetup" layout={profile}
 				component={UserSetupScreen}
-				options={getScreenOptions("Editar Perfil", "modal")}
+				options={section(getScreenOptions("Editar Perfil", "modal"))}
 			/>
 			<RootStack.Screen
 				name="OrderDetail"
@@ -393,20 +395,20 @@ export const MainNavigator = () => {
 			<RootStack.Screen
 				name="Drivers" layout={profile}
 				component={DriversScreen}
-				options={getScreenOptions("Mis repartidores")}
+				options={section(getScreenOptions("Mis repartidores"))}
 			/>
-			<RootStack.Screen name="Staff" layout={profile} component={StaffScreen} options={getScreenOptions("Trabajadores")} />
+			<RootStack.Screen name="Staff" layout={profile} component={StaffScreen} options={section(getScreenOptions("Trabajadores"))} />
 			<RootStack.Screen name="StaffAdd" layout={narrow} component={StaffAddScreen} options={getScreenOptions("Agregar trabajador", "modal")} />
 			<RootStack.Screen name="StaffDetail" layout={narrow} component={StaffDetailScreen} options={getScreenOptions("Trabajador")} />
 			<RootStack.Screen name="StaffActivity" layout={narrow} component={StaffActivityScreen} options={getScreenOptions("Actividad del equipo")} />
-			<RootStack.Screen name="MyStaff" layout={profile} component={MyStaffScreen} options={getScreenOptions("Trabajar en un negocio")} />
-			<RootStack.Screen name="Tone" layout={profile} options={getScreenOptions("Tono de avisos")}>
+			<RootStack.Screen name="MyStaff" layout={profile} component={MyStaffScreen} options={section(getScreenOptions("Trabajar en un negocio"))} />
+			<RootStack.Screen name="Tone" layout={profile} options={section(getScreenOptions("Tono de avisos"))}>
 				{(props) => <ToneScreen {...props} role="business" sounds={TONE_SOUNDS} />}
 			</RootStack.Screen>
 			<RootStack.Screen
-				name="PaymentSettings" layout={split}
+				name="PaymentSettings" layout={profile}
 				component={PaymentSettingsScreen}
-				options={getScreenOptions("Saldo y movimientos")}
+				options={section(getScreenOptions("Saldo y movimientos"))}
 			/>
 			<RootStack.Screen
 				name="DepositSettings" layout={narrow}
@@ -426,23 +428,23 @@ export const MainNavigator = () => {
 			<RootStack.Screen
 				name="Legal" layout={profile}
 				component={LegalScreen}
-				options={getScreenOptions("Legal")}
+				options={section(getScreenOptions("Legal"))}
 			/>
-			<RootStack.Screen name="Inbox" layout={narrow} component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+			<RootStack.Screen name="Inbox" layout={profile} component={InboxScreen} options={section(getScreenOptions("Notificaciones"))} />
 			<RootStack.Screen
 				name="NotificationPrefs" layout={profile}
 				component={NotificationsScreen}
-				options={getScreenOptions("Notificaciones")}
+				options={section(getScreenOptions("Notificaciones"))}
 			/>
 			<RootStack.Screen
 				name="DeleteAccount" layout={profile}
 				component={DeleteAccountScreen}
-				options={getScreenOptions("Eliminar cuenta")}
+				options={section(getScreenOptions("Eliminar cuenta"))}
 			/>
 			<RootStack.Screen
 				name="ChangePassword" layout={profile}
 				component={ChangePasswordScreen}
-				options={getScreenOptions("Cambiar contraseña")}
+				options={section(getScreenOptions("Cambiar contraseña"))}
 			/>
 			<RootStack.Screen
 				name="Reviews" layout={narrow}
@@ -450,13 +452,13 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Calificaciones")}
 			/>
 			<RootStack.Screen
-				name="BusinessSchedule" layout={narrow}
+				name="BusinessSchedule" layout={profile}
 				component={BusinessScheduleScreen}
-				options={getScreenOptions("Editar Perfil", "modal")}
+				options={section(getScreenOptions("Editar Perfil", "modal"))}
 			/>
-			<RootStack.Screen name="BusinessCoverage" layout={narrow} component={BusinessCoverageScreen} options={getScreenOptions("Zonas que atiendes")} />
-			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={getScreenOptions("Tarjetas y cuenta bancaria")} />
-			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+			<RootStack.Screen name="BusinessCoverage" layout={profile} component={BusinessCoverageScreen} options={section(getScreenOptions("Zonas que atiendes"))} />
+			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={section(getScreenOptions("Tarjetas y cuenta bancaria"))} />
+			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={section(getScreenOptions("Direcciones"))} />
 			<RootStack.Screen name="AddressForm" layout={split} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 		</RootStack.Navigator>
 	);

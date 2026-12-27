@@ -8,7 +8,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize } from "@coco/shared/config/theme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
-import { memo, ReactNode } from "react";
+import { createContext, memo, ReactNode, useContext } from "react";
+
+/** `true` donde el menú lateral ya permite ir a otra sección: la flecha de regreso sobra. */
+export const HideBack = createContext(false);
 
 interface SectionHeaderProps {
 	title: string;
@@ -16,6 +19,8 @@ interface SectionHeaderProps {
 	subtitle?: string;
 	/** Sin `onBack` no hay flecha (contenido que ya está junto a su menú). */
 	onBack?: () => void;
+	/** La flecha vuelve un paso dentro de la misma pantalla: se muestra siempre. */
+	step?: boolean;
 	fontSizeTitle?: number;
 	rightActions?: ReactNode;
 }
@@ -25,17 +30,19 @@ export const ScreenHeader = memo(
 		title,
 		subtitle,
 		onBack,
+		step,
 		fontSizeTitle = FontSize.title,
 		rightActions,
 	}: SectionHeaderProps) => {
 		const { colors } = useTheme();
 		const textColor = colors.textPrimaryLight;
 		const isTablet = useIsTablet();
+		const hidden = useContext(HideBack);
 
 		return (
 			<View style={[styles.headerWrapper, isTablet && styles.headerWrapperTablet]}>
 				<View style={styles.headerContent}>
-					{onBack && (
+					{onBack && (step || !hidden) && (
 						<TouchableOpacity
 							onPress={onBack}
 							style={styles.backButton}

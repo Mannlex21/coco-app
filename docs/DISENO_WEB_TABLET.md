@@ -33,7 +33,10 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 - `PageTitle`: título de una pestaña en pantalla ancha (la barra de arriba ya trae logo y campana).
 - `TopBar` + `TopBarLayout`: la barra de arriba. Cada app pone sus pestañas en `components/TopNav.tsx` y **oculta la
   barra flotante** en pantalla ancha (`tabBar={(props) => wide ? null : …}`), o el contenido queda tapado.
-- `ProfileShell` (`components/profile`): el menú del perfil (o «Más») a la izquierda y la sección a la derecha.
+- `ProfileShell` (`components/profile`): el menú del perfil (o «Más») a la izquierda y la sección a la derecha. En el
+  mismo archivo, `useSectionOptions` (cada pantalla del menú en el navegador) y `useMenuScroll` (el `ScrollView` del menú).
+- `BottomInset`: va una vez en cada `App.tsx`; en tablet reserva la barra de Android o el indicador de iPad para
+  todas las pantallas. Lo que se dibuja en un modal o se mide contra la pantalla usa `useWindowInsets`.
 - `AuthFrame` + `AuthHeader`: acceso, registro, recuperar contraseña y confirmar correo.
 - `MapSheet`: en pantalla ancha, mapa completo y panel a la derecha en vez de hoja deslizable.
 - `OrderColumns` (detalle de pedido), `FormColumns` (formularios).
@@ -49,12 +52,17 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 4. **Botón principal**: nunca de orilla a orilla. En pantalla ancha va en la tarjeta lateral o abajo a la derecha
    de su bloque. Botones lado a lado, no apilados.
 5. **Resumen y dinero**: siempre visibles al lado mientras se llena el formulario.
-6. **Perfil**: menú fijo a la izquierda (380) y la sección a la derecha.
+6. **Perfil**: menú fijo a la izquierda (380) y la sección a la derecha. Al elegir una opción solo cambia la derecha:
+   sin animación, sin flecha de regreso (salvo al llegar desde otro lado, o `step` en `ScreenHeader` para un paso
+   interno) y el menú conserva su posición. Notificaciones se abre igual, junto al menú.
 7. **Acceso**: panel de marca con decoración wixárika solo en horizontal; en vertical se quita. El slogan cambia
    por app: cliente «Pídelo, lo llevamos.», negocios «Publícalo, te lo piden.», repartidor «Llévalo, gánalo.»; administración no lleva.
 8. Mismos colores, letra y controles que en teléfono. En tablet la letra escala 1.25.
 9. **Web**: un `ScrollView` horizontal encima de una lista necesita `flexShrink: 0`, o se aplasta hasta no verse.
+10. **Inicio del cliente**: tarjetas siempre grandes; elegir Lista o Grande es solo del teléfono.
+11. **Alto**: nada con alto fijo mayor de lo que cabe en 600 (p. ej. el mapa de una dirección usa el alto de la ventana).
 
 ## Cómo revisar
 
 Capturar en 390×844, 820×1180, 1180×820 y 1920×950. La de teléfono se compara antes y después: debe quedar igual.
+En tablet horizontal, además, 1024×600 bajando hasta el final: nada debe quedar bajo la barra del sistema (48).

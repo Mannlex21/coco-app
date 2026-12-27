@@ -26,7 +26,7 @@ const SECTION: Record<string, string> = {
 	CrossSellItemsConfig: "Catálogo",
 	AddItem: "Catálogo",
 	LinkedOrder: "Catálogo",
-	Inbox: "",
+	Inbox: "Perfil",
 };
 
 /** Envuelve el navegador principal: en pantalla ancha pone la barra de navegación encima de todas las pantallas. */

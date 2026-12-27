@@ -13,7 +13,7 @@ import { openFromPush, usePushNotifications } from "@coco/shared/hooks/usePushNo
 import { useNavigation } from "@react-navigation/native";
 import { getDashboard } from "@/api/admin";
 import { TopNavLayout, usePendingStore } from "@/components/TopNav";
-import { ProfileShell } from "@coco/shared/components/profile/ProfileShell";
+import { ProfileShell, useSectionOptions } from "@coco/shared/components/profile/ProfileShell";
 import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
@@ -137,6 +137,7 @@ const TabNavigator = () => {
 };
 
 export const MainNavigator = () => {
+	const section = useSectionOptions();
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	// Registra el token de este dispositivo y abre la pantalla de cada aviso.
@@ -165,20 +166,22 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="BusinessDetail" component={BusinessDetailScreen} />
 			<RootStack.Screen name="BusinessCatalog" component={BusinessCatalogScreen} />
 			<RootStack.Screen name="UserDetail" component={UserDetailScreen} />
-			<RootStack.Screen name="Orders" layout={more} component={OrdersScreen} />
-			<RootStack.Screen name="Revenue" layout={more} component={RevenueScreen} />
-			<RootStack.Screen name="DriverEarnings" layout={more} component={DriverEarningsScreen} />
-			<RootStack.Screen name="CardPayments" layout={more} component={CardPaymentsScreen} />
-			<RootStack.Screen name="Settings" layout={more} component={SettingsScreen} />
-			<RootStack.Screen name="MunicipalityFees" layout={more} component={MunicipalityFeesScreen} />
-			<RootStack.Screen name="Catalogs" layout={more} component={CatalogsScreen} />
-			<RootStack.Screen name="Audit" layout={more} component={AuditScreen} />
-			<RootStack.Screen name="Push" layout={more} component={PushScreen} />
-			<RootStack.Screen name="Billing" layout={more} component={BillingScreen} />
-			<RootStack.Screen name="Promotions" layout={more} component={PromotionsScreen} />
-			<RootStack.Screen name="Notices" layout={more} component={NoticesScreen} />
-			<RootStack.Screen name="ChangePassword" layout={more} component={ChangePasswordScreen} />
-			<RootStack.Screen name="UserSetup" layout={more} component={UserSetupScreen} />
+			<RootStack.Group screenOptions={section()}>
+				<RootStack.Screen name="Orders" layout={more} component={OrdersScreen} />
+				<RootStack.Screen name="Revenue" layout={more} component={RevenueScreen} />
+				<RootStack.Screen name="DriverEarnings" layout={more} component={DriverEarningsScreen} />
+				<RootStack.Screen name="CardPayments" layout={more} component={CardPaymentsScreen} />
+				<RootStack.Screen name="Settings" layout={more} component={SettingsScreen} />
+				<RootStack.Screen name="MunicipalityFees" layout={more} component={MunicipalityFeesScreen} />
+				<RootStack.Screen name="Catalogs" layout={more} component={CatalogsScreen} />
+				<RootStack.Screen name="Audit" layout={more} component={AuditScreen} />
+				<RootStack.Screen name="Push" layout={more} component={PushScreen} />
+				<RootStack.Screen name="Billing" layout={more} component={BillingScreen} />
+				<RootStack.Screen name="Promotions" layout={more} component={PromotionsScreen} />
+				<RootStack.Screen name="Notices" layout={more} component={NoticesScreen} />
+				<RootStack.Screen name="ChangePassword" layout={more} component={ChangePasswordScreen} />
+				<RootStack.Screen name="UserSetup" layout={more} component={UserSetupScreen} />
+			</RootStack.Group>
 			<RootStack.Screen name="Inbox" component={InboxScreen} layout={({ children }) => <PageColumn max={PAGE.narrow}>{children}</PageColumn>} />
 		</RootStack.Navigator>
 	);

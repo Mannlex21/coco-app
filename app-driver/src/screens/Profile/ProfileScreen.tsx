@@ -6,6 +6,7 @@ import {
 	StyleSheet,
 	ScrollView,
 } from "react-native";
+import { useMenuScroll } from "@coco/shared/components/profile/ProfileShell";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -21,6 +22,7 @@ import { DRIVER_APPROVAL_BADGE } from "@/utils/driverApproval";
 export const ProfileScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const menuScroll = useMenuScroll();
 	const { approval, reload } = useDriverApproval();
 	// Si el administrador resuelve la solicitud mientras la app está abierta, la insignia se actualiza al volver aquí.
 	useFocusEffect(
@@ -35,6 +37,7 @@ export const ProfileScreen = () => {
 
 			<View style={[styles.body, { backgroundColor: colors.backgroundLight }]}>
 				<ScrollView
+					{...menuScroll}
 					contentContainerStyle={[
 						styles.scrollContent,
 						{

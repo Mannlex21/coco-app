@@ -12,7 +12,7 @@ import { ProfileHeader } from "@coco/shared/components/profile/ProfileHeader";
 import { PreferencesCard } from "@coco/shared/components/profile/PreferencesCard";
 import { AboutCard } from "@coco/shared/components/profile/AboutCard";
 import { LogoutCard } from "@/screens/Profile/components/LogoutCard";
-import { ProfileShell as Shell } from "@coco/shared/components/profile/ProfileShell";
+import { ProfileShell as Shell, useMenuScroll } from "@coco/shared/components/profile/ProfileShell";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 
@@ -27,6 +27,7 @@ export const ProfileScreen = () => {
 const ProfileMenu = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const menuScroll = useMenuScroll();
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
@@ -34,6 +35,7 @@ const ProfileMenu = () => {
 
 			<View style={[styles.body, { backgroundColor: colors.backgroundLight }]}>
 				<ScrollView
+					{...menuScroll}
 					contentContainerStyle={[
 						styles.scrollContent,
 						{

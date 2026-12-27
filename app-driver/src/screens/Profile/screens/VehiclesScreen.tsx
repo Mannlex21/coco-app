@@ -105,6 +105,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 			<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 				<ScreenHeader
 					title={editing === "new" ? "Nuevo vehículo" : "Editar vehículo"}
+					step
 					onBack={() => setEditing(null)}
 					fontSizeTitle={FontSize.xl}
 				/>

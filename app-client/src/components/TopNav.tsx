@@ -32,6 +32,7 @@ const SECTION: Record<string, string> = {
 	OrderDetail: "Pedidos",
 	Tracking: "Pedidos",
 	UserSetup: "Perfil",
+	Inbox: "Perfil",
 	Cards: "Perfil",
 	Addresses: "Perfil",
 	AddressForm: "Perfil",

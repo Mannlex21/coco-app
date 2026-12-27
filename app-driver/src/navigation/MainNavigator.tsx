@@ -29,6 +29,7 @@ import { LocationOffBanner } from "@/components/LocationOffBanner";
 import { TopNavLayout } from "@/components/TopNav";
 import { ProfileShell } from "@coco/shared/components/profile/ProfileShell";
 import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
+import { useSectionOptions } from "@coco/shared/components/profile/ProfileShell";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { useDriverSync } from "@/hooks/useDriverSync";
 import { useLocationTracking } from "@/hooks/useLocationTracking";
@@ -207,6 +208,7 @@ const TabNavigator = () => {
 };
 
 export const MainNavigator = () => {
+	const section = useSectionOptions();
 	const { colors } = useTheme();
 	const suspended = useAppStore((state) => state.user?.status === "suspended");
 	// Primer paso del repartidor: con qué vehículo trabaja (se puede omitir).
@@ -258,56 +260,56 @@ export const MainNavigator = () => {
 				<RootStack.Screen
 					name="MyCode" layout={profile}
 					component={MyCodeScreen}
-					options={getScreenOptions("Mi código")}
+					options={section(getScreenOptions("Mi código"))}
 				/>
 				<RootStack.Screen
 					name="Businesses" layout={profile}
 					component={BusinessesScreen}
-					options={getScreenOptions("Mis negocios")}
+					options={section(getScreenOptions("Mis negocios"))}
 				/>
 				<RootStack.Screen
 					name="Vehicles" layout={profile}
 					component={VehiclesScreen}
-					options={getScreenOptions("Mis vehículos")}
+					options={section(getScreenOptions("Mis vehículos"))}
 				/>
-				<RootStack.Screen name="Billing" layout={profile} component={BillingScreen} options={getScreenOptions("Mis cobros")} />
-				<RootStack.Screen name="Tone" layout={profile} options={getScreenOptions("Tono de avisos")}>
+				<RootStack.Screen name="Billing" layout={profile} component={BillingScreen} options={section(getScreenOptions("Mis cobros"))} />
+				<RootStack.Screen name="Tone" layout={profile} options={section(getScreenOptions("Tono de avisos"))}>
 					{(props) => <ToneScreen {...props} role="driver" sounds={TONE_SOUNDS} />}
 				</RootStack.Screen>
 				<RootStack.Screen
 					name="Coverage" layout={profile}
 					component={CoverageScreen}
-					options={getScreenOptions("Zonas donde trabajas")}
+					options={section(getScreenOptions("Zonas donde trabajas"))}
 				/>
 				<RootStack.Screen
 					name="UserSetup" layout={profile}
 					component={UserSetupScreen}
-					options={getScreenOptions("Editar Perfil", "modal")}
+					options={section(getScreenOptions("Editar Perfil", "modal"))}
 				/>
 				<RootStack.Screen
 					name="Legal" layout={profile}
 					component={LegalScreen}
-					options={getScreenOptions("Legal")}
+					options={section(getScreenOptions("Legal"))}
 				/>
 				<RootStack.Screen name="Reviews" layout={narrow} component={ReviewsScreen} options={getScreenOptions("Calificaciones")} />
-				<RootStack.Screen name="Inbox" layout={narrow} component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+				<RootStack.Screen name="Inbox" layout={profile} component={InboxScreen} options={section(getScreenOptions("Notificaciones"))} />
 				<RootStack.Screen
 					name="NotificationPrefs" layout={profile}
 					component={NotificationsScreen}
-					options={getScreenOptions("Notificaciones")}
+					options={section(getScreenOptions("Notificaciones"))}
 				/>
 				<RootStack.Screen
 					name="DeleteAccount" layout={profile}
 					component={DeleteAccountScreen}
-					options={getScreenOptions("Eliminar cuenta")}
+					options={section(getScreenOptions("Eliminar cuenta"))}
 				/>
 				<RootStack.Screen
 					name="ChangePassword" layout={profile}
 					component={ChangePasswordScreen}
-					options={getScreenOptions("Cambiar contraseña")}
+					options={section(getScreenOptions("Cambiar contraseña"))}
 				/>
-				<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={getScreenOptions("Tarjetas y cuenta bancaria")} />
-				<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+				<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={section(getScreenOptions("Tarjetas y cuenta bancaria"))} />
+				<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={section(getScreenOptions("Direcciones"))} />
 				<RootStack.Screen name="AddressForm" layout={split} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			</RootStack.Navigator>
 		</>

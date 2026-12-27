@@ -7,6 +7,7 @@ import {
 	StackNavigationOptions,
 } from "@react-navigation/stack";
 import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
+import { useSectionOptions } from "@coco/shared/components/profile/ProfileShell";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { TopNavLayout } from "@/components/TopNav";
 import { ConnectivityBanner } from "@coco/shared/components/ConnectivityBanner";
@@ -128,6 +129,7 @@ const TabNavigator = () => {
 };
 
 export const MainNavigator = () => {
+	const section = useSectionOptions();
 	const { colors } = useTheme();
 	const suspended = useAppStore((state) => state.user?.status === "suspended");
 	// Sin dirección con estado y municipio no ve negocios ni pide (la base también lo impide).
@@ -164,15 +166,15 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Checkout" component={CheckoutScreen} options={getScreenOptions("Confirmar pedido")} />
 			<RootStack.Screen name="OrderDetail" component={OrderDetailScreen} options={getScreenOptions("Pedido")} />
 			<RootStack.Screen name="Tracking" component={TrackingScreen} options={getScreenOptions("Seguir mi pedido")} />
-			<RootStack.Screen name="UserSetup" layout={profile} component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
-			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
-			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={getScreenOptions("Direcciones")} />
+			<RootStack.Screen name="UserSetup" layout={profile} component={UserSetupScreen} options={section(getScreenOptions("Editar Perfil", "modal"))} />
+			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={section(getScreenOptions("Mis tarjetas"))} />
+			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={section(getScreenOptions("Direcciones"))} />
 			<RootStack.Screen name="AddressForm" layout={columns} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
-			<RootStack.Screen name="Legal" layout={profile} component={LegalScreen} options={getScreenOptions("Legal")} />
-			<RootStack.Screen name="Inbox" layout={narrow} component={InboxScreen} options={getScreenOptions("Notificaciones")} />
-			<RootStack.Screen name="NotificationPrefs" layout={profile} component={NotificationsScreen} options={getScreenOptions("Preferencias")} />
-			<RootStack.Screen name="DeleteAccount" layout={profile} component={DeleteAccountScreen} options={getScreenOptions("Eliminar cuenta")} />
-			<RootStack.Screen name="ChangePassword" layout={profile} component={ChangePasswordScreen} options={getScreenOptions("Cambiar contraseña")} />
+			<RootStack.Screen name="Legal" layout={profile} component={LegalScreen} options={section(getScreenOptions("Legal"))} />
+			<RootStack.Screen name="Inbox" layout={profile} component={InboxScreen} options={section(getScreenOptions("Notificaciones"))} />
+			<RootStack.Screen name="NotificationPrefs" layout={profile} component={NotificationsScreen} options={section(getScreenOptions("Preferencias"))} />
+			<RootStack.Screen name="DeleteAccount" layout={profile} component={DeleteAccountScreen} options={section(getScreenOptions("Eliminar cuenta"))} />
+			<RootStack.Screen name="ChangePassword" layout={profile} component={ChangePasswordScreen} options={section(getScreenOptions("Cambiar contraseña"))} />
 		</RootStack.Navigator>
 	);
 };

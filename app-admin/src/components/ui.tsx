@@ -1,4 +1,4 @@
-import React, { ReactNode, createContext, useContext } from "react";
+import React, { ReactNode, createContext, useContext, type Ref } from "react";
 import {
 	ActivityIndicator,
 	Image,
@@ -8,8 +8,7 @@ import {
 	ScrollView,
 	StyleSheet,
 	View,
-	ViewStyle,
-} from "react-native";
+	ViewStyle, ScrollViewProps, type ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
@@ -108,15 +107,19 @@ export const Body = ({
 	refreshing,
 	onRefresh,
 	bottomSpace = 24,
+	scroll,
 }: {
 	children: ReactNode;
 	refreshing?: boolean;
 	onRefresh?: () => void;
 	bottomSpace?: number;
+	/** Props extra del scroll (el menú de «Más» conserva su posición). */
+	scroll?: ScrollViewProps & { ref?: Ref<ScrollViewInstance> };
 }) => {
 	const { colors } = useTheme();
 	return (
 		<ScrollView
+			{...scroll}
 			style={styles.flex}
 			contentContainerStyle={[styles.body, { paddingBottom: bottomSpace }]}
 			showsVerticalScrollIndicator={false}

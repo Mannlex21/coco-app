@@ -13,7 +13,7 @@ const SECTION: Record<string, string> = {
 	OrderDetail: "Pedidos",
 	MyRoute: "Pedidos",
 	Reviews: "Inicio",
-	Inbox: "",
+	Inbox: "Perfil",
 };
 
 /** Envuelve el navegador principal: en pantalla ancha pone la barra de navegación encima de todas las pantallas. */
