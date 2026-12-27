@@ -10,6 +10,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ProductListItem } from "@/screens/Catalog/Tabs/Products/components/ProductListItem";
 import { ProductGridItem } from "@/screens/Catalog/Tabs/Products/components/ProductGridItem";
 import { useAppStore } from "@coco/shared/hooks";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { countOf } from "@coco/shared/utils/plural";
 
 interface SectionItemProps {
@@ -31,6 +32,8 @@ export const SectionItem = ({
 }: SectionItemProps) => {
 	const { user, appRole } = useAppStore();
 	const isGrid = section.visualizationType === "grid";
+	// En tablet la lista va en dos columnas.
+	const half = useIsTablet() ? styles.half : undefined;
 
 	const onPressItem = (productId: string) => {
 		navigation.navigate("ProductForm", {
@@ -73,7 +76,7 @@ export const SectionItem = ({
 				style={
 					isGrid
 						? styles.gridProductsContainer
-						: styles.listProductsContainer
+						: [styles.listProductsContainer, half && styles.columns]
 				}
 			>
 				{section.products && section.products.length > 0 ? (
@@ -87,13 +90,14 @@ export const SectionItem = ({
 								role={appRole ?? user?.role}
 							/>
 						) : (
-							<ProductListItem
-								key={product.id}
-								item={product}
-								colors={colors}
-								onPress={() => onPressItem(product.id)}
-								role={appRole ?? user?.role}
-							/>
+							<View key={product.id} style={half}>
+								<ProductListItem
+									item={product}
+									colors={colors}
+									onPress={() => onPressItem(product.id)}
+									role={appRole ?? user?.role}
+								/>
+							</View>
 						),
 					)
 				) : (
@@ -156,6 +160,8 @@ const styles = StyleSheet.create({
 	listProductsContainer: {
 		paddingHorizontal: Spacing.md,
 	},
+	columns: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
+	half: { width: "49.5%" },
 	emptyProductsContainer: {
 		paddingVertical: 20,
 		alignItems: "center",

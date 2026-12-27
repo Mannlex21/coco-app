@@ -5,7 +5,8 @@ import { View, StyleSheet, TouchableOpacity, ScrollView, BackHandler, type Scrol
 import { Text } from "@coco/shared/components/Typography";
 import { Spacing, FontSize, FontWeight, BorderRadius } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { EmptyState } from "@coco/shared/components";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -72,6 +73,7 @@ export const CatalogScreen = () => {
 	);
 	const [previewing, setPreviewing] = useState(false);
 	const isTablet = useIsTablet();
+	const wide = useIsWide();
 	const scrollViewRef = useRef<ScrollViewInstance>(null);
 	const [scrollViewWidth, setScrollViewWidth] = useState(0);
 	const tabsLayouts = useRef<Record<string, { x: number; width: number }>>({});
@@ -156,39 +158,44 @@ export const CatalogScreen = () => {
 		);
 	}
 	const statusNote = STATUS_NOTE[activeBusiness.status];
+	const title = both && area ? `Catálogo · ${area === "services" ? "Servicios" : "Productos"}` : "Catálogo";
+	const onBack = both && area ? () => setPicked(null) : undefined;
+	const previewButton = (
+		<TouchableOpacity
+			onPress={() => setPreviewing(true)}
+			style={[
+				styles.previewBtn,
+				isTablet && styles.previewBtnWide,
+				{ backgroundColor: colors.inputBg },
+			]}
+			activeOpacity={0.7}
+			accessibilityRole="button"
+			accessibilityLabel="Vista previa de tu negocio"
+		>
+			<Ionicons name="eye-outline" size={22} color={colors.textPrimaryLight} />
+			{isTablet && (
+				<Text
+					style={{
+						color: colors.textPrimaryLight,
+						fontSize: FontSize.md,
+						fontWeight: FontWeight.semibold,
+					}}
+				>
+					Vista previa
+				</Text>
+			)}
+		</TouchableOpacity>
+	);
 
 	return (
 		<View style={styles.container}>
-			<DashboardHeader
-				label={both && area ? `Catálogo · ${area === "services" ? "Servicios" : "Productos"}` : "Catálogo"}
-				onBack={both && area ? () => setPicked(null) : undefined}
-				extraAction={
-					<TouchableOpacity
-						onPress={() => setPreviewing(true)}
-						style={[
-							styles.previewBtn,
-							isTablet && styles.previewBtnWide,
-							{ backgroundColor: colors.inputBg },
-						]}
-						activeOpacity={0.7}
-						accessibilityRole="button"
-						accessibilityLabel="Vista previa de tu negocio"
-					>
-						<Ionicons name="eye-outline" size={22} color={colors.textPrimaryLight} />
-						{isTablet && (
-							<Text
-								style={{
-									color: colors.textPrimaryLight,
-									fontSize: FontSize.md,
-									fontWeight: FontWeight.semibold,
-								}}
-							>
-								Vista previa
-							</Text>
-						)}
-					</TouchableOpacity>
-				}
-			/>
+			<PageColumn max={PAGE.grid}>
+			{/* En pantalla ancha el negocio y la campana están en la barra de arriba (TopNav). */}
+			{wide ? (
+				<PageTitle title={title} onBack={onBack} right={previewButton} />
+			) : (
+				<DashboardHeader label={title} onBack={onBack} extraAction={previewButton} />
+			)}
 			<BusinessPreviewModal visible={previewing} business={activeBusiness} onClose={() => setPreviewing(false)} />
 			{statusNote && (
 				<View
@@ -298,6 +305,7 @@ export const CatalogScreen = () => {
 					{currentTab === "ventasCruzadas" && <CrossSellsTab />}
 				</>
 			)}
+			</PageColumn>
 		</View>
 	);
 };
@@ -305,7 +313,7 @@ export const CatalogScreen = () => {
 const styles = StyleSheet.create({
 	// Misma forma que la campana de notificaciones (NotificationBell).
 	// En tablet el botón se ensancha para llevar el texto junto al ícono.
-	previewBtnWide: { flexDirection: "row", gap: 8, paddingHorizontal: Spacing.md, width: undefined },
+	previewBtnWide: { flexDirection: "row", gap: 8, paddingHorizontal: Spacing.md, width: "auto" },
 	previewBtn: {
 		width: 44,
 		height: 44,

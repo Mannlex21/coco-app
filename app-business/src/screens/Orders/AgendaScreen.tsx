@@ -1,4 +1,6 @@
 import { DashboardHeader } from "@/screens/Dashboard/components";
+import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useMemo, useState } from "react";
 import {
@@ -53,6 +55,7 @@ export const AgendaScreen = () => {
 	const needsDeposit = !!business && business.depositAmount < minDeposit;
 	const [tab, setTab] = useState<AgendaTab>("upcoming");
 	const [days, setDays] = useState(7);
+	const wide = useIsWide();
 	const timezone = useBusinessTimezone();
 	// El calendario trabaja con el día en la zona del negocio, no en la del teléfono.
 	const [day, setDay] = useState<Date>(() => todayIn(timezone));
@@ -113,7 +116,8 @@ export const AgendaScreen = () => {
 
 	const header = (
 		<View>
-			<DashboardHeader label="Agenda" />
+			{/* En pantalla ancha el negocio y la campana están en la barra de arriba (TopNav). */}
+			{wide ? <PageTitle title="Agenda" /> : <DashboardHeader label="Agenda" />}
 			{needsDeposit && (
 				<TouchableOpacity
 					style={[styles.banner, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}
@@ -132,6 +136,7 @@ export const AgendaScreen = () => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<PageColumn max={PAGE.split}>
 			{header}
 			<View style={[styles.tabsWrap, { borderBottomColor: colors.borderLight }]}>
 				<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
@@ -218,6 +223,7 @@ export const AgendaScreen = () => {
 				}}
 				ListEmptyComponent={empty}
 			/>
+			</PageColumn>
 		</View>
 	);
 };

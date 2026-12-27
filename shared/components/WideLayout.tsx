@@ -1,6 +1,7 @@
 // Piezas de tablet y computadora (lineamiento en docs/DISENO_WEB_TABLET.md). En teléfono no cambian nada.
 import React from "react";
-import { ScrollView, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { ScrollView, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { StickyFooter, type Notice } from "@coco/shared/components/StickyFooter";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -25,10 +26,15 @@ export const Split = ({ children }: { children: React.ReactNode }) => {
 };
 
 /** Título de una pestaña en pantalla ancha: la barra de arriba ya trae logo y campana. */
-export const PageTitle = ({ title, right }: { title: string; right?: React.ReactNode }) => {
+export const PageTitle = ({ title, right, onBack }: { title: string; right?: React.ReactNode; onBack?: () => void }) => {
 	const { colors } = useTheme();
 	return (
 		<View style={styles.pageTitle}>
+			{onBack && (
+				<TouchableOpacity onPress={onBack} hitSlop={8} accessibilityRole="button" accessibilityLabel="Regresar">
+					<Ionicons name="arrow-back" size={24} color={colors.textPrimaryLight} />
+				</TouchableOpacity>
+			)}
 			<Text style={[styles.pageTitleText, { color: colors.textPrimaryLight }]}>{title}</Text>
 			{right}
 		</View>
@@ -76,6 +82,6 @@ const styles = StyleSheet.create({
 	asideContent: { paddingTop: Spacing.lg, paddingRight: Spacing.lg, paddingBottom: Spacing.lg },
 	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.lg, gap: Spacing.md },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	pageTitle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
-	pageTitleText: { fontSize: FontSize.title, fontWeight: FontWeight.bold },
+	pageTitle: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
+	pageTitleText: { flex: 1, fontSize: FontSize.title, fontWeight: FontWeight.bold },
 });
