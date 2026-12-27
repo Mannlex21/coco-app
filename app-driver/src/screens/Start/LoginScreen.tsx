@@ -18,6 +18,8 @@ import {
 	Spacing,
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { AuthHeader } from "@coco/shared/components/AuthFrame";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
@@ -44,6 +46,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 	const [loading, setLoading] = useState(false);
 	const { quickLogin, otherAccount, setOtherAccount } = useQuickLogin();
 	const supabase = useSupabaseContext();
+	const isTablet = useIsTablet();
 	const { authError, setAuthError } = useAppStore();
 
 	// Motivo por el que useSessionBootstrap cerró la sesión (cuenta de otra app).
@@ -116,7 +119,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 			>
 				<StatusBar style={isDark ? "light" : "dark"} animated={true} />
 
-				<CocoWordmark width={200} color={colors.driverBg} label="Repartidores" />
+				{isTablet ? <AuthHeader role="driver" title="Iniciar sesión" /> : <CocoWordmark width={200} color={colors.driverBg} label="Repartidores" />}
 
 				{quickLogin ? (
 					<View style={styles.inputContainer}>

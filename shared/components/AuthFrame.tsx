@@ -59,7 +59,7 @@ const Band = ({ width, height, style }: { width: number; height: number; style: 
 const BRANDS = {
 	client: { label: "Cliente", slogan: "Pídelo, lo llevamos." },
 	business: { label: "Negocios", slogan: "Publícalo, te lo piden." },
-	driver: { label: "Repartidor", slogan: "Llévalo, gánalo." },
+	driver: { label: "Repartidores", slogan: "Llévalo, gánalo." },
 	admin: { label: "Administración", slogan: "" },
 };
 export type BrandRole = keyof typeof BRANDS;
