@@ -24,6 +24,17 @@ export const Split = ({ children }: { children: React.ReactNode }) => {
 	return tablet ? <View style={[styles.flex, wide && styles.row]}>{children}</View> : <>{children}</>;
 };
 
+/** Título de una pestaña en pantalla ancha: la barra de arriba ya trae logo y campana. */
+export const PageTitle = ({ title, right }: { title: string; right?: React.ReactNode }) => {
+	const { colors } = useTheme();
+	return (
+		<View style={styles.pageTitle}>
+			<Text style={[styles.pageTitleText, { color: colors.textPrimaryLight }]}>{title}</Text>
+			{right}
+		</View>
+	);
+};
+
 interface DockProps {
 	notice: Notice;
 	/** Estilo de la barra fija (teléfono y tablet vertical). */
@@ -65,4 +76,6 @@ const styles = StyleSheet.create({
 	asideContent: { paddingTop: Spacing.lg, paddingRight: Spacing.lg, paddingBottom: Spacing.lg },
 	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.lg, gap: Spacing.md },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	pageTitle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
+	pageTitleText: { fontSize: FontSize.title, fontWeight: FontWeight.bold },
 });

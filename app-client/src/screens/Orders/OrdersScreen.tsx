@@ -23,6 +23,8 @@ import { useClientStore } from "@/hooks/useClientStore";
 import { useClientActions } from "@/hooks/clientOrders";
 import { canReorder, useReorder } from "@/hooks/useReorder";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
+import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { formatAppointment, formatDateTime, formatMoney, isActiveOrder, shortOrderId } from "@/utils/orderUi";
 
 type Tab = "active" | "history";
@@ -30,6 +32,7 @@ type Tab = "active" | "history";
 export const OrdersScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
+	const wide = useIsWide();
 	const navigation = useNavigation<any>();
 	const orders = useOrderStore((s) => s.orders);
 	const businesses = useClientStore((s) => s.businesses);
@@ -70,7 +73,7 @@ export const OrdersScreen = () => {
 				: formatDateTime(item.createdAt);
 		return (
 			<TouchableOpacity
-				style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+				style={[styles.card, wide && styles.half, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 				onPress={() => navigation.navigate(isTrackable(item) ? "Tracking" : "OrderDetail", { orderId: item.id })}
 				activeOpacity={0.8}
 			>
@@ -88,20 +91,21 @@ export const OrdersScreen = () => {
 					{item.fulfillment === "service" ? "Cita · " : item.scheduledFor ? "Encargo · " : ""}
 					{when} · #{shortOrderId(item.id)}
 				</Text>
-				{canReorder(item) && <SecondaryButton title="Volver a pedir" disabled={reordering} onPress={() => void reorder(item)} />}
+				{canReorder(item) && <SecondaryButton title="Volver a pedir" disabled={reordering} onPress={() => void reorder(item)} style={wide ? styles.reorder : undefined} />}
 			</TouchableOpacity>
 		);
 	};
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
-			<TabHeader label="Mis pedidos" title="Coco" right={<NotificationBell />} />
-			<View style={styles.tabs}>
+			<PageColumn max={PAGE.split}>
+			{wide ? <PageTitle title="Mis pedidos" /> : <TabHeader label="Mis pedidos" title="Coco" right={<NotificationBell />} />}
+			<View style={[styles.tabs, wide && [styles.tabsWide, { borderBottomColor: colors.borderLight }]]}>
 				{(["active", "history"] as const).map((t) => (
 					<TouchableOpacity
 						key={t}
 						onPress={() => setTab(t)}
-						style={[styles.tab, { borderBottomColor: tab === t ? colors.textPrimaryLight : colors.backgroundLight }]}
+						style={[styles.tab, { borderBottomColor: tab === t ? colors.textPrimaryLight : wide ? "transparent" : colors.backgroundLight }]}
 					>
 						<Text style={{ color: tab === t ? colors.textPrimaryLight : colors.textSecondaryLight, fontWeight: tab === t ? FontWeight.bold : FontWeight.medium }}>
 							{t === "active" ? "En curso" : "Historial"}
@@ -110,6 +114,10 @@ export const OrdersScreen = () => {
 				))}
 			</View>
 			<FlatList
+				// Dos columnas en pantalla ancha; la lista no admite cambiarlas sin volver a montarse.
+				key={wide ? 2 : 1}
+				numColumns={wide ? 2 : 1}
+				columnWrapperStyle={wide ? styles.gridRow : undefined}
 				data={visible}
 				keyExtractor={(o) => o.id}
 				renderItem={renderItem}
@@ -128,6 +136,7 @@ export const OrdersScreen = () => {
 					) : undefined
 				}
 			/>
+			</PageColumn>
 			<CartBar variant="floating" />
 		</View>
 	);
@@ -139,6 +148,11 @@ const styles = StyleSheet.create({
 	tabs: { flexDirection: "row", gap: Spacing.lg, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 	tab: { paddingVertical: Spacing.sm, borderBottomWidth: 2 },
 	list: { padding: Spacing.lg, gap: Spacing.md, flexGrow: 1 },
+	tabsWide: { marginHorizontal: Spacing.lg, paddingHorizontal: 0, borderBottomWidth: 1 },
+	gridRow: { gap: Spacing.md },
+	// Con una sola tarjeta en el último renglón, no se estira a todo el ancho.
+	half: { flex: 1, maxWidth: "49.5%" },
+	reorder: { alignSelf: "flex-end", minWidth: 150 },
 	card: { padding: Spacing.md, gap: Spacing.xs, borderWidth: 1, borderRadius: BorderRadius.lg },
 	top: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
 	biz: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },
