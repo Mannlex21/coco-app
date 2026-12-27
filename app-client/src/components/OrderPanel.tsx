@@ -10,11 +10,11 @@ export const PANEL_WIDTH = 320;
 const NONE: CartItem[] = [];
 
 /** «Tu pedido» junto al menú (pantalla ancha): lo que ya llevas de este negocio y el paso al carrito. */
-export const OrderPanel = ({ businessId, minOrder }: { businessId: string; minOrder: number }) => {
+export const OrderPanel = ({ businessId, minOrder, kind }: { businessId: string; minOrder: number; /** Pestaña que se ve; sin ella (búsqueda), ambos. */ kind?: "product" | "service" }) => {
 	const { colors } = useTheme();
 	const { height } = useWindowDimensions();
-	const products = useAppStore((s) => (s.cartBusinessId === businessId ? s.cart : NONE));
-	const services = useAppStore((s) => (s.serviceBusinessId === businessId ? s.serviceCart : NONE));
+	const products = useAppStore((s) => (kind !== "service" && s.cartBusinessId === businessId ? s.cart : NONE));
+	const services = useAppStore((s) => (kind !== "product" && s.serviceBusinessId === businessId ? s.serviceCart : NONE));
 	const lines = [...products, ...services];
 	const missing = minOrder - products.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 
@@ -22,7 +22,7 @@ export const OrderPanel = ({ businessId, minOrder }: { businessId: string; minOr
 		<View style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Tu pedido</Text>
 			{lines.length === 0 ? (
-				<Text style={{ color: colors.textSecondaryLight }}>Agrega productos para armar tu pedido.</Text>
+				<Text style={{ color: colors.textSecondaryLight }}>{kind === "service" ? "Agrega servicios para agendar." : "Agrega productos para armar tu pedido."}</Text>
 			) : (
 				<>
 					<ScrollView style={{ maxHeight: height * 0.35 }} contentContainerStyle={styles.lines}>
@@ -40,7 +40,7 @@ export const OrderPanel = ({ businessId, minOrder }: { businessId: string; minOr
 						</Text>
 					)}
 					<View style={[styles.actions, { borderTopColor: colors.borderLight }]}>
-						<CartBar variant="panel" />
+						<CartBar variant="panel" businessId={businessId} kind={kind} />
 					</View>
 				</>
 			)}
@@ -49,12 +49,12 @@ export const OrderPanel = ({ businessId, minOrder }: { businessId: string; minOr
 };
 
 const styles = StyleSheet.create({
-	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md, gap: Spacing.md },
+	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.sm + Spacing.xs, gap: Spacing.sm },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	lines: { gap: Spacing.sm },
+	lines: { gap: Spacing.xs },
 	line: { flexDirection: "row", gap: Spacing.sm },
 	qty: { fontWeight: FontWeight.bold },
 	price: { fontWeight: FontWeight.bold },
 	note: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
-	actions: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.md },
+	actions: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.sm },
 });

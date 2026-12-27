@@ -16,27 +16,32 @@ import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButto
 interface Props {
 	/**
 	 * bar: pie de una pantalla (cantidad y total arriba del botón). floating: píldora sobre la barra de pestañas.
-	 * header: iconos del encabezado con su panel (tablet y computadora). panel: como `bar`, dentro de una tarjeta.
+	 * header: iconos del encabezado con su panel (tablet y computadora). panel: dentro de una tarjeta angosta, uno bajo otro.
 	 */
 	variant?: Variant;
 	/** Solo floating: separación entre la píldora y la barra de pestañas. */
 	gap?: number;
+	/** Solo los carritos de este negocio («Tu pedido»). Los de otro siguen en los iconos del encabezado. */
+	businessId?: string;
+	/** Solo el carrito de la pestaña que se ve (Productos o Servicios): cada uno se paga aparte. */
+	kind?: Kind;
 }
 
 type Kind = "product" | "service";
 type Variant = "bar" | "floating" | "header" | "panel";
 
 /**
- * Accesos al carrito de productos y a los servicios por agendar, lado a lado. En el encabezado están siempre; en los
- * pies y la píldora solo aparecen los que tienen algo, con los montos y cantidades fuera del botón.
+ * Accesos al carrito de productos y a los servicios por agendar. En el encabezado están siempre; en los pies y la
+ * píldora solo aparecen los que tienen algo, con los montos y cantidades fuera del botón. Van lado a lado salvo en la
+ * tarjeta, donde cada botón usa todo el ancho para medir igual haya uno o dos.
  */
-export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
+export const CartBar = ({ variant = "bar", gap = 8, businessId, kind }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const tabBarBottom = useTabBarBottom();
 	const tablet = useIsTablet();
-	const hasProducts = useAppStore((s) => s.cart.length > 0);
-	const hasServices = useAppStore((s) => s.serviceCart.length > 0);
+	const hasProducts = useAppStore((s) => kind !== "service" && s.cart.length > 0 && (!businessId || s.cartBusinessId === businessId));
+	const hasServices = useAppStore((s) => kind !== "product" && s.serviceCart.length > 0 && (!businessId || s.serviceBusinessId === businessId));
 	if (variant === "header") {
 		return (
 			<View style={styles.header}>
@@ -134,7 +139,7 @@ const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 	const open = () => navigation.navigate("Cart", { kind });
 	if (variant === "bar" || variant === "panel") {
 		return (
-			<View style={styles.column}>
+			<View style={[styles.column, variant === "bar" && styles.share]}>
 				<View style={styles.totalRow}>
 					<Text style={{ color: colors.textSecondaryLight }}>{countOf(count, kind === "service" ? "servicio" : "artículo")}</Text>
 					<Text {...FIT_LINE} style={[styles.label, styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
@@ -162,11 +167,12 @@ const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 
 const styles = StyleSheet.create({
 	header: { flexDirection: "row", gap: Spacing.sm },
-	panel: { flexDirection: "row", gap: Spacing.sm },
+	panel: { gap: Spacing.sm },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 	// En tablet los botones no se estiran de lado a lado.
 	wrap: { flexDirection: "row", gap: Spacing.sm, width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
-	column: { flex: 1, gap: Spacing.sm },
+	column: { gap: Spacing.xs },
+	share: { flex: 1 },
 	totalRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
 	menuEmpty: { padding: Spacing.lg },
 	menuList: { padding: Spacing.lg, gap: Spacing.md },

@@ -50,8 +50,10 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 3. **Tarjetas en rejilla**: listas → 2 columnas; opciones para elegir (tipos de mandado) → 4 en horizontal y
    2 en vertical. Mismo marco de siempre: borde 1, `borderLight`, radio `lg`.
 4. **Botón principal**: nunca de orilla a orilla. En pantalla ancha va en la tarjeta lateral o abajo a la derecha
-   de su bloque. Botones lado a lado, no apilados.
-5. **Resumen y dinero**: siempre visibles al lado mientras se llena el formulario.
+   de su bloque. Botones lado a lado, no apilados; la excepción es una tarjeta lateral angosta («Tu pedido»), donde
+   cada botón usa todo el ancho y va uno bajo otro: un botón mide lo mismo haya uno o dos.
+5. **Resumen y dinero**: siempre visibles al lado mientras se llena el formulario. En la página de un negocio solo
+   se ve el carrito de la pestaña abierta (Productos o Servicios), porque se pagan por separado.
 6. **Perfil**: menú fijo a la izquierda (380) y la sección a la derecha. Al elegir una opción solo cambia la derecha:
    sin animación, sin flecha de regreso (salvo al llegar desde otro lado, o `step` en `ScreenHeader` para un paso
    interno) y el menú conserva su posición. Notificaciones se abre igual, junto al menú.

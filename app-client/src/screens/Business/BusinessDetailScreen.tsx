@@ -217,6 +217,8 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	const blockReason = (p: CatalogProduct) => productBlockReason(business, p);
 
 	const kind = mixed && !searching ? tab : undefined;
+	// El carrito que acompaña a lo que se está viendo; en una tienda de un solo tipo, el de ese tipo.
+	const viewKind = searching ? undefined : mixed ? tab : sections.find((s) => s.products.length > 0)?.products[0].kind;
 	const isTablet = useIsTablet();
 	const listColumns = isTablet ? 2 : 1;
 	// Pantalla ancha: el pedido va en un panel a la derecha de los productos, y la cuadrícula cuenta sin él.
@@ -531,11 +533,11 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 			)}
 			{panel && (
 				<Reanimated.View style={[styles.panel, panelStyle]}>
-					<OrderPanel businessId={business.id} minOrder={business.minOrder} />
+					<OrderPanel businessId={business.id} minOrder={business.minOrder} kind={viewKind} />
 				</Reanimated.View>
 			)}
 			</PageColumn>
-			{!wide && <CartBar />}
+			{!wide && <CartBar kind={isTablet ? viewKind : undefined} />}
 		</View>
 	);
 };
