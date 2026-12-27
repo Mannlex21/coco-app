@@ -9,7 +9,7 @@ import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
 	Keyboard,
 	ActivityIndicator,
@@ -158,6 +158,7 @@ export const ErrandScreen = () => {
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
 
 	const freight = type === "freight";
+	const multi = info.route === "multi";
 	const addressMissing =
 		(!address && "Elige o agrega tu dirección de entrega") ||
 		// Con mapa la parada del cliente necesita su pin; las direcciones viejas pueden no tenerlo.
@@ -307,36 +308,72 @@ export const ErrandScreen = () => {
 					</View>
 				)}
 
-				<View ref={form.field("pickup")} collapsable={false}>
-					<FormSection title={fromMe ? "Se entrega en" : type === "document" ? "Se recoge en" : "Se hace en"}>
-						<PlaceCard name={pickup?.name} detail={pickupText} empty="Agregar lugar" onPress={() => setEditing(0)} />
-						{places.map((place, i) => (
-							<View key={i} style={{ gap: Spacing.xs }}>
-								<PlaceCard name={place.name} detail={formatAddress(place.parts)} empty="Agregar lugar" onPress={() => setEditing(i + 1)} />
-								<TouchableOpacity onPress={() => setExtraPlaces((all) => all.filter((_, j) => j !== i))} hitSlop={8}>
-									<Text style={{ color: colors.error, fontSize: FontSize.sm, textAlign: "right" }}>Quitar lugar {i + 2}</Text>
-								</TouchableOpacity>
-							</View>
-						))}
-						{info.route === "multi" && pickup && places.length < info.maxStops - 1 && (
-							<TouchableOpacity style={[styles.option, { borderColor: colors.borderLight }]} onPress={() => setEditing(places.length + 1)}>
-								<Ionicons name="add-circle-outline" size={20} color={colors.clientBg} />
-								<Text style={{ flex: 1, color: colors.textPrimaryLight }}>Agregar otra parada</Text>
-								{info.extraStopFee > 0 && (
-									<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>+{formatMoney(info.extraStopFee)}</Text>
+				{multi ? (
+					// Varias paradas: el recorrido completo, numerado, termina en la dirección de entrega.
+					<View ref={form.field("pickup")} collapsable={false}>
+						<FormSection title="Recorrido">
+							<View>
+								<RouteStop first marker={1}>
+									<PlaceCard route name={pickup?.name} detail={pickupText} empty="Agregar lugar" onPress={() => setEditing(0)} />
+								</RouteStop>
+								{places.map((place, i) => (
+									<RouteStop key={i} marker={i + 2}>
+										<PlaceCard
+											route
+											name={place.name}
+											detail={formatAddress(place.parts)}
+											empty="Agregar lugar"
+											onPress={() => setEditing(i + 1)}
+											onRemove={() => setExtraPlaces((all) => all.filter((_, j) => j !== i))}
+											removeLabel={`Quitar lugar ${i + 2}`}
+										/>
+									</RouteStop>
+								))}
+								{pickup && places.length < info.maxStops - 1 && (
+									<RouteStop marker="add">
+										<TouchableOpacity
+											style={[styles.option, styles.addStop, { borderColor: colors.borderStrong }]}
+											onPress={() => setEditing(places.length + 1)}
+											accessibilityRole="button"
+										>
+											<Text style={{ flex: 1, color: colors.clientBg, fontWeight: FontWeight.bold }}>Agregar otra parada</Text>
+											{info.extraStopFee > 0 && (
+												<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>+{formatMoney(info.extraStopFee)}</Text>
+											)}
+										</TouchableOpacity>
+									</RouteStop>
 								)}
-							</TouchableOpacity>
-						)}
-						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-							{fromMe
-								? "El repartidor pasa contigo por el envío y la tarifa se le paga en ese momento."
-								: "Solo lo verán repartidores que trabajan en esta zona y en la de entrega."}
-						</Text>
-						<FieldError flush message={errorOf("pickup")} />
-					</FormSection>
-				</View>
+								<RouteStop last marker="home">
+									<View ref={form.field("address")} collapsable={false}>
+										<PlaceCard
+											route
+											name={address && `Entregar en ${address.name}`}
+											detail={address?.address}
+											empty="Elegir dirección de entrega"
+											onPress={() => setAddressOpen(true)}
+										/>
+									</View>
+								</RouteStop>
+							</View>
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>Solo lo verán repartidores que trabajan en estas zonas.</Text>
+							<FieldError flush message={errorOf("pickup") || errorOf("address")} />
+						</FormSection>
+					</View>
+				) : (
+					<View ref={form.field("pickup")} collapsable={false}>
+						<FormSection title={fromMe ? "Se entrega en" : type === "document" ? "Se recoge en" : "Se hace en"}>
+							<PlaceCard name={pickup?.name} detail={pickupText} empty="Agregar lugar" onPress={() => setEditing(0)} />
+							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+								{fromMe
+									? "El repartidor pasa contigo por el envío y la tarifa se le paga en ese momento."
+									: "Solo lo verán repartidores que trabajan en esta zona y en la de entrega."}
+							</Text>
+							<FieldError flush message={errorOf("pickup")} />
+						</FormSection>
+					</View>
+				)}
 
-				{!fromMe && !roundTrip && (
+				{!multi && !fromMe && !roundTrip && (
 					<View ref={form.field("address")} collapsable={false}>
 						<FormSection title="Se entrega en">
 							<PlaceCard name={address?.name} detail={address?.address} empty="Elegir dirección" onPress={() => setAddressOpen(true)} />
@@ -526,11 +563,26 @@ export const ErrandScreen = () => {
 	);
 };
 
-const PlaceCard = ({ name, detail, empty, onPress }: { name?: string; detail?: string; empty: string; onPress: () => void }) => {
+const PlaceCard = ({ name, detail, empty, onPress, route, onRemove, removeLabel }: {
+	name?: string;
+	detail?: string;
+	empty: string;
+	onPress: () => void;
+	/** Dentro del recorrido el número marca el lugar: sin el icono del pin. */
+	route?: boolean;
+	onRemove?: () => void;
+	removeLabel?: string;
+}) => {
 	const { colors } = useTheme();
 	return (
 		<SelectField
-			left={<Ionicons name="location-outline" size={20} color={colors.clientBg} />}
+			left={route ? undefined : <Ionicons name="location-outline" size={20} color={colors.clientBg} />}
+			// El bote de basura ocupa el sitio de la flecha.
+			right={onRemove && (
+				<TouchableOpacity style={[styles.remove, { backgroundColor: colors.inputBg }]} onPress={onRemove} accessibilityRole="button" accessibilityLabel={removeLabel}>
+					<Ionicons name="trash-outline" size={18} color={colors.textSecondaryLight} />
+				</TouchableOpacity>
+			)}
 			onPress={onPress}
 		>
 			<View style={{ flex: 1 }}>
@@ -549,12 +601,52 @@ const PlaceCard = ({ name, detail, empty, onPress }: { name?: string; detail?: s
 	);
 };
 
+/** Un renglón del recorrido: a la izquierda el número (o «+», o la casa) unido con el de arriba y el de abajo. */
+const RouteStop = ({ marker, first, last, children }: { marker: number | "add" | "home"; first?: boolean; last?: boolean; children: ReactNode }) => {
+	const { colors } = useTheme();
+	const line = (hidden?: boolean) => <View style={[styles.routeLine, { borderColor: colors.borderStrong }, hidden && styles.routeLineHidden]} />;
+	return (
+		<View style={styles.routeRow}>
+			<View style={styles.routeRail}>
+				{line(first)}
+				<View
+					style={[
+						styles.routeMarker,
+						{ borderColor: colors.textPrimaryLight },
+						marker === "add" && [styles.routeMarkerAdd, { borderColor: colors.clientBg }],
+						marker === "home" && { borderColor: colors.clientBg, backgroundColor: colors.clientBg },
+					]}
+				>
+					{marker === "home" ? (
+						<Ionicons name="home" size={15} color={colors.textOnPrimary} />
+					) : marker === "add" ? (
+						<Ionicons name="add" size={17} color={colors.clientBg} />
+					) : (
+						<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold, fontSize: FontSize.sm }}>{marker}</Text>
+					)}
+				</View>
+				{line(last)}
+			</View>
+			<View style={styles.routeContent}>{children}</View>
+		</View>
+	);
+};
+
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	flush: { margin: 0 },
 	center: { flex: 1, alignItems: "center", justifyContent: "center" },
 	wrap: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
 	option: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.md },
+	addStop: { borderStyle: "dashed", minHeight: 48 },
+	remove: { width: 40, height: 40, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center", marginRight: Spacing.xs },
+	routeRow: { flexDirection: "row", gap: 12 },
+	routeRail: { width: 32, alignItems: "center" },
+	routeLine: { flex: 1, width: 1, borderWidth: 0.5, borderStyle: "dashed" },
+	routeLineHidden: { opacity: 0 },
+	routeMarker: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+	routeMarkerAdd: { borderStyle: "dashed" },
+	routeContent: { flex: 1, paddingVertical: Spacing.xs },
 	feeRow: { alignSelf: "center", gap: Spacing.lg },
 	sumRow: { flexDirection: "row", justifyContent: "space-between" },
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
