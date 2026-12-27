@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
 import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
 import Mapbox, { Camera, FillLayer, LineLayer, MapView, ShapeSource } from "@coco/shared/native/mapbox";
 import * as Location from "expo-location";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
@@ -246,7 +246,7 @@ export type PinFieldProps = Pick<PinMapProps, "value" | "parts" | "onChange"> & 
 /** Vista del mapa con «Editar pin», que abre el mapa completo. Si está activado lo decide quien lo usa (useAddressMap). */
 export const PinField = ({ value, parts, onChange, disabled, height }: PinFieldProps) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 	const [open, setOpen] = useState(false);
 	/** Lo que se mueve en la pantalla de edición; solo cuenta al aceptar. */
 	const [draft, setDraft] = useState(value);

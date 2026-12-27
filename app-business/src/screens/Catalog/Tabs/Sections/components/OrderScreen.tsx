@@ -57,6 +57,8 @@ export const OrderScreen = ({
 			</Text>
 
 			<DraggableFlatList
+				// Sin esto la lista crece con su contenido y lo último no se alcanza.
+				containerStyle={{ flex: 1 }}
 				data={items}
 				keyExtractor={(item) => item.id}
 				onDragEnd={({ data }) => onReorder(data.map((i) => i.id))}

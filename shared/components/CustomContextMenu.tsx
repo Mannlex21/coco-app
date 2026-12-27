@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
 import { Text } from "@coco/shared/components/Typography";
 import {
 	BorderRadius,
@@ -49,7 +49,7 @@ export const CustomContextMenu = ({
 }: CustomContextMenuProps) => {
 	const { colors } = useTheme();
 	const { height: SCREEN_HEIGHT } = useWindowDimensions();
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 
 	// 🧠 Valores de referencia para las animaciones
 	const fadeAnim = useRef(new Animated.Value(0)).current; // Opacidad del overlay

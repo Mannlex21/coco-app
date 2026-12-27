@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Dimensions, Keyboard, Platform, useWindowDimensions, View, type ViewProps } from "react-native";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { markKeyboardHandled } from "./KeyboardRoot";
 
@@ -54,7 +55,7 @@ const IosAvoiding = ({ style, children }: Props) => {
 };
 
 const AndroidAvoiding = ({ style, children }: Props) => {
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 	const { height: windowHeight } = useWindowDimensions();
 	/** Alto de la ventana sin teclado: si con teclado baja, la ventana se encogió y ya cedió esa parte. */
 	const baseHeight = useRef(windowHeight);

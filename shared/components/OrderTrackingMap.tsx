@@ -4,7 +4,7 @@ import { StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-
 import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Camera, LineLayer, MapView, MarkerView, ShapeSource } from "@coco/shared/native/mapbox";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
 import { mapStyle } from "@coco/shared/components/LocationPinPicker";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { Text } from "@coco/shared/components/Typography";
@@ -211,7 +211,7 @@ const FullRoute = ({ driverId, stops, bottomInset, topInset, rightInset }: LiveR
 /** El mapa en el detalle del pedido con «Ampliar mapa», que lo abre a pantalla completa. */
 const ExpandableMap = ({ view, title }: { view: Omit<ViewProps, "style">; title: string }) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 	const [full, setFull] = useState(false);
 	const close = () => setFull(false);
 	return (

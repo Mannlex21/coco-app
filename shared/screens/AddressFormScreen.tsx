@@ -4,7 +4,7 @@ import { SingleSelectField } from "@coco/shared/components/SingleSelectField";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, BackHandler, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, BackHandler, StyleSheet, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { Text } from "@coco/shared/components/Typography";
@@ -67,6 +67,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const [parts, setParts] = useState<AddressParts>(editing?.parts ?? emptyAddress());
 	const [saving, setSaving] = useState(false);
 	const keys = useFormKeys();
+	const { height: windowHeight } = useWindowDimensions();
 	const PinField = useAddressMap();
 	const tablet = useIsTablet();
 	const wide = useIsWide();
@@ -286,7 +287,7 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	);
 	const map = onePage && !!PinField && (
 		<FormSection title="Ubicación en el mapa">
-			<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} height={wide ? 440 : 260} />
+			<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} height={wide ? Math.max(200, Math.min(440, windowHeight - 340)) : 260} />
 		</FormSection>
 	);
 

@@ -2,7 +2,7 @@ import { parseAmount } from "@coco/shared/utils/numberInput";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { CardPaymentForm, type CardForm } from "@coco/shared/components/CardPaymentModal";
 import { InputField } from "@coco/shared/components/InputField";
@@ -77,7 +77,7 @@ export const PaySheet = ({
 	const { colors } = useTheme();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 	const keys = useFormKeys();
 	const notice = useNotice();
 	const [cards, setCards] = useState<Card[] | null>(null);

@@ -4,7 +4,8 @@ import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useExclusiveGestures, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -29,7 +30,7 @@ type ViewerProps = { images: string[]; start: number; onClose: () => void };
 
 const Viewer = ({ images, start, onClose }: ViewerProps) => {
 	const { width, height } = useWindowDimensions();
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 	const [index, setIndex] = useState(start);
 	// Ampliada, el dedo mueve la foto en vez de pasar a la siguiente.
 	const [zoomed, setZoomed] = useState(false);

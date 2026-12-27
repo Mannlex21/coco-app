@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, SectionList, StyleSheet, TouchableOpacity, View } from "react-native";
 import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { EmptyState } from "@coco/shared/components/EmptyState";
@@ -141,7 +142,7 @@ const HomePreview = ({ business: real, onClose }: { business: Business; onClose:
 
 const Preview = ({ business: real, onClose }: { business: Business; onClose: () => void }) => {
 	const { colors } = useTheme();
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 	const business = useAsOpen(real);
 	const { sections, loading, error, refetch } = useBusinessCatalog(real);
 	// Pila de productos abiertos: un recomendado se abre encima y «atrás» regresa al anterior.

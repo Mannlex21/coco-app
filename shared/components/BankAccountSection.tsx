@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@coco/shared/components/BottomInset";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { InputField } from "@coco/shared/components/InputField";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
@@ -19,7 +19,7 @@ export const BankAccountSection = ({ businessId }: { businessId?: string }) => {
 	const { colors } = useTheme();
 	const keys = useFormKeys();
 	const name = useBusinessStore((s) => s.businesses.find((b) => b.id === businessId)?.name);
-	const insets = useSafeAreaInsets();
+	const insets = useWindowInsets();
 	const userId = useAppStore((s) => s.user?.id);
 	const { info, loaded, save } = useBusinessPaymentInfo(businessId ?? userId, businessId ? "business" : "driver");
 	const [open, setOpen] = useState(false);

@@ -7,6 +7,7 @@ import { MainNavigator, WEB_ROUTES } from "@/navigation/MainNavigator";
 import { webLinking } from "@coco/shared/navigation/webLinking";
 import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { BottomInset } from "@coco/shared/components/BottomInset";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -81,28 +82,30 @@ function AppContent() {
 					style={[styles.container, { backgroundColor: headerBgColor }]}
 					edges={["top"]}
 				>
-					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
-					<ContextMenuProvider>
-						<DialogProvider>
-						<ToastProvider>
-							<AddressLocatorContext.Provider value={addressLocator}>
-							<AddressMapContext.Provider value={PinField}>
-							<KeyboardRoot>
-								<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme} linking={LINKING}>
-									{user ? (
-										<UpdateGate app="business" color={currentColors.businessBg}>
-											<MainNavigator />
-										</UpdateGate>
-									) : (
-										<AuthStack />
-									)}
-								</NavigationContainer>
-							</KeyboardRoot>
-							</AddressMapContext.Provider>
-							</AddressLocatorContext.Provider>
-						</ToastProvider>
-						</DialogProvider>
-					</ContextMenuProvider>
+					<BottomInset>
+						<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+						<ContextMenuProvider>
+							<DialogProvider>
+							<ToastProvider>
+								<AddressLocatorContext.Provider value={addressLocator}>
+								<AddressMapContext.Provider value={PinField}>
+								<KeyboardRoot>
+									<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme} linking={LINKING}>
+										{user ? (
+											<UpdateGate app="business" color={currentColors.businessBg}>
+												<MainNavigator />
+											</UpdateGate>
+										) : (
+											<AuthStack />
+										)}
+									</NavigationContainer>
+								</KeyboardRoot>
+								</AddressMapContext.Provider>
+								</AddressLocatorContext.Provider>
+							</ToastProvider>
+							</DialogProvider>
+						</ContextMenuProvider>
+					</BottomInset>
 				</SafeAreaView>
 			</SafeAreaProvider>
 			</GestureHandlerRootView>

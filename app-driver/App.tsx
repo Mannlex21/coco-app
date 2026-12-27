@@ -7,6 +7,7 @@ import { MainNavigator, WEB_ROUTES } from "@/navigation/MainNavigator";
 import { webLinking } from "@coco/shared/navigation/webLinking";
 import { AuthStack } from "@/navigation/AuthStack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { BottomInset } from "@coco/shared/components/BottomInset";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useImmersive } from "@coco/shared/hooks/useImmersive";
@@ -81,26 +82,28 @@ function AppContent() {
 					style={[styles.container, { backgroundColor: headerBgColor }]}
 					edges={immersive ? [] : ["top"]}
 				>
-					<StatusBar style={isDark ? "light" : "dark"} animated={true} />
-					<ContextMenuProvider>
-						<DialogProvider>
-							<AddressLocatorContext.Provider value={addressLocator}>
-							<AddressMapContext.Provider value={PinField}>
-								<KeyboardRoot>
-									<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme} linking={LINKING}>
-										{user ? (
-											<UpdateGate app="driver" color={currentColors.driverBg}>
-												<MainNavigator />
-											</UpdateGate>
-										) : (
-											<AuthStack />
-										)}
-									</NavigationContainer>
-								</KeyboardRoot>
-							</AddressMapContext.Provider>
-							</AddressLocatorContext.Provider>
-						</DialogProvider>
-					</ContextMenuProvider>
+					<BottomInset>
+						<StatusBar style={isDark ? "light" : "dark"} animated={true} />
+						<ContextMenuProvider>
+							<DialogProvider>
+								<AddressLocatorContext.Provider value={addressLocator}>
+								<AddressMapContext.Provider value={PinField}>
+									<KeyboardRoot>
+										<NavigationContainer documentTitle={{ enabled: false }} theme={CocoAppTheme} linking={LINKING}>
+											{user ? (
+												<UpdateGate app="driver" color={currentColors.driverBg}>
+													<MainNavigator />
+												</UpdateGate>
+											) : (
+												<AuthStack />
+											)}
+										</NavigationContainer>
+									</KeyboardRoot>
+								</AddressMapContext.Provider>
+								</AddressLocatorContext.Provider>
+							</DialogProvider>
+						</ContextMenuProvider>
+					</BottomInset>
 				</SafeAreaView>
 			</SafeAreaProvider>
 		);
