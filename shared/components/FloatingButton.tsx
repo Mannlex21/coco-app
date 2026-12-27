@@ -15,6 +15,8 @@ import {
 } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { FloatingSaveButton } from "@coco/shared/components/FloatingSaveButton";
 
 type IoniconsProps = React.ComponentProps<typeof Ionicons>;
 type IoniconsName = IoniconsProps["name"];
@@ -24,6 +26,8 @@ interface FloatingButtonProps {
 	iconName?: IoniconsName;
 	onPress: () => void;
 	disabled?: boolean;
+	/** En tablet y web va en la barra inferior con divisor, como «Agregar zonas». */
+	bar?: boolean;
 }
 
 export const FloatingButton = ({
@@ -31,15 +35,19 @@ export const FloatingButton = ({
 	iconName = "add",
 	onPress,
 	disabled = false,
+	bar,
 }: FloatingButtonProps) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
 	const tabBarBottom = useTabBarBottom();
+	const tablet = useIsTablet();
 	// Dentro de las pestañas la barra flotante tapa el fondo de la pantalla: el botón va encima de ella.
 	const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
 	const bottom = inTabs
 		? TAB_BAR_CONTENT_HEIGHT + tabBarBottom + Spacing.sm
 		: tabBarBottom + Spacing.sm; // fuera de pestañas: sobre la barra del sistema (más alta en tablet)
+
+	if (bar && tablet) return <FloatingSaveButton title={label} onPress={onPress} disabled={disabled} />;
 
 	return (
 		<View style={[styles.fabFixedWrapper, { bottom }]} pointerEvents="box-none">

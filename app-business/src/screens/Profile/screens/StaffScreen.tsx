@@ -140,7 +140,7 @@ export const StaffScreen = () => {
 				</Text>
 			)}
 			{activeBusiness?.status === "active" && (
-				<FloatingButton label="Agregar trabajador" onPress={() => navigation.navigate("StaffAdd")} />
+				<FloatingButton bar label="Agregar trabajador" onPress={() => navigation.navigate("StaffAdd")} />
 			)}
 		</View>
 	);

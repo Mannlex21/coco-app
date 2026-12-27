@@ -256,6 +256,7 @@ export const DriversScreen = () => {
 			{canManage && activeBusiness?.status === "active" && (
 				<FloatingButton
 					label="Agregar repartidor"
+					bar
 					onPress={() => navigation.navigate("DriverAdd")}
 				/>
 			)}

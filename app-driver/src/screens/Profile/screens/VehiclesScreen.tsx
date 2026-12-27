@@ -1,6 +1,8 @@
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FloatingSaveButton, useSaveButtonClearance } from "@coco/shared/components/FloatingSaveButton";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useState } from "react";
 import {
@@ -40,6 +42,8 @@ import {
 export const VehiclesScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
+	const tablet = useIsTablet();
+	const clearance = useSaveButtonClearance();
 	const { showDialog } = useDialog();
 	const { vehicles, loaded, save, setActive, remove } = useVehicles();
 	const { vehicle, vehicleLabel } = useCatalogs();
@@ -124,7 +128,7 @@ export const VehiclesScreen = ({ navigation }: any) => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader title="Mis vehículos" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
-			<ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}>
+			<ScrollView contentContainerStyle={[styles.content, { paddingBottom: tablet ? clearance : insets.bottom + Spacing.xl }]}>
 				{!loaded && <ActivityIndicator color={colors.driverBg} />}
 				{loaded && vehicles.length === 0 && (
 					<EmptyState
@@ -184,8 +188,9 @@ export const VehiclesScreen = ({ navigation }: any) => {
 						</View>
 					</View>
 				))}
-				<PrimaryButton title="Agregar vehículo" onPress={() => open("new")} />
+				{!tablet && <PrimaryButton title="Agregar vehículo" onPress={() => open("new")} />}
 			</ScrollView>
+			{tablet && <FloatingSaveButton notice={notice} title="Agregar vehículo" onPress={() => open("new")} />}
 		</View>
 	);
 };

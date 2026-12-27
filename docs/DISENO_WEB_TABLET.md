@@ -57,6 +57,11 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 6. **Perfil**: menú fijo a la izquierda (380) y la sección a la derecha. Al elegir una opción solo cambia la derecha:
    sin animación, sin flecha de regreso (salvo al llegar desde otro lado, o `step` en `ScreenHeader` para un paso
    interno) y el menú conserva su posición. Notificaciones se abre igual, junto al menú.
+   Las pantallas internas de una sección (agregar o editar) también van junto al menú, con `step` en su
+   `ScreenHeader` para conservar la flecha.
+   El botón principal de una sección va abajo, en la barra con divisor (`FloatingSaveButton`, o
+   `FloatingButton bar`); no dentro de la lista ni junto al título.
+   El fondo de una pantalla es `backgroundLight`; `surfaceLight` es solo para tarjetas y barras (en oscuro no son iguales).
    La campana (`NotificationBell`) no navega: en tablet y computadora despliega los avisos en un panel bajo ella.
    El carrito y «Por agendar» del cliente son igual (`HeaderMenu`): solo icono y número, siempre presentes junto a la
    campana, con un panel y un botón a la pantalla completa. No hay píldora flotante en tablet.

@@ -6,6 +6,8 @@ import { AcceptCardSwitch } from "@coco/shared/components/AcceptCardSwitch";
 import { CardPaymentModal, type CardForm } from "@coco/shared/components/CardPaymentModal";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
+import { FloatingSaveButton, useSaveButtonClearance } from "@coco/shared/components/FloatingSaveButton";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -33,6 +35,8 @@ interface Wallet {
 export const CardsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const bottomInset = useTabBarBottom();
+	const tablet = useIsTablet();
+	const clearance = useSaveButtonClearance();
 	const supabase = useSupabaseContext();
 	const { showDialog } = useDialog();
 	// El negocio además registra aquí la cuenta donde le transfieren.
@@ -110,11 +114,11 @@ export const CardsScreen = ({ navigation }: any) => {
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
 			/>
-			<ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+			<ScrollView contentContainerStyle={[styles.content, tablet && { paddingBottom: clearance }]} showsVerticalScrollIndicator={false}>
 				{error ? (
 					<>
 						<Text style={muted}>{error}</Text>
-						<PrimaryButton title="Reintentar" onPress={load} />
+						{!tablet && <PrimaryButton title="Reintentar" onPress={load} />}
 					</>
 				) : !wallet ? (
 					<ActivityIndicator color={colors.textSecondaryLight} />
@@ -158,9 +162,13 @@ export const CardsScreen = ({ navigation }: any) => {
 				{hasBank && <BankAccountSection businessId={businessId} />}
 				{hasBank && <AcceptCardSwitch businessId={businessId} />}
 			</ScrollView>
-			<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
-				<PrimaryButton title="Agregar tarjeta" onPress={add} disabled={!wallet} />
-			</View>
+			{tablet ? (
+				<FloatingSaveButton title={error ? "Reintentar" : "Agregar tarjeta"} onPress={error ? load : add} disabled={!error && !wallet} />
+			) : (
+				<View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
+					<PrimaryButton title="Agregar tarjeta" onPress={add} disabled={!wallet} />
+				</View>
+			)}
 			<CardPaymentModal form={form} onClose={() => setForm(null)} onSubmit={save} />
 		</View>
 	);
