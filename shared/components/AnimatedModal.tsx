@@ -27,6 +27,8 @@ interface AnimatedModalProps {
 
 /** Una hoja de formulario no debe ocupar toda una tablet. */
 const MAX_SHEET_WIDTH = 640;
+/** Diálogos y listas al centro: ningún teléfono llega a este ancho. */
+const MAX_DIALOG_WIDTH = 480;
 const ENTER_MS = 260;
 const ZERO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const EXIT_MS = 220;
@@ -228,7 +230,7 @@ const styles = StyleSheet.create({
 		padding: Spacing.xl,
 	},
 	sheet: { justifyContent: "flex-end", alignItems: "center" },
-	centerContent: { width: "100%", alignItems: "center" },
+	centerContent: { width: "100%", maxWidth: MAX_DIALOG_WIDTH, alignItems: "center" },
 	// Una hoja más alta que el espacio libre (p. ej. con el teclado abierto) se encoge hasta él;
 	// la hoja que tenga un ScrollView dentro se desplaza en vez de salirse por arriba.
 	sheetContent: { ...SheetEdge, width: "100%", maxWidth: MAX_SHEET_WIDTH, flexShrink: 1, overflow: "hidden" },

@@ -66,6 +66,7 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
    ya lo hace: la pantalla la devuelve en su lugar en tablet).
    El botón principal de una sección va abajo, en la barra con divisor (`FloatingSaveButton`, o
    `FloatingButton bar`); no dentro de la lista ni junto al título.
+   Los diálogos y selectores al centro miden máximo 480 (`AnimatedModal`); las hojas inferiores, 640.
    El fondo de una pantalla es `backgroundLight`; `surfaceLight` es solo para tarjetas y barras (en oscuro no son iguales).
    La campana (`NotificationBell`) no navega: en tablet y computadora despliega los avisos en un panel bajo ella.
    El carrito y «Por agendar» del cliente son igual (`HeaderMenu`): solo icono y número, siempre presentes junto a la
