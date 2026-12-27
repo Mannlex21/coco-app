@@ -66,6 +66,7 @@ import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { useOrdersRealtime } from "@coco/shared/hooks/supabase/useOrdersRealtime";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { useBusinessTabs } from "@/hooks/useBusinessTabs";
 import { TopNavLayout } from "@/components/TopNav";
 import {
@@ -139,6 +140,11 @@ export const WEB_ROUTES: WebRoutes = {
 
 // En tablet y computadora las secciones de Perfil llevan su menú al lado, sin tocar las pantallas.
 const profile = ({ children }: { children: React.ReactNode }) => <ProfileShell>{children}</ProfileShell>;
+
+// Las demás pantallas solo se centran: formulario o lista, dos columnas, o rejilla.
+const centered = (max: number) => ({ children }: { children: React.ReactNode }) => <PageColumn max={max}>{children}</PageColumn>;
+const narrow = centered(PAGE.narrow);
+const split = centered(PAGE.split);
 
 const RootStack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -240,7 +246,7 @@ export const MainNavigator = () => {
 	}
 	if (blocked) return <OutOfShiftScreen />;
 	if (addressPending) return <AddressGatePending />;
-	if (missingAddress) return <AddressRequiredScreen />;
+	if (missingAddress) return <PageColumn max={PAGE.split}><AddressRequiredScreen /></PageColumn>;
 
 	// 🌟 1. Función generadora para abstraer el boilerplate de las opciones
 	const getScreenOptions = (
@@ -281,24 +287,24 @@ export const MainNavigator = () => {
 
 			{/* 🌟 2. Reducción drástica de código repetido */}
 			<RootStack.Screen
-				name="BusinessSetup"
+				name="BusinessSetup" layout={split}
 				component={BusinessSetupScreen}
 				options={getScreenOptions("Configurar Negocio")}
 			/>
 
 			<RootStack.Screen
-				name="ProductForm"
+				name="ProductForm" layout={split}
 				component={ProductForm}
 				options={getScreenOptions("Producto")}
 			/>
 
 			<RootStack.Screen
-				name="ProductPicker"
+				name="ProductPicker" layout={narrow}
 				component={ProductPicker}
 				options={getScreenOptions("Seleccionar Productos", "modal")}
 			/>
 			<RootStack.Screen
-				name="ModifierGroupPicker"
+				name="ModifierGroupPicker" layout={narrow}
 				component={ModifierGroupPicker}
 				options={getScreenOptions(
 					"Seleccionar Grupos de Modificadores",
@@ -306,57 +312,57 @@ export const MainNavigator = () => {
 				)}
 			/>
 			<RootStack.Screen
-				name="CrossSellItemsConfig"
+				name="CrossSellItemsConfig" layout={narrow}
 				component={CrossSellItemsConfig}
 				options={getScreenOptions("Configuración de producto", "modal")}
 			/>
 			<RootStack.Screen
-				name="SectionsOrder"
+				name="SectionsOrder" layout={narrow}
 				component={SectionsOrder}
 				options={getScreenOptions("Ordenar secciones", "modal")}
 			/>
 			<RootStack.Screen
-				name="SectionProductsOrder"
+				name="SectionProductsOrder" layout={narrow}
 				component={SectionProductsOrder}
 				options={getScreenOptions("Ordenar productos", "modal")}
 			/>
 			<RootStack.Screen
-				name="AddItem"
+				name="AddItem" layout={narrow}
 				component={AddItemScreen}
 				options={getScreenOptions("Agregar", "modal")}
 			/>
 			<RootStack.Screen
-				name="LinkedOrder"
+				name="LinkedOrder" layout={narrow}
 				component={LinkedOrderScreen}
 				options={getScreenOptions("Ordenar", "modal")}
 			/>
 
 			<RootStack.Screen
-				name="ModifierPicker"
+				name="ModifierPicker" layout={narrow}
 				component={ModifierPicker}
 				options={getScreenOptions("Seleccionar Modificadores", "modal")}
 			/>
 
 			<RootStack.Screen
-				name="ModifierForm"
+				name="ModifierForm" layout={narrow}
 				component={ModifierForm}
 				options={getScreenOptions("Seleccionar modificador", "modal")}
 			/>
 
 			<RootStack.Screen
-				name="VariantForm"
+				name="VariantForm" layout={narrow}
 				component={VariantForm}
 				options={getScreenOptions("Variante", "modal")}
 			/>
 
 			<RootStack.Screen
-				name="SectionForm"
+				name="SectionForm" layout={split}
 				component={SectionForm}
 				options={getScreenOptions("Formulario de Sección", "modal")}
 			/>
 
 			<RootStack.Screen
-				name="ModifierGroupForm"
+				name="ModifierGroupForm" layout={split}
 				component={ModifierGroupForm}
 				options={getScreenOptions(
 					"Formulario de Grupo de Modificadores",
@@ -364,7 +370,7 @@ export const MainNavigator = () => {
 				)}
 			/>
 			<RootStack.Screen
-				name="CrossSellAssociation"
+				name="CrossSellAssociation" layout={narrow}
 				component={CrossSellAssociation}
 				options={getScreenOptions(
 					"Formulario de Grupo de Modificadores",
@@ -387,30 +393,30 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Mis repartidores")}
 			/>
 			<RootStack.Screen name="Staff" layout={profile} component={StaffScreen} options={getScreenOptions("Trabajadores")} />
-			<RootStack.Screen name="StaffAdd" component={StaffAddScreen} options={getScreenOptions("Agregar trabajador", "modal")} />
-			<RootStack.Screen name="StaffDetail" component={StaffDetailScreen} options={getScreenOptions("Trabajador")} />
-			<RootStack.Screen name="StaffActivity" component={StaffActivityScreen} options={getScreenOptions("Actividad del equipo")} />
+			<RootStack.Screen name="StaffAdd" layout={narrow} component={StaffAddScreen} options={getScreenOptions("Agregar trabajador", "modal")} />
+			<RootStack.Screen name="StaffDetail" layout={narrow} component={StaffDetailScreen} options={getScreenOptions("Trabajador")} />
+			<RootStack.Screen name="StaffActivity" layout={narrow} component={StaffActivityScreen} options={getScreenOptions("Actividad del equipo")} />
 			<RootStack.Screen name="MyStaff" layout={profile} component={MyStaffScreen} options={getScreenOptions("Trabajar en un negocio")} />
 			<RootStack.Screen name="Tone" layout={profile} options={getScreenOptions("Tono de avisos")}>
 				{(props) => <ToneScreen {...props} role="business" sounds={TONE_SOUNDS} />}
 			</RootStack.Screen>
 			<RootStack.Screen
-				name="PaymentSettings"
+				name="PaymentSettings" layout={split}
 				component={PaymentSettingsScreen}
 				options={getScreenOptions("Saldo y movimientos")}
 			/>
 			<RootStack.Screen
-				name="DepositSettings"
+				name="DepositSettings" layout={narrow}
 				component={DepositSettingsScreen}
 				options={getScreenOptions("Apartado y anticipos")}
 			/>
 			<RootStack.Screen
-				name="DriverSettings"
+				name="DriverSettings" layout={narrow}
 				component={DriverSettingsScreen}
 				options={getScreenOptions("Repartidor")}
 			/>
 			<RootStack.Screen
-				name="DriverAdd"
+				name="DriverAdd" layout={narrow}
 				component={DriverAddScreen}
 				options={getScreenOptions("Agregar repartidor", "modal")}
 			/>
@@ -419,7 +425,7 @@ export const MainNavigator = () => {
 				component={LegalScreen}
 				options={getScreenOptions("Legal")}
 			/>
-			<RootStack.Screen name="Inbox" component={InboxScreen} options={getScreenOptions("Notificaciones")} />
+			<RootStack.Screen name="Inbox" layout={narrow} component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 			<RootStack.Screen
 				name="NotificationPrefs" layout={profile}
 				component={NotificationsScreen}
@@ -436,19 +442,19 @@ export const MainNavigator = () => {
 				options={getScreenOptions("Cambiar contraseña")}
 			/>
 			<RootStack.Screen
-				name="Reviews"
+				name="Reviews" layout={narrow}
 				component={ReviewsScreen}
 				options={getScreenOptions("Calificaciones")}
 			/>
 			<RootStack.Screen
-				name="BusinessSchedule"
+				name="BusinessSchedule" layout={narrow}
 				component={BusinessScheduleScreen}
 				options={getScreenOptions("Editar Perfil", "modal")}
 			/>
-			<RootStack.Screen name="BusinessCoverage" component={BusinessCoverageScreen} options={getScreenOptions("Zonas que atiendes")} />
+			<RootStack.Screen name="BusinessCoverage" layout={narrow} component={BusinessCoverageScreen} options={getScreenOptions("Zonas que atiendes")} />
 			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={getScreenOptions("Tarjetas y cuenta bancaria")} />
 			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={getScreenOptions("Direcciones")} />
-			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
+			<RootStack.Screen name="AddressForm" layout={split} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 		</RootStack.Navigator>
 	);
 };
