@@ -142,7 +142,10 @@ export const WEB_ROUTES: WebRoutes = {
 const profile = ({ children }: { children: React.ReactNode }) => <ProfileShell>{children}</ProfileShell>;
 
 // Las demás pantallas solo se centran: formulario o lista, dos columnas, o rejilla.
-const centered = (max: number) => ({ children }: { children: React.ReactNode }) => <PageColumn max={max}>{children}</PageColumn>;
+const centered = (max: number) =>
+	function Centered({ children }: { children: React.ReactNode }) {
+		return <PageColumn max={max}>{children}</PageColumn>;
+	};
 const narrow = centered(PAGE.narrow);
 const split = centered(PAGE.split);
 
