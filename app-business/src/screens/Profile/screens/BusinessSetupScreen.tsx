@@ -14,6 +14,7 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	Image,
+	ViewStyle,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -413,6 +414,20 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		</TouchableOpacity>
 	);
 
+	/** Bote de basura sobre la imagen; se borra al guardar. */
+	const removeButton = (label: string, position: ViewStyle, onPress: () => void) => (
+		<TouchableOpacity
+			style={[styles.remove, position, { backgroundColor: colors.surfaceLight, borderColor }]}
+			onPress={onPress}
+			disabled={loading}
+			hitSlop={8}
+			accessibilityRole="button"
+			accessibilityLabel={label}
+		>
+			<Ionicons name="trash-outline" size={16} color={colors.error} />
+		</TouchableOpacity>
+	);
+
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
@@ -431,6 +446,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 				<View style={[styles.section, { borderColor }]}>
 				<FormSection title="Datos del negocio" />
 				<FormSubsection title="Portada y logo" />
+				<View>
 				<TouchableOpacity
 					style={[
 						styles.cover,
@@ -458,6 +474,12 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						</View>
 					)}
 				</TouchableOpacity>
+				{!!shownCover && removeButton("Quitar portada", styles.removeCover, () => {
+					setCoverUri(null);
+					setRemoveCover(true);
+				})}
+				</View>
+				<View style={styles.logoWrap}>
 				<TouchableOpacity
 					style={[
 						styles.logo,
@@ -486,34 +508,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					</View>
 				</TouchableOpacity>
 
-				{(shownLogo || shownCover) && (
-					<View style={styles.removeRow}>
-						{shownLogo && (
-							<TouchableOpacity
-								onPress={() => {
-									setLogoUri(null);
-									setRemoveLogo(true);
-								}}
-							>
-								<Text style={{ color: colors.error }}>
-									Quitar logo
-								</Text>
-							</TouchableOpacity>
-						)}
-						{shownCover && (
-							<TouchableOpacity
-								onPress={() => {
-									setCoverUri(null);
-									setRemoveCover(true);
-								}}
-							>
-								<Text style={{ color: colors.error }}>
-									Quitar portada
-								</Text>
-							</TouchableOpacity>
-						)}
-					</View>
-				)}
+				{!!shownLogo && removeButton("Quitar logo", styles.removeLogo, () => {
+					setLogoUri(null);
+					setRemoveLogo(true);
+				})}
+				</View>
 
 				<InputField flush
 					label="Nombre comercial"
@@ -896,12 +895,19 @@ const styles = StyleSheet.create({
 		// Al usar flex-start evitamos que el chip intente estirarse para llenar espacio
 		alignSelf: "flex-start",
 	},
-	removeRow: {
-		flexDirection: "row",
-		gap: 20,
-		marginTop: 8,
-		marginLeft: 16,
+	remove: {
+		position: "absolute",
+		width: 30,
+		height: 30,
+		borderRadius: 15,
+		borderWidth: 1,
+		alignItems: "center",
+		justifyContent: "center",
 	},
+	removeCover: { top: 8, right: 8 },
+	removeLogo: { top: -6, right: -6 },
+	// El margen va en el contenedor para que el bote se mida desde el logo.
+	logoWrap: { alignSelf: "flex-start", marginTop: -36, marginLeft: 16 },
 	cover: {
 		height: 140,
 		borderRadius: 8,
@@ -920,8 +926,6 @@ const styles = StyleSheet.create({
 		height: 80,
 		borderRadius: 40,
 		borderWidth: 1,
-		marginTop: -36,
-		marginLeft: 16,
 		alignItems: "center",
 		justifyContent: "center",
 	},
