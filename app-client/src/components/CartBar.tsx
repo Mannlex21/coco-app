@@ -1,11 +1,6 @@
-import {
-	StyleSheet,
-	TouchableOpacity,
-	View,
-	useWindowDimensions,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { ROOMY_WIDTH, useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { HeaderMenu } from "@coco/shared/components/HeaderMenu";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { FIT_LINE, Text } from "@coco/shared/components/Typography";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { useNavigation } from "@react-navigation/native";
@@ -21,7 +16,7 @@ import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButto
 interface Props {
 	/**
 	 * bar: pie de una pantalla (cantidad y total arriba del botón). floating: píldora sobre la barra de pestañas.
-	 * header: botón en el encabezado (tablet y computadora). panel: como `bar`, dentro de una tarjeta.
+	 * header: iconos del encabezado con su panel (tablet y computadora). panel: como `bar`, dentro de una tarjeta.
 	 */
 	variant?: Variant;
 	/** Solo floating: separación entre la píldora y la barra de pestañas. */
@@ -32,18 +27,26 @@ type Kind = "product" | "service";
 type Variant = "bar" | "floating" | "header" | "panel";
 
 /**
- * Accesos al carrito de productos y a los servicios por agendar; solo aparecen los que tienen algo. Con los dos, van
- * lado a lado. Los montos y cantidades van fuera del botón, como en el resto de los pies de pantalla.
+ * Accesos al carrito de productos y a los servicios por agendar, lado a lado. En el encabezado están siempre; en los
+ * pies y la píldora solo aparecen los que tienen algo, con los montos y cantidades fuera del botón.
  */
 export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const tabBarBottom = useTabBarBottom();
-	const wide = useIsWide();
+	const tablet = useIsTablet();
 	const hasProducts = useAppStore((s) => s.cart.length > 0);
 	const hasServices = useAppStore((s) => s.serviceCart.length > 0);
-	// En pantalla ancha el carrito ya está en la barra de arriba.
-	if ((!hasProducts && !hasServices) || (wide && variant === "floating")) return null;
+	if (variant === "header") {
+		return (
+			<View style={styles.header}>
+				<CartMenu kind="product" />
+				<CartMenu kind="service" />
+			</View>
+		);
+	}
+	// En tablet y computadora los iconos del encabezado reemplazan a la píldora.
+	if ((!hasProducts && !hasServices) || (tablet && variant === "floating")) return null;
 	const buttons = (
 		<>
 			{hasProducts && <Button kind="product" variant={variant} />}
@@ -51,7 +54,6 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 		</>
 	);
 
-	if (variant === "header") return <View style={styles.header}>{buttons}</View>;
 	if (variant === "panel") return <View style={styles.panel}>{buttons}</View>;
 	if (variant === "floating") {
 		return (
@@ -67,11 +69,64 @@ export const CartBar = ({ variant = "bar", gap = 8 }: Props) => {
 	);
 };
 
+/** Icono del encabezado: está siempre y despliega lo que hay, con el acceso a la pantalla completa. */
+const CartMenu = ({ kind }: { kind: Kind }) => {
+	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	const isService = kind === "service";
+	const list = useAppStore((s) => (isService ? s.serviceCart : s.cart));
+	const count = list.reduce((n, i) => n + i.quantity, 0);
+	const total = list.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
+	const title = isService ? "Por agendar" : "Tu carrito";
+
+	return (
+		<HeaderMenu
+			icon={isService ? "calendar-outline" : "cart-outline"}
+			title={title}
+			label={count > 0 ? `${title}, ${countOf(count, isService ? "servicio" : "artículo")}` : title}
+			badge={count}
+			badgeColor={colors.clientBg}
+		>
+			{(close) =>
+				list.length === 0 ? (
+					<Text style={[styles.menuEmpty, { color: colors.textSecondaryLight }]}>
+						{isService ? "No tienes servicios por agendar." : "Tu carrito está vacío."}
+					</Text>
+				) : (
+					<>
+						<ScrollView contentContainerStyle={styles.menuList}>
+							{list.map((i) => (
+								<View key={i.lineId} style={styles.totalRow}>
+									<Text style={{ flex: 1, color: colors.textPrimaryLight }} numberOfLines={2}>
+										{i.quantity} × {i.productName}
+									</Text>
+									<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
+								</View>
+							))}
+						</ScrollView>
+						<View style={[styles.menuFooter, { borderColor: colors.borderLight }]}>
+							<View style={styles.totalRow}>
+								<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
+								<Text {...FIT_LINE} style={[styles.label, styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
+							</View>
+							<PrimaryButton
+								title={isService ? "Agendar" : "Ver carrito"}
+								onPress={() => {
+									close();
+									navigation.navigate("Cart", { kind });
+								}}
+							/>
+						</View>
+					</>
+				)
+			}
+		</HeaderMenu>
+	);
+};
+
 const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
-	// Solo en monitores cabe el texto junto al icono.
-	const roomy = useWindowDimensions().width >= ROOMY_WIDTH;
 	const list = useAppStore((s) => (kind === "service" ? s.serviceCart : s.cart));
 	const count = list.reduce((n, i) => n + i.quantity, 0);
 	const total = list.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
@@ -86,28 +141,6 @@ const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 				</View>
 				<PrimaryButton title={label} onPress={open} />
 			</View>
-		);
-	}
-	if (variant === "header") {
-		return (
-			<TouchableOpacity
-				style={[styles.headerButton, roomy && styles.headerButtonRoomy, { backgroundColor: colors.clientBg }]}
-				onPress={open}
-				activeOpacity={0.85}
-				accessibilityRole="button"
-				accessibilityLabel={`${label}, ${countOf(count, "artículo")}, ${formatMoney(total)}`}
-			>
-				<Ionicons name={kind === "service" ? "calendar-outline" : "cart-outline"} size={22} color={colors.textOnPrimary} />
-				{roomy ? (
-					<Text style={[styles.headerText, { color: colors.textOnPrimary }]}>
-						{kind === "service" ? "Agendar" : "Carrito"} · {formatMoney(total)}
-					</Text>
-				) : (
-					<View style={[styles.headerCount, { backgroundColor: colors.textOnPrimary, borderColor: colors.clientBg }]}>
-						<Text style={[styles.countText, { color: colors.clientBg }]}>{count > 99 ? "99+" : count}</Text>
-					</View>
-				)}
-			</TouchableOpacity>
 		);
 	}
 	return (
@@ -130,15 +163,14 @@ const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 const styles = StyleSheet.create({
 	header: { flexDirection: "row", gap: Spacing.sm },
 	panel: { flexDirection: "row", gap: Spacing.sm },
-	headerButton: { width: 44, height: 44, borderRadius: BorderRadius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.sm },
-	headerButtonRoomy: { width: "auto", paddingHorizontal: Spacing.md },
-	headerText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
-	headerCount: { position: "absolute", top: -6, right: -6, minWidth: 22, height: 22, paddingHorizontal: 4, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 	// En tablet los botones no se estiran de lado a lado.
 	wrap: { flexDirection: "row", gap: Spacing.sm, width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 	column: { flex: 1, gap: Spacing.sm },
 	totalRow: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
+	menuEmpty: { padding: Spacing.lg },
+	menuList: { padding: Spacing.lg, gap: Spacing.md },
+	menuFooter: { padding: Spacing.lg, gap: Spacing.sm, borderTopWidth: 1 },
 	floatingWrap: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
 	pill: {
 		flexDirection: "row",

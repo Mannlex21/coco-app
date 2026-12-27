@@ -24,7 +24,7 @@ import { useClientActions } from "@/hooks/clientOrders";
 import { canReorder, useReorder } from "@/hooks/useReorder";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
-import { useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { formatAppointment, formatDateTime, formatMoney, isActiveOrder, shortOrderId } from "@/utils/orderUi";
 
 type Tab = "active" | "history";
@@ -33,6 +33,7 @@ export const OrdersScreen = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
 	const wide = useIsWide();
+	const isTablet = useIsTablet();
 	const navigation = useNavigation<any>();
 	const orders = useOrderStore((s) => s.orders);
 	const businesses = useClientStore((s) => s.businesses);
@@ -99,7 +100,20 @@ export const OrdersScreen = () => {
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<PageColumn max={PAGE.split}>
-			{wide ? <PageTitle title="Mis pedidos" /> : <TabHeader label="Mis pedidos" title="Coco" right={<NotificationBell />} />}
+			{wide ? (
+				<PageTitle title="Mis pedidos" />
+			) : (
+				<TabHeader
+					label="Mis pedidos"
+					title="Coco"
+					right={
+						<>
+							<NotificationBell />
+							{isTablet && <CartBar variant="header" />}
+						</>
+					}
+				/>
+			)}
 			<View style={[styles.tabs, wide && [styles.tabsWide, { borderBottomColor: colors.borderLight }]]}>
 				{(["active", "history"] as const).map((t) => (
 					<TouchableOpacity

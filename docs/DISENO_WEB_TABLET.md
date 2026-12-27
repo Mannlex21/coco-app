@@ -56,6 +56,8 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
    sin animación, sin flecha de regreso (salvo al llegar desde otro lado, o `step` en `ScreenHeader` para un paso
    interno) y el menú conserva su posición. Notificaciones se abre igual, junto al menú.
    La campana (`NotificationBell`) no navega: en tablet y computadora despliega los avisos en un panel bajo ella.
+   El carrito y «Por agendar» del cliente son igual (`HeaderMenu`): solo icono y número, siempre presentes junto a la
+   campana, con un panel y un botón a la pantalla completa. No hay píldora flotante en tablet.
 7. **Acceso**: panel de marca con decoración wixárika solo en horizontal; en vertical se quita. El slogan cambia
    por app: cliente «Pídelo, lo llevamos.», negocios «Publícalo, te lo piden.», repartidor «Llévalo, gánalo.»; administración no lleva.
 8. Mismos colores, letra y controles que en teléfono. En tablet la letra escala 1.25.
