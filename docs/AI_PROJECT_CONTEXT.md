@@ -951,6 +951,7 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 - `20260101020000_private_media_kinds.sql` completa: vuelve a permitir el comprobante de cuotas y la foto de espera.
 - De `20260101020200_review_fixes.sql`, solo el cambio a la regla `product_sections_write` (nadie mete productos en el menú de otro negocio).
 - `20260101020400_order_columns.sql` completa (25-Dic-2026): desde la sesión de un usuario, en `orders` solo se escriben `status`, `driver_id` y `cancellation_reason`; una columna nueva nace protegida.
+- De `20260101020100_audit_rules.sql`, solo el tope de los formularios de la web (`web_forms_limit`, 26-Dic-2026).
 
 Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las tiendas, en este orden:
 
@@ -990,7 +991,7 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 ## Por hacer (mantenimiento)
 
 - [ ] Actualizar el CLI de Supabase (hoy 3.5.0; el 25-Dic-2026 ya había 3.8.0). La versión está en dos sitios y se cambian juntos: `package.json` y `.github/workflows/revision.yml` (fija a propósito: con `latest` las pruebas de la base fallan a veces por el límite de consultas de GitHub).
-- [ ] `coco-qr-redirect`: publicar la ruta `/q*` (hoy `/q?algo` da 404) con `npm run deploy`, que ya usa `wrangler.jsonc`. `cloudflare.config.ts` es una plantilla sin el KV: no publicar con `cf`.
+- [x] `coco-qr-redirect`: ruta `/q*` publicada el 26-Dic-2026 (`npm run deploy`, usa `wrangler.jsonc`). `cloudflare.config.ts` es una plantilla sin el KV: no publicar con `cf`.
 - [ ] Dependencias (25-Dic-2026): quedan 4 avisos altos de `npm audit` (`react-native-svg` → `css-select`/`domutils`, en una parte que Coco no usa; `zod` dentro de la herramienta `@expo/cli`), 10 moderados y 1 bajo sin revisar uno por uno. Revisarlos al actualizar Expo; no usar `npm audit fix` mientras las apps estén en revisión (mueve Expo y módulos nativos).
 
 ### Ya realizado en `dev` (25-Dic-2026), falta publicar
