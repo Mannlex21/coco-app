@@ -1,6 +1,7 @@
 import { OrderStatusCard } from "@coco/shared/components/order/OrderStatusCard";
 import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
 import { RouteCard } from "@coco/shared/components/order/RouteCard";
 import { cashReturnPending, orderRouteStops, showsLiveRoute } from "@coco/shared/utils/orderRoute";
@@ -18,7 +19,7 @@ import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { NoteButton } from "@coco/shared/components/NoteButton";
 import { MapPickerSheet } from "@coco/shared/components/MapPickerSheet";
 import { OrderTrackingMap, RouteSnapshotMap } from "@coco/shared/components/OrderTrackingMap";
@@ -86,6 +87,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const { showDialog } = useDialog();
 	const keys = useFormKeys();
 	const isTablet = useIsTablet();
+	// En pantalla ancha los botones van bajo el resumen de pago.
+	const wide = useIsWide();
 	const order = useOrderStore((state) =>
 		state.orders.find((o) => o.id === orderId),
 	);
@@ -335,10 +338,132 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		isMine ||
 		(canReleasePin && canAdvance);
 
+	const actionBar = hasBar && (() => {
+		const cash = cashDue > 0 && canAdvance && !order.cashReportOpenAt;
+		const loading = loadings.action;
+		const primary = cash
+			? {
+					title: "Recibí el efectivo",
+					loading,
+					onPress: () =>
+						showDialog({
+							title: "Confirmar efectivo",
+							message: `¿Recibiste ${formatMoney(cashDue)} en efectivo del repartidor? Esto cierra la cuenta de este pedido.`,
+							type: "options",
+							confirmText: "Sí, lo recibí",
+							cancelText: "Cancelar",
+							intent: "primary",
+							onConfirm: () => run(() => confirmCash([order.id])),
+						}),
+				}
+			: isPending && canRespond
+				? {
+						title: expired ? "Pedido vencido" : isService ? "Confirmar cita" : "Aceptar pedido",
+						disabled: expired || !!order.proposedFor,
+						loading,
+						onPress: () =>
+							noDrivers
+								? showDialog({
+										title: "No hay repartidores disponibles",
+										message:
+											"Acepta solo si puedes enviarlo. Si no sale a tiempo, el pedido se cancela y puede contar como cancelación tuya.",
+										type: "options",
+										confirmText: "Aceptar pedido",
+										cancelText: "Volver",
+										intent: "warning",
+										onConfirm: () => run(() => acceptOrder(order.id)),
+									})
+								: run(() => acceptOrder(order.id)),
+					}
+				: isMine && order.status === "in_transit"
+					? {
+							title: "Confirmar entrega",
+							loading,
+							onPress: () =>
+								pinNeeded && pin.length < 4
+									? (setPinMissing(true), notice.show("error", "Escribe el PIN de 4 dígitos"))
+									: run(async () => {
+							const ok = await confirmOwnDelivery(
+								order.id,
+								pinNeeded ? pin : undefined,
+							);
+							if (!ok) {
+								throw new Error(
+									"El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.",
+								);
+							}
+						}),
+						}
+					: isMine && order.status === "assigned"
+						? { title: "Salir a entregar", loading, onPress: () => run(() => startOwnDelivery(order.id)) }
+						: canReleasePin && canAdvance
+							? { title: "Liberar PIN", loading, onPress: releasePin }
+							: canOffer
+								? searching
+									? { title: "Buscando repartidor", onPress: () => setSearchingVisible(true) }
+									: { title: "Repartir", disabled: loading, onPress: () => setDeliveryVisible(true) }
+								: canAdvance && order.status === "accepted" && !hasDriver && serviceStarted
+									? {
+											title: isService ? "Cita realizada" : "Marcar como entregado",
+											loading,
+											onPress: () =>
+												isService
+													? order.totalIsEstimate
+														? setFinalPriceVisible(true)
+														: run(() => completeService(order.id))
+													: run(() => completeOrder(order.id)),
+										}
+									: undefined;
+
+		return (
+			<ActionBar
+				embedded={wide}
+				notice={notice}
+				// En pantalla ancha el total ya está en el resumen de al lado; el efectivo por recibir no.
+				amount={
+					wide && !cash
+						? undefined
+						: cash
+						? { label: "Efectivo por recibir", value: formatMoney(cashDue) }
+						: { label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }
+				}
+				deadline={isPending && !order.proposedFor ? order.expiresAt : searching ? order.offerUntil : undefined}
+				primary={primary}
+				actions={[
+					isMine && order.status === "in_transit" && canReleasePin && canAdvance && { label: "Liberar PIN", onPress: releasePin },
+					canAssign && order.status === "assigned" && { label: releaseLabel, onPress: release },
+					hasDeposit && canDeposit && (order.status === "pending" || order.status === "accepted") && {
+						label: order.depositPaidAt ? "Marcar como no recibido" : `Confirmar ${depositWord} recibido`,
+						disabled: loading,
+						onPress: () => run(() => setDepositPaid(order.id, !order.depositPaidAt)),
+					},
+					isService && canRespond && !order.proposedFor && (order.status === "pending" || order.status === "accepted") && {
+						label: "Proponer horario",
+						onPress: () => setProposeVisible(true),
+					},
+					isService && canRespond && order.status === "accepted" && { label: "Reprogramar", onPress: () => setRescheduleVisible(true) },
+					canAdvance && canMarkNoShow && { label: "No asistió", negative: true, onPress: noShow },
+					canCancel && (canCancelOrders || (isPending && canRespond)) && {
+						label: isPending ? "Rechazar pedido" : "Cancelar pedido",
+						negative: true,
+						onPress: () => setCancelVisible(true),
+					},
+				]}
+			>
+				{isService && !!order.proposedFor && !!order.proposalExpiresAt && (
+					<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
+						{`Esperando que el cliente responda el nuevo horario (${formatAppointment(order.proposedFor, timezone)}) antes de ${formatAppointment(order.proposalExpiresAt, timezone)}. Si no responde, la cita se cancela${order.depositPaidAt || order.depositReportedAt ? " y debes devolver el apartado" : ""}.`}
+					</Text>
+				)}
+			</ActionBar>
+		);
+	})();
+
 	return (
 		<SoftKeyboardAvoidingView
 			style={[styles.flex, { backgroundColor: colors.backgroundLight }]}
-		>
+			>
+			<PageColumn max={PAGE.split}>
 			<ScreenHeader
 				title={`Pedido #${shortOrderId(order.id)}`}
 				onBack={() => navigation.goBack()}
@@ -601,6 +726,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				)}
 
 				<OrderColumns
+					footer={wide ? actionBar : undefined}
 				left={<>
 				<BusinessIdentityCard logoUrl={business?.logoUrl} name={business?.name ?? "Tu negocio"} subtitle="Tu negocio" />
 				{/* Sus botones solo mientras dura el pedido; ya entregado o cancelado queda solo la tarjeta. */}
@@ -838,122 +964,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				)}
 			</ScrollView>
 
-			{hasBar && (() => {
-				const cash = cashDue > 0 && canAdvance && !order.cashReportOpenAt;
-				const loading = loadings.action;
-				const primary = cash
-					? {
-							title: "Recibí el efectivo",
-							loading,
-							onPress: () =>
-								showDialog({
-									title: "Confirmar efectivo",
-									message: `¿Recibiste ${formatMoney(cashDue)} en efectivo del repartidor? Esto cierra la cuenta de este pedido.`,
-									type: "options",
-									confirmText: "Sí, lo recibí",
-									cancelText: "Cancelar",
-									intent: "primary",
-									onConfirm: () => run(() => confirmCash([order.id])),
-								}),
-						}
-					: isPending && canRespond
-						? {
-								title: expired ? "Pedido vencido" : isService ? "Confirmar cita" : "Aceptar pedido",
-								disabled: expired || !!order.proposedFor,
-								loading,
-								onPress: () =>
-									noDrivers
-										? showDialog({
-												title: "No hay repartidores disponibles",
-												message:
-													"Acepta solo si puedes enviarlo. Si no sale a tiempo, el pedido se cancela y puede contar como cancelación tuya.",
-												type: "options",
-												confirmText: "Aceptar pedido",
-												cancelText: "Volver",
-												intent: "warning",
-												onConfirm: () => run(() => acceptOrder(order.id)),
-											})
-										: run(() => acceptOrder(order.id)),
-							}
-						: isMine && order.status === "in_transit"
-							? {
-									title: "Confirmar entrega",
-									loading,
-									onPress: () =>
-										pinNeeded && pin.length < 4
-											? (setPinMissing(true), notice.show("error", "Escribe el PIN de 4 dígitos"))
-											: run(async () => {
-									const ok = await confirmOwnDelivery(
-										order.id,
-										pinNeeded ? pin : undefined,
-									);
-									if (!ok) {
-										throw new Error(
-											"El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.",
-										);
-									}
-								}),
-								}
-							: isMine && order.status === "assigned"
-								? { title: "Salir a entregar", loading, onPress: () => run(() => startOwnDelivery(order.id)) }
-								: canReleasePin && canAdvance
-									? { title: "Liberar PIN", loading, onPress: releasePin }
-									: canOffer
-										? searching
-											? { title: "Buscando repartidor", onPress: () => setSearchingVisible(true) }
-											: { title: "Repartir", disabled: loading, onPress: () => setDeliveryVisible(true) }
-										: canAdvance && order.status === "accepted" && !hasDriver && serviceStarted
-											? {
-													title: isService ? "Cita realizada" : "Marcar como entregado",
-													loading,
-													onPress: () =>
-														isService
-															? order.totalIsEstimate
-																? setFinalPriceVisible(true)
-																: run(() => completeService(order.id))
-															: run(() => completeOrder(order.id)),
-												}
-											: undefined;
-
-				return (
-					<ActionBar
-						notice={notice}
-						amount={
-							cash
-								? { label: "Efectivo por recibir", value: formatMoney(cashDue) }
-								: { label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }
-						}
-						deadline={isPending && !order.proposedFor ? order.expiresAt : searching ? order.offerUntil : undefined}
-						primary={primary}
-						actions={[
-							isMine && order.status === "in_transit" && canReleasePin && canAdvance && { label: "Liberar PIN", onPress: releasePin },
-							canAssign && order.status === "assigned" && { label: releaseLabel, onPress: release },
-							hasDeposit && canDeposit && (order.status === "pending" || order.status === "accepted") && {
-								label: order.depositPaidAt ? "Marcar como no recibido" : `Confirmar ${depositWord} recibido`,
-								disabled: loading,
-								onPress: () => run(() => setDepositPaid(order.id, !order.depositPaidAt)),
-							},
-							isService && canRespond && !order.proposedFor && (order.status === "pending" || order.status === "accepted") && {
-								label: "Proponer horario",
-								onPress: () => setProposeVisible(true),
-							},
-							isService && canRespond && order.status === "accepted" && { label: "Reprogramar", onPress: () => setRescheduleVisible(true) },
-							canAdvance && canMarkNoShow && { label: "No asistió", negative: true, onPress: noShow },
-							canCancel && (canCancelOrders || (isPending && canRespond)) && {
-								label: isPending ? "Rechazar pedido" : "Cancelar pedido",
-								negative: true,
-								onPress: () => setCancelVisible(true),
-							},
-						]}
-					>
-						{isService && !!order.proposedFor && !!order.proposalExpiresAt && (
-							<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
-								{`Esperando que el cliente responda el nuevo horario (${formatAppointment(order.proposedFor, timezone)}) antes de ${formatAppointment(order.proposalExpiresAt, timezone)}. Si no responde, la cita se cancela${order.depositPaidAt || order.depositReportedAt ? " y debes devolver el apartado" : ""}.`}
-							</Text>
-						)}
-					</ActionBar>
-				);
-			})()}
+			{!wide && actionBar}
+			</PageColumn>
 
 			<ChoiceSheet
 				visible={cashReportVisible}
