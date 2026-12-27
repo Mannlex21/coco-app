@@ -18,8 +18,19 @@ import { PreferencesCard } from "@coco/shared/components/profile/PreferencesCard
 import { AboutCard } from "@coco/shared/components/profile/AboutCard";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { BUSINESS_STATUS_BADGE } from "@/utils/businessStatus";
+import { ProfileShell as Shell } from "@coco/shared/components/profile/ProfileShell";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
+
+/** Las secciones de Perfil comparten el menú lateral. */
+export const ProfileShell = ({ children }: { children: React.ReactNode }) => <Shell menu={<ProfileMenu />}>{children}</Shell>;
 
 export const ProfileScreen = () => {
+	const wide = useIsWide();
+	return <ProfileShell>{wide ? <UserSetupScreen embedded /> : <ProfileMenu />}</ProfileShell>;
+};
+
+const ProfileMenu = () => {
 	const { colors } = useTheme();
 	const tabClearance = useTabBarClearance();
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
