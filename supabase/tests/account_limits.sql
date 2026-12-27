@@ -80,6 +80,20 @@ BEGIN
   PERFORM public.delete_my_account();
   RESET ROLE;
 
+  -- El cliente elimina su cuenta: sus pedidos quedan sin nombre, teléfono ni dirección.
+  PERFORM set_config('request.jwt.claims', '', true);
+  UPDATE public.orders SET deposit_refund = NULL, client_name = 'Ana', client_phone = '3110000000',
+    delivery_address_text = 'Casa 5', delivery_location = '{"lat":21.9,"lng":-105.3}' WHERE id = cash;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', cli)::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.delete_my_account();
+  RESET ROLE;
+  ASSERT (SELECT client_name = 'Usuario eliminado' AND client_phone IS NULL
+            AND delivery_address_text = 'Dirección eliminada' AND delivery_location = '{"lat":0,"lng":0}'::jsonb
+            AND delivery_reference IS NULL AND delivered_location IS NULL AND route_snapshot IS NULL
+          FROM public.orders WHERE id = cash), 'el pedido conserva datos de contacto';
+  ASSERT auth.uid() = cli, 'la sesión no se restauró';
+
   ASSERT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'purge-cron-history'), 'falta limpiar la bitácora';
   RAISE NOTICE 'OK límites';
 END $$;

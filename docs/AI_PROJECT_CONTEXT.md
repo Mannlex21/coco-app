@@ -968,6 +968,7 @@ Lo demás se aplica al subir `dev` a `main`, cuando termine la revisión de las 
    `20260101021000_orphan_files_external_refund.sql` y la función `purge-attachments` (limpieza de archivos sin uso y aviso de devolución hecha en Mercado Pago): sirven con las apps actuales. El primer borrado corre esa noche; el 26-Dic-2026 eran 21 archivos (unos 2 MB), ninguno enlazado.
    `20260101021100_min_build_partial_refund.sql` y **después** las funciones `mp-webhook` y `mp-order-pay` (versión mínima de las apps y aviso de devolución parcial): sirven con las apps actuales.
    `20260101021200_zone_far_warning.sql` y **después** `20260101021300_zone_warn_per_zone.sql` (distancia del aviso de zona lejana, general y por zona): sirven con las apps actuales; deben estar aplicadas antes de publicar las nuevas y la web.
+   `20260101021400_anonymize_deleted_client_orders.sql` (al eliminar la cuenta, sus pedidos quedan sin nombre, teléfono ni dirección): sirve con las apps actuales.
 4. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 5. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
 6. Antes de lanzar: `npx supabase functions delete mp-checkout` (cobro viejo que se dejó para APK de prueba; ignora el interruptor de pago con tarjeta).

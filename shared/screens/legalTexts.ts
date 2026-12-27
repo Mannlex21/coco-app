@@ -108,7 +108,7 @@ export const CLIENT_PRIVACY: LegalDoc = {
 		},
 		{
 			heading: "7. Tus derechos y eliminación de cuenta",
-			body: "Puedes consultar y corregir tus datos desde la app, y eliminar tu cuenta desde Perfil → Mi Perfil cuando no tengas pedidos en curso. Se borran tus direcciones, tus tarjetas guardadas y el identificador de tu dispositivo, y quitamos tu nombre, correo, teléfono y foto de tu perfil. Si ya hiciste pedidos, se conservan como registro de la venta, con el nombre, teléfono y dirección con los que se hicieron.",
+			body: "Puedes consultar y corregir tus datos desde la app, y eliminar tu cuenta desde Perfil → Mi Perfil cuando no tengas pedidos en curso. Se borran tus direcciones, tus tarjetas guardadas y el identificador de tu dispositivo, y quitamos tu nombre, correo, teléfono y foto de tu perfil. Si ya hiciste pedidos, se conservan como registro de la venta, sin tu nombre, teléfono ni dirección.",
 		},
 		{
 			heading: "8. Seguridad y conservación",
