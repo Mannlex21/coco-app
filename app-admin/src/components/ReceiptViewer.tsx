@@ -47,9 +47,9 @@ export const ReceiptThumb = ({ src, label = "Comprobante" }: { src: string; labe
 			<GatedModal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
 				<View style={[styles.overlay, { backgroundColor: colors.scrim }]}>
 					<Pressable style={styles.close} onPress={() => setOpen(false)} hitSlop={12}>
-						<Ionicons name="close" size={28} color={colors.textOnPrimary} />
+						<Ionicons name="close" size={28} color={colors.white} />
 					</Pressable>
-					{loading && !failed && <ActivityIndicator color={colors.textOnPrimary} style={styles.spinner} />}
+					{loading && !failed && <ActivityIndicator color={colors.white} style={styles.spinner} />}
 					{!!url && (
 						<Image
 							source={{ uri: url }}

@@ -46,7 +46,7 @@ export const LocationOffBanner = () => {
 
 	return (
 		<TouchableOpacity onPress={() => void fix()} accessibilityRole="alert" style={[styles.banner, { backgroundColor: colors.error }, immersive && { paddingTop: insets.top + Spacing.sm }]}>
-			<Text style={[styles.text, { color: colors.textOnPrimary }]}>
+			<Text style={[styles.text, { color: colors.textOnStrong }]}>
 				Tu ubicación está apagada y el cliente no puede verte. Toca para activarla.
 			</Text>
 		</TouchableOpacity>

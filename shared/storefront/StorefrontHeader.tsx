@@ -176,13 +176,13 @@ export const StorefrontRoundButton = ({
 	icon,
 	label,
 	onPress,
-	tint = "textOnPrimary",
+	tint = "white",
 }: {
 	icon: React.ComponentProps<typeof Ionicons>["name"];
 	label: string;
 	onPress: () => void;
 	/** Clave de la paleta del ícono. */
-	tint?: "textOnPrimary" | "error";
+	tint?: "white" | "error";
 }) => {
 	const { colors } = useTheme();
 	return (

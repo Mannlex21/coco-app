@@ -50,6 +50,8 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 	const accent = useRoleColor();
 
 	const isInteractionDisabled = loading || disabled;
+	// Los botones rojos (cancelar, borrar) llevan su propia letra.
+	const onColor = StyleSheet.flatten(style)?.backgroundColor === colors.error ? colors.textOnStrong : colors.textOnPrimary;
 
 	return (
 		<TouchableOpacity
@@ -67,19 +69,19 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 			activeOpacity={0.8}
 		>
 			{loading ? (
-				<ActivityIndicator size="small" color={colors.textOnPrimary} />
+				<ActivityIndicator size="small" color={onColor} />
 			) : (
 				<View style={styles.content}>
-					{icon ? <Ionicons name={icon} size={18} color={colors.textOnPrimary} /> : null}
-					<Text style={[styles.btnText, { color: colors.textOnPrimary }, textStyle]}>{title}</Text>
+					{icon ? <Ionicons name={icon} size={18} color={onColor} /> : null}
+					<Text style={[styles.btnText, { color: onColor }, textStyle]}>{title}</Text>
 				</View>
 			)}
 			{leftLabel && !loading ? (
 				<View style={styles.left}>
 					{leftIcon ? (
-						<Ionicons name={leftIcon} size={16} color={colors.textOnPrimary} />
+						<Ionicons name={leftIcon} size={16} color={onColor} />
 					) : null}
-					<Text style={[styles.btnText, { color: colors.textOnPrimary }]}>
+					<Text style={[styles.btnText, { color: onColor }]}>
 						{leftLabel}
 					</Text>
 				</View>
@@ -89,7 +91,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 					style={[
 						styles.btnText,
 						styles.right,
-						{ color: colors.textOnPrimary },
+						{ color: onColor },
 					]}
 				>
 					{rightLabel}

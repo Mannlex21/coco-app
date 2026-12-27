@@ -9,9 +9,9 @@ export const AppSwitch = (props: SwitchProps) => {
 	return (
 		<Switch
 			trackColor={{ false: colors.borderStrong, true: accent }}
-			thumbColor={colors.textOnPrimary}
+			thumbColor={colors.white}
 			// En web `thumbColor` solo pinta el círculo apagado; sin esto, encendido sale del verde por defecto.
-			{...({ activeThumbColor: colors.textOnPrimary } as SwitchProps)}
+			{...({ activeThumbColor: colors.white } as SwitchProps)}
 			ios_backgroundColor={colors.borderStrong}
 			{...props}
 		/>

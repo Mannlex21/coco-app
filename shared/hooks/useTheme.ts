@@ -11,14 +11,18 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
 	useAppStore.subscribe((s) => paint(s.themeMode));
 }
 
+// Admin usa grafito como color de app: sobre él va la letra de los fondos fuertes.
+const forAdmin = (c: typeof Colors.light) => ({ ...c, textOnPrimary: c.textOnStrong });
+const AdminColors = { light: forAdmin(Colors.light), dark: forAdmin(Colors.dark) };
+
 export const useTheme = () => {
-	const { themeMode, setThemeMode } = useAppStore();
+	const { themeMode, setThemeMode, appRole } = useAppStore();
 	const isDark = themeMode === "dark";
 	const toggleTheme = () => {
 		setThemeMode(isDark ? "light" : "dark");
 	};
 
-	const colors = isDark ? Colors.dark : Colors.light;
+	const colors = (appRole === "admin" ? AdminColors : Colors)[isDark ? "dark" : "light"];
 
 	return {
 		colors,

@@ -17,7 +17,9 @@
 
 	"textPrimaryLight": "#161412",
 	"textSecondaryLight": "#7A726A",
-	"textOnPrimary": "#FFFFFF",
+	"textOnPrimary": "#161412",
+	"textOnStrong": "#FFFFFF",
+	"white": "#FFFFFF",
 
 	"leaf": "#FFB547",
 	"leafRib": "#FFD58A",

@@ -183,7 +183,7 @@ export const ProductDetailScreen = () => {
 							onPress={submit}
 							activeOpacity={0.8}
 						>
-							<Text style={{ color: colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
+							<Text style={{ color: removing ? colors.textOnStrong : colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
 								{removing ? "Quitar del carrito" : (blocked ?? (editing ? "Actualizar carrito" : "Agregar al carrito"))}
 							</Text>
 						</TouchableOpacity>

@@ -54,7 +54,7 @@ export const HeaderMenu = ({ icon, title, label, badge, badgeColor, badgeMax = 9
 				<Ionicons name={icon} size={22} color={colors.textPrimaryLight} />
 				{badge > 0 && (
 					<View style={[styles.badge, { backgroundColor: badgeColor }]}>
-						<Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>{badge > badgeMax ? `${badgeMax}+` : badge}</Text>
+						<Text style={[styles.badgeText, { color: badgeColor === colors.error ? colors.textOnStrong : colors.textOnPrimary }]}>{badge > badgeMax ? `${badgeMax}+` : badge}</Text>
 					</View>
 				)}
 			</TouchableOpacity>

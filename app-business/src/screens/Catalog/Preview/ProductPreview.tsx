@@ -43,7 +43,7 @@ export const ProductPreview = ({ business, productId, onBack, onOpen }: Props) =
 				pointerEvents="none"
 				style={[styles.badge, { top: insets.top + Spacing.sm + 6, backgroundColor: colors.scrim }]}
 			>
-				<Text style={{ color: colors.textOnPrimary, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
+				<Text style={{ color: colors.white, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
 					Vista previa
 				</Text>
 			</View>

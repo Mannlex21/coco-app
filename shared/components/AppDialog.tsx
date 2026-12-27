@@ -161,7 +161,7 @@ export const AppDialog = ({
 						<Text
 							style={[
 								styles.btnText,
-								{ color: colors.textOnPrimary },
+								{ color: confirmBgColor === colors.error ? colors.textOnStrong : colors.textOnPrimary },
 							]}
 						>
 							{confirmText}

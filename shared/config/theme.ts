@@ -25,6 +25,10 @@ export interface ColorPalette {
 	textPrimaryLight: string;
 	textSecondaryLight: string;
 	textOnPrimary: string;
+	/** Letra sobre rojo y sobre el grafito de Admin: en modo claro piden letra blanca. */
+	textOnStrong: string;
+	/** Blanco en los dos temas: sobre fotos y velos oscuros, y el círculo del interruptor. */
+	white: string;
 
 	// Marca y superposiciones
 	/** Hoja / nuez del logotipo. */

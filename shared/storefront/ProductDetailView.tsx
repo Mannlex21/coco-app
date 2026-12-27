@@ -466,7 +466,7 @@ export const ProductDetailView = ({
 					)}
 					{images.length > 1 && (
 						<View style={[styles.photoCount, { backgroundColor: colors.scrim }]}>
-							<Text style={{ color: colors.textOnPrimary, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
+							<Text style={{ color: colors.white, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
 								{page + 1} de {images.length}
 							</Text>
 						</View>

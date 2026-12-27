@@ -443,9 +443,11 @@ Mismo anillo blanco con brote ámbar; solo cambia el color de fondo según el ro
 
 | App | Color de rol (claro / oscuro) | Fondo del ícono |
 |---|---|---|
-| Coco (clientes) | `#2BB673` / `#3DD28D` | Verde |
-| Coco Negocios | `#FF6B4A` / `#FF7A5C` | Coral |
-| Coco Repartidor | `#3B82F6` / `#5B9BFF` | Azul |
+| Coco (clientes) | `#2BB673` / `#8FDDB6` | Verde |
+| Coco Negocios | `#FF6B4A` / `#FFAB97` | Coral |
+| Coco Repartidor | `#3B82F6` / `#9DC0FF` | Azul |
+
+Sobre el color de la app la letra es oscura (`textOnPrimary`), en claro y en oscuro. Sobre rojo y sobre el grafito de Admin va `textOnStrong`; sobre fotos y velos, `white`.
 | Coco Admin (futura) | `#2B2927` / `#F5F2EE` | Grafito |
 
 ### 11.4 Paleta de colores

@@ -35,7 +35,7 @@ export const ConnectivityBanner = ({ message }: { message: string }) => {
 				styles.banner,
 				{
 					backgroundColor: colors.error,
-					color: colors.textOnPrimary,
+					color: colors.textOnStrong,
 					paddingTop: immersive ? insets.top + 4 : 6,
 				},
 			]}

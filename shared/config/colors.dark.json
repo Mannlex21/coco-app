@@ -1,23 +1,25 @@
 {
 	"_nota": "Paleta oscura de Coco (Sol 5). Edita aquí los valores; la app los toma sin tocar código.",
 
-	"clientBg": "#3DD28D",
-	"businessBg": "#FF7A5C",
-	"driverBg": "#5B9BFF",
-	"adminBg": "#7A7168",
+	"clientBg": "#8FDDB6",
+	"businessBg": "#FFAB97",
+	"driverBg": "#9DC0FF",
+	"adminBg": "#C4BBB1",
 
 	"businessLight": "#3A2118",
 	"clientLight": "#12302A",
-	"backgroundLight": "#121110",
-	"surfaceLight": "#121110",
-	"borderLight": "#2F2B28",
+	"backgroundLight": "#161412",
+	"surfaceLight": "#201D1B",
+	"borderLight": "#34302C",
 	"borderStrong": "#4A443F",
 	"inputBg": "#2A2724",
 	"floatingBg": "#242120",
 
 	"textPrimaryLight": "#F5F2EE",
 	"textSecondaryLight": "#9C9288",
-	"textOnPrimary": "#FFFFFF",
+	"textOnPrimary": "#121110",
+	"textOnStrong": "#121110",
+	"white": "#FFFFFF",
 
 	"leaf": "#FFB547",
 	"leafRib": "#FFD58A",
