@@ -1,6 +1,8 @@
 import { canReorder, useReorder } from "@/hooks/useReorder";
 import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { OrderColumns } from "@coco/shared/components/order/OrderColumns";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { OrderItemsCard } from "@coco/shared/components/order/OrderItemsCard";
 import { PaymentSummaryCard } from "@coco/shared/components/order/PaymentSummaryCard";
 import { RouteCard } from "@coco/shared/components/order/RouteCard";
@@ -68,6 +70,7 @@ export const OrderDetailScreen = () => {
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<PageColumn max={PAGE.split}>
 			{/* Con el pedido cargado, el encabezado lo dibuja Body: ahí vive la bandera de reporte. */}
 			{!order && <ScreenHeader title="Pedido" onBack={() => navigation.goBack()} />}
 			{order ? (
@@ -75,6 +78,7 @@ export const OrderDetailScreen = () => {
 			) : (
 				<Text style={{ color: colors.textSecondaryLight, textAlign: "center", padding: Spacing.xl }}>Cargando pedido…</Text>
 			)}
+			</PageColumn>
 		</View>
 	);
 };
@@ -91,6 +95,8 @@ interface BodyProps {
 
 const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver }: BodyProps) => {
 	const insets = useSafeAreaInsets();
+	// En pantalla ancha los botones van bajo el resumen de pago.
+	const wide = useIsWide();
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const supabase = useSupabaseContext();
@@ -293,6 +299,40 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 	// Reportar va en la bandera del encabezado (como en negocio y repartidor), no en la barra de abajo.
 	const reportModal = canReportErrand ? "errandReport" : canReport ? "report" : null;
 
+	const actionBar = hasFooter && (
+		<ActionBar
+			embedded={wide}
+			amount={wide ? undefined : { label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }}
+			deadline={order.status === "pending" ? order.expiresAt : undefined}
+			primary={
+				trackable
+					? { title: "Seguir mi pedido", onPress: () => navigation.navigate("Tracking", { orderId: order.id }) }
+					: depositDue
+						? {
+								title: "Ya deposité",
+								disabled: !proofUri,
+								loading: busy,
+								onPress: () =>
+									run(async () => {
+										await reportDeposit(order.id, proofUri!);
+										setProofUri(null);
+									}, "No se pudo avisar"),
+							}
+						: canRate
+					? { title: isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido", onPress: () => setModal("rate") }
+					: again
+						? { title: "Volver a pedir", loading: reordering, onPress: () => void reorder(order) }
+						: undefined
+			}
+			actions={[
+				canRate && again && { label: "Volver a pedir", disabled: reordering, onPress: () => void reorder(order) },
+				canCancelErrand && { label: "Cancelar mandado", negative: true, onPress: locked ? openLockedCancel : confirmCancelErrand },
+				canCancelOrder && { label: "Cancelar pedido", negative: true, onPress: () => setModal(order.status === "pending" ? "cancelErrand" : "cancelLocked") },
+				canCancelService && { label: "Cancelar cita", negative: true, onPress: () => setModal("cancel") },
+			]}
+		/>
+	);
+
 	return (
 		<View style={styles.flex}>
 		<ScreenHeader
@@ -443,6 +483,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 			)}
 
 			<OrderColumns
+				footer={wide ? actionBar : undefined}
 				left={<>
 			{!isErrand && (
 				<BusinessIdentityCard
@@ -650,38 +691,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 				</>}
 			/>
 		</ScrollView>
-		{hasFooter && (
-			<ActionBar
-				amount={{ label: order.totalIsEstimate ? "Total estimado" : "Total", value: formatMoney(order.total) }}
-				deadline={order.status === "pending" ? order.expiresAt : undefined}
-				primary={
-					trackable
-						? { title: "Seguir mi pedido", onPress: () => navigation.navigate("Tracking", { orderId: order.id }) }
-						: depositDue
-							? {
-									title: "Ya deposité",
-									disabled: !proofUri,
-									loading: busy,
-									onPress: () =>
-										run(async () => {
-											await reportDeposit(order.id, proofUri!);
-											setProofUri(null);
-										}, "No se pudo avisar"),
-								}
-							: canRate
-						? { title: isErrand ? "Calificar a mi repartidor" : "Calificar mi pedido", onPress: () => setModal("rate") }
-						: again
-							? { title: "Volver a pedir", loading: reordering, onPress: () => void reorder(order) }
-							: undefined
-				}
-				actions={[
-					canRate && again && { label: "Volver a pedir", disabled: reordering, onPress: () => void reorder(order) },
-					canCancelErrand && { label: "Cancelar mandado", negative: true, onPress: locked ? openLockedCancel : confirmCancelErrand },
-					canCancelOrder && { label: "Cancelar pedido", negative: true, onPress: () => setModal(order.status === "pending" ? "cancelErrand" : "cancelLocked") },
-					canCancelService && { label: "Cancelar cita", negative: true, onPress: () => setModal("cancel") },
-				]}
-			/>
-		)}
+		{!wide && actionBar}
 			<ReasonModal
 				visible={modal === "cancel"}
 				title="Motivo de la cancelación"
