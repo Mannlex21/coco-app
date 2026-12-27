@@ -241,10 +241,10 @@ const PinMap = ({ value, parts, onChange, style, preview }: PinMapProps) => {
 	);
 };
 
-export type PinFieldProps = Pick<PinMapProps, "value" | "parts" | "onChange"> & { disabled?: boolean };
+export type PinFieldProps = Pick<PinMapProps, "value" | "parts" | "onChange"> & { disabled?: boolean; /** Alto de la vista (mide 200). */ height?: number };
 
 /** Vista del mapa con «Editar pin», que abre el mapa completo. Si está activado lo decide quien lo usa (useAddressMap). */
-export const PinField = ({ value, parts, onChange, disabled }: PinFieldProps) => {
+export const PinField = ({ value, parts, onChange, disabled, height }: PinFieldProps) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const [open, setOpen] = useState(false);
@@ -254,7 +254,7 @@ export const PinField = ({ value, parts, onChange, disabled }: PinFieldProps) =>
 
 	return (
 		<View style={styles.field}>
-			<PinMap value={value} parts={parts} onChange={onChange} preview style={styles.preview} />
+			<PinMap value={value} parts={parts} onChange={onChange} preview style={[styles.preview, !!height && { height }]} />
 			<TouchableOpacity
 				style={[styles.editPin, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}
 				onPress={() => {

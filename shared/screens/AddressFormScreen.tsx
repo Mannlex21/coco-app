@@ -20,6 +20,7 @@ import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { isValidGeo } from "@coco/shared/utils/maps";
 import { SavedAddress, useAddresses } from "@coco/shared/hooks/useAddresses";
 import { FormSection } from "@coco/shared/components/FormHeadings";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 
 const PRESETS = ["Casa", "Trabajo", "Otra"];
 const PRESET_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -67,6 +68,8 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 	const [saving, setSaving] = useState(false);
 	const keys = useFormKeys();
 	const PinField = useAddressMap();
+	const tablet = useIsTablet();
+	const wide = useIsWide();
 	const [step, setStep] = useState<"form" | "details">("form");
 	/** Punto del mapa. Solo lo marca la persona (o su ubicación). */
 	const [pin, setPin] = useState(isValidGeo(editing?.location) ? editing.location : null);
@@ -251,40 +254,71 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 		if (validation.report(found)) setStep("details");
 	};
 
-	const details = !!PinField && step === "details";
+	// En tablet todo va en una sola pantalla, sin el paso «Continuar»; en horizontal el mapa queda a la derecha.
+	const onePage = tablet && !!PinField;
+	const details = !!PinField && step === "details" && !onePage;
+
+	const placeType = (
+		<SingleSelectField
+			flush
+			label="Tipo de lugar"
+			placeholder="Opcional"
+			options={PLACE_TYPES.map(([value, label]) => ({ value, label }))}
+			value={parts.placeType}
+			onChange={(placeType) => setParts({ ...parts, placeType })}
+			disabled={saving}
+			error={null}
+		/>
+	);
+	const notes = (
+		<InputField
+			flush
+			label="Instrucciones para el repartidor (opcional)"
+			placeholder="Ej. Portón azul, tocar el timbre"
+			value={parts.notes}
+			error={undefined}
+			onChangeText={(notes) => setParts({ ...parts, notes })}
+			{...keys.field(5)}
+			multiline
+			maxLength={100}
+			editable={!saving}
+		/>
+	);
+	const map = onePage && !!PinField && (
+		<FormSection title="Ubicación en el mapa">
+			<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} height={wide ? 440 : 260} />
+		</FormSection>
+	);
 
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1 }}>
+			<View style={[styles.flex, wide && onePage && styles.split]}>
+			<View style={styles.flex}>
 			<FormScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-				{details ? (
+				{onePage ? (
+					<>
+						{intro}
+						{!wide && map}
+						<FormSection title="Dirección">
+							<AddressFields value={parts} onChange={changeParts} errors={fieldErrors} editable={!saving} hideNotes />
+						</FormSection>
+						<FormSection title="Detalles de entrega">
+							<View style={styles.pair}>
+								<View style={styles.flex}>{placeType}</View>
+								<View style={styles.flex}>{labelChoice}</View>
+							</View>
+							{notes}
+						</FormSection>
+					</>
+				) : details ? (
 					<>
 						<FormSection title="Ubicación en el mapa">
 							<PinField value={pin} parts={parts} onChange={setPin} disabled={saving} />
 							<Text style={[styles.address, { color: colors.textPrimaryLight }]}>{formatAddress({ ...parts, notes: "" })}</Text>
 						</FormSection>
 						<FormSection title="Detalles de entrega">
-							<SingleSelectField
-								flush
-								label="Tipo de lugar"
-								placeholder="Opcional"
-								options={PLACE_TYPES.map(([value, label]) => ({ value, label }))}
-								value={parts.placeType}
-								onChange={(placeType) => setParts({ ...parts, placeType })}
-								disabled={saving}
-								error={null}
-							/>
-							<InputField
-								flush
-								label="Instrucciones para el repartidor (opcional)"
-								placeholder="Ej. Portón azul, tocar el timbre"
-								value={parts.notes}
-								error={undefined}
-								onChangeText={(notes) => setParts({ ...parts, notes })}
-								{...keys.field(5)}
-								multiline
-								maxLength={100}
-								editable={!saving}
-							/>
+							{placeType}
+							{notes}
 						</FormSection>
 						<FormSection title="Nombre de la dirección">
 							{labelChoice}
@@ -313,10 +347,13 @@ export const AddressEditor = ({ editing, intro, onSaved }: EditorProps) => {
 				) : (
 					<>
 						{locateButton}
-						{PinField ? <PrimaryButton title="Continuar" onPress={openMap} style={styles.save} /> : saveButton}
+						{PinField && !onePage ? <PrimaryButton title="Continuar" onPress={openMap} style={styles.save} /> : saveButton}
 					</>
 				),
 			)}
+			</View>
+			{wide && onePage && <View style={styles.mapColumn}>{map}</View>}
+			</View>
 		</SoftKeyboardAvoidingView>
 	);
 };
@@ -341,6 +378,10 @@ export const AddressFormScreen = ({ navigation, route }: any) => {
 
 const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.sm },
+	flex: { flex: 1 },
+	split: { flexDirection: "row" },
+	mapColumn: { flex: 1, padding: Spacing.md },
+	pair: { flexDirection: "row", gap: Spacing.sm },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
 	footerRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center", justifyContent: "center" },
 	locate: { width: 48, minHeight: 48, borderWidth: 1, borderRadius: BorderRadius.md, alignItems: "center", justifyContent: "center" },

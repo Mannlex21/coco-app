@@ -41,7 +41,7 @@ import { OrdersScreen } from "@/screens/Orders/OrdersScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { TrackingScreen } from "@/screens/Orders/TrackingScreen";
 import { ProfileScreen, ProfileShell } from "@/screens/Profile/ProfileScreen";
-import { PageColumn } from "@coco/shared/components/WideLayout";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
 import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 
@@ -77,6 +77,7 @@ export const WEB_ROUTES: WebRoutes = {
 
 // Acomodo en pantallas grandes sin tocar la pantalla: columna centrada, o junto al menú del Perfil.
 const narrow = ({ children }: { children: React.ReactNode }) => <PageColumn>{children}</PageColumn>;
+const columns = ({ children }: { children: React.ReactNode }) => <PageColumn max={PAGE.split}>{children}</PageColumn>;
 const profile = ({ children }: { children: React.ReactNode }) => <ProfileShell>{children}</ProfileShell>;
 
 const RootStack = createStackNavigator();
@@ -166,7 +167,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="UserSetup" layout={profile} component={UserSetupScreen} options={getScreenOptions("Editar Perfil", "modal")} />
 			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={getScreenOptions("Mis tarjetas")} />
 			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={getScreenOptions("Direcciones")} />
-			<RootStack.Screen name="AddressForm" component={AddressFormScreen} options={getScreenOptions("Dirección")} />
+			<RootStack.Screen name="AddressForm" layout={columns} component={AddressFormScreen} options={getScreenOptions("Dirección")} />
 			<RootStack.Screen name="Legal" layout={profile} component={LegalScreen} options={getScreenOptions("Legal")} />
 			<RootStack.Screen name="Inbox" layout={narrow} component={InboxScreen} options={getScreenOptions("Notificaciones")} />
 			<RootStack.Screen name="NotificationPrefs" layout={profile} component={NotificationsScreen} options={getScreenOptions("Preferencias")} />
