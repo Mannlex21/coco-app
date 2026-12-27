@@ -639,6 +639,8 @@ Al implementar auth nueva, no mezclar Firebase y Supabase en el mismo flujo de s
 
 ### 7.5 Guías de diseño en código
 
+> Web y tablet/iPad (anchos, paneles laterales, barra de arriba): ver [`DISENO_WEB_TABLET.md`](DISENO_WEB_TABLET.md).
+
 - Colores **siempre** de `useTheme()`, no hex sueltos (salvo sombras `#000` y algunos leftovers en driver).
 - Espaciado y tipo: `Spacing.*`, `FontSize.*`, `FontWeight.*`, `BorderRadius.*`, `Shadow.*`.
 - Tab bar height: constante `LAYOUT.TAB_BAR_HEIGHT` (70) + insets iOS; Android usa altura 90 en navigator.

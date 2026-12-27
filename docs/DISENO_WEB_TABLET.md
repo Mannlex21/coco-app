@@ -1,0 +1,55 @@
+# Lineamiento gráfico: web y tablet/iPad
+
+Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**: todo lo de aquí va detrás de
+`useIsTablet` o `useIsWide`. Los bocetos están en `diseno/web/<app>/` y el avance en `diseno/web/PROGRESO.md`.
+
+## Cuándo aplica
+
+| Gancho (`shared/hooks/useIsTablet`) | Verdadero | Uso |
+| --- | --- | --- |
+| `useIsTablet()` | lado corto ≥ 600 | rejillas, columnas, contenido centrado |
+| `useIsWide()` | ancho ≥ 1024, alto ≥ 600 y horizontal | barra arriba, paneles laterales |
+
+- Un teléfono nunca cumple ninguno, ni girado.
+- Girar la tablet no debe volver a montar la pantalla: cambia estilos o usa un envoltorio que se quede.
+- `supportsTablet` de iOS sigue en `false` hasta probar en un iPad.
+
+## Anchos
+
+`PAGE` en `shared/components/WideLayout.tsx`. El contenido va centrado; nunca de orilla a orilla en un monitor.
+
+| Nombre | Ancho | Para |
+| --- | --- | --- |
+| `narrow` | 720 | listas y formularios de una columna |
+| `split` | 1080 | dos columnas (contenido y resumen, menú y sección) |
+| `grid` | 1200 | rejillas de tarjetas y catálogo |
+| `full` | 1440 | Inicio |
+
+## Piezas (usar estas, no dibujar otras)
+
+- `PageColumn`: centra con un ancho máximo. En teléfono no agrega nada.
+- `Split` + `Dock`: el contenido a la izquierda; el pie fijo se vuelve una tarjeta a la derecha (360) en pantalla
+  ancha, con el resumen y el botón principal juntos.
+- `PageTitle`: título de una pestaña en pantalla ancha (la barra de arriba ya trae logo y campana).
+- `MapSheet`: en pantalla ancha, mapa completo y panel a la derecha en vez de hoja deslizable.
+- `OrderColumns` (detalle de pedido), `FormColumns` (formularios).
+- Para una pantalla que solo necesita centrarse, `layout` en el navegador (ver `MainNavigator`), sin tocarla.
+
+## Reglas
+
+1. **Navegación**: en pantalla ancha, barra arriba (logo, dirección o negocio, buscador, secciones, campana,
+   acción principal). En tablet vertical se queda la barra de pestañas flotante.
+2. **Sin encabezado repetido**: con barra arriba, una pestaña usa `PageTitle`, no `TabHeader`.
+3. **Tarjetas en rejilla**: listas → 2 columnas; opciones para elegir (tipos de mandado) → 4 en horizontal y
+   2 en vertical. Mismo marco de siempre: borde 1, `borderLight`, radio `lg`.
+4. **Botón principal**: nunca de orilla a orilla. En pantalla ancha va en la tarjeta lateral o abajo a la derecha
+   de su bloque. Botones lado a lado, no apilados.
+5. **Resumen y dinero**: siempre visibles al lado mientras se llena el formulario.
+6. **Perfil**: menú fijo a la izquierda (320) y la sección a la derecha.
+7. **Acceso**: panel de marca con decoración wixárika solo en horizontal; en vertical se quita. El slogan cambia
+   por app: cliente «Pídelo, lo llevamos.», negocios «Publícalo, te lo piden.», repartidor «Llévalo, gánalo.».
+8. Mismos colores, letra y controles que en teléfono. En tablet la letra escala 1.25.
+
+## Cómo revisar
+
+Capturar en 390×844, 820×1180, 1180×820 y 1920×950. La de teléfono se compara antes y después: debe quedar igual.
