@@ -176,6 +176,8 @@ interface LiveRouteProps {
 	bottomInset: number;
 	/** Lo que tapa arriba la barra de estado cuando el mapa pasa por debajo. */
 	topInset?: number;
+	/** Lo que tapa el panel lateral en pantalla ancha. */
+	rightInset?: number;
 }
 
 /**
@@ -185,13 +187,13 @@ interface LiveRouteProps {
 export const LiveRouteMap = (props: LiveRouteProps) => {
 	const settings = usePlatformSettings("map_");
 	const on = !IS_EXPO_GO && !!MAPBOX_TOKEN && settings?.map_enabled === 1;
-	return on ? <FullRoute key={props.driverId ?? "waiting"} {...props} /> : <NoMap bottomInset={props.bottomInset} />;
+	return on ? <FullRoute key={props.driverId ?? "waiting"} {...props} /> : <NoMap bottomInset={props.bottomInset} rightInset={props.rightInset} />;
 };
 
-const NoMap = ({ bottomInset }: { bottomInset: number }) => {
+const NoMap = ({ bottomInset, rightInset = 0 }: { bottomInset: number; rightInset?: number }) => {
 	const { colors } = useTheme();
 	return (
-		<View style={[styles.full, styles.noMap, { backgroundColor: colors.inputBg, paddingBottom: bottomInset }]}>
+		<View style={[styles.full, styles.noMap, { backgroundColor: colors.inputBg, paddingBottom: bottomInset, paddingRight: rightInset }]}>
 			<Ionicons name="map-outline" size={32} color={colors.textSecondaryLight} />
 			<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 				{IS_EXPO_GO ? "Mapa no disponible en Expo Go" : "Mapa no disponible"}
@@ -200,10 +202,10 @@ const NoMap = ({ bottomInset }: { bottomInset: number }) => {
 	);
 };
 
-const FullRoute = ({ driverId, stops, bottomInset, topInset }: LiveRouteProps) => {
+const FullRoute = ({ driverId, stops, bottomInset, topInset, rightInset }: LiveRouteProps) => {
 	const position = useDriverPosition(driverId);
-	if (![position.driver, ...stops.map((s) => s.location)].some(isValidGeo)) return <NoMap bottomInset={bottomInset} />;
-	return <TrackingView {...position} stops={stops} interactive noDriver={!driverId} bottomInset={bottomInset} topInset={topInset} style={styles.full} />;
+	if (![position.driver, ...stops.map((s) => s.location)].some(isValidGeo)) return <NoMap bottomInset={bottomInset} rightInset={rightInset} />;
+	return <TrackingView {...position} stops={stops} interactive noDriver={!driverId} bottomInset={bottomInset} topInset={topInset} rightInset={rightInset} style={styles.full} />;
 };
 
 /** El mapa en el detalle del pedido con «Ampliar mapa», que lo abre a pantalla completa. */
@@ -251,6 +253,7 @@ type ViewProps = Pick<Props, "stops"> & {
 	/** Aún no hay repartidor: no se avisa que falta su ubicación. */
 	noDriver?: boolean;
 	topInset?: number;
+	rightInset?: number;
 };
 
 /** Paradas con punto; las que caen en el mismo lugar (ida y vuelta al cliente) comparten una marca con todos sus números. */
@@ -272,7 +275,7 @@ const groupStops = (stops: MapStop[]) => {
 };
 
 /** El mapa en sí, con su propia cámara: se usa en el detalle del pedido y a pantalla completa. */
-const TrackingView = ({ driver, trail, stale, history, interactive, stops, style, bottomInset = 0, topInset = 0, noDriver }: ViewProps) => {
+const TrackingView = ({ driver, trail, stale, history, interactive, stops, style, bottomInset = 0, topInset = 0, rightInset = 0, noDriver }: ViewProps) => {
 	const { colors, isDark } = useTheme();
 	const camera = useRef<Camera>(null);
 	const route = groupStops(stops ?? []);
@@ -299,13 +302,13 @@ const TrackingView = ({ driver, trail, stale, history, interactive, stops, style
 			camera.current?.fitBounds(
 				[Math.max(...lngs), Math.max(...lats)],
 				[Math.min(...lngs), Math.min(...lats)],
-				bottomInset ? [topInset + 60, 50, bottomInset + 40, 50] : 50,
+				bottomInset || rightInset ? [topInset + 60, rightInset + 50, bottomInset + 40, 50] : 50,
 				400,
 			);
 		}
 		// Solo al montar el mapa, al aparecer el repartidor y al cambiar la ruta.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ready, hasDriver, plan.length, follow, route.length, bottomInset, topInset]);
+	}, [ready, hasDriver, plan.length, follow, route.length, bottomInset, topInset, rightInset]);
 
 	// «Seguir»: la cámara va con el repartidor mientras se mueve.
 	const driverLng = driver?.lng;
@@ -376,7 +379,7 @@ const TrackingView = ({ driver, trail, stale, history, interactive, stops, style
 			</MapView>
 			{interactive && !!driver && (
 				<TouchableOpacity
-					style={[styles.follow, { top: topInset + Spacing.sm, backgroundColor: follow ? ink : colors.surfaceLight, borderColor: colors.borderStrong }]}
+					style={[styles.follow, { top: topInset + Spacing.sm, right: rightInset + Spacing.sm, backgroundColor: follow ? ink : colors.surfaceLight, borderColor: colors.borderStrong }]}
 					onPress={() => setFollow((v) => !v)}
 					accessibilityRole="button"
 					accessibilityLabel={follow ? "Dejar de seguir al repartidor" : "Seguir al repartidor"}

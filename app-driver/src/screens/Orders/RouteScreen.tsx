@@ -109,11 +109,12 @@ export const RouteScreen = ({ navigation }: any) => {
 							onBack={() => navigation.goBack()}
 							peek={body}
 							footer={bar}
-							renderMap={(bottomInset, topInset) => (
+							renderMap={(bottomInset, topInset, rightInset) => (
 								<LiveRouteMap
 									driverId={driverId}
 									bottomInset={bottomInset}
 									topInset={topInset}
+									rightInset={rightInset}
 									stops={stops.map((s) => ({
 										place: s.type === "delivery" ? "client" : "place",
 										done: false,

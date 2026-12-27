@@ -129,8 +129,10 @@ const WebCamera = forwardRef<unknown, { defaultSettings?: CameraStop }>(({ defau
 				duration: animationDuration,
 			});
 		},
-		fitBounds: (ne: Point, sw: Point, padding = 0, duration = 0) => {
-			context?.map.current?.fitBounds([sw, ne], { padding, duration });
+		fitBounds: (ne: Point, sw: Point, padding: number | number[] = 0, duration = 0) => {
+			// El mapa nativo recibe [arriba, derecha, abajo, izquierda]; el de web, un objeto.
+			const box = Array.isArray(padding) ? { top: padding[0], right: padding[1], bottom: padding[2], left: padding[3] } : padding;
+			context?.map.current?.fitBounds([sw, ne], { padding: box, duration });
 		},
 	}));
 	return null;

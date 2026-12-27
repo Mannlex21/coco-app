@@ -3,9 +3,10 @@ import { Animated, Keyboard, PanResponder, ScrollView, StyleSheet, TouchableOpac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useFocusEffect } from "@react-navigation/native";
-import { Spacing } from "@coco/shared/config/theme";
+import { BorderRadius, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useImmersive } from "@coco/shared/hooks/useImmersive";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { SHEET_RADIUS, StorefrontRoundButton } from "@coco/shared/storefront/StorefrontHeader";
 
 const HANDLE_HEIGHT = 24;
@@ -14,11 +15,13 @@ const MAX_COLLAPSED = 0.7;
 const EXPANDED = 0.9;
 /** Cuánto baja el degradado por debajo de la barra de estado. */
 const FADE_TAIL = 40;
+/** Ancho del panel en pantalla ancha: va a un lado del mapa y no se desliza. */
+const SIDE_WIDTH = 380;
 
 interface Props {
 	onBack: () => void;
-	/** El mapa de fondo; recibe cuánto le tapan el panel recogido y la barra de estado. */
-	renderMap: (bottomInset: number, topInset: number) => ReactNode;
+	/** El mapa de fondo; recibe cuánto le tapan el panel (abajo o a la derecha) y la barra de estado. */
+	renderMap: (bottomInset: number, topInset: number, rightInset: number) => ReactNode;
 	/** Lo único que se ve con el panel recogido: lo que toca ahora y su botón. */
 	peek: ReactNode;
 	/** Se descubre al subir el panel. */
@@ -31,6 +34,7 @@ interface Props {
 export const MapSheet = ({ onBack, renderMap, peek, children, footer }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
+	const wide = useIsWide();
 	const immersive = useImmersive((s) => s.on);
 	const top = immersive ? insets.top : 0;
 	const [height, setHeight] = useState(0);
@@ -70,9 +74,33 @@ export const MapSheet = ({ onBack, renderMap, peek, children, footer }: Props) =
 		}),
 	);
 
+	const back = (
+		<View style={[styles.back, { top: top + (immersive ? Spacing.sm : Spacing.md) }]}>
+			<StorefrontRoundButton icon="arrow-back" label="Regresar" onPress={onBack} />
+		</View>
+	);
+
+	if (wide) {
+		return (
+			<View style={styles.flex}>
+				{renderMap(0, top, SIDE_WIDTH + Spacing.md)}
+				{back}
+				<View
+					style={[styles.side, { top: top + Spacing.md, maxHeight: "94%", backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
+				>
+					<ScrollView contentContainerStyle={styles.sideContent} keyboardShouldPersistTaps="handled">
+						{peek}
+						<View style={styles.rest}>{children}</View>
+					</ScrollView>
+					{!!footer && <View style={[styles.sideFooter, { borderColor: colors.borderLight }]}>{footer}</View>}
+				</View>
+			</View>
+		);
+	}
+
 	return (
 		<View style={styles.flex} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-			{height > 0 && renderMap(collapsed, top)}
+			{height > 0 && renderMap(collapsed, top, 0)}
 			{top > 0 && (
 				// Funde la barra de estado con el mapa: sus íconos se siguen leyendo.
 				<Svg pointerEvents="none" style={styles.fade} width="100%" height={top + FADE_TAIL}>
@@ -86,9 +114,7 @@ export const MapSheet = ({ onBack, renderMap, peek, children, footer }: Props) =
 					<Rect width="100%" height="100%" fill="url(#statusFade)" />
 				</Svg>
 			)}
-			<View style={[styles.back, { top: top + (immersive ? Spacing.sm : Spacing.md) }]}>
-				<StorefrontRoundButton icon="arrow-back" label="Regresar" onPress={onBack} />
-			</View>
+			{back}
 			<Animated.View style={[styles.panel, { height: panel, backgroundColor: colors.surfaceLight }]}>
 				<View {...drag.panHandlers}>
 					<TouchableOpacity
@@ -149,4 +175,7 @@ const styles = StyleSheet.create({
 	rest: { gap: Spacing.md },
 	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
 	hidden: { opacity: 0 },
+	side: { position: "absolute", right: Spacing.md, width: SIDE_WIDTH, borderWidth: 1, borderRadius: BorderRadius.lg, overflow: "hidden" },
+	sideContent: { padding: Spacing.md, gap: Spacing.lg },
+	sideFooter: { padding: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
 });

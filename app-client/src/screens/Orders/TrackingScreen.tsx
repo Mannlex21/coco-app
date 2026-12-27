@@ -103,12 +103,13 @@ export const TrackingScreen = () => {
 						<SecondaryButton title="Ver detalle del pedido" onPress={() => navigation.navigate("OrderDetail", { orderId })} />
 					)
 				}
-				renderMap={(bottomInset, topInset) => (
+				renderMap={(bottomInset, topInset, rightInset) => (
 					<LiveRouteMap
 						driverId={showsLiveRoute(order, "client") ? order.driverId : undefined}
 						stops={orderRouteStops(order, "client", null)}
 						bottomInset={bottomInset}
 						topInset={topInset}
+						rightInset={rightInset}
 					/>
 				)}
 			>
