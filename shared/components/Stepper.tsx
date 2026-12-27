@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from "react-native";
 import { Text, TextInput } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
@@ -78,7 +78,8 @@ export const Stepper = ({
 					keyboardType="number-pad"
 					maxLength={4}
 					selectTextOnFocus
-					style={[styles.value, { color }]}
+					// En web un campo trae ancho propio (unos 20 caracteres) y empujaba al botón de al lado.
+					style={[styles.value, { color }, Platform.OS === "web" && styles.typedWeb]}
 					accessibilityLabel="Cantidad"
 				/>
 			) : (
@@ -102,5 +103,6 @@ const styles = StyleSheet.create({
 	button: { width: 36, height: 44, alignItems: "center", justifyContent: "center" },
 	smallButton: { width: 28, height: 34 },
 	off: { opacity: 0.35 },
+	typedWeb: { width: 56 },
 	value: { minWidth: 32, padding: 0, textAlign: "center", fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });
