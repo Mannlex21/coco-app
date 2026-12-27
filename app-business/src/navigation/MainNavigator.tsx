@@ -50,7 +50,7 @@ import { StaffAddScreen } from "@/screens/Profile/screens/StaffAddScreen";
 import { StaffDetailScreen } from "@/screens/Profile/screens/StaffDetailScreen";
 import { StaffActivityScreen } from "@/screens/Profile/screens/StaffActivityScreen";
 import { MyStaffScreen } from "@/screens/Profile/screens/MyStaffScreen";
-import { usePermission, useShiftClock, useStaffAccessStore, useStaffGate } from "@coco/shared/hooks/useStaffAccess";
+import { useShiftClock, useStaffAccessStore, useStaffGate } from "@coco/shared/hooks/useStaffAccess";
 import { OutOfShiftScreen } from "@/screens/Access/OutOfShiftScreen";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
@@ -65,6 +65,9 @@ import { AgendaScreen } from "@/screens/Orders/AgendaScreen";
 import { OrderDetailScreen } from "@/screens/Orders/OrderDetailScreen";
 import { useOrdersRealtime } from "@coco/shared/hooks/supabase/useOrdersRealtime";
 import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { useBusinessTabs } from "@/hooks/useBusinessTabs";
+import { TopNavLayout } from "@/components/TopNav";
 import {
 	openFromPush,
 	usePushNotifications,
@@ -162,23 +165,8 @@ const TabNavigator = () => {
 			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
 		}), "business");
-	// Solo citas: la Agenda ocupa el botón de Pedidos. Citas y productos: la Agenda tiene su propia pestaña.
-	const hasService = useAppStore(
-		(state) => state.activeBusiness?.fulfillmentModes.includes("service") ?? false,
-	);
-	const hasProducts = useAppStore(
-		(state) => state.activeBusiness?.fulfillmentModes.some((m) => m !== "service") ?? true,
-	);
-	const agendaTab = hasService && hasProducts;
-	const onlyAgenda = hasService && !hasProducts;
-	const canOrders = usePermission("orders_view");
-	const canCatalog = usePermission("catalog_view");
-	const pendingCount = useOrderStore(
-		(state) => state.orders.filter((o) => o.status === "pending" && (!agendaTab || o.fulfillment !== "service")).length,
-	);
-	const pendingAppointments = useOrderStore(
-		(state) => state.orders.filter((o) => o.status === "pending" && o.fulfillment === "service").length,
-	);
+	const { agendaTab, onlyAgenda, canOrders, canCatalog, pendingCount, pendingAppointments } = useBusinessTabs();
+	const wide = useIsWide();
 
 	// El loader cubre las pestañas mientras llegan los pedidos (de ellos salen las tarjetas de Inicio): así no se ve cómo
 	// se acomodan y se redimensionan. Dura lo que tarde la carga (sin máximo: useOrdersRealtime marca la carga como
@@ -190,7 +178,8 @@ const TabNavigator = () => {
 	return (
 		<>
 		<Tab.Navigator
-			tabBar={(props) => (
+			// En pantalla ancha las pestañas van arriba (TopNav).
+			tabBar={(props) => wide ? null : (
 				<FloatingTabBar
 					{...props}
 					accent={colors.businessBg}
@@ -279,6 +268,7 @@ export const MainNavigator = () => {
 
 	return (
 		<RootStack.Navigator
+			layout={(props) => <TopNavLayout {...props} />}
 			screenOptions={{
 				headerShown: false,
 				cardStyle: [{ backgroundColor: colors.surfaceLight }, webCardStyle],

@@ -6,7 +6,8 @@ import { useBusiness } from "@coco/shared/hooks";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { useOrders } from "@coco/shared/hooks/supabase/useOrders";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import {
 	DashboardHeader,
@@ -49,6 +50,7 @@ export const DashboardScreen = () => {
 	const canSales = usePermission("sales_view");
 	const canReviews = usePermission("reviews_view");
 	const isTablet = useIsTablet();
+	const wide = useIsWide();
 	const { width } = useWindowDimensions();
 
 	// Tarjetas en el orden de siempre; en tablet se reparten en columnas contiguas (2, o 3 si hay mucho ancho).
@@ -70,8 +72,10 @@ export const DashboardScreen = () => {
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<DashboardHeader />
+			{/* En pantalla ancha saludo, negocio y campana están en la barra de arriba (TopNav). */}
+			{!wide && <DashboardHeader />}
 
+			<PageColumn max={PAGE.full}>
 			<ScrollView
 				contentContainerStyle={[styles.content, { paddingBottom: tabClearance }]}
 				refreshControl={
@@ -95,6 +99,7 @@ export const DashboardScreen = () => {
 					</View>
 				)}
 			</ScrollView>
+			</PageColumn>
 		</View>
 	);
 };
