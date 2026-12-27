@@ -100,6 +100,7 @@ export const CoverageScreen = () => {
 			onClose={() => setAdding(false)}
 			onAdd={add}
 			saving={saving}
+			farFrom={{ key: homeKey, who: "driver" }}
 			existing={keys}
 			// La primera vez viene la zona de su dirección; una vez que ya agregó zonas, los selectores arrancan vacíos.
 			initial={keys.length === 0 && homeKey ? [homeKey] : []}

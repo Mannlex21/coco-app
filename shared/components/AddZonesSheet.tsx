@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { BackHandler, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { FarZonesNotice, type FarFrom } from "@coco/shared/components/FarZonesNotice";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { FormSection } from "@coco/shared/components/FormHeadings";
 import { ZoneMultiPicker } from "@coco/shared/components/ZonePicker";
@@ -22,6 +23,8 @@ interface Props {
 	initial?: string[];
 	/** Zonas que ya se tienen: salen marcadas al elegir su municipio (no se vuelven a agregar). */
 	existing?: string[];
+	/** Desde dónde medir para avisar de las zonas lejanas. */
+	farFrom: FarFrom;
 	/** Campos extra bajo el selector (p. ej. el costo de envío del negocio). Reciben las zonas marcadas. */
 	renderExtra?: (picked: string[]) => React.ReactNode;
 }
@@ -41,7 +44,7 @@ export const AddZonesSheet = ({ visible, ...props }: Props) => {
 	);
 };
 
-const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra, page }: Omit<Props, "visible"> & { page?: boolean }) => {
+const Sheet = ({ onClose, onAdd, saving, initial, existing, farFrom, renderExtra, page }: Omit<Props, "visible"> & { page?: boolean }) => {
 	const { colors } = useTheme();
 	const [picked, setPicked] = useState<string[]>(initial ?? []);
 	const notice = useNotice();
@@ -61,6 +64,7 @@ const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra, page }:
 	const fields = (
 		<>
 			<ZoneMultiPicker values={picked} onChange={setPicked} existing={existing} />
+			<FarZonesNotice from={farFrom} picked={fresh} />
 			{renderExtra?.(picked)}
 		</>
 	);

@@ -31,6 +31,7 @@ const formatValue = ({ key, kind, value }: PlatformSetting) => {
 	if (key.includes("_minutes")) return `${value} min`;
 	if (key.includes("_days")) return countOf(value, "día");
 	if (key.endsWith("_hours")) return `${value} h`;
+	if (key.endsWith("_km")) return `${value} km`;
 	return String(value);
 };
 

@@ -47,3 +47,12 @@ export const whatsappUrl = (phone: string) => {
 	const national = digits.length > 10 ? digits.slice(-10) : digits;
 	return `https://wa.me/52${national}`;
 };
+
+/** Kilómetros en línea recta (haversine). */
+export const kmBetween = (a: GeoLocation, b: GeoLocation) => {
+	const rad = Math.PI / 180;
+	const h =
+		Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+		Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+	return 12742 * Math.asin(Math.sqrt(h));
+};

@@ -166,6 +166,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 			onClose={() => setAdding(false)}
 			onAdd={add}
 			saving={saving}
+			farFrom={{ key: ownKey, who: "business" }}
 			existing={[...(ownKey ? [ownKey] : []), ...rows.map((r) => r.key)]}
 			// La primera vez vienen el estado y municipio del negocio; una vez que ya agregó zonas, los selectores arrancan vacíos.
 			initial={rows.every((r) => r.key === ownKey) && ownKey ? [ownKey] : []}
