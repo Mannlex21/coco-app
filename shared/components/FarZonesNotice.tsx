@@ -68,8 +68,8 @@ export const FarZonesNotice = ({ from, picked }: { from: FarFrom; picked: string
 			? `${name} está a ${km} km ${reference}.`
 			: `${far.length} zonas están a más de ${limit} km ${reference} (${name}, a ${km} km).`;
 	const cost = business
-		? `Si cancelas pedidos ya aceptados más de ${free} veces al mes, se te cobra cada una extra.`
-		: `Si sueltas más de ${free} mandados al mes, se te cobra cada uno extra.`;
+		? `Si cancelas pedidos ya aceptados más de ${free} veces al mes, cada una extra se puede cobrar.`
+		: `Si sueltas más de ${free} mandados al mes, cada uno extra se puede cobrar.`;
 
 	return (
 		<View accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.warningLight }]}>
