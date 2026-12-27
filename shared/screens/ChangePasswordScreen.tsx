@@ -8,6 +8,7 @@ import {
 	StyleSheet,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
 import {
@@ -21,6 +22,8 @@ import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { FormSection } from "@coco/shared/components/FormHeadings";
 
 export const ChangePasswordScreen = ({ navigation }: any) => {
+	// En Admin esta pantalla es una opción del menú; en las demás se entra desde Mi Perfil.
+	const isAdmin = useAppStore((s) => s.appRole === "admin");
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const validation = useFormErrors();
@@ -63,6 +66,7 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
+				step={!isAdmin}
 				title="Cambiar contraseña"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}

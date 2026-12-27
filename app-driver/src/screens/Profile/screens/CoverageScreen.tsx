@@ -9,6 +9,7 @@ import { AddZonesSheet } from "@coco/shared/components/AddZonesSheet";
 import { FloatingSaveButton, ScreenHeader, useSaveButtonClearance } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { selectScopeKey, useAddressStore } from "@coco/shared/hooks/useAddresses";
 import { splitZoneKey, zoneLabel } from "@coco/shared/utils/address";
@@ -33,6 +34,7 @@ export const CoverageScreen = () => {
 	const [keys, setKeys] = useState<string[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [adding, setAdding] = useState(false);
+	const tablet = useIsTablet();
 	const saveClearance = useSaveButtonClearance();
 	const [saving, setSaving] = useState(false);
 
@@ -92,6 +94,19 @@ export const CoverageScreen = () => {
 			},
 		});
 
+	const addZones = (
+		<AddZonesSheet
+			visible={adding}
+			onClose={() => setAdding(false)}
+			onAdd={add}
+			saving={saving}
+			existing={keys}
+			// La primera vez viene la zona de su dirección; una vez que ya agregó zonas, los selectores arrancan vacíos.
+			initial={keys.length === 0 && homeKey ? [homeKey] : []}
+		/>
+	);
+	if (tablet && adding) return addZones;
+
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader title="Zonas donde trabajas" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
@@ -136,15 +151,7 @@ export const CoverageScreen = () => {
 				</ScrollView>
 			)}
 			{!loading && <FloatingSaveButton notice={notice} title="Agregar zonas" onPress={() => setAdding(true)} />}
-			<AddZonesSheet
-				visible={adding}
-				onClose={() => setAdding(false)}
-				onAdd={add}
-				saving={saving}
-				existing={keys}
-				// La primera vez viene la zona de su dirección; una vez que ya agregó zonas, los selectores arrancan vacíos.
-				initial={keys.length === 0 && homeKey ? [homeKey] : []}
-			/>
+			{addZones}
 		</View>
 	);
 };

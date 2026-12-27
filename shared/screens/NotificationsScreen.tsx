@@ -278,6 +278,7 @@ export const NotificationsScreen = ({ navigation }: any) => {
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
+				step
 				title="Notificaciones"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}

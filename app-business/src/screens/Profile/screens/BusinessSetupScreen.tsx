@@ -742,7 +742,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								</Text>
 								{isEditing && (
 									<TouchableOpacity
-										onPress={() => navigation.navigate("BusinessCoverage", { business })}
+										onPress={() => navigation.navigate("BusinessCoverage", { business, sub: true })}
 										accessibilityRole="button"
 										style={{ flexDirection: "row", alignItems: "center", gap: Spacing.xs }}
 									>

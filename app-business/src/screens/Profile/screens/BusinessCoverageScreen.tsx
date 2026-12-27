@@ -11,6 +11,7 @@ import { AddZonesSheet } from "@coco/shared/components/AddZonesSheet";
 import { FloatingSaveButton, InputField, PrimaryButton, ScreenHeader, useSaveButtonClearance } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { splitZoneKey, zoneLabel } from "@coco/shared/utils/address";
 import { useBusiness } from "@coco/shared/hooks/supabase";
 import { useDialog } from "@coco/shared/providers/DialogContext";
@@ -51,6 +52,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 	const [rows, setRows] = useState<Row[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [adding, setAdding] = useState(false);
+	const tablet = useIsTablet();
 	const saveClearance = useSaveButtonClearance();
 	const [newCost, setNewCost] = useState("");
 	const [newCostError, setNewCostError] = useState<string | null>(null);
@@ -158,9 +160,38 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 		}
 	};
 
+	const addZones = (
+		<AddZonesSheet
+			visible={adding}
+			onClose={() => setAdding(false)}
+			onAdd={add}
+			saving={saving}
+			existing={[...(ownKey ? [ownKey] : []), ...rows.map((r) => r.key)]}
+			// La primera vez vienen el estado y municipio del negocio; una vez que ya agregó zonas, los selectores arrancan vacíos.
+			initial={rows.every((r) => r.key === ownKey) && ownKey ? [ownKey] : []}
+			renderExtra={(picked) =>
+				ownMode ? (
+					<InputField money
+						label={picked.length > 1 ? "Costo de envío a esas zonas (MXN)" : "Costo de envío a esa zona (MXN)"}
+						showLabel
+						placeholder="0.00"
+						maxLength={7}
+						value={newCost}
+						error={newCostError}
+						onChangeText={(v) => {
+							setNewCost(v);
+							setNewCostError(null);
+						}}
+					/>
+				) : null
+			}
+		/>
+	);
+	if (tablet && adding) return addZones;
+
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader title="Zonas que atiendes" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader step={route.params.sub} title="Zonas que atiendes" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			{loading ? (
 				<ActivityIndicator style={{ marginTop: Spacing.xl }} color={colors.businessBg} />
 			) : (
@@ -258,31 +289,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 				</FormScrollView>
 			)}
 			{!loading && <FloatingSaveButton notice={notice} title="Agregar zonas" onPress={() => setAdding(true)} />}
-			<AddZonesSheet
-				visible={adding}
-				onClose={() => setAdding(false)}
-				onAdd={add}
-				saving={saving}
-				existing={[...(ownKey ? [ownKey] : []), ...rows.map((r) => r.key)]}
-				// La primera vez vienen el estado y municipio del negocio; una vez que ya agregó zonas, los selectores arrancan vacíos.
-				initial={rows.every((r) => r.key === ownKey) && ownKey ? [ownKey] : []}
-				renderExtra={(picked) =>
-					ownMode ? (
-						<InputField money
-							label={picked.length > 1 ? "Costo de envío a esas zonas (MXN)" : "Costo de envío a esa zona (MXN)"}
-							showLabel
-							placeholder="0.00"
-							maxLength={7}
-							value={newCost}
-							error={newCostError}
-							onChangeText={(v) => {
-								setNewCost(v);
-								setNewCostError(null);
-							}}
-						/>
-					) : null
-				}
-			/>
+			{addZones}
 		</SoftKeyboardAvoidingView>
 	);
 };

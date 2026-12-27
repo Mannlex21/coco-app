@@ -115,6 +115,7 @@ export const DeleteAccountScreen = ({ navigation }: any) => {
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
+				step
 				title="Eliminar cuenta"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}

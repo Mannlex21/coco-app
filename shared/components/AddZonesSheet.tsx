@@ -1,13 +1,15 @@
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { useNotice } from "@coco/shared/components/StickyFooter";
-import React, { useState } from "react";
-import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { BackHandler, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { FormSection } from "@coco/shared/components/FormHeadings";
 import { ZoneMultiPicker } from "@coco/shared/components/ZonePicker";
-import { BorderRadius, Spacing } from "@coco/shared/config/theme";
+import { ScreenHeader } from "@coco/shared/components/ScreenHeader";
+import { BorderRadius, FontSize, Spacing } from "@coco/shared/config/theme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 interface Props {
@@ -27,19 +29,67 @@ interface Props {
 /**
  * Hoja inferior «Agregar zonas»: estado, municipio y zonas (una, varias o todas) en un solo paso. Se monta al abrir y se
  * desmonta al cerrar (AnimatedModal), así el selector arranca vacío cada vez.
+ * En tablet y web no es una hoja sino una página: la pantalla la devuelve en su lugar mientras está abierta.
  */
-export const AddZonesSheet = ({ visible, onClose, onAdd, saving, initial, existing, renderExtra }: Props) => (
-	<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
-		<Sheet onClose={onClose} onAdd={onAdd} saving={saving} initial={initial} existing={existing} renderExtra={renderExtra} />
-	</AnimatedModal>
-);
+export const AddZonesSheet = ({ visible, ...props }: Props) => {
+	const tablet = useIsTablet();
+	if (tablet) return visible ? <Sheet {...props} page /> : null;
+	return (
+		<AnimatedModal visible={visible} onRequestClose={props.onClose} variant="sheet">
+			<Sheet {...props} />
+		</AnimatedModal>
+	);
+};
 
-const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra }: Omit<Props, "visible">) => {
+const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra, page }: Omit<Props, "visible"> & { page?: boolean }) => {
 	const { colors } = useTheme();
 	const [picked, setPicked] = useState<string[]>(initial ?? []);
 	const notice = useNotice();
 	// Lo ya agregado (p. ej. la zona sugerida) no cuenta como nuevo.
 	const fresh = picked.filter((k) => !existing?.includes(k));
+
+	// El botón «atrás» de la tablet cierra la página, no la pantalla.
+	useEffect(() => {
+		if (!page) return;
+		const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+			onClose();
+			return true;
+		});
+		return () => sub.remove();
+	}, [page, onClose]);
+
+	const fields = (
+		<>
+			<ZoneMultiPicker values={picked} onChange={setPicked} existing={existing} />
+			{renderExtra?.(picked)}
+		</>
+	);
+	const button = (
+		<PrimaryButton
+			title={fresh.length > 1 ? `Agregar ${fresh.length} zonas` : "Agregar"}
+			loading={saving}
+			onPress={async () => {
+				if (fresh.length === 0) return notice.show("error", "Elige al menos una zona nueva");
+				const result = await onAdd(picked);
+				if (result === true) onClose();
+				else notice.show("error", result);
+			}}
+		/>
+	);
+
+	if (page) {
+		return (
+			<View style={[styles.page, { backgroundColor: colors.backgroundLight }]}>
+				<ScreenHeader step title="Agregar zonas" onBack={onClose} fontSizeTitle={FontSize.xl} />
+				<ScrollView style={styles.page} contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">
+					{fields}
+				</ScrollView>
+				<StickyFooter notice={notice} bar>
+					{button}
+				</StickyFooter>
+			</View>
+		);
+	}
 
 	return (
 		<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
@@ -51,26 +101,18 @@ const Sheet = ({ onClose, onAdd, saving, initial, existing, renderExtra }: Omit<
 			</View>
 			{/* Con el teclado abierto la hoja se encoge y esto se desplaza; el botón sigue visible. */}
 			<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
-				<ZoneMultiPicker values={picked} onChange={setPicked} existing={existing} />
-				{renderExtra?.(picked)}
+				{fields}
 			</ScrollView>
 			<StickyFooter notice={notice} inset={0} style={{ backgroundColor: colors.surfaceLight }}>
-				<PrimaryButton
-					title={fresh.length > 1 ? `Agregar ${fresh.length} zonas` : "Agregar"}
-					loading={saving}
-					onPress={async () => {
-						if (fresh.length === 0) return notice.show("error", "Elige al menos una zona nueva");
-						const result = await onAdd(picked);
-						if (result === true) onClose();
-						else notice.show("error", result);
-					}}
-				/>
+				{button}
 			</StickyFooter>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
+	page: { flex: 1 },
+	pageContent: { padding: Spacing.md, gap: Spacing.xs },
 	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, flexShrink: 1 },
 	header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 	headerTitle: { flex: 1 },

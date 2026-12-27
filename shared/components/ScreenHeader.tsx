@@ -47,6 +47,8 @@ export const ScreenHeader = memo(
 							onPress={onBack}
 							style={styles.backButton}
 							activeOpacity={0.7}
+							accessibilityRole="button"
+							accessibilityLabel="Regresar"
 						>
 							<Ionicons
 								name="arrow-back"

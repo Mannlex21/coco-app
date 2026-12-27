@@ -16,6 +16,8 @@ import {
 } from "@coco/shared/config/theme";
 import { PrimaryButton, ScreenHeader, SecondaryButton } from "@coco/shared/components";
 import { useDriverActions } from "@/hooks/useDriverActions";
+import { StickyFooter, useNotice } from "@coco/shared/components/StickyFooter";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 
 export const MyCodeScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
@@ -24,6 +26,8 @@ export const MyCodeScreen = ({ navigation }: any) => {
 	const { generateCode } = useDriverActions();
 	const [code, setCode] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const tablet = useIsTablet();
+	const notice = useNotice();
 
 	const handleGenerate = async () => {
 		setLoading(true);
@@ -46,9 +50,24 @@ export const MyCodeScreen = ({ navigation }: any) => {
 			message: `Mi código de repartidor en Coco es ${code}. Escríbelo en Perfil → Mis repartidores → Agregar. Vale 24 horas.`,
 		});
 
+	const buttons = (
+		<View style={styles.buttons}>
+			{code && (
+				<SecondaryButton title="Compartir" onPress={handleShare} style={styles.flex} />
+			)}
+			<PrimaryButton
+				title={code ? "Generar otro" : "Generar código"}
+				onPress={handleGenerate}
+				loading={loading}
+				style={styles.flex}
+			/>
+		</View>
+	);
+
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
+				step
 				title="Mi código"
 				onBack={() => navigation.goBack()}
 				fontSizeTitle={FontSize.xl}
@@ -94,18 +113,15 @@ export const MyCodeScreen = ({ navigation }: any) => {
 					uno nuevo, el anterior deja de funcionar.
 				</Text>
 
-				<View style={[styles.buttons, { marginBottom: insets.bottom }]}>
-					{code && (
-						<SecondaryButton title="Compartir" onPress={handleShare} style={styles.flex} />
-					)}
-					<PrimaryButton
-						title={code ? "Generar otro" : "Generar código"}
-						onPress={handleGenerate}
-						loading={loading}
-						style={styles.flex}
-					/>
-				</View>
+				{!tablet && <View style={{ marginBottom: insets.bottom }}>{buttons}</View>}
 			</View>
+			{tablet && (
+				<View style={styles.footer}>
+					<StickyFooter notice={notice} bar>
+						{buttons}
+					</StickyFooter>
+				</View>
+			)}
 		</View>
 	);
 };
@@ -114,6 +130,7 @@ const styles = StyleSheet.create({
 	content: { padding: Spacing.md, gap: Spacing.md },
 	buttons: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm, width: "100%", maxWidth: 420, alignSelf: "center" },
 	flex: { flex: 1 },
+	footer: { marginTop: "auto" },
 	codeBox: {
 		borderRadius: BorderRadius.lg,
 		borderWidth: 1,
