@@ -45,6 +45,18 @@ const timeAgo = (date: Date) => {
 
 export const InboxScreen = () => {
 	const { colors } = useTheme();
+	const navigation = useNavigation<any>();
+	return (
+		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<ScreenHeader title="Notificaciones" onBack={() => navigation.goBack()} />
+			<InboxList />
+		</View>
+	);
+};
+
+/** Los avisos con sus acciones: la pantalla de Notificaciones y, en tablet y computadora, el panel de la campana. */
+export const InboxList = ({ onLeave }: { /** Se llama antes de navegar o abrir un diálogo (cierra el panel). */ onLeave?: () => void }) => {
+	const { colors } = useTheme();
 	const accent = useRoleColor();
 	// Admin no tiene preferencias de aviso: sus avisos no se pueden silenciar por tipo.
 	const canConfigure = useAppStore((s) => (s.appRole ?? s.user?.role) !== "admin");
@@ -55,10 +67,13 @@ export const InboxScreen = () => {
 
 	const open = (item: InboxItem) => {
 		if (!item.read) markRead(item.id);
+		// Los avisos sin pedido no llevan a ningún lado: el panel se queda abierto.
+		if (typeof item.data?.orderId === "string") onLeave?.();
 		openFromPush(navigation, { ...item.data, type: item.type ?? undefined }, {});
 	};
 
-	const confirmClear = () =>
+	const confirmClear = () => {
+		onLeave?.();
 		showDialog({
 			title: "Borrar notificaciones",
 			message: "Se borrarán todos los avisos de tu bandeja.",
@@ -67,6 +82,7 @@ export const InboxScreen = () => {
 			confirmText: "Borrar",
 			onConfirm: clear,
 		});
+	};
 
 	const renderItem = ({ item }: { item: InboxItem }) => (
 		<TouchableOpacity
@@ -87,8 +103,7 @@ export const InboxScreen = () => {
 	);
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
-			<ScreenHeader title="Notificaciones" onBack={() => navigation.goBack()} />
+		<>
 			<View style={styles.toolbar}>
 				<TouchableOpacity onPress={markAllRead} disabled={!hasUnread} hitSlop={8}>
 					<Text style={{ color: hasUnread ? accent : colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>Marcar como leídas</Text>
@@ -100,7 +115,10 @@ export const InboxScreen = () => {
 						</TouchableOpacity>
 					)}
 					{canConfigure && (
-						<TouchableOpacity onPress={() => navigation.navigate("NotificationPrefs")} hitSlop={8} accessibilityLabel="Preferencias">
+						<TouchableOpacity onPress={() => {
+							onLeave?.();
+							navigation.navigate("NotificationPrefs");
+						}} hitSlop={8} accessibilityLabel="Preferencias">
 							<Ionicons name="settings-outline" size={22} color={colors.textPrimaryLight} />
 						</TouchableOpacity>
 					)}
@@ -117,7 +135,7 @@ export const InboxScreen = () => {
 					) : undefined
 				}
 			/>
-		</View>
+		</>
 	);
 };
 

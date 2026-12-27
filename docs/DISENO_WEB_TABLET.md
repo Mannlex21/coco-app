@@ -55,6 +55,7 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 6. **Perfil**: menú fijo a la izquierda (380) y la sección a la derecha. Al elegir una opción solo cambia la derecha:
    sin animación, sin flecha de regreso (salvo al llegar desde otro lado, o `step` en `ScreenHeader` para un paso
    interno) y el menú conserva su posición. Notificaciones se abre igual, junto al menú.
+   La campana (`NotificationBell`) no navega: en tablet y computadora despliega los avisos en un panel bajo ella.
 7. **Acceso**: panel de marca con decoración wixárika solo en horizontal; en vertical se quita. El slogan cambia
    por app: cliente «Pídelo, lo llevamos.», negocios «Publícalo, te lo piden.», repartidor «Llévalo, gánalo.»; administración no lleva.
 8. Mismos colores, letra y controles que en teléfono. En tablet la letra escala 1.25.
