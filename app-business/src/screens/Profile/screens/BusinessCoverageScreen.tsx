@@ -191,7 +191,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader step={route.params.sub} title="Zonas que atiendes" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
+			<ScreenHeader title="Zonas que atiendes" onBack={() => navigation.goBack()} fontSizeTitle={FontSize.xl} />
 			{loading ? (
 				<ActivityIndicator style={{ marginTop: Spacing.xl }} color={colors.businessBg} />
 			) : (

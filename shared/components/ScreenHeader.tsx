@@ -10,6 +10,9 @@ import { FontSize } from "@coco/shared/config/theme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { createContext, memo, ReactNode, useContext } from "react";
 
+/** `true` dentro de pestañas: el título ya lo pone quien las dibuja (los pasos, `step`, sí se ven). */
+export const InTabs = createContext(false);
+
 /** `true` donde el menú lateral ya permite ir a otra sección: la flecha de regreso sobra. */
 export const HideBack = createContext(false);
 
@@ -38,6 +41,8 @@ export const ScreenHeader = memo(
 		const textColor = colors.textPrimaryLight;
 		const isTablet = useIsTablet();
 		const hidden = useContext(HideBack);
+		const inTabs = useContext(InTabs);
+		if (inTabs && !step) return null;
 
 		return (
 			<View style={[styles.headerWrapper, isTablet && styles.headerWrapperTablet]}>

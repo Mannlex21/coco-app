@@ -19,6 +19,8 @@ import { ContextMenuItem } from "@coco/shared/components";
 import { MenuCard, MenuRow, MenuSectionTitle } from "@coco/shared/components/MenuKit";
 import { useConfirmClose } from "@/hooks/useConfirmClose";
 import { usePermissionIn } from "@coco/shared/hooks/useStaffAccess";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { businessSections } from "@/screens/Profile/BusinessSections";
 
 export const BusinessSelectorCard = () => {
 	const { colors } = useTheme();
@@ -33,6 +35,7 @@ export const BusinessSelectorCard = () => {
 	const { businesses, loadings, toggleBusinessStatus } = useBusiness();
 	const confirmClose = useConfirmClose();
 	const can = usePermissionIn();
+	const tablet = useIsTablet();
 
 	const separatorColor = colors.borderLight;
 	const textColor = colors.textPrimaryLight;
@@ -140,6 +143,11 @@ export const BusinessSelectorCard = () => {
 		return [...options, ...infoOption, ...hoursOption, ...openOption];
 	};
 	const handleOpenMenu = (business: Business) => {
+		// En tablet y web el negocio activo abre sus pestañas; abrirlo o cerrarlo está en Inicio.
+		if (tablet && business.id === activeBusiness?.id) {
+			const sections = businessSections(business, userId, can);
+			if (sections.length > 1) return navigation.navigate(sections[0].route, { business });
+		}
 		showContextMenu(business.name, getMenuOptions(business));
 	};
 

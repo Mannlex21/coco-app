@@ -59,6 +59,8 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
    interno) y el menú conserva su posición. Notificaciones se abre igual, junto al menú.
    Las pantallas internas de una sección (agregar o editar) también van junto al menú, con `step` en su
    `ScreenHeader` para conservar la flecha.
+   Las partes de una misma cosa van como pestañas en el panel derecho (negocio: Información, Zonas,
+   Horarios, `BusinessSections`), no en un menú emergente. Los formularios dentro del menú van a una columna.
    Agregar algo desde una sección abre una página ahí mismo, con flecha, no una hoja inferior (`AddZonesSheet`
    ya lo hace: la pantalla la devuelve en su lugar en tablet).
    El botón principal de una sección va abajo, en la barra con divisor (`FloatingSaveButton`, o

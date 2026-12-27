@@ -12,11 +12,11 @@ import {
 } from "@react-navigation/stack";
 import { FloatingTabBar } from "@coco/shared/components/FloatingTabBar";
 import { DashboardScreen } from "@/screens/Dashboard/DashboardScreen";
-import { BusinessSetupScreen } from "@/screens/Profile/screens/BusinessSetupScreen";
 import { FontSize, FontWeight } from "@coco/shared/config/theme";
 import { CatalogScreen } from "@/screens/Catalog/CatalogScreen";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { ProfileScreen, ProfileShell } from "@/screens/Profile/ProfileScreen";
+import { BusinessCoverageSection, BusinessScheduleSection, BusinessSetupSection } from "@/screens/Profile/BusinessSections";
 import { UserSetupScreen } from "@coco/shared/screens/UserSetupScreen";
 import { SectionForm } from "@/screens/Catalog/Tabs/Sections/SectionForm";
 import { ProductForm } from "@/screens/Catalog/Tabs/Products/ProductForm";
@@ -53,8 +53,6 @@ import { MyStaffScreen } from "@/screens/Profile/screens/MyStaffScreen";
 import { useShiftClock, useStaffAccessStore, useStaffGate } from "@coco/shared/hooks/useStaffAccess";
 import { OutOfShiftScreen } from "@/screens/Access/OutOfShiftScreen";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
-import { BusinessScheduleScreen } from "@/screens/Profile/screens/BusinessScheduleScreen";
-import { BusinessCoverageScreen } from "@/screens/Profile/screens/BusinessCoverageScreen";
 import { useAddressGate } from "@coco/shared/hooks/useAddresses";
 import { AddressGatePending, AddressRequiredScreen } from "@coco/shared/screens/AddressRequiredScreen";
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
@@ -293,7 +291,7 @@ export const MainNavigator = () => {
 			{/* 🌟 2. Reducción drástica de código repetido */}
 			<RootStack.Screen
 				name="BusinessSetup" layout={profile}
-				component={BusinessSetupScreen}
+				component={BusinessSetupSection}
 				options={section(getScreenOptions("Configurar Negocio"))}
 			/>
 
@@ -453,10 +451,10 @@ export const MainNavigator = () => {
 			/>
 			<RootStack.Screen
 				name="BusinessSchedule" layout={profile}
-				component={BusinessScheduleScreen}
+				component={BusinessScheduleSection}
 				options={section(getScreenOptions("Editar Perfil", "modal"))}
 			/>
-			<RootStack.Screen name="BusinessCoverage" layout={profile} component={BusinessCoverageScreen} options={section(getScreenOptions("Zonas que atiendes"))} />
+			<RootStack.Screen name="BusinessCoverage" layout={profile} component={BusinessCoverageSection} options={section(getScreenOptions("Zonas que atiendes"))} />
 			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={section(getScreenOptions("Tarjetas y cuenta bancaria"))} />
 			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={section(getScreenOptions("Direcciones"))} />
 			<RootStack.Screen name="AddressForm" layout={profile} component={AddressFormScreen} options={section(getScreenOptions("Dirección"))} />
