@@ -1,7 +1,8 @@
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { SelectField } from "@coco/shared/components/SelectField";
-import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { Dock, PAGE, PageColumn, Split } from "@coco/shared/components/WideLayout";
+import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
@@ -55,6 +56,8 @@ export const CheckoutScreen = () => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
+	// En pantalla ancha el resumen y el botón van en el panel de la derecha.
+	const wide = useIsWide();
 	const { showDialog } = useDialog();
 	const { createOrder, bookService, cancelOrder, reload } = useClientActions();
 	const cardPayment = useOrderCardPayment();
@@ -348,10 +351,68 @@ export const CheckoutScreen = () => {
 		}
 	};
 
+	const summary = (
+		<View ref={form.field("file")} collapsable={false}>
+			<Block title={wide ? undefined : "Resumen"} card={!wide} error={missingFile ? errorOf("file") : undefined}>
+				{cart.map((i) => (
+					<View key={i.lineId} style={styles.sumRow}>
+						<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
+							{i.quantity} × {i.productName}
+							{i.modifiers.length > 0 ? ` (${i.modifiers.map((m) => m.name).join(", ")})` : ""}
+						</Text>
+						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
+					</View>
+				))}
+				<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
+				<View style={styles.sumRow}>
+					<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
+					<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(subtotal)}</Text>
+				</View>
+				{fulfillment === "delivery" && (
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
+						{quoteFailed ? (
+							<Text accessibilityRole="button" onPress={() => setQuoteAttempt((n) => n + 1)} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
+								Reintentar
+							</Text>
+						) : (
+							<Text style={{ color: colors.textPrimaryLight }}>
+								{!quote ? "Calculando…" : quote.unavailable ? "No disponible" : quote.freeShipping ? "Gratis" : formatMoney(deliveryCost)}
+							</Text>
+						)}
+					</View>
+				)}
+				<View style={styles.sumRow}>
+					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>
+					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
+				</View>
+				{preorderDeposit > 0 && (
+					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+						Este encargo pide un anticipo de {formatMoney(preorderDeposit)} por transferencia (tienes{" "}
+						{business.depositHoldMinutes} min para pagarlo o se cancela). Al recibir pagas el resto.
+					</Text>
+				)}
+				{fulfillment === "service" && depositDue > 0 && (
+					<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
+						Esta cita requiere un apartado de {formatMoney(depositDue)} por transferencia. Tendrás{" "}
+						{business.depositHoldMinutes} min para pagarlo o el horario se libera.
+					</Text>
+				)}
+				{fulfillment === "service" && !asksDeposit && (
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
+						Este negocio no pide apartado. Si no puedes asistir, cancela con tiempo: las inasistencias sin aviso pueden provocar una advertencia o la suspensión de tu cuenta.
+					</Text>
+				)}
+			</Block>
+		</View>
+	);
+
 	return (
 		<View style={styles.flex}>
 		<SoftKeyboardAvoidingView style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+			<PageColumn max={PAGE.split}>
 			<ScreenHeader title="Confirmar pedido" onBack={() => navigation.goBack()} />
+			<Split>
 			<FormScrollView ref={form.scrollRef} contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg }} keyboardShouldPersistTaps="handled">
 				<Block>
 					<CartBusinessCard business={business} isService={isService} />
@@ -460,9 +521,13 @@ export const CheckoutScreen = () => {
 					</Block>
 				)}
 
+				<View style={wide && styles.pair}>
+				<View style={wide && styles.half}>
 				<Block title="Notas para el negocio">
 					<NoteButton title="Notas para el negocio" placeholder="Agregar nota para el negocio" value={notes} onChange={setNotes} maxLength={300} />
 				</Block>
+				</View>
+				<View style={wide && styles.half}>
 				{fulfillment === "delivery" && (
 					<Block title="Notas para el repartidor">
 						<NoteButton
@@ -475,6 +540,8 @@ export const CheckoutScreen = () => {
 						/>
 					</Block>
 				)}
+				</View>
+				</View>
 
 				<Block title="Forma de pago">
 					<PaymentMethod
@@ -492,64 +559,15 @@ export const CheckoutScreen = () => {
 					/>
 				</Block>
 
-				<View ref={form.field("file")} collapsable={false}>
-					<Block title="Resumen" card error={missingFile ? errorOf("file") : undefined}>
-						{cart.map((i) => (
-							<View key={i.lineId} style={styles.sumRow}>
-								<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
-									{i.quantity} × {i.productName}
-									{i.modifiers.length > 0 ? ` (${i.modifiers.map((m) => m.name).join(", ")})` : ""}
-								</Text>
-								<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
-							</View>
-						))}
-						<View style={[styles.sep, { backgroundColor: colors.borderLight }]} />
-						<View style={styles.sumRow}>
-							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
-							<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(subtotal)}</Text>
-						</View>
-						{fulfillment === "delivery" && (
-							<View style={styles.sumRow}>
-								<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
-								{quoteFailed ? (
-									<Text accessibilityRole="button" onPress={() => setQuoteAttempt((n) => n + 1)} style={{ color: colors.clientBg, fontWeight: FontWeight.bold }}>
-										Reintentar
-									</Text>
-								) : (
-									<Text style={{ color: colors.textPrimaryLight }}>
-										{!quote ? "Calculando…" : quote.unavailable ? "No disponible" : quote.freeShipping ? "Gratis" : formatMoney(deliveryCost)}
-									</Text>
-								)}
-							</View>
-						)}
-						<View style={styles.sumRow}>
-							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total{estimate ? " aproximado" : ""}</Text>
-							<Text style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
-						</View>
-						{preorderDeposit > 0 && (
-							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-								Este encargo pide un anticipo de {formatMoney(preorderDeposit)} por transferencia (tienes{" "}
-								{business.depositHoldMinutes} min para pagarlo o se cancela). Al recibir pagas el resto.
-							</Text>
-						)}
-						{fulfillment === "service" && depositDue > 0 && (
-							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>
-								Esta cita requiere un apartado de {formatMoney(depositDue)} por transferencia. Tendrás{" "}
-								{business.depositHoldMinutes} min para pagarlo o el horario se libera.
-							</Text>
-						)}
-						{fulfillment === "service" && !asksDeposit && (
-							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-								Este negocio no pide apartado. Si no puedes asistir, cancela con tiempo: las inasistencias sin aviso pueden provocar una advertencia o la suspensión de tu cuenta.
-							</Text>
-						)}
-					</Block>
-				</View>
+				{!wide && summary}
 			</FormScrollView>
 
-			<StickyFooter notice={form.notice} style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+			<Dock notice={form.notice} title="Resumen" style={[styles.footer, { borderColor: colors.borderLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+				{wide && summary}
 				<PrimaryButton title={fulfillment === "service" ? "Solicitar cita" : paymentMethod === "card" ? "Pagar y hacer pedido" : "Hacer pedido"} loading={submitting || discarding} onPress={submit} />
-			</StickyFooter>
+			</Dock>
+			</Split>
+			</PageColumn>
 
 			<PaySheet
 				visible={paying}
@@ -623,6 +641,8 @@ const styles = StyleSheet.create({
 	block: { gap: Spacing.sm },
 	card: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.md },
 	routeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	pair: { flexDirection: "row", gap: Spacing.md },
+	half: { flex: 1 },
 	routeBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
 	flex: { flex: 1 },
 	container: { flex: 1 },
