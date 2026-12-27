@@ -77,6 +77,50 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 	},
 };
 
+// Privacidad de la app de cliente (LEGAL_DOCS habla al negocio). Por revisar con un abogado.
+export const CLIENT_PRIVACY: LegalDoc = {
+	title: "Política de Privacidad",
+	updated: "26 de diciembre de 2026",
+	sections: [
+		{
+			heading: "1. Qué datos recopilamos",
+			body: "Tu nombre, correo, teléfono y foto de perfil; si entras con Google o Apple, el nombre y correo que nos dé esa cuenta. Tus direcciones de entrega y su punto en el mapa; tus pedidos, citas y mandados con sus notas; tus negocios favoritos, reseñas y reportes; y un identificador de tu dispositivo para enviarte notificaciones. Las fotos y archivos que subas, como comprobantes de pago, fotos de un mandado o flete y lo que un negocio te pida para un pedido, incluida una receta médica, que puede contener datos de salud. Si tocas «Reportar un problema», el mensaje lleva la versión de la app, tu sistema y el último error, y lo ves completo antes de enviarlo.",
+		},
+		{
+			heading: "2. Ubicación",
+			body: "La ubicación de tu teléfono solo se usa cuando la pides para llenar una dirección, con la app abierta. No te seguimos en segundo plano. Durante un pedido a domicilio puedes ver por dónde va el repartidor.",
+		},
+		{
+			heading: "3. Pagos con tarjeta",
+			body: "El número y el código de seguridad de tu tarjeta van directo a Mercado Pago; Coco no los guarda. Las tarjetas que guardes quedan en Mercado Pago, ligadas a tu correo, y en la app solo ves datos parciales como sus últimos cuatro dígitos.",
+		},
+		{
+			heading: "4. Para qué los usamos",
+			body: "Para crear y proteger tu cuenta, tomar y entregar tus pedidos, calcular el envío, cobrar, avisarte de lo que ocurre y dar soporte. No vendemos tus datos ni los usamos para publicidad.",
+		},
+		{
+			heading: "5. Con quién los compartimos",
+			body: "El negocio y el repartidor de un pedido ven tu nombre, teléfono y dirección de entrega de ese pedido. Usamos proveedores que procesan datos solo para dar el servicio: Supabase (base de datos, cuentas y archivos), Mapbox y OSRM (mapas, direcciones y rutas), Mercado Pago (tarjetas), Google y Apple (inicio de sesión y notificaciones), Expo (envío de notificaciones) y nuestro proveedor de correo. WhatsApp solo se abre cuando tú tocas un botón para escribir.",
+		},
+		{
+			heading: "6. Notificaciones",
+			body: "Puedes elegir qué avisos recibir en Perfil → Preferencias → Notificaciones, o desactivarlos desde los ajustes de tu teléfono.",
+		},
+		{
+			heading: "7. Tus derechos y eliminación de cuenta",
+			body: "Puedes consultar y corregir tus datos desde la app, y eliminar tu cuenta desde Perfil → Mi Perfil cuando no tengas pedidos en curso. Se borran tus direcciones, tus tarjetas guardadas y el identificador de tu dispositivo, y quitamos tu nombre, correo, teléfono y foto de tu perfil. Si ya hiciste pedidos, se conservan como registro de la venta, con el nombre, teléfono y dirección con los que se hicieron.",
+		},
+		{
+			heading: "8. Seguridad y conservación",
+			body: "Protegemos tus datos con acceso restringido por cuenta y conexiones cifradas. Los archivos que adjuntes a un pedido son privados y se borran 7 días después de que el pedido se entrega o se cancela. El recorrido del repartidor se borra a los 30 días y los avisos de tu bandeja a los 60. Lo demás se conserva mientras tu cuenta esté activa y el tiempo que exija la ley.",
+		},
+		{
+			heading: "9. Menores, cambios y contacto",
+			body: "Coco no está dirigida a menores de 18 años. Si cambiamos esta política te lo avisaremos en la app. Dudas sobre tus datos: support@mannlex21.dev.",
+		},
+	],
+};
+
 // Textos base para repartidores (por revisar con un abogado antes de publicar).
 export const DRIVER_LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
 	terms: {

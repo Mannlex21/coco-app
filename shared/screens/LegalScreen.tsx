@@ -9,12 +9,14 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { ScreenHeader } from "@coco/shared/components";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
-import { DRIVER_LEGAL_DOCS, LEGAL_DOCS, LegalDocKind } from "./legalTexts";
+import { CLIENT_PRIVACY, DRIVER_LEGAL_DOCS, LEGAL_DOCS, LegalDocKind } from "./legalTexts";
 
 export const LegalScreen = ({ route, navigation }: any) => {
 	const kind: LegalDocKind = route.params?.kind ?? "terms";
-	const role = useAppStore((state) => state.user?.role);
-	const doc = (role === "driver" ? DRIVER_LEGAL_DOCS : LEGAL_DOCS)[kind];
+	const userRole = useAppStore((state) => state.user?.role);
+	const role = route.params?.role ?? userRole;
+	const docs = role === "driver" ? DRIVER_LEGAL_DOCS : LEGAL_DOCS;
+	const doc = role === "client" && kind === "privacy" ? CLIENT_PRIVACY : docs[kind];
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 
