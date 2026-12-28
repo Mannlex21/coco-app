@@ -1007,3 +1007,26 @@ export const transferBusiness = (businessId: string, email: string) =>
 
 export const reviewLoadReport = (id: string, uphold: boolean) =>
 	call<void>("app_admin_review_load", { p_id: id, p_uphold: uphold });
+
+// ---------------------------------------------------------------- anuncios
+
+export interface AdToReview {
+	id: string;
+	businessId: string;
+	businessName: string;
+	title: string;
+	body: string;
+	cta: string;
+	imageUrl: string;
+	startsOn: string;
+	weeks: number;
+	offerUntil: string;
+	total: number;
+	zones: string[];
+}
+
+export const listAdBanners = () => call<AdToReview[]>("app_admin_ad_banners");
+
+/** «expired» = ya había empezado su semana: se le regresa el saldo. */
+export const reviewAdBanner = (id: string, approve: boolean, reason?: string) =>
+	call<"approved" | "rejected" | "expired">("app_admin_review_ad", { p_id: id, p_approve: approve, p_reason: reason ?? null });

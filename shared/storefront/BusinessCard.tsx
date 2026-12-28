@@ -21,6 +21,8 @@ interface Props {
 	shipping: ReturnType<typeof shippingBadge> | null;
 	view: BusinessCardView;
 	liked?: boolean;
+	/** Paga por salir primero: la tarjeta lo dice. */
+	sponsored?: boolean;
 	/** Sin ella el corazón es solo de muestra (vista previa del negocio). */
 	onToggleLike?: () => void;
 	onPress?: () => void;
@@ -30,7 +32,7 @@ interface Props {
  * Tarjeta de un negocio. Todas las de una misma vista miden lo mismo: cada dato ocupa siempre una línea
  * (se corta con «…») y lo que falta tiene un texto de relleno.
  */
-export const BusinessCard = ({ business, categoryName, shipping, view, liked = false, onToggleLike, onPress }: Props) => {
+export const BusinessCard = ({ business, categoryName, shipping, view, liked = false, sponsored = false, onToggleLike, onPress }: Props) => {
 	const { colors } = useTheme();
 
 	const status = (
@@ -94,7 +96,14 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 				</Text>
 				{rating}
 			</View>
-			{delivery}
+			{sponsored ? (
+				<View style={styles.footer}>
+					{delivery}
+					<Text style={[styles.sponsored, { color: colors.textSecondaryLight, borderColor: colors.borderStrong }]}>Patrocinado</Text>
+				</View>
+			) : (
+				delivery
+			)}
 		</View>
 	);
 
@@ -132,6 +141,10 @@ const styles = StyleSheet.create({
 	listBody: { flex: 1 },
 	coverBody: { padding: Spacing.md },
 	inline: { flexDirection: "row", alignItems: "center", gap: 5 },
+	footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.sm },
+	shrink: { flexShrink: 1 },
+	// Sin alto propio: la tarjeta mide lo mismo que las demás.
+	sponsored: { fontSize: FontSize.xs, borderWidth: 1, borderRadius: BorderRadius.sm, paddingHorizontal: 6 },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold, paddingRight: 2 },
 	meta: { flexShrink: 1, fontSize: FontSize.sm },
 	small: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },

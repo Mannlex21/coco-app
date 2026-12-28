@@ -1249,5 +1249,14 @@ Ideas y su estado.
 
 - **Comanda y pedidos en mesa:** módulo con suscripción para negocios de comida (cocina, mesas y pedido por QR). Información completa en [`diseno/comanda/PROPUESTA.md`](../../diseno/comanda/PROPUESTA.md).
 - **Tarjeta de sellos:** premio por compras repetidas en un negocio. Implementada en `dev` (migración 21900, sin publicar). Información completa en [`diseno/sellos/PROPUESTA.md`](../../diseno/sellos/PROPUESTA.md).
-- **Anuncios en el Inicio:** banner pagado por un negocio. Información completa en [`diseno/anuncios/PROPUESTA.md`](../../diseno/anuncios/PROPUESTA.md).
-- **Negocios patrocinados:** salir primero pagando por clic. Información completa en [`diseno/promocionados/PROPUESTA.md`](../../diseno/promocionados/PROPUESTA.md).
+- **Anuncios en el Inicio y negocios patrocinados:** banner semanal y salir primero pagando por clic, con un saldo prepagado. Implementados en la rama `anuncios` (migración 22000, apagados, sin publicar). Información completa en [`diseno/anuncios/PROPUESTA.md`](../../diseno/anuncios/PROPUESTA.md) y [`diseno/promocionados/PROPUESTA.md`](../../diseno/promocionados/PROPUESTA.md).
+
+### Para encender los anuncios
+
+1. Aplicar la migración 22000 y desplegar la función `revenuecat-webhook` con `--no-verify-jwt`.
+2. En App Store Connect y Play Console, crear los consumibles `saldo_100`, `saldo_200` y `saldo_500`. El nombre lleva el monto: es lo que se abona.
+3. En RevenueCat, dar de alta las dos apps y esos productos, y crear el webhook hacia la función con un encabezado `Authorization` propio. Configurar también los avisos de reembolso de cada tienda.
+4. Secretos de la función: `REVENUECAT_WEBHOOK_AUTH` (el mismo valor del encabezado). Solo en pruebas, `REVENUECAT_ALLOW_SANDBOX=true`: las compras de prueba no cuestan y abonarían saldo real.
+5. En app-business (`.env` y EAS): `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` y `EXPO_PUBLIC_REVENUECAT_IOS_KEY`; compilar de nuevo (módulo nativo).
+6. Declarar las compras y el registro de vistas y clics en el aviso de privacidad y en las tiendas.
+7. Admin → Ajustes → Anuncios: revisar precios y cupo, y encender «Anuncios encendidos».

@@ -43,6 +43,10 @@ import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { ToneScreen } from "@coco/shared/screens/ToneScreen";
 import { DepositSettingsScreen } from "@/screens/Profile/screens/DepositSettingsScreen";
 import { BusinessStampCardScreen } from "@/screens/Profile/screens/BusinessStampCardScreen";
+import { AdsScreen } from "@/screens/Ads/AdsScreen";
+import { AdBannerFormScreen } from "@/screens/Ads/AdBannerFormScreen";
+import { AdCampaignScreen } from "@/screens/Ads/AdCampaignScreen";
+import { AdSaldoScreen } from "@/screens/Ads/AdSaldoScreen";
 import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
@@ -103,6 +107,10 @@ export const WEB_ROUTES: WebRoutes = {
 		PaymentSettings: "negocio/saldo",
 		DepositSettings: "negocio/anticipos",
 		StampCard: "negocio/sellos",
+		Ads: "negocio/anuncios",
+		AdNew: "negocio/anuncios/nuevo",
+		AdCampaign: "negocio/anuncios/destacar",
+		AdSaldo: "negocio/anuncios/saldo",
 		Reviews: "negocio/calificaciones",
 		Tone: "cuenta/tono",
 		ProductForm: "catalogo/producto",
@@ -174,7 +182,7 @@ const TabNavigator = () => {
 			driver_left: "Drivers",
 			...(isStaffMode
 				? { staff_invitation: "MyStaff", staff_removed: "MyStaff", staff_status: "MyStaff" }
-				: { staff_joined: "Staff", staff_left: "Staff" }),
+				: { staff_joined: "Staff", staff_left: "Staff", ad_review: "Ads" }),
 			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
 		}), "business");
@@ -420,6 +428,10 @@ export const MainNavigator = () => {
 				component={BusinessStampCardScreen}
 				options={section(getScreenOptions("Tarjeta de sellos"))}
 			/>
+			<RootStack.Screen name="Ads" layout={profile} component={AdsScreen} options={section(getScreenOptions("Anuncios"))} />
+			<RootStack.Screen name="AdNew" layout={profile} component={AdBannerFormScreen} options={section(getScreenOptions("Nuevo anuncio"))} />
+			<RootStack.Screen name="AdCampaign" layout={profile} component={AdCampaignScreen} options={section(getScreenOptions("Destacar mi negocio"))} />
+			<RootStack.Screen name="AdSaldo" layout={profile} component={AdSaldoScreen} options={section(getScreenOptions("Saldo para anuncios"))} />
 			<RootStack.Screen
 				name="DriverSettings" layout={profile}
 				component={DriverSettingsScreen}

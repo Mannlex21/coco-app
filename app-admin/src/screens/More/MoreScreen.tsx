@@ -64,6 +64,7 @@ export const MoreScreen = () => {
 					<Row title="Ganancias de repartidores" subtitle="Cuánto lleva cada uno en el mes" leading={icon("bicycle-outline")} onPress={() => navigation.navigate("DriverEarnings")} />
 					<Row title="Pagos con tarjeta" subtitle="Cobros, comisión de Mercado Pago y reparto" leading={icon("card-outline")} onPress={() => navigation.navigate("CardPayments")} />
 					<Row title="Cobranza" subtitle="Comprobantes de pago y cuenta donde te depositan" leading={icon("cash-outline")} onPress={() => navigation.navigate("Billing")} />
+					<Row title="Anuncios por revisar" subtitle="Banners que los negocios quieren poner en el Inicio" leading={icon("megaphone-outline")} onPress={() => navigation.navigate("AdReview")} />
 					<Row last title="Enviar avisos" subtitle="Notificaciones push a todos, por rol o a un usuario" leading={icon("notifications-outline")} onPress={() => navigation.navigate("Push")} />
 				</Card>
 

@@ -1515,3 +1515,16 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Negocio con encargos: aparece la pestaña Agenda y los encargos salen por fecha (también siguen en Pedidos); al quitar el producto, la pestaña se queda mientras haya un encargo sin cerrar.
 - [ ] Carrito con un encargo y algo inmediato: avisa que todo llega en la fecha del encargo (carrito y confirmación).
 - [ ] Producto en teléfono, tablet y web: «Reportar» junto a «Compartir», arriba a la derecha.
+
+## Pruebas pendientes en dispositivo: anuncios (rama `anuncios`, 28-Dic-2026)
+
+Antes: migración 22000 y «Anuncios encendidos» en Admin → Ajustes → Anuncios.
+
+- [ ] Negocio (dueño): Perfil → Anuncios. No aparece con los anuncios apagados ni para un empleado.
+- [ ] Crear banner: recortar la imagen (en iPhone el recorte no fija la proporción), vista previa, fecha de la oferta, semanas; sin saldo no deja enviar.
+- [ ] Admin: llega el aviso y abre «Anuncios por revisar»; aprobar pide las 4 casillas; rechazar regresa el saldo y el negocio lee el motivo.
+- [ ] Cliente: el banner sale en Inicio desde su semana (teléfono uno, tablet y web dos); desaparece al buscar o filtrar; tocarlo abre el negocio y cuenta el toque.
+- [ ] Patrocinado: sale primero en Inicio, categoría y búsqueda con «Patrocinado», sin repetirse; un clic cobra una vez al día por cliente; al llegar al tope o sin saldo deja de salir.
+- [ ] Compra de saldo en Android y iPhone con cuenta de prueba: cancelar, comprar, abono único, reembolso desde la tienda. Revisar que la compra no se corte si Android pide verificar en otra app.
+- [ ] Web del negocio: el saldo se consulta, no se compra.
+
