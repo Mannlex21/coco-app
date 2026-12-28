@@ -42,6 +42,7 @@ import { ChangePasswordScreen } from "@coco/shared/screens/ChangePasswordScreen"
 import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { ToneScreen } from "@coco/shared/screens/ToneScreen";
 import { DepositSettingsScreen } from "@/screens/Profile/screens/DepositSettingsScreen";
+import { BusinessStampCardScreen } from "@/screens/Profile/screens/BusinessStampCardScreen";
 import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
@@ -101,6 +102,7 @@ export const WEB_ROUTES: WebRoutes = {
 		BusinessCoverage: "negocio/zonas",
 		PaymentSettings: "negocio/saldo",
 		DepositSettings: "negocio/anticipos",
+		StampCard: "negocio/sellos",
 		Reviews: "negocio/calificaciones",
 		Tone: "cuenta/tono",
 		ProductForm: "catalogo/producto",
@@ -412,6 +414,11 @@ export const MainNavigator = () => {
 				name="DepositSettings" layout={profile}
 				component={DepositSettingsScreen}
 				options={section(getScreenOptions("Apartado y anticipos"))}
+			/>
+			<RootStack.Screen
+				name="StampCard" layout={profile}
+				component={BusinessStampCardScreen}
+				options={section(getScreenOptions("Tarjeta de sellos"))}
 			/>
 			<RootStack.Screen
 				name="DriverSettings" layout={profile}

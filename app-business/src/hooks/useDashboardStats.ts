@@ -12,7 +12,7 @@ import { zonedDayStart, zonedMonthStart, zonedWeekday } from "@coco/shared/utils
 
 const TOP_PRODUCTS = 3;
 
-type SaleOrder = Pick<Order, "id" | "status" | "fulfillment" | "createdAt" | "deliveredAt" | "subtotal" | "deliveryCost" | "driverType"> & {
+type SaleOrder = Pick<Order, "id" | "status" | "fulfillment" | "createdAt" | "deliveredAt" | "subtotal" | "stampDiscount" | "deliveryCost" | "driverType"> & {
 	items: Pick<Order["items"][number], "productId" | "productName" | "quantity">[];
 };
 
@@ -32,7 +32,7 @@ export const useDashboardHistory = (refreshKey: number) => {
 		fetchAllRows((from, to) =>
 			supabase
 				.from("orders")
-				.select("id, status, fulfillment, created_at, delivered_at, subtotal, delivery_cost, driver_type, order_items(product_id, product_name, quantity)")
+				.select("id, status, fulfillment, created_at, delivered_at, subtotal, stamp_discount, delivery_cost, driver_type, order_items(product_id, product_name, quantity)")
 				.eq("business_id", businessId)
 				.or(PAID_OR_CASH)
 				.in("status", ["delivered", "cancelled"])
@@ -53,6 +53,7 @@ export const useDashboardHistory = (refreshKey: number) => {
 					createdAt: new Date(o.created_at!),
 					deliveredAt: o.delivered_at ? new Date(o.delivered_at) : undefined,
 					subtotal: Number(o.subtotal),
+					stampDiscount: Number(o.stamp_discount),
 					deliveryCost: Number(o.delivery_cost),
 					driverType: (o.driver_type as Order["driverType"]) ?? undefined,
 					items: o.order_items.map((i) => ({ productId: i.product_id!, productName: i.product_name ?? "Producto", quantity: i.quantity })),
@@ -65,10 +66,10 @@ export const useDashboardHistory = (refreshKey: number) => {
 	}, [supabase, businessId, timezone, refreshKey]);
 };
 
-// Venta del negocio: el subtotal, más el envío cuando lo entregó un repartidor
+// Venta del negocio: el subtotal menos el premio de sellos (lo paga el negocio), más el envío cuando lo entregó un repartidor
 // propio. Si lo tomó un independiente, el envío es del repartidor.
 const saleOf = (o: SaleOrder) =>
-	o.subtotal + (o.driverType === "business" ? o.deliveryCost : 0);
+	o.subtotal - o.stampDiscount + (o.driverType === "business" ? o.deliveryCost : 0);
 
 const isActive = ORDER_TABS.find((t) => t.id === "active")!.matches;
 

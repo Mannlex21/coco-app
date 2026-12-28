@@ -104,6 +104,7 @@ const offerToDriverOrder = (row: OfferRow): DriverOrder => ({
 	shippingCredit: 0,
 	platformFee: 0,
 	total: row.total,
+	stampDiscount: 0, // la oferta solo necesita lo que se cobra (total)
 	paymentStatus: "pending",
 	createdAt: new Date(row.created_at),
 	updatedAt: new Date(row.updated_at),

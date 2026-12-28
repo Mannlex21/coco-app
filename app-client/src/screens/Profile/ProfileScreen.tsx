@@ -46,7 +46,7 @@ const ProfileMenu = () => {
 					]}
 					showsVerticalScrollIndicator={false}
 				>
-					<PreferencesCard addressesRoute="Addresses" cardsRoute="Cards" />
+					<PreferencesCard addressesRoute="Addresses" cardsRoute="Cards" stampsRoute="StampCards" />
 					<AboutCard />
 					<LogoutCard />
 

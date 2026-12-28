@@ -63,6 +63,7 @@ export const SETTING_GROUPS: { prefix: string; title: string }[] = [
 	{ prefix: "wait_", title: "Tiempo de espera" },
 	{ prefix: "coco_", title: "Envío gratis patrocinado por Coco" },
 	{ prefix: "zone_", title: "Zonas de cobertura" },
+	{ prefix: "stamp_", title: "Tarjeta de sellos" },
 	{ prefix: "driver_", title: "Repartidores" },
 	{ prefix: "offer_", title: "Ofertas" },
 	{ prefix: "order_", title: "Pedidos" },

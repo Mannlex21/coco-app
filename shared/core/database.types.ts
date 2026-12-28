@@ -2425,11 +2425,13 @@ export type Database = {
           shipping_credit: number
           shipping_sponsor: string | null
           started_at: string | null
+          stamp_discount: number
           status: string
           subtotal: number
           total: number
           total_is_estimate: boolean
           updated_at: string | null
+          use_reward: boolean
           vehicle_id: string | null
         }
         ComputedFields: never
@@ -2514,7 +2516,9 @@ export type Database = {
           shipping_credit?: number
           shipping_sponsor?: string | null
           started_at?: string | null
+          stamp_discount?: number
           status?: string
+          use_reward?: boolean
           subtotal: number
           total: number
           total_is_estimate?: boolean
@@ -2602,7 +2606,9 @@ export type Database = {
           shipping_credit?: number
           shipping_sponsor?: string | null
           started_at?: string | null
+          stamp_discount?: number
           status?: string
+          use_reward?: boolean
           subtotal?: number
           total?: number
           total_is_estimate?: boolean
@@ -3280,6 +3286,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      stamp_cards: {
+        Row: {
+          active: boolean
+          business_id: string
+          expiry_months: number
+          min_purchase: number
+          reward_amount: number
+          reward_product_id: string | null
+          reward_type: string
+          stamps: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          business_id: string
+          expiry_months?: number
+          min_purchase?: number
+          reward_amount?: number
+          reward_product_id?: string | null
+          reward_type?: string
+          stamps?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          business_id?: string
+          expiry_months?: number
+          min_purchase?: number
+          reward_amount?: number
+          reward_product_id?: string | null
+          reward_type?: string
+          stamps?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       user_addresses: {
         Row: {
@@ -4256,6 +4298,7 @@ export type Database = {
           p_place: string
           p_request_id?: string
           p_scheduled_for: string
+          p_use_reward?: boolean
         }
         Returns: string
       }
@@ -4876,6 +4919,7 @@ export type Database = {
       }
       municipality_key: { Args: { p_parts: Json }; Returns: string }
       my_order_pin: { Args: { p_order_id: string }; Returns: string }
+      my_stamp_cards: { Args: { p_business?: string }; Returns: Json }
       my_profile: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Tables"]["users"]["Row"][]
@@ -5027,6 +5071,7 @@ export type Database = {
         Args: { p_token: string; p_tone: string }
         Returns: undefined
       }
+      stamp_stats: { Args: { p_business: string }; Returns: Json }
       submit_payment_receipt: {
         Args: { p_amount: number; p_business?: string; p_image_path: string }
         Returns: string

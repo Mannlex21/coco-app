@@ -24,6 +24,7 @@ const make = (over: Partial<DriverOrder>): DriverOrder => ({
 	offeredCount: 0,
 	deliveryAddress: "",
 	subtotal: 100,
+	stampDiscount: 0,
 	deliveryCost: 20,
 	driverFee: 20,
 	driverFeeExtra: 0,

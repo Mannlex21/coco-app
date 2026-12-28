@@ -692,6 +692,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					<PaymentSummaryCard
 						rows={[
 							{ label: "Subtotal", value: formatMoney(order.subtotal) },
+							order.stampDiscount > 0 && { label: "Premio de sellos", value: `-${formatMoney(order.stampDiscount)}`, tone: "success" },
 							{ label: order.freeShipping ? "Envío (gratis para el cliente)" : "Envío", value: order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost) },
 							driverShare(order) > 0 && { label: order.paymentMethod === "card" ? "Tarifa del repartidor (Coco te la abona)" : "Tarifa del repartidor (te la quedas)", value: formatMoney(driverShare(order)) },
 							driverShare(order) > 0 && order.paymentMethod === "cash" && { label: prepaid ? "Pagaste al negocio" : "Entregas al negocio", value: formatMoney(cashToBusiness(order)) },

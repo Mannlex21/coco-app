@@ -1,4 +1,6 @@
 import { mixedPreorderNote } from "@/utils/cartItem";
+import { ToggleField } from "@coco/shared/components/ToggleField";
+import { useStampCards } from "@coco/shared/hooks/supabase/useStampCards";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { SelectField } from "@coco/shared/components/SelectField";
@@ -71,6 +73,9 @@ export const CheckoutScreen = () => {
 	const user = useAppStore((s) => s.user);
 	const currentAddress = useAddressStore(selectCurrentAddress);
 	const { business, loading } = useBusinessById(businessId);
+	const { cards: stampCards } = useStampCards(businessId ?? null);
+	const reward = stampCards?.[0]?.reward;
+	const [wantsReward, setWantsReward] = useState(false);
 
 	const options = useMemo<Fulfillment[]>(() => {
 		if (!business) return [];
@@ -158,11 +163,19 @@ export const CheckoutScreen = () => {
 	const servicePlace = place && business.servicePlaces.includes(place) ? place : business.servicePlaces[0];
 	const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 	const deliveryCost = fulfillment === "delivery" && quote && !quote.unavailable ? quote.deliveryCost : 0;
-	const total = subtotal + deliveryCost;
+	// Premio de sellos: la base calcula el monto final; aquí solo se anticipa.
+	// El de producto descuenta una pieza (sin extras) y pide que vaya en el pedido.
+	const rewardLines = reward?.productId ? cart.filter((i) => i.productId === reward.productId) : null;
+	const rewardMissing = rewardLines?.length === 0;
+	const useReward = wantsReward && !!reward && !rewardMissing;
+	// shortcut: con envío gratis la base puede recortar el premio para cubrir al repartidor y aquí se ve completo.
+	const rewardValue = !reward || rewardMissing ? 0 : rewardLines ? Math.min(...rewardLines.map((i) => cartItemUnitPrice(i) - i.modifiers.reduce((sum, m) => sum + m.price, 0))) : reward.amount;
+	const discount = useReward ? Math.min(rewardValue, subtotal) : 0;
+	const total = subtotal - discount + deliveryCost;
 	// El apartado nunca supera el subtotal (lo mismo que aplica la base al crear la cita).
 	// El admin puede apagar la transferencia: sin ella no se pide nada por adelantado.
 	const asksDeposit = business.depositRequired && pay?.pay_service_transfer !== 0;
-	const depositDue = asksDeposit ? Math.min(business.depositAmount, subtotal) : 0;
+	const depositDue = asksDeposit ? Math.min(business.depositAmount, subtotal - discount) : 0;
 	const needsAddress = fulfillment === "delivery" || (fulfillment === "service" && servicePlace === "at_client");
 	const duration = cart.reduce((sum, i) => sum + (i.durationMinutes ?? business.serviceSlotMinutes) * i.quantity, 0);
 	const estimate = cart.some((i) => i.isEstimate);
@@ -175,7 +188,7 @@ export const CheckoutScreen = () => {
 			? "card"
 			: "cash";
 	const preorderDeposit =
-		scheduled && paymentMethod === "cash" && pay?.pay_order_transfer !== 0 ? Math.round(subtotal * business.preorderDepositPercent) / 100 : 0;
+		scheduled && paymentMethod === "cash" && pay?.pay_order_transfer !== 0 ? Math.round((subtotal - discount) * business.preorderDepositPercent) / 100 : 0;
 	// Renglón al que le falta su archivo obligatorio (p. ej. se agregó antes de que el negocio lo pidiera).
 	const missingFile = isService ? undefined : cart.find((i) => (i.attachmentRequired ?? !!i.attachmentKind) && !i.attachments?.length);
 	const hasPhone = (user?.phone ?? "").replace(/\D/g, "").length >= 10;
@@ -188,6 +201,7 @@ export const CheckoutScreen = () => {
 		if (business.status !== "active") return "Este negocio no está disponible.";
 		if (fulfillment !== "service" && !scheduled && !business.isOpen) return "El negocio está cerrado por ahora.";
 		if (!isService && subtotal < business.minOrder) return `El pedido mínimo es ${formatMoney(business.minOrder)}.`;
+		if (paymentMethod === "card" && discount > 0 && total <= 0) return "Con tu premio no queda nada por cobrar: elige pago en efectivo.";
 		if (quoted && quoteFailed) return "No se pudo calcular el envío. Revisa tu conexión y toca «Reintentar».";
 		if (quoted && !quote) return "Calculando el costo de envío…";
 		return null;
@@ -220,8 +234,8 @@ export const CheckoutScreen = () => {
 			}
 		}
 		return fulfillment === "service"
-			? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, location: currentAddress?.location, notes, requestId: requestId.current })
-			: createOrder({ business, cart, fulfillment: fulfillment!, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths, paymentMethod });
+			? bookService({ business, cart, at: at!, place: servicePlace, address: addressValue, location: currentAddress?.location, notes, requestId: requestId.current, useReward })
+			: createOrder({ business, cart, fulfillment: fulfillment!, address: addressValue, addressId: currentAddress?.id ?? null, location: currentAddress?.location ?? null, notes, driverNotes, requestId: requestId.current, scheduledFor: scheduled ? when : null, attachmentPaths, paymentMethod, useReward });
 	};
 
 	const openOrder = async (orderId: string) => {
@@ -396,6 +410,12 @@ export const CheckoutScreen = () => {
 					<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
 					<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(subtotal)}</Text>
 				</View>
+				{discount > 0 && (
+					<View style={styles.sumRow}>
+						<Text style={{ color: colors.success }}>Premio de sellos</Text>
+						<Text style={{ color: colors.success, fontWeight: FontWeight.bold }}>−{formatMoney(discount)}</Text>
+					</View>
+				)}
 				{fulfillment === "delivery" && (
 					<View style={styles.sumRow}>
 						<Text style={{ color: colors.textSecondaryLight }}>Envío</Text>
@@ -573,6 +593,19 @@ export const CheckoutScreen = () => {
 				)}
 				</View>
 				</View>
+
+				{reward && (
+					<Block card>
+						<ToggleField
+							label={`Usar mi premio: ${reward.label}`}
+							value={useReward}
+							onValueChange={setWantsReward}
+							disabled={rewardMissing || submitting}
+							activeDescription="Juntaste tus sellos en este negocio."
+							inactiveDescription={rewardMissing ? "Agrega ese producto a tu pedido para usarlo." : "Puedes guardarlo para otro pedido."}
+						/>
+					</Block>
+				)}
 
 				<Block title="Forma de pago">
 					<PaymentMethod

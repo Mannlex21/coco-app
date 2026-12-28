@@ -44,6 +44,7 @@ import { TrackingScreen } from "@/screens/Orders/TrackingScreen";
 import { ProfileScreen, ProfileShell } from "@/screens/Profile/ProfileScreen";
 import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { AddressesScreen } from "@coco/shared/screens/AddressesScreen";
+import { StampCardsScreen } from "@/screens/Profile/StampCardsScreen";
 import { AddressFormScreen } from "@coco/shared/screens/AddressFormScreen";
 
 // Web: la dirección de cada pantalla (ver shared/navigation/webLinking). Una pantalla nueva se agrega aquí.
@@ -71,6 +72,7 @@ export const WEB_ROUTES: WebRoutes = {
 		ChangePassword: "cuenta/contrasena",
 		Cards: "cuenta/tarjetas",
 		Addresses: "cuenta/direcciones",
+		StampCards: "cuenta/sellos",
 		AddressForm: "cuenta/direccion",
 	},
 	optional: { ProductDetail: ["business"] },
@@ -169,6 +171,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="Tracking" component={TrackingScreen} options={getScreenOptions("Seguir mi pedido")} />
 			<RootStack.Screen name="UserSetup" layout={profile} component={UserSetupScreen} options={section(getScreenOptions("Editar Perfil", "modal"))} />
 			<RootStack.Screen name="Cards" layout={profile} component={CardsScreen} options={section(getScreenOptions("Mis tarjetas"))} />
+			<RootStack.Screen name="StampCards" layout={profile} component={StampCardsScreen} options={section(getScreenOptions("Mis sellos"))} />
 			<RootStack.Screen name="Addresses" layout={profile} component={AddressesScreen} options={section(getScreenOptions("Direcciones"))} />
 			<RootStack.Screen name="AddressForm" layout={address} component={AddressFormScreen} options={section(getScreenOptions("Dirección"))} />
 			<RootStack.Screen name="Legal" layout={profile} component={LegalScreen} options={section(getScreenOptions("Legal"))} />

@@ -1245,9 +1245,9 @@ Recomendado: limitar la disponibilidad a México (Pricing and Availability).
 
 ## Propuestas
 
-Ideas en estudio, sin código ni decisión de construirlas.
+Ideas y su estado.
 
 - **Comanda y pedidos en mesa:** módulo con suscripción para negocios de comida (cocina, mesas y pedido por QR). Información completa en [`diseno/comanda/PROPUESTA.md`](../../diseno/comanda/PROPUESTA.md).
-- **Tarjeta de sellos:** premio por compras repetidas en un negocio. Información completa en [`diseno/sellos/PROPUESTA.md`](../../diseno/sellos/PROPUESTA.md).
+- **Tarjeta de sellos:** premio por compras repetidas en un negocio. Implementada en `dev` (migración 21900, sin publicar). Información completa en [`diseno/sellos/PROPUESTA.md`](../../diseno/sellos/PROPUESTA.md).
 - **Anuncios en el Inicio:** banner pagado por un negocio. Información completa en [`diseno/anuncios/PROPUESTA.md`](../../diseno/anuncios/PROPUESTA.md).
 - **Negocios patrocinados:** salir primero pagando por clic. Información completa en [`diseno/promocionados/PROPUESTA.md`](../../diseno/promocionados/PROPUESTA.md).
