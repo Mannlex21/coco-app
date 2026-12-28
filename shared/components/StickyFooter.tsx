@@ -1,11 +1,12 @@
-// Barra fija de un formulario con su aviso flotante (§7.5): el aviso sale desde detrás de la barra,
+// Barra fija de un formulario con su aviso flotante (§7.5): el aviso sale desde detrás de la barra (dentro de una hoja,
+// desde detrás de la hoja),
 // ocupa una línea, se quita solo y al tocarlo se lee completo en una hoja que crece con su contenido.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, Keyboard, ScrollView, StyleProp, StyleSheet, TouchableOpacity, useWindowDimensions, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NoticeBar, NOTICE_HEIGHT } from "@coco/shared/components/NoticeBar";
-import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { AboveSheet, AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -103,20 +104,32 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 	const items = (shown?.detail ?? shown?.text ?? "").split("\n").map((line) => line.replace(/^•\s*/, "").trim()).filter(Boolean);
 	const list = items.length > 1;
 
-	return (
-		// El margen negativo lo deja flotando sobre el contenido sin mover nada (y en Android sigue recibiendo el toque).
-		<View style={[styles.full, shown && lifted && styles.lifted]} pointerEvents="box-none">
-			{shown && (
+	// Dentro de una hoja inferior el aviso no va sobre la barra (taparía la lista): sale por encima de la hoja.
+	const aboveSheet = useContext(AboveSheet);
+	const bubble = useMemo(
+		() =>
+			shown && (
 				<Animated.View
 					pointerEvents={message ? "box-none" : "none"}
 					style={[
 						styles.slot,
-						{ paddingHorizontal: inset, opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [HEIGHT, 0] }) }] },
+						{ paddingHorizontal: aboveSheet ? Spacing.lg : inset, opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [HEIGHT, 0] }) }] },
 					]}
 				>
 					<NoticeBar icon={ICONS[shown.kind]} accent={accent} text={shown.text} onPress={read} />
 				</Animated.View>
-			)}
+			),
+		// `read` se vuelve a crear en cada render, pero hace siempre lo mismo.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[shown, message, accent, inset, progress, aboveSheet],
+	);
+	useLayoutEffect(() => aboveSheet?.(bubble), [aboveSheet, bubble]);
+	useLayoutEffect(() => () => aboveSheet?.(null), [aboveSheet]);
+
+	return (
+		// El margen negativo lo deja flotando sobre el contenido sin mover nada (y en Android sigue recibiendo el toque).
+		<View style={[styles.full, shown && lifted && !aboveSheet && styles.lifted]} pointerEvents="box-none">
+			{!aboveSheet && bubble}
 			<View
 				style={[
 					{ backgroundColor: colors.backgroundLight },
@@ -182,12 +195,22 @@ export const NoticeHost = ({ children }: { children: React.ReactNode }) => {
 /** Muestra `notice` en el borde inferior (no dibuja nada en su sitio). */
 export const BottomNotice = ({ notice }: { notice: Notice }) => {
 	const setHost = useContext(HostContext);
+	// Dentro de una hoja el borde de la pantalla queda tapado por ella: sale por encima de la hoja.
+	const inSheet = !!useContext(AboveSheet);
 	useEffect(() => {
 		if (notice.message) Keyboard.dismiss(); // con el teclado abierto quedaría tapado
-		setHost(notice.message ? notice : null);
-	}, [notice, setHost]);
+		if (!inSheet) setHost(notice.message ? notice : null);
+	}, [notice, setHost, inSheet]);
 	useEffect(() => () => setHost(null), [setHost]);
-	return null;
+	if (!inSheet) return null;
+	return (
+		// Fuera del flujo: no agrega separación dentro de la hoja.
+		<View style={styles.bottom}>
+			<StickyFooter notice={notice} lifted={false} style={styles.clear}>
+				{null}
+			</StickyFooter>
+		</View>
+	);
 };
 
 const styles = StyleSheet.create({
