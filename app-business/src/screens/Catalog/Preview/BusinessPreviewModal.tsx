@@ -14,7 +14,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useCatalogs } from "@coco/shared/hooks/supabase/useCatalogs";
 import { shippingBadge, useDeliveryFeeHints, usePlatformSettings } from "@coco/shared/hooks/supabase/usePlatformSettings";
-import { BUSINESS_CARD_VIEWS, BusinessCard, type BusinessCardView } from "@coco/shared/storefront/BusinessCard";
+import { BusinessCard } from "@coco/shared/storefront/BusinessCard";
 import { ProductGroup } from "@coco/shared/storefront/ProductGroup";
 import { ProductRow } from "@coco/shared/storefront/ProductRow";
 import { productBlockReason } from "@coco/shared/storefront/productAvailability";
@@ -108,11 +108,10 @@ export const BusinessPreviewModal = ({ visible, business, onClose }: Props) => {
 // La vista previa muestra el negocio como si estuviera abierto aunque ahora esté cerrado: se ve el menú completo.
 const useAsOpen = (business: Business) => useMemo(() => ({ ...business, isOpen: true }), [business]);
 
-/** La tarjeta del Inicio del cliente, en las dos formas en que puede verla. */
+/** La tarjeta del Inicio del cliente, como la ve. */
 const HomePreview = ({ business: real, onClose }: { business: Business; onClose: () => void }) => {
 	const { colors } = useTheme();
 	const business = useAsOpen(real);
-	const [cardView, setCardView] = useState<BusinessCardView>("list");
 	const { categoryLabel } = useCatalogs();
 	const deliverySettings = usePlatformSettings("delivery_");
 	const feeHints = useDeliveryFeeHints([real.id]);
@@ -128,9 +127,7 @@ const HomePreview = ({ business: real, onClose }: { business: Business; onClose:
 			</View>
 			{!!note && <Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{note}</Text>}
 			<ScrollView style={styles.sheetBody} contentContainerStyle={styles.homeCard}>
-				<SegmentedChoice value={cardView} options={BUSINESS_CARD_VIEWS} onChange={setCardView} />
 				<BusinessCard
-					view={cardView}
 					business={business}
 					categoryName={categoryLabel(business.category)}
 					shipping={business.fulfillmentModes.includes("delivery") ? shippingBadge(business, feeHints[business.id], deliverySettings) : null}

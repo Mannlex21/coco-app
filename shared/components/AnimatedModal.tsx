@@ -4,13 +4,14 @@ import {
 	Easing,
 	Keyboard,
 	Modal,
+	PanResponder,
 	Pressable,
 	StyleSheet,
 	View,
 	useWindowDimensions,
 } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaProvider, type EdgeInsets } from "react-native-safe-area-context";
-import { SheetEdge, Spacing } from "../config/theme";
+import { BorderRadius, SheetEdge, Spacing } from "../config/theme";
 import { closingElsewhere, finishDismissing, forget, notify, startDismissing, track, waitForClosing, type Presence } from "./modalGate";
 import { useTheme } from "../hooks/useTheme";
 
@@ -21,6 +22,8 @@ interface AnimatedModalProps {
 	variant?: "center" | "sheet";
 	/** Si es false, tocar el fondo no cierra. */
 	dismissOnBackdrop?: boolean;
+	/** Solo en `sheet`: encabezado con pestaña; la hoja sigue al dedo al arrastrarlo y, al soltar abajo, se cierra. */
+	handle?: React.ReactNode;
 	children: React.ReactNode;
 }
 
@@ -41,6 +44,7 @@ export const AnimatedModal = ({
 	onRequestClose,
 	variant = "center",
 	dismissOnBackdrop = true,
+	handle,
 	children,
 }: AnimatedModalProps) => {
 	const { colors, isDark } = useTheme();
@@ -92,6 +96,21 @@ export const AnimatedModal = ({
 	const progress = useRef(new Animated.Value(0)).current;
 
 	const { height } = useWindowDimensions();
+	const dragged = useRef(new Animated.Value(0)).current;
+	const close = useRef(onRequestClose);
+	useLayoutEffect(() => {
+		close.current = onRequestClose;
+	});
+	const [pan] = useState(() => {
+		const back = () => Animated.spring(dragged, { toValue: 0, bounciness: 0, useNativeDriver: true }).start();
+		return PanResponder.create({
+			onStartShouldSetPanResponder: () => true,
+			onPanResponderMove: (_e, { dy }) => dragged.setValue(Math.max(0, dy)),
+			// Se cierra si se bajó lo suficiente o con un tirón rápido; la salida parte de donde quedó.
+			onPanResponderRelease: (_e, { dy, vy }) => (dy > 80 || vy > 0.5 ? close.current() : back()),
+			onPanResponderTerminate: back,
+		});
+	});
 
 	// La entrada empieza cuando la ventana del modal ya se ve (`onShow`): antes se animaba sin estar en pantalla
 	// y aparecía de golpe.
@@ -105,6 +124,7 @@ export const AnimatedModal = ({
 
 	useEffect(() => {
 		if (visible) {
+			dragged.setValue(0);
 			// Reabierto antes de terminar de cerrar: la ventana sigue ahí y `onShow` no se repite.
 			if (mounted) return enter();
 			if (!closingElsewhere(me)) return setMounted(true);
@@ -135,10 +155,7 @@ export const AnimatedModal = ({
 					// Desliza desde fuera de la pantalla, sin fundido.
 					transform: [
 						{
-							translateY: progress.interpolate({
-								inputRange: [0, 1],
-								outputRange: [height, 0],
-							}),
+							translateY: Animated.add(progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }), dragged),
 						},
 					],
 				}
@@ -190,6 +207,12 @@ export const AnimatedModal = ({
 						contentStyle,
 					]}
 				>
+					{variant === "sheet" && !!handle && (
+						<View {...pan.panHandlers} style={[styles.handle, { backgroundColor: colors.surfaceLight }]}>
+							<View style={[styles.grip, { backgroundColor: colors.borderStrong }]} />
+							{handle}
+						</View>
+					)}
 					{visible ? children : shown.current}
 					{/* La hoja llega al borde de la pantalla: este relleno (mismo color) deja libre la barra del sistema. */}
 					{variant === "sheet" && !keyboardOpen && (
@@ -228,6 +251,8 @@ const styles = StyleSheet.create({
 		padding: Spacing.xl,
 	},
 	sheet: { justifyContent: "flex-end", alignItems: "center" },
+	handle: { borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md },
+	grip: { alignSelf: "center", width: 40, height: 4, borderRadius: 2 },
 	centerContent: { width: "100%", maxWidth: MAX_DIALOG_WIDTH, alignItems: "center" },
 	// Una hoja más alta que el espacio libre (p. ej. con el teclado abierto) se encoge hasta él;
 	// la hoja que tenga un ScrollView dentro se desplaza en vez de salirse por arriba.
