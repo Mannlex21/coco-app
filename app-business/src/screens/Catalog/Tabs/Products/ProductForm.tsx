@@ -1,3 +1,4 @@
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
@@ -144,6 +145,7 @@ export const ProductForm = () => {
 	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const { saveProduct, getProductById, loadings } = useProduct();
+	const activeBusiness = useAppStore((s) => s.activeBusiness);
 	const { modifierGroups, refetch: fetchModifierGroups } =
 		useModifiersGroup();
 
@@ -458,6 +460,9 @@ export const ProductForm = () => {
 		}
 	};
 
+	// Con el permiso retirado se sigue viendo en los ya marcados, para poder quitarlo.
+	const showAlcohol = formData.kind === "product" && (!!activeBusiness?.alcoholAllowed || options.isAlcohol);
+
 	// Desactivar una propiedad la deja vacía/apagada (no borra el producto).
 	const clearProp = (key: OptionalKey) => {
 		switch (key) {
@@ -692,7 +697,7 @@ export const ProductForm = () => {
 				/>
 				</FormBlock>
 
-				<FormBlock title="Estado" weight={1}>
+				<FormBlock title="Estado" weight={showAlcohol ? 2 : 1}>
 				<View style={[styles.divider]}>
 					<ToggleField
 						label="Disponibilidad"
@@ -705,6 +710,18 @@ export const ProductForm = () => {
 						disabled={loadings.save}
 					/>
 				</View>
+				{showAlcohol && (
+					<View style={[styles.divider]}>
+						<ToggleField
+							label="Contiene alcohol"
+							activeDescription="Solo se entrega a mayores de 18 años"
+							inactiveDescription="No lleva alcohol"
+							value={options.isAlcohol}
+							onValueChange={(isAlcohol) => setOptions((p) => ({ ...p, isAlcohol }))}
+							disabled={loadings.save}
+						/>
+					</View>
+				)}
 				</FormBlock>
 
 				<FormBlock weight={formData.kind === "product" && isActive("options") ? 4.6 + options.tiers.length + (options.asksFile ? 3.2 : 0) : 0}>

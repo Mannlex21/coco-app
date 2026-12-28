@@ -81,6 +81,7 @@ export interface Business {
 	depositRequired: boolean; // false = el negocio atiende sin apartado (y reporta las inasistencias al administrador)
 
 	// Configuración de Logística
+	alcoholAllowed?: boolean; // lo autoriza el administrador
 	ownDeliveryPricing: boolean; // true = cobra sus tarifas propias por zona; false = las tarifas de la app
 	deliveryCost: number; // Envío de su propia zona con tarifas propias
 	freeShippingMin?: number; // subtotal desde el que el envío es gratis (sin valor = no ofrece envío gratis)

@@ -1215,9 +1215,9 @@ Antes de permitirlo (información de fuentes no oficiales: confirmar con un gest
 
 ### Alcohol (base lista, apagado)
 
-La migración `19200` deja en la base el permiso por negocio (`businesses.alcohol_allowed`, apagado), la marca del producto (`products.is_alcohol`), `orders.has_alcohol` y la declaración de mayoría de edad. Ninguna app lo usa.
+El código está completo y **apagado** (27-Dic-2026): ningún negocio está autorizado. Sin autorización, el negocio no ve el interruptor «Contiene alcohol», el pago del carrito no pregunta nada y la base rechaza el producto. Autorizado: el admin lo activa por negocio («Venta de alcohol» en su detalle), el negocio marca el producto, el cliente declara ser mayor de edad y quien entrega ve el aviso de pedir identificación. Prueba: `supabase/tests/alcohol.sql`.
 
-Para activarlo: las pantallas están en la rama local `feat/alcohol-apps`; además, cambiar los términos, confirmar licencia y horarios municipales, subir la clasificación por edad en ambas tiendas y avisar a la revisión de Apple.
+**Antes de autorizar al primer negocio:** confirmar licencia y horarios municipales, subir la clasificación por edad en ambas tiendas y avisar a la revisión de Apple. Apple no admite funciones ocultas (regla 2.3.1): declararla en las notas de revisión o no activarla sin una versión revisada.
 
 ## Revisión de Apple: Coco Pedidos 1.0 (23-Dic-2026)
 

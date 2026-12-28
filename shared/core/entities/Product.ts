@@ -41,6 +41,7 @@ export interface ProductVariant {
 // 4. La interfaz maestra del Producto
 export interface Product {
 	id: string;
+	isAlcohol?: boolean;
 	businessId: string;
 	name: string;
 	description: string;

@@ -55,6 +55,7 @@ export interface RouteSnapshot {
 
 export interface Order {
 	id: string;
+	hasAlcohol?: boolean;
 	kind: OrderKind;
 	businessId: string; // "" en un mandado
 

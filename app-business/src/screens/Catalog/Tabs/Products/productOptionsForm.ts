@@ -21,6 +21,7 @@ export interface VariantRow {
 
 export interface OptionsForm {
 	saleUnit: SaleUnit;
+	isAlcohol: boolean;
 	unitStep: string;
 	tiers: TierRow[];
 	variants: VariantRow[];
@@ -34,6 +35,7 @@ export interface OptionsForm {
 
 export const emptyOptions: OptionsForm = {
 	saleUnit: "piece",
+	isAlcohol: false,
 	unitStep: "1",
 	tiers: [],
 	variants: [],
@@ -52,6 +54,7 @@ export const isTempVariantId = (id?: string) => !!id && id.startsWith("tmp-");
 
 export const optionsFromProduct = (p: Product): OptionsForm => ({
 	saleUnit: p.saleUnit,
+	isAlcohol: !!p.isAlcohol,
 	unitStep: String(p.unitStep),
 	tiers: p.priceTiers.map((t) => ({ min: String(t.min), price: String(t.price) })),
 	variants: p.variants.map((v) => ({
@@ -97,6 +100,7 @@ export const toOptionsInput = (form: OptionsForm, isService: boolean): ProductOp
 	const unit = isService ? "piece" : form.saleUnit;
 	return {
 		saleUnit: unit,
+		isAlcohol: !isService && form.isAlcohol,
 		unitStep: unit === "piece" ? 1 : Number(form.unitStep),
 		priceTiers: isService ? [] : form.tiers.map((t) => ({ min: Number(t.min), price: parseAmount(t.price) })),
 		// Un solo "atributo" (el nombre de cada variante): la tienda lo muestra como una lista de opciones.
