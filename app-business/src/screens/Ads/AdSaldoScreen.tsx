@@ -68,9 +68,12 @@ export const AdSaldoScreen = ({ navigation }: any) => {
 		if (!pack) return;
 		setBuying(true);
 		try {
-			if (await pack.buy()) {
+			const result = await pack.buy();
+			if (result === "bought") {
 				showToast("Compra recibida. El saldo aparece en unos segundos.");
 				setWaiting((n) => n + 1);
+			} else if (result === "pending") {
+				showDialog({ title: "Pago pendiente", message: "El saldo se abona cuando la tienda confirme el pago.", intent: "info" });
 			}
 		} catch (error) {
 			console.error("Error comprando saldo:", error);
