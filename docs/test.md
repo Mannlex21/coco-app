@@ -1525,6 +1525,6 @@ Antes: migración 22000 y «Anuncios encendidos» en Admin → Ajustes → Anunc
 - [ ] Admin: llega el aviso y abre «Anuncios por revisar»; aprobar pide las 4 casillas; rechazar regresa el saldo y el negocio lee el motivo.
 - [ ] Cliente: el banner sale en Inicio desde su semana (teléfono uno, tablet y web dos); desaparece al buscar o filtrar; tocarlo abre el negocio y cuenta el toque.
 - [ ] Patrocinado: sale primero en Inicio, categoría y búsqueda con «Patrocinado», sin repetirse; un clic cobra una vez al día por cliente; al llegar al tope o sin saldo deja de salir.
-- [ ] Compra de saldo en Android y iPhone con cuenta de prueba: cancelar, comprar, abono único, reembolso desde la tienda. Revisar que la compra no se corte si Android pide verificar en otra app.
+- [ ] Compra de saldo en Android y iPhone con cuenta de prueba: cancelar, comprar, abono único, reembolso desde la tienda (si el saldo queda en negativo, el banner se cancela y avisa al dueño). Revisar que la compra no se corte si Android pide verificar en otra app.
 - [ ] Web del negocio: el saldo se consulta, no se compra.
 

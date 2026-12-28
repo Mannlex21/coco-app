@@ -1253,9 +1253,9 @@ Ideas y su estado.
 
 ### Para encender los anuncios
 
-1. Aplicar la migración 22000 y desplegar la función `revenuecat-webhook` con `--no-verify-jwt`.
+1. Aplicar las migraciones 22000 y 22100 y desplegar la función `revenuecat-webhook` con `--no-verify-jwt`.
 2. En App Store Connect y Play Console, crear los consumibles `saldo_100`, `saldo_200` y `saldo_500`. El nombre lleva el monto: es lo que se abona.
-3. En RevenueCat, dar de alta las dos apps y esos productos, ponerlos como tres paquetes de una «offering» con identificador `saldo` (la app los pide por ahí), y crear el webhook hacia la función con un encabezado `Authorization` propio. Configurar también los avisos de reembolso de cada tienda.
+3. En RevenueCat, dar de alta las dos apps y esos productos, ponerlos como tres paquetes de una «offering» con identificador `saldo` (la app los pide por ahí), y crear el webhook hacia la función con un encabezado `Authorization` propio. Configurar también los avisos de reembolso de cada tienda: un reembolso que deja el saldo en negativo cancela los banners (regresan las semanas sin empezar).
 4. Secretos de la función: `REVENUECAT_WEBHOOK_AUTH` (el mismo valor del encabezado). Solo en pruebas, `REVENUECAT_ALLOW_SANDBOX=true`: las compras de prueba no cuestan y abonarían saldo real.
 5. En app-business (`.env` y EAS): `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` y `EXPO_PUBLIC_REVENUECAT_IOS_KEY`; compilar de nuevo (módulo nativo). Con la llave de la Test Store (`test_`) la compra se simula en Expo Go; una compilación de lanzamiento se cierra con esa llave.
 6. Declarar las compras y el registro de vistas y clics en el aviso de privacidad y en las tiendas.

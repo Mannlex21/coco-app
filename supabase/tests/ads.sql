@@ -101,6 +101,22 @@ BEGIN
   ASSERT public.ad_store_event(biz, 'refund', 't1') = 'ok' AND public.ad_store_event(biz, 'refund', 't1') = 'known', 'reembolso';
   ASSERT public.ad_balance(biz) = -106 AND NOT public.ad_can_charge(biz), 'saldo tras reembolso: ' || public.ad_balance(biz);
   ASSERT (SELECT sum(amount) FROM public.ad_movements WHERE business_id = biz) = public.ad_balance(biz), 'movimientos no cuadran';
+  -- Sin saldo, el banner que estaba saliendo se cancela; su semana ya empezó y no regresa.
+  ASSERT (SELECT status = 'cancelled' AND image_url IS NULL FROM public.ad_banners WHERE id = bid), 'el banner siguió tras el reembolso';
+  PERFORM pg_temp.as_user(cli);
+  ASSERT NOT public.ad_home_banners() @> jsonb_build_array(jsonb_build_object('id', bid)), 'el cliente aún ve el banner';
+
+  -- Si otro saldo cubre el reembolso, el banner se queda; si no, regresa lo que no ha salido.
+  PERFORM public.ad_store_event(biz2, 'purchase', 'a', 100);
+  PERFORM public.ad_store_event(biz2, 'purchase', 'b', 200);
+  PERFORM pg_temp.as_user(own2);
+  monday := (public.ad_banner_quote(biz2)->'weeks'->1->>'monday')::date;
+  img := 'https://x/storage/v1/object/public/coco-media/merchants/' || biz2 || '/ads/a.jpg';
+  bid := public.ad_banner_submit(biz2, '2x1', '', 'order', img, monday, 2, monday + 13);
+  PERFORM public.ad_store_event(biz2, 'refund', 'a');
+  ASSERT public.ad_balance(biz2) = 0 AND (SELECT status = 'review' FROM public.ad_banners WHERE id = bid), 'canceló un banner ya cubierto';
+  PERFORM public.ad_store_event(biz2, 'refund', 'b');
+  ASSERT public.ad_balance(biz2) = 0 AND (SELECT status = 'cancelled' FROM public.ad_banners WHERE id = bid), 'no regresó lo no usado: ' || public.ad_balance(biz2);
 
   -- Desde la app no se toca el saldo ni las tablas.
   PERFORM pg_temp.as_user(own);

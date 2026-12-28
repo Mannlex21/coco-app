@@ -21,7 +21,7 @@ export interface AdBannerRow {
 	endsOn: string;
 	total: number;
 	rejectReason: string | null;
-	state: "review" | "scheduled" | "active" | "finished" | "rejected" | "expired";
+	state: "review" | "scheduled" | "active" | "finished" | "rejected" | "expired" | "cancelled";
 	views: number;
 	taps: number;
 	orders: number;
@@ -34,12 +34,14 @@ const STATE = {
 	finished: ["Terminado", "textSecondaryLight"],
 	rejected: ["Rechazado", "error"],
 	expired: ["Venció", "textSecondaryLight"],
+	cancelled: ["Cancelado", "error"],
 } as const;
 
 const detail = (b: AdBannerRow) => {
 	const dates = `Del ${shortDay(b.startsOn)} al ${shortDay(b.endsOn)}`;
 	if (b.state === "review") return `Saldría ${dates.toLowerCase()} · ${money(b.total)} apartados`;
 	if (b.state === "rejected") return `${b.rejectReason ?? "No se aprobó."} Tu saldo regresó.`;
+	if (b.state === "cancelled") return b.rejectReason ?? "Se canceló.";
 	if (b.state === "expired") return "No se aprobó antes de empezar. Tu saldo regresó.";
 	return dates;
 };
