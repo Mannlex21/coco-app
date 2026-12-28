@@ -28,14 +28,14 @@ export const AdBanner = ({ imageUrl, title, body, cta, onPress }: Props) => {
 			accessibilityLabel={`Anuncio: ${title}. ${body}`}
 			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 		>
-			<ImageBackground source={imageUrl ? { uri: imageUrl } : undefined} style={styles.image} resizeMode="cover">
-				<View style={styles.shade}>
-					<Text style={styles.tag}>Anuncio</Text>
+			<ImageBackground source={imageUrl ? { uri: imageUrl } : undefined} style={[styles.image, { backgroundColor: colors.shadow }]} resizeMode="cover">
+				<View style={[styles.shade, { backgroundColor: colors.scrim }]}>
+					<Text style={[styles.tag, { color: colors.white, backgroundColor: colors.scrim }]}>Anuncio</Text>
 					<View style={styles.copy}>
-						<Text numberOfLines={2} style={styles.title}>{title || "Título del anuncio"}</Text>
-						{!!body && <Text numberOfLines={1} style={styles.body}>{body}</Text>}
-						<View style={styles.cta}>
-							<Text numberOfLines={1} style={styles.ctaText}>{ctaLabel(cta)}</Text>
+						<Text numberOfLines={2} style={[styles.title, { color: colors.white }]}>{title || "Título del anuncio"}</Text>
+						{!!body && <Text numberOfLines={1} style={[styles.body, { color: colors.white }]}>{body}</Text>}
+						<View style={[styles.cta, { backgroundColor: colors.white }]}>
+							<Text numberOfLines={1} style={[styles.ctaText, { color: colors.textOnPrimary }]}>{ctaLabel(cta)}</Text>
 						</View>
 					</View>
 				</View>
@@ -44,15 +44,15 @@ export const AdBanner = ({ imageUrl, title, body, cta, onPress }: Props) => {
 	);
 };
 
-// Blanco fijo sobre un velo oscuro: se lee con cualquier foto, en claro y en oscuro.
+// Blanco sobre un velo oscuro: se lee con cualquier foto, en claro y en oscuro.
 const styles = StyleSheet.create({
 	card: { borderWidth: 1, borderRadius: BorderRadius.lg, overflow: "hidden" },
-	image: { width: "100%", aspectRatio: 960 / 408, backgroundColor: "#4A4540" },
-	shade: { flex: 1, backgroundColor: "rgba(0,0,0,0.38)", padding: Spacing.md, justifyContent: "space-between", paddingRight: "15%" },
-	tag: { alignSelf: "flex-start", color: "#FFFFFF", fontSize: FontSize.xs, fontWeight: FontWeight.semibold, backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 6, borderRadius: 4, overflow: "hidden" },
+	image: { width: "100%", aspectRatio: 960 / 408 },
+	shade: { flex: 1, padding: Spacing.md, justifyContent: "space-between", paddingRight: "15%" },
+	tag: { alignSelf: "flex-start", fontSize: FontSize.xs, fontWeight: FontWeight.semibold, paddingHorizontal: 6, borderRadius: 4, overflow: "hidden" },
 	copy: { gap: 2 },
-	title: { color: "#FFFFFF", fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-	body: { color: "#FFFFFF", fontSize: FontSize.sm },
-	cta: { alignSelf: "flex-start", marginTop: 4, backgroundColor: "#FFFFFF", borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, paddingVertical: 4 },
-	ctaText: { color: "#1C1917", fontSize: FontSize.sm, fontWeight: FontWeight.bold },
+	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+	body: { fontSize: FontSize.sm },
+	cta: { alignSelf: "flex-start", marginTop: 4, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md, paddingVertical: 4 },
+	ctaText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 });
