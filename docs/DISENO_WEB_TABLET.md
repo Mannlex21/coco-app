@@ -77,6 +77,9 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
 9. **Web**: un `ScrollView` horizontal encima de una lista necesita `flexShrink: 0`, o se aplasta hasta no verse.
 10. **Inicio del cliente**: tarjetas siempre grandes; elegir Lista o Grande es solo del teléfono.
 11. **Alto**: nada con alto fijo mayor de lo que cabe en 600 (p. ej. el mapa de una dirección usa el alto de la ventana).
+12. **Buscador del cliente** (`components/HomeSearch`): tocarlo abre sugerencias (negocios, productos y «Buscar …»).
+    En teléfono es una página con categorías y búsquedas recientes; en tablet y computadora un panel que baja desde el
+    campo, con pestañas por categoría.
 
 ## Cómo revisar
 

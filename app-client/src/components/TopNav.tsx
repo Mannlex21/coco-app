@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { StyleSheet, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { NotificationBell } from "@coco/shared/components/NotificationBell";
-import { SearchInput } from "@coco/shared/components/SearchInput";
 import { TopBar, TopBarLayout, topBarSection } from "@coco/shared/components/TopBar";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -13,7 +12,7 @@ import { useOrderStore } from "@coco/shared/hooks/useOrderStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AddressSheet } from "@/components/AddressSheet";
 import { CartBar } from "@/components/CartBar";
-import { useHomeSearch } from "@/hooks/useHomeSearch";
+import { HomeSearch } from "@/components/HomeSearch";
 import { isActiveOrder } from "@/utils/orderUi";
 
 const TABS = [
@@ -52,15 +51,8 @@ const TopNav = ({ state, navigation }: { state: any; navigation: any }) => {
 	const firstName = useAppStore((s) => s.user?.name?.split(" ")[0]);
 	const address = useAddressStore(selectCurrentAddress);
 	const activeOrders = useOrderStore((s) => s.orders.filter(isActiveOrder).length);
-	const { search, setSearch } = useHomeSearch();
 	const [addressOpen, setAddressOpen] = useState(false);
 	const { section, onTabs, go } = topBarSection(state, navigation, SECTION);
-
-	const onSearch = (text: string) => {
-		setSearch(text);
-		// Los resultados salen en Inicio.
-		if (text && (!onTabs || section !== "Inicio")) go("Inicio");
-	};
 
 	return (
 		<TopBar
@@ -94,7 +86,11 @@ const TopNav = ({ state, navigation }: { state: any; navigation: any }) => {
 				</View>
 			</TouchableOpacity>
 			<View style={styles.search}>
-				<SearchInput value={search} onChangeText={onSearch} onClear={() => setSearch("")} colors={colors} placeholder="Buscar negocios, productos o servicios" />
+				<HomeSearch
+					onBusiness={(businessId) => navigation.navigate("BusinessDetail", { businessId })}
+					// Los resultados salen en Inicio.
+					onResults={() => (!onTabs || section !== "Inicio") && go("Inicio")}
+				/>
 			</View>
 			<AddressSheet visible={addressOpen} onClose={() => setAddressOpen(false)} />
 		</TopBar>

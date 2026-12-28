@@ -32,7 +32,7 @@ import { usePlatformSettings, shippingBadge, useDeliveryFeeHints } from "@coco/s
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { EmptyState } from "@coco/shared/components/EmptyState";
-import { SearchInput } from "@coco/shared/components/SearchInput";
+import { HomeSearch } from "@/components/HomeSearch";
 import { CartBar } from "@/components/CartBar";
 import { AddressSheet } from "@/components/AddressSheet";
 import { FilterSheet } from "@/components/FilterSheet";
@@ -102,10 +102,15 @@ export const HomeScreen = () => {
 	const firstLoad = useFirstLoad(loading);
 	useBootPending(firstLoad);
 
-	const [category, setCategory] = useState<string | null>(null);
 	const [filters, setFilters] = useState<FilterId[]>([]);
-	const { search, setSearch } = useHomeSearch();
-	useEffect(() => () => setSearch(""), [setSearch]);
+	const { search, category, setSearch, setCategory } = useHomeSearch();
+	useEffect(
+		() => () => {
+			setSearch("");
+			setCategory(null);
+		},
+		[setSearch, setCategory],
+	);
 	const [allCategories, setAllCategories] = useState(false);
 	const [addressOpen, setAddressOpen] = useState(false);
 	const [filtersOpen, setFiltersOpen] = useState(false);
@@ -148,9 +153,7 @@ export const HomeScreen = () => {
 	// Ancho fijo por celda: así la última fila incompleta no se estira.
 	const cellWidth = (listWidth - Spacing.md * (columns - 1)) / columns;
 
-	const searchBox = (
-		<SearchInput value={search} onChangeText={setSearch} onClear={() => setSearch("")} colors={colors} placeholder="Buscar negocios, productos o servicios" />
-	);
+	const searchBox = <HomeSearch onBusiness={(businessId) => navigation.navigate("BusinessDetail", { businessId })} />;
 	const categoryChips = (
 		<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={styles.row}>
 			{[null, ...categories].map((id) => (
@@ -206,7 +209,7 @@ export const HomeScreen = () => {
 			<HomeCard
 				view={view}
 				business={item}
-				categoryName={matches.has(item.id) ? `Tiene: ${matches.get(item.id)}` : categoryLabel(item.category)}
+				categoryName={matches.has(item.id) ? `Tiene: ${matches.get(item.id)!.join(", ")}` : categoryLabel(item.category)}
 				shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, feeHints[item.id], deliverySettings) : null}
 				onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
 			/>

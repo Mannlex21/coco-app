@@ -6,6 +6,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { mapBusiness } from "@coco/shared/core/mappers";
 import type { Business } from "@coco/shared/core/entities";
 import { selectScopeKey, useAddressStore } from "@coco/shared/hooks/useAddresses";
+import { useHomeSearch } from "@/hooks/useHomeSearch";
 
 /** El horario abre y cierra negocios cada minuto en la base: la pantalla a la vista se vuelve a consultar sola. */
 const REFRESH_MS = 120_000;
@@ -30,6 +31,17 @@ const useAutoRefresh = (refresh: () => unknown) => {
 	}, [focused, refresh]);
 };
 
+type Client = ReturnType<typeof useSupabaseContext>;
+
+/** Pide el directorio y lo deja también para las sugerencias del buscador. */
+export const fetchDirectory = async (supabase: Client, scope: string | null) => {
+	const { data, error } = await supabase.rpc("client_directory");
+	if (error) return { error, businesses: null };
+	const businesses = (data ?? []).map(mapBusiness);
+	useHomeSearch.setState({ directory: businesses, directoryScope: scope });
+	return { error: null, businesses };
+};
+
 /**
  * Negocios que ve el cliente: los calcula la base (client_directory) — activos, con catálogo y cuyo alcance incluye
  * el municipio de su dirección predeterminada. Cambiar la predeterminada (selector de dirección) recarga la lista.
@@ -43,26 +55,26 @@ export const useBusinessDirectory = () => {
 
 	// Sin indicador de carga: si falla, se queda lo que ya se veía.
 	const load = useCallback(async () => {
-		const { data, error: err } = await supabase.rpc("client_directory");
+		const { businesses: found, error: err } = await fetchDirectory(supabase, scopeKey);
 		if (err) {
 			console.error("Error cargando negocios:", err);
 			setError("No se pudieron cargar los negocios. Revisa tu conexión.");
 		} else {
 			setError(null);
-			setBusinesses((data ?? []).map(mapBusiness));
+			setBusinesses(found);
 		}
 		setLoading(false);
-	}, [supabase]);
+	}, [supabase, scopeKey]);
 
 	const refetch = useCallback(async () => {
 		setLoading(true);
 		await load();
 	}, [load]);
 
-	// Al cambiar de municipio (scopeKey) la lista es otra.
+	// Al cambiar de municipio (scopeKey, de la que depende `load`) la lista es otra.
 	useEffect(() => {
 		refetch();
-	}, [refetch, scopeKey]);
+	}, [refetch]);
 	useAutoRefresh(load);
 
 	return { businesses, loading, error, refetch };
@@ -74,7 +86,7 @@ export const useBusinessDirectory = () => {
  */
 export const useBusinessSearch = (term: string) => {
 	const supabase = useSupabaseContext();
-	const [found, setFound] = useState<{ term: string; matches: Map<string, string>; rank: Map<string, number> }>({ term: "", matches: new Map(), rank: new Map() });
+	const [found, setFound] = useState<{ term: string; matches: Map<string, string[]>; rank: Map<string, number> }>({ term: "", matches: new Map(), rank: new Map() });
 	const wanted = term.trim();
 
 	useEffect(() => {
@@ -88,7 +100,7 @@ export const useBusinessSearch = (term: string) => {
 			setFound({
 				term: wanted,
 				// Solo los negocios que coincidieron por algo de su catálogo llevan «Tiene: …».
-				matches: new Map(rows.filter((r) => r.matches.length > 0).map((r) => [r.business_id, r.matches.join(", ")])),
+				matches: new Map(rows.filter((r) => r.matches.length > 0).map((r) => [r.business_id, r.matches])),
 				// Posición por relevancia: la base ya los devuelve del más al menos parecido.
 				rank: new Map(rows.map((r, i) => [r.business_id, i])),
 			});
@@ -102,7 +114,7 @@ export const useBusinessSearch = (term: string) => {
 	const current = found.term === wanted;
 	return {
 		/** Por negocio, lo que coincidió. Vacío mientras llega la respuesta de lo que se está escribiendo. */
-		matches: current ? found.matches : new Map<string, string>(),
+		matches: current ? found.matches : new Map<string, string[]>(),
 		/** Posición de cada negocio encontrado (0 = el más relevante). */
 		rank: current ? found.rank : new Map<string, number>(),
 		searching: wanted.length >= 2 && !current,

@@ -953,6 +953,7 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 
 Falta, en este orden:
 
+0. `20260101021600_search_literal_first.sql`: el buscador deja de traer cosas sin relación. Sirve con las apps actuales; se puede aplicar ya.
 1. Publicar la app web y compilar las apps para las tiendas. El botón «Reportar», la moderación y los términos nuevos solo salen en las apps nuevas.
 2. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 3. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
@@ -960,7 +961,7 @@ Falta, en este orden:
 
 Ojo: la 19900 quedó sin aplicar y es anterior a las ya registradas; `supabase db push` solo la incluye con `--include-all`. No usarlo hasta que toque.
 
-Queda 1 pedido de una cuenta eliminada antes del 27-Dic-2026 que conserva sus datos de contacto (la 21400 no toca cuentas ya borradas).
+Hecho el 27-Dic-2026: anonimizado el único pedido que quedaba de una cuenta eliminada antes de la 21400.
 
 ## Almacenamiento de archivos (26-Dic-2026)
 

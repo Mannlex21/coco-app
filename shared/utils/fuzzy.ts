@@ -1,7 +1,7 @@
 import { plain } from "@coco/shared/utils/text";
 
 /** Por debajo de este parecido (0 a 1) un texto ya no cuenta como coincidencia. Igual que en la base (`search_businesses_and_products`). */
-export const FUZZY_MIN = 0.4;
+export const FUZZY_MIN = 0.5;
 
 const words = (s: string) => s.split(/[^a-z0-9]+/).filter(Boolean);
 
