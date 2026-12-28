@@ -1496,3 +1496,11 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Cliente, «Volver a pedir»: con extras y variantes, con un producto ya pausado y con otro carrito abierto.
 - [ ] Repartidor, Mis cobros → «Envíos cobrados»: cada entrega como independiente con su monto y forma de pago; el total coincide con las ganancias del Inicio en el mismo periodo.
 - [ ] Eliminar la cuenta (negocio, cliente y repartidor): nunca aparece «Acceso suspendido», ni un instante; queda en el inicio de sesión.
+
+## Pruebas pendientes en dispositivo (27-Dic-2026, versiones cliente 51, negocio 48, repartidor 43)
+
+- [ ] Cliente, buscador: tocar abre la página y el teclado; escribir «pizz» no trae cosas sin relación; tocar un negocio, un producto, «Buscar», una categoría y una búsqueda reciente; botón atrás de Android.
+- [ ] Las cuatro apps: entrar, ver el perfil propio y editar nombre, teléfono y foto.
+- [ ] Un pedido completo entre cliente, negocio y repartidor: cada uno ve el nombre y el teléfono de los otros.
+- [ ] Subir un comprobante y una foto de evidencia (con la 21700 ya no se reemplazan archivos).
+

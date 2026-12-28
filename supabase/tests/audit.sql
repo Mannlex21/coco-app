@@ -79,12 +79,11 @@ BEGIN
   RAISE NOTICE 'OK reglas de auditoria';
 END $$;
 
--- El pendiente aplica sin error y deja a los demás solo nombre, teléfono y foto.
-\ir ../pendientes/privacidad_y_comprobantes.sql
+-- De los demás solo se lee nombre, teléfono y foto (21700).
 DO $$
 BEGIN
   ASSERT NOT has_column_privilege('authenticated', 'public.users', 'email', 'SELECT'), 'correo cerrado';
   ASSERT has_column_privilege('authenticated', 'public.users', 'phone', 'SELECT'), 'teléfono abierto';
-  RAISE NOTICE 'OK pendiente de privacidad';
+  RAISE NOTICE 'OK privacidad';
 END $$;
 ROLLBACK;

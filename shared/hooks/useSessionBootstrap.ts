@@ -69,7 +69,7 @@ export function useSessionBootstrap(
 		// empezar desmontaba la pantalla de reintento en cada intento automático (parpadeo hacia el acceso).
 		const mapAndSetUser = async (supabaseUser: any) => {
 			try {
-				const { data: dbUser, error } = await fetchMyProfile(supabase, supabaseUser.id);
+				const { data: dbUser, error } = await fetchMyProfile(supabase);
 
 				if (error) {
 					console.error("Error al traer usuario de la BD:", error);

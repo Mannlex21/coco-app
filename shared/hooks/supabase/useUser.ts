@@ -39,7 +39,7 @@ export const useUser = () => {
 		if (!user?.id || !setUser) return;
 
 		try {
-			const { data, error } = await fetchMyProfile(supabase, user.id);
+			const { data, error } = await fetchMyProfile(supabase);
 
 			if (error) throw error;
 

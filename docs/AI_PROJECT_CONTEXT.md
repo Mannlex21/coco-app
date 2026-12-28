@@ -949,14 +949,9 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 
 ## Por aplicar en producción
 
-**Aplicado el 27-Dic-2026** (con respaldo previo en `respaldos/antes-de-publicar-2026-12-27/`): las migraciones `20260101019900` a `20260101021600`, ya registradas en el historial, y las funciones `send-push`, `purge-attachments`, `mp-pay`, `mp-refund`, `mp-webhook` y `mp-order-pay`. La primera limpieza de archivos sin uso corre la noche del 27.
+**Aplicado el 27-Dic-2026** (con respaldo previo en `respaldos/antes-de-publicar-2026-12-27/`): todas las migraciones hasta `20260101021700`, registradas en el historial, y las funciones `send-push`, `purge-attachments`, `mp-pay`, `mp-refund`, `mp-webhook` y `mp-order-pay`. Se borró `mp-checkout` (su código está en `9cbc5db~1`). «Tarjeta en pedidos» quedó apagada.
 
-Falta, en este orden:
-
-1. Publicar la app web y compilar las apps para las tiendas. El botón «Reportar», la moderación y los términos nuevos solo salen en las apps nuevas.
-2. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
-3. Hecho el 27-Dic-2026: borrada de producción la función `mp-checkout` (pago viejo del adeudo; su código está en `9cbc5db~1`). «Tarjeta en pedidos» quedó apagada.
-
+La `21700` (privacidad) deja leer de otra persona solo nombre, teléfono y foto, y solo un admin reemplaza comprobantes. **Las apps y la web anteriores al 24-Dic-2026 ya no funcionan**: hay que actualizarlas. Para deshacer: `GRANT SELECT ON public.users TO authenticated`.
 
 Hecho el 27-Dic-2026: anonimizado el único pedido que quedaba de una cuenta eliminada antes de la 21400.
 
@@ -984,6 +979,8 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 
 ## Pendientes para abrir (26-Dic-2026)
 
+- [ ] app-admin > Más > «Apertura y promociones»: capturar la fecha de apertura. Sin ella no hay meses gratis (verificado en producción el 27-Dic-2026).
+- [ ] app-admin > Más > Cobranza: capturar banco, titular y CLABE; sin ellos nadie sabe a dónde pagar su adeudo.
 - [ ] Cuando aprueben las tiendas: borrar de producción los datos de prueba (negocios, productos, pedidos, cuentas y fotos de `seed/`), con respaldo previo. El dueño marca qué es real; conservar las cuentas de los revisores.
 - [ ] Poner los enlaces de Google Play y App Store en `coco-web` (`NEXT_PUBLIC_PLAY_URL_*`, `NEXT_PUBLIC_APPSTORE_URL_*`) y volver a publicarla: el QR impreso lleva a `/store`, que hoy dice «Próximamente».
 - [ ] Supabase > Authentication > Rate Limits: correos por hora en 100. «Confirm email» está encendido en producción. Resend gratis permite 100 al día (compartidos con los formularios de la web): vigilar y pasar a Pro si se acerca.
@@ -1015,7 +1012,7 @@ Base y funciones: en producción desde el 27-Dic. Apps y web: falta publicar (ve
 - [x] El «máximo por pedido» cuenta todos los renglones del producto.
 - [x] La bitácora de tareas automáticas solo guarda 7 días.
 - [x] El token de avisos se borra al cerrar sesión (19900, aplicada el 27-Dic-2026).
-- [x] Privacidad de datos del usuario (`supabase/pendientes/`: al final, con las apps nuevas en todos los teléfonos).
+- [x] Privacidad de datos del usuario (21700, aplicada el 27-Dic-2026).
 
 **Funciones del servidor**
 - [x] `send-push` y `purge-attachments`: listas largas.
