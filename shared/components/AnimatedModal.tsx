@@ -20,7 +20,7 @@ interface AnimatedModalProps {
 	onRequestClose: () => void;
 	/** center: tarjeta al centro (aparece con fundido y un leve zoom). sheet: hoja inferior (desliza desde abajo). */
 	variant?: "center" | "sheet";
-	/** Si es false, tocar el fondo no cierra. */
+	/** Si es false, ni tocar el fondo ni arrastrar la pestaña cierran. */
 	dismissOnBackdrop?: boolean;
 	/** Solo en `sheet`: encabezado con pestaña; la hoja sigue al dedo al arrastrarlo y, al soltar abajo, se cierra. */
 	handle?: React.ReactNode;
@@ -97,9 +97,9 @@ export const AnimatedModal = ({
 
 	const { height } = useWindowDimensions();
 	const dragged = useRef(new Animated.Value(0)).current;
-	const close = useRef(onRequestClose);
+	const close = useRef<(() => void) | null>(null);
 	useLayoutEffect(() => {
-		close.current = onRequestClose;
+		close.current = dismissOnBackdrop ? onRequestClose : null;
 	});
 	const [pan] = useState(() => {
 		const back = () => Animated.spring(dragged, { toValue: 0, bounciness: 0, useNativeDriver: true }).start();
@@ -107,7 +107,7 @@ export const AnimatedModal = ({
 			onStartShouldSetPanResponder: () => true,
 			onPanResponderMove: (_e, { dy }) => dragged.setValue(Math.max(0, dy)),
 			// Se cierra si se bajó lo suficiente o con un tirón rápido; la salida parte de donde quedó.
-			onPanResponderRelease: (_e, { dy, vy }) => (dy > 80 || vy > 0.5 ? close.current() : back()),
+			onPanResponderRelease: (_e, { dy, vy }) => ((dy > 80 || vy > 0.5) && close.current ? close.current() : back()),
 			onPanResponderTerminate: back,
 		});
 	});
