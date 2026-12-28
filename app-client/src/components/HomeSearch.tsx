@@ -25,6 +25,8 @@ const PLACEHOLDER = "Buscar negocios, productos o servicios";
 const MAX_BUSINESSES = 4;
 const MAX_TERMS = 6;
 const PANEL_MIN_WIDTH = 560;
+// Como los demás paneles de la barra (HeaderMenu).
+const PANEL_MAX_HEIGHT = 560;
 const EDGE = 8;
 
 interface Props {
@@ -102,7 +104,8 @@ const SearchPanel = ({ anchor, onClose, onBusiness, onResults }: Props & { ancho
 	// Los productos y secciones que coincidieron, sin repetir; primero los que contienen lo escrito.
 	const terms = [...new Set(shown.flatMap((b) => matches.get(b.id) ?? []))]
 		.sort((a, b) => Number(plain(b).includes(term)) - Number(plain(a).includes(term)))
-		.slice(0, MAX_TERMS);
+		// En el panel de tablet y computadora caben menos sin tener que bajar.
+		.slice(0, isTablet ? MAX_TERMS - 2 : MAX_TERMS);
 
 	const results = (next: string, category: string | null) => {
 		if (next) addRecent(next);
@@ -143,7 +146,7 @@ const SearchPanel = ({ anchor, onClose, onBusiness, onResults }: Props & { ancho
 			>
 				{typing ? (
 					<>
-						{shown.slice(0, MAX_BUSINESSES).map((b) => (
+						{shown.slice(0, isTablet ? MAX_BUSINESSES - 1 : MAX_BUSINESSES).map((b) => (
 							<Row
 								key={b.id}
 								left={<BusinessImage uri={b.logoUrl} kind="logo" style={styles.logo} />}
@@ -191,12 +194,20 @@ const SearchPanel = ({ anchor, onClose, onBusiness, onResults }: Props & { ancho
 						<View style={styles.block}>
 							<FormGroupLabel>Categorías</FormGroupLabel>
 						</View>
-						{categoriesOf(directory).map((id) => (
-							<TouchableOpacity key={id} style={[styles.category, { borderColor: colors.borderLight }]} onPress={() => results("", id)} accessibilityRole="button">
-								<Text style={[styles.name, styles.flex, { color: colors.textPrimaryLight }]}>{categoryLabel(id)}</Text>
-								<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
-							</TouchableOpacity>
-						))}
+						{isTablet ? (
+							<View style={[styles.chips, styles.wrap, styles.cloud]}>
+								{categoriesOf(directory).map((id) => (
+									<Chip key={id} label={categoryLabel(id)} active={false} onPress={() => results("", id)} />
+								))}
+							</View>
+						) : (
+							categoriesOf(directory).map((id) => (
+								<TouchableOpacity key={id} style={[styles.category, { borderColor: colors.borderLight }]} onPress={() => results("", id)} accessibilityRole="button">
+									<Text style={[styles.name, styles.flex, { color: colors.textPrimaryLight }]}>{categoryLabel(id)}</Text>
+									<Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />
+								</TouchableOpacity>
+							))
+						)}
 					</>
 				)}
 			</ScrollView>
@@ -218,7 +229,7 @@ const SearchPanel = ({ anchor, onClose, onBusiness, onResults }: Props & { ancho
 	return (
 		<View style={[styles.flex, { backgroundColor: `rgba(0,0,0,${isDark ? 0.65 : 0.45})` }]}>
 			<Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cerrar búsqueda" />
-			<View style={[styles.panel, { top, left, width: panelWidth, maxHeight: height - top - Spacing.xl, backgroundColor: colors.backgroundLight, borderColor: colors.borderStrong }]}>{panel}</View>
+			<View style={[styles.panel, { top, left, width: panelWidth, maxHeight: Math.min(PANEL_MAX_HEIGHT, height - top - Spacing.xl), backgroundColor: colors.backgroundLight, borderColor: colors.borderStrong }]}>{panel}</View>
 		</View>
 	);
 };
@@ -265,6 +276,7 @@ const styles = StyleSheet.create({
 	name: { fontSize: FontSize.md },
 	detail: { fontSize: FontSize.sm },
 	empty: { padding: Spacing.lg, fontSize: FontSize.sm, textAlign: "center" },
+	cloud: { paddingHorizontal: Spacing.lg },
 	block: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, gap: Spacing.sm },
 	blockTitle: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 	category: { flexDirection: "row", alignItems: "center", marginHorizontal: Spacing.lg, minHeight: 52, borderBottomWidth: StyleSheet.hairlineWidth },
