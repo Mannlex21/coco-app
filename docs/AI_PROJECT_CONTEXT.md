@@ -949,11 +949,10 @@ Se compila y sube desde la Mac con `scripts/ios-release.sh` (sin EAS Build); el 
 
 ## Por aplicar en producción
 
-**Aplicado el 27-Dic-2026** (con respaldo previo en `respaldos/antes-de-publicar-2026-12-27/`): las migraciones `20260101020000` a `20260101021400`, ya registradas en el historial, y las funciones `send-push`, `purge-attachments`, `mp-pay`, `mp-refund`, `mp-webhook` y `mp-order-pay`. La primera limpieza de archivos sin uso corre la noche del 27.
+**Aplicado el 27-Dic-2026** (con respaldo previo en `respaldos/antes-de-publicar-2026-12-27/`): las migraciones `20260101020000` a `20260101021500`, ya registradas en el historial, y las funciones `send-push`, `purge-attachments`, `mp-pay`, `mp-refund`, `mp-webhook` y `mp-order-pay`. La primera limpieza de archivos sin uso corre la noche del 27.
 
 Falta, en este orden:
 
-0. `20260101021500_duplicate_keeps_alcohol.sql` (duplicar un producto conserva la marca de alcohol): sirve con las apps actuales; aplicarla antes de autorizar alcohol a un negocio.
 1. Publicar la app web y compilar las apps para las tiendas. El botón «Reportar», la moderación y los términos nuevos solo salen en las apps nuevas.
 2. `20260101019900_push_token_session.sql`: solo con las apps nuevas ya instaladas.
 3. `supabase/pendientes/privacidad_y_comprobantes.sql` (no es migración): solo cuando las apps nuevas estén en todos los teléfonos y en la web. Después, quitar el respaldo de `shared/utils/fetchMyProfile.ts`.
