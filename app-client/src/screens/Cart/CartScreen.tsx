@@ -1,3 +1,4 @@
+import { mixedPreorderNote } from "@/utils/cartItem";
 import { useEffect } from "react";
 import { Stepper } from "@coco/shared/components/Stepper";
 import { Dock, PAGE, PageColumn, Split } from "@coco/shared/components/WideLayout";
@@ -129,6 +130,9 @@ export const CartScreen = () => {
 							<Text style={{ color: colors.textSecondaryLight }}>Subtotal</Text>
 							<Text {...FIT_LINE} style={[styles.total, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
 						</View>
+						{!isService && mixedPreorderNote(cart) && (
+							<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>{mixedPreorderNote(cart)}</Text>
+						)}
 						{unavailable && (
 							<View style={styles.totalRow}>
 								<Text style={{ flex: 1, color: colors.warning, fontSize: FontSize.sm }}>{unavailable}</Text>

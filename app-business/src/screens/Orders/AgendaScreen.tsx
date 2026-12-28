@@ -31,18 +31,18 @@ import {
 	EMPTY_AGENDA,
 	agendaMatches,
 	formatDeposit,
-	isAppointment,
+	isScheduled,
 	type AgendaTab,
 } from "@/screens/Orders/agendaUi";
 import { formatAppointment, formatMoney } from "@/screens/Orders/orderUi";
 
-/** Fila de la lista: una cita, o (en el calendario) la fecha, los apartados y el aviso de día vacío. */
+/** Fila de la lista: una cita o un encargo, o (en el calendario) la fecha, los apartados y el aviso de día vacío. */
 interface Row {
 	id: string;
 	order?: Order;
 }
 
-/** Agenda de citas: calendario, próximos (rango de días ajustable), historial y casos especiales. */
+/** Agenda de citas y encargos: calendario, próximos (rango de días ajustable), historial y casos especiales. */
 export const AgendaScreen = () => {
 	const navigation = useNavigation<any>();
 	const insets = useSafeAreaInsets();
@@ -52,14 +52,16 @@ export const AgendaScreen = () => {
 	const { orders, loadings, onRefresh } = useOrders();
 	const settings = usePlatformSettings("service_");
 	const minDeposit = settings?.service_min_deposit ?? 0;
-	const needsDeposit = !!business && business.depositAmount < minDeposit;
+	// Apartado y horarios son solo de las citas: un negocio con puros encargos no los ve.
+	const hasService = !!business?.fulfillmentModes.includes("service");
+	const needsDeposit = hasService && !!business && business.depositAmount < minDeposit;
 	const [tab, setTab] = useState<AgendaTab>("upcoming");
 	const [days, setDays] = useState(7);
 	const wide = useIsWide();
 	const timezone = useBusinessTimezone();
 	// El calendario trabaja con el día en la zona del negocio, no en la del teléfono.
 	const [day, setDay] = useState<Date>(() => todayIn(timezone));
-	const appointments = useMemo(() => orders.filter(isAppointment), [orders]);
+	const appointments = useMemo(() => orders.filter(isScheduled), [orders]);
 	const { blocks, reload } = useServiceBlocks(business?.id, loadings.refresh);
 	// Punto en los días con al menos una cita: las de la app y las apartadas por fuera.
 	const marked = useMemo(
@@ -88,7 +90,7 @@ export const AgendaScreen = () => {
 	const pending = appointments.filter((o) => o.status === "pending").length;
 
 	// Sin apartado mínimo los clientes no pueden agendar, así que no hay horario que proteger.
-	const protects = !!business && !needsDeposit;
+	const protects = hasService && !!business && !needsDeposit;
 	const shownBlocks = protects
 		? blocks.filter((b) =>
 				tab === "calendar"
@@ -140,7 +142,7 @@ export const AgendaScreen = () => {
 			{header}
 			<View style={[styles.tabsWrap, { borderBottomColor: colors.borderLight }]}>
 				<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-					{AGENDA_TABS.map((t) => {
+					{AGENDA_TABS.filter((t) => hasService || t.id !== "noShow").map((t) => {
 						const active = tab === t.id;
 						return (
 							<TouchableOpacity
@@ -196,7 +198,7 @@ export const AgendaScreen = () => {
 							<View style={styles.pad}>
 								<NumberStepper
 									label="Mostrar próximos (días)"
-									description="Incluye las solicitudes por confirmar y las citas que faltan por cerrar."
+									description="Incluye lo que está por confirmar y lo que falta por cerrar."
 									value={days}
 									min={1}
 									max={60}
@@ -233,6 +235,14 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 	const timezone = useBusinessTimezone();
 	const deposit = formatDeposit(order, timezone);
 	const overdue = (order.status === "accepted" || order.status === "ready") && order.scheduledFor! < new Date();
+	const isService = order.fulfillment === "service";
+	const [icon, place] = !isService
+		? order.fulfillment === "delivery"
+			? (["bicycle-outline", "Encargo a domicilio"] as const)
+			: (["bag-handle-outline", "Encargo para recoger"] as const)
+		: order.servicePlace === "at_client"
+			? (["home-outline", "Visita a domicilio"] as const)
+			: (["storefront-outline", "En el negocio"] as const);
 	return (
 		<TouchableOpacity
 			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: overdue ? colors.warning : colors.borderLight }]}
@@ -248,14 +258,8 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 			</Text>
 			<View style={styles.row}>
 				<View style={styles.inline}>
-					<Ionicons
-						name={order.servicePlace === "at_client" ? "home-outline" : "storefront-outline"}
-						size={14}
-						color={colors.textSecondaryLight}
-					/>
-					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						{order.servicePlace === "at_client" ? "Visita a domicilio" : "En el negocio"}
-					</Text>
+					<Ionicons name={icon} size={14} color={colors.textSecondaryLight} />
+					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{place}</Text>
 				</View>
 				<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.bold }}>{formatMoney(order.total)}</Text>
 			</View>
@@ -272,7 +276,7 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 			)}
 			{overdue && (
 				<Text style={{ fontSize: FontSize.xs, color: colors.warning, fontWeight: FontWeight.semibold }}>
-					La hora ya pasó: márcala como realizada o como inasistencia
+					{isService ? "La hora ya pasó: márcala como realizada o como inasistencia" : "La fecha ya pasó: entrégalo o avisa al cliente"}
 				</Text>
 			)}
 		</TouchableOpacity>

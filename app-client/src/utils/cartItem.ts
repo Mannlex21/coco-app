@@ -7,6 +7,14 @@ const effectiveMax = (p: Product, variant?: ProductVariant | null): number | nul
 	return caps.length ? Math.min(...caps) : null;
 };
 
+/** Aviso cuando el carrito junta un encargo con cosas que se podrían recibir ya: todo se entrega en la fecha del encargo. */
+export const mixedPreorderNote = (cart: CartItem[]) => {
+	const later = cart.filter((i) => (i.leadTimeHours ?? 0) > 0);
+	if (later.length === 0 || later.length === cart.length) return null;
+	const names = [...new Set(later.map((i) => i.productName))].join(", ");
+	return `Todo se entrega junto en la fecha del encargo (${names}). Si quieres lo demás hoy, pídelo por separado.`;
+};
+
 export const toCartItem = (
 	product: Product,
 	quantity = 1,

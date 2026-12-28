@@ -1,3 +1,4 @@
+import { mixedPreorderNote } from "@/utils/cartItem";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { SelectField } from "@coco/shared/components/SelectField";
@@ -500,6 +501,9 @@ export const CheckoutScreen = () => {
 							<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 								Se pide con {leadHours} h de anticipación como mínimo.
 							</Text>
+							{mixedPreorderNote(cart) && (
+								<Text style={{ color: colors.warning, fontSize: FontSize.sm }}>{mixedPreorderNote(cart)}</Text>
+							)}
 						</Block>
 					</View>
 				)}
