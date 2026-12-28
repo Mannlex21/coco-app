@@ -989,6 +989,9 @@ Sin revisión previa de productos (la atiende una sola persona). Reglas en la mi
 - [ ] Renovación automática del dominio y verificación en dos pasos en GitHub, Supabase, Cloudflare, Google y Apple.
 - [ ] Cada semana: cierres en Play Console y App Store Connect, registros de Supabase y `respaldos/diario/ultimo.log`.
 - [ ] Pasar a Supabase Pro antes de operar con negocios reales (pausas, respaldos y descarga de fotos).
+- [ ] Actualización obligatoria: en iPhone el botón «Actualizar» (`shared/components/UpdateGate.tsx`) abre `coco.mannlex21.dev/store` y no el App Store; hacen falta los «Apple ID» de cliente, negocio y repartidor (App Store Connect > la app > Información de la app).
+- [ ] Actualización obligatoria: después de que una versión ya esté en las tiendas, subir la mínima en app-admin > Ajustes > «Versión mínima obligatoria» (0 = no pide). Las compilaciones del 24-Dic no la traen.
+- [ ] Opcional: aviso suave de «hay una actualización», sin bloquear (hoy solo existe el obligatorio).
 
 ## Por hacer (mantenimiento)
 
