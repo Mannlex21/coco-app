@@ -10,7 +10,8 @@ export type AgendaTab =
 	| "missed"
 	| "noShow";
 
-export const isAppointment = (o: Order) => o.fulfillment === "service" && !!o.scheduledFor;
+/** Lo que va en la Agenda: citas y pedidos con fecha de entrega (encargos). */
+export const isScheduled = (o: Order) => !!o.scheduledFor;
 
 export const AGENDA_TABS: { id: AgendaTab; title: string }[] = [
 	{ id: "calendar", title: "Calendario" },
@@ -22,18 +23,18 @@ export const AGENDA_TABS: { id: AgendaTab; title: string }[] = [
 ];
 
 export const EMPTY_AGENDA: Record<AgendaTab, { title: string; description: string }> = {
-	calendar: { title: "Sin citas ese día", description: "Elige otro día del calendario." },
+	calendar: { title: "Nada para ese día", description: "Elige otro día del calendario." },
 	upcoming: {
-		title: "Sin citas próximas",
-		description: "Las solicitudes y citas confirmadas del rango elegido aparecerán aquí.",
+		title: "Nada próximo",
+		description: "Las citas y los encargos del rango elegido aparecerán aquí.",
 	},
-	history: { title: "Aún no hay historial", description: "Las citas realizadas se guardan aquí." },
-	cancelled: { title: "Sin citas canceladas", description: "Aquí verás las citas canceladas por ti o por el cliente." },
+	history: { title: "Aún no hay historial", description: "Las citas realizadas y los encargos entregados se guardan aquí." },
+	cancelled: { title: "Sin cancelaciones", description: "Aquí verás lo cancelado por ti o por el cliente." },
 	missed: { title: "Sin solicitudes vencidas", description: "Las solicitudes que no confirmaste a tiempo o cuyo apartado no se pagó a tiempo aparecen aquí." },
 	noShow: { title: "Sin inasistencias", description: "Las citas a las que el cliente no llegó aparecen aquí." },
 };
 
-/** Clasifica una cita en una pestaña (el calendario muestra las que no se cancelaron). */
+/** Clasifica una cita o un encargo en una pestaña (el calendario muestra las que no se cancelaron). */
 export const agendaMatches = (tab: AgendaTab, o: Order, days: number, now = new Date()) => {
 	switch (tab) {
 		case "upcoming":
@@ -41,7 +42,7 @@ export const agendaMatches = (tab: AgendaTab, o: Order, days: number, now = new 
 			// confirmadas, dentro del rango, e incluidas las que ya pasaron: falta cerrarlas o marcar inasistencia.
 			return (
 				o.status === "pending" ||
-				((o.status === "accepted" || o.status === "ready") && o.scheduledFor! <= addDays(now, days))
+				((o.status === "accepted" || o.status === "ready" || o.status === "in_transit") && o.scheduledFor! <= addDays(now, days))
 			);
 		case "history":
 			return o.status === "delivered";

@@ -14,6 +14,8 @@ export const PINNED_ROW_HEIGHT = 64;
 /** Alto total de la barra fija (sin contar el inset superior): sirve para saber cuándo aparece y cuánto compensar al saltar a una categoría. */
 export const STICKY_BAR_HEIGHT = TITLE_ROW + TABS_ROW_HEIGHT;
 
+type BarAction = { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void };
+
 interface Props {
 	name: string;
 	topInset: number;
@@ -35,7 +37,9 @@ interface Props {
 	onSelect: (index: number) => void;
 	onBack: () => void;
 	/** Botón de la derecha (buscar, compartir). */
-	action?: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void };
+	action?: BarAction;
+	/** Segundo botón, a la derecha de `action`. */
+	extraAction?: BarAction;
 }
 
 /** Lista horizontal de pestañas; mantiene a la vista la activa. */
@@ -90,7 +94,7 @@ export const SectionTabs = ({ titles, pending, activeIndex, onSelect }: Pick<Pro
 };
 
 /** Barra que reemplaza a la portada al hacer scroll: nombre (negocio o producto), una acción y las pestañas. */
-export const StorefrontStickyBar = ({ name, topInset, opacity, interactive, titles, pending, tabsHidden, tabsStyle, gap, activeIndex, onSelect, onBack, action }: Props) => {
+export const StorefrontStickyBar = ({ name, topInset, opacity, interactive, titles, pending, tabsHidden, tabsStyle, gap, activeIndex, onSelect, onBack, action, extraAction }: Props) => {
 	const { colors } = useTheme();
 	const noTabs = tabsHidden || titles.length === 0;
 
@@ -102,6 +106,8 @@ export const StorefrontStickyBar = ({ name, topInset, opacity, interactive, titl
 				<TouchableOpacity onPress={onBack} hitSlop={10} accessibilityLabel="Volver" style={styles.side}>
 					<Ionicons name="arrow-back" size={24} color={colors.textPrimaryLight} />
 				</TouchableOpacity>
+				{/* Mismo ancho a cada lado: el nombre queda centrado. */}
+				{extraAction && <View style={styles.side} />}
 				<Text numberOfLines={1} style={[styles.title, { color: colors.textPrimaryLight }]}>{name}</Text>
 				{action ? (
 					<TouchableOpacity onPress={action.onPress} hitSlop={10} accessibilityLabel={action.label} style={styles.side}>
@@ -109,6 +115,11 @@ export const StorefrontStickyBar = ({ name, topInset, opacity, interactive, titl
 					</TouchableOpacity>
 				) : (
 					<View style={styles.side} />
+				)}
+				{extraAction && (
+					<TouchableOpacity onPress={extraAction.onPress} hitSlop={10} accessibilityLabel={extraAction.label} style={styles.side}>
+						<Ionicons name={extraAction.icon} size={24} color={colors.textPrimaryLight} />
+					</TouchableOpacity>
 				)}
 			</View>
 			</View>

@@ -674,6 +674,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 						rows={[
 							{ label: "Subtotal", value: formatMoney(order.subtotal) },
 							order.fulfillment === "delivery" && { label: "Envío", value: order.freeShipping ? "Gratis" : formatMoney(order.deliveryCost) },
+							order.stampDiscount > 0 && { label: "Premio de sellos", value: `-${formatMoney(order.stampDiscount)}`, tone: "success" },
 							isPreorder && !!order.depositPaidAt && { label: "Anticipo pagado", value: `-${formatMoney(order.depositAmount)}`, tone: "success" },
 						]}
 						highlight={{

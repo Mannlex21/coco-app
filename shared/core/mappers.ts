@@ -285,6 +285,7 @@ export const mapOrder = (
 	shippingCredit: row.shipping_credit ?? 0,
 	platformFee: row.platform_fee,
 	total: row.total,
+	stampDiscount: Number(row.stamp_discount ?? 0),
 	paymentStatus: row.payment_status as PaymentStatus,
 	expiresAt: toOptionalDate(row.expires_at),
 	cancelledBy: (row.cancelled_by as CancelledBy | null) ?? undefined,

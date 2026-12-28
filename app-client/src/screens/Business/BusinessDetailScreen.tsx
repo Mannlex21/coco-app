@@ -29,7 +29,10 @@ import { Text } from "@coco/shared/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { StampCard } from "@coco/shared/components/StampCard";
+import { useStampCards } from "@coco/shared/hooks/supabase/useStampCards";
+import { StampCardButton } from "@/components/StampCardButton";
 import {
 	BorderRadius,
 	FontSize,
@@ -220,6 +223,14 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	// El carrito que acompaña a lo que se está viendo; en una tienda de un solo tipo, el de ese tipo.
 	const viewKind = searching ? undefined : mixed ? tab : sections.find((s) => s.products.length > 0)?.products[0].kind;
 	const isTablet = useIsTablet();
+	const { cards: stampCards, reload: reloadStamps } = useStampCards(business?.id ?? null);
+	const stampCard = stampCards?.[0];
+	// Al volver de un pedido la tarjeta puede haber cambiado.
+	useFocusEffect(
+		useCallback(() => {
+			reloadStamps();
+		}, [reloadStamps]),
+	);
 	const listColumns = isTablet ? 2 : 1;
 	// Pantalla ancha: el pedido va en un panel a la derecha de los productos, y la cuadrícula cuenta sin él.
 	const wide = useIsWide();
@@ -427,6 +438,8 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 							}}
 						>
 							{header}
+							{/* En pantalla ancha va en el panel del pedido. */}
+							{stampCard && !wide && <StampCardButton card={stampCard} />}
 							{isTablet && !small && data.length > 1 && (
 								<View style={[styles.inlineTabs, { borderColor: colors.borderLight }]}>
 									<SectionTabs titles={data.map((s) => s.title)} activeIndex={activeIndex} onSelect={selectSection} />
@@ -533,6 +546,11 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 			)}
 			{panel && (
 				<Reanimated.View style={[styles.panel, panelStyle]}>
+					{stampCard && (
+						<View style={[styles.stampPanel, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+							<StampCard card={stampCard} />
+						</View>
+					)}
 					<OrderPanel businessId={business.id} minOrder={business.minOrder} kind={viewKind} />
 				</Reanimated.View>
 			)}
@@ -559,6 +577,7 @@ const styles = StyleSheet.create({
 	inlineTabs: { marginHorizontal: Spacing.lg - Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
 	beside: { paddingRight: PANEL_WIDTH },
 	panel: { position: "absolute", top: 0, right: Spacing.lg, width: PANEL_WIDTH - Spacing.lg, paddingTop: Spacing.md, zIndex: 8 },
+	stampPanel: { borderWidth: 1, borderRadius: BorderRadius.lg, padding: Spacing.sm + Spacing.xs, marginBottom: Spacing.sm },
 	// En tablet va centrado, largo pero sin estirarse de lado a lado.
 	kindTablet: { width: "100%", maxWidth: SAVE_BUTTON_MAX_WIDTH, alignSelf: "center" },
 	sectionTitle: {

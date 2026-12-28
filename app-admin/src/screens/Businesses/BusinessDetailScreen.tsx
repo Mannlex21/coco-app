@@ -89,6 +89,9 @@ export const BusinessDetailScreen = ({ navigation, route }: any) => {
 					<ActionBar>
 						<ActionButton label="Ver y moderar catálogo" icon="list-outline" onPress={() => navigation.navigate("BusinessCatalog", { id })} />
 					</ActionBar>
+					<ActionBar>
+						<ActionButton label="Tarjeta de sellos" icon="gift-outline" onPress={() => navigation.navigate("BusinessStampCard", { id, name: b.name })} />
+					</ActionBar>
 
 					<ActionBar>
 						{b.status === "pending_approval" && (

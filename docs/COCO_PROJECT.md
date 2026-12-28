@@ -25,6 +25,7 @@
 11. [Identidad Visual](#11-identidad-visual)
 12. [Roadmap](#12-roadmap)
 13. [Decisiones Técnicas Registradas](#13-decisiones-técnicas-registradas)
+14. [Propuestas](#propuestas)
 
 ---
 
@@ -1241,3 +1242,12 @@ Recomendado: limitar la disponibilidad a México (Pricing and Availability).
 - **Sesión y cuenta:** el cliente puede cerrar sesión con pedidos o citas activos; el carrito se borra al eliminar la cuenta o al entrar otro usuario; contraseña nueva de 8 o más con mayúscula, minúscula y número (falta poner la misma regla en Supabase Auth).
 - **Formularios y teclado:** `FormScrollView` en lugar de la librería de scroll; Android en modo `resize`; campos más compactos.
 - **Direcciones y «Mi código»:** el negocio tiene autocompletado por ubicación; «Mi código» está dentro de «Mis negocios y mi código».
+
+## Propuestas
+
+Ideas y su estado.
+
+- **Comanda y pedidos en mesa:** módulo con suscripción para negocios de comida (cocina, mesas y pedido por QR). Información completa en [`diseno/comanda/PROPUESTA.md`](../../diseno/comanda/PROPUESTA.md).
+- **Tarjeta de sellos:** premio por compras repetidas en un negocio. En `main`, con su migración (21900) aplicada en producción el 28-Dic-2026; apps y web sin publicar. Información completa en [`diseno/sellos/PROPUESTA.md`](../../diseno/sellos/PROPUESTA.md).
+- **Anuncios en el Inicio:** banner pagado por un negocio. Información completa en [`diseno/anuncios/PROPUESTA.md`](../../diseno/anuncios/PROPUESTA.md).
+- **Negocios patrocinados:** salir primero pagando por clic. Información completa en [`diseno/promocionados/PROPUESTA.md`](../../diseno/promocionados/PROPUESTA.md).

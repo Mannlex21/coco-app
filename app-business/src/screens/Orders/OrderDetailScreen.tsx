@@ -859,6 +859,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							{ backgroundColor: colors.borderLight },
 						]}
 					/>
+					{order.stampDiscount > 0 && (
+						<AmountRow label="Premio de sellos" value={-order.stampDiscount} colors={colors} />
+					)}
 					{!isService && hasDeposit && !!order.depositPaidAt && (
 						<AmountRow label="Anticipo pagado" value={-order.depositAmount} colors={colors} />
 					)}

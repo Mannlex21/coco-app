@@ -162,6 +162,8 @@ export interface NewOrderInput {
 	/** Rutas privadas de los archivos ya subidos, por línea del carrito. */
 	attachmentPaths?: Record<string, string[]>;
 	paymentMethod?: "cash" | "card";
+	/** Usar el premio de la tarjeta de sellos; el monto lo pone la base. */
+	useReward?: boolean;
 }
 
 export interface NewBookingInput {
@@ -174,6 +176,7 @@ export interface NewBookingInput {
 	requestId?: string;
 	/** Punto de la dirección del cliente (citas a domicilio). */
 	location?: { lat: number; lng: number } | null;
+	useReward?: boolean;
 }
 
 const NO_LOCATION = { lat: 0, lng: 0 };
@@ -323,11 +326,11 @@ export const useClientActions = () => {
 		rememberSent(requestId, data);
 	};
 
-	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPaths = {}, paymentMethod = "cash" }: NewOrderInput) => {
+	const createOrder = async ({ business, cart, fulfillment, address, addressId, location, notes, driverNotes = "", requestId, scheduledFor = null, attachmentPaths = {}, paymentMethod = "cash", useReward = false }: NewOrderInput) => {
 		if (!userId) throw new Error("Sesión no válida");
 		await assertCartIsCurrent(cart, business.id, fulfillment, !!scheduledFor);
 
-		if (requestId) await checkPrevious(requestId, { business: business.id, cart, fulfillment, address, addressId, location, notes, driverNotes, scheduledFor, paymentMethod });
+		if (requestId) await checkPrevious(requestId, { business: business.id, cart, fulfillment, address, addressId, location, notes, driverNotes, scheduledFor, paymentMethod, useReward });
 
 		const subtotal = cart.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 
@@ -352,6 +355,8 @@ export const useClientActions = () => {
 				driver_notes: fulfillment === "delivery" ? driverNotes.trim() || null : null,
 				request_id: requestId,
 				payment_method: paymentMethod,
+				// Solo cuando se pide: así la app sirve aunque la base aún no tenga la columna.
+				...(useReward && { use_reward: true }),
 				scheduled_for: scheduledFor?.toISOString() ?? null,
 				// El negocio con una app anterior solo ve este: va el primer archivo del pedido.
 				attachment_path: Object.values(attachmentPaths)[0]?.[0] ?? null,
@@ -409,9 +414,9 @@ export const useClientActions = () => {
 	};
 
 	// Las citas se crean solo con book_service: la base calcula precio y duración desde los servicios.
-	const bookService = async ({ business, cart, at, place, address, notes, requestId, location }: NewBookingInput) => {
+	const bookService = async ({ business, cart, at, place, address, notes, requestId, location, useReward = false }: NewBookingInput) => {
 		await assertCartIsCurrent(cart, business.id, "service");
-		if (requestId) await checkPrevious(requestId, { business: business.id, cart, at, place, address, location, notes });
+		if (requestId) await checkPrevious(requestId, { business: business.id, cart, at, place, address, location, notes, useReward });
 		const { data, error } = await supabase.rpc("book_service", {
 			p_business: business.id,
 			p_items: cart.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
@@ -421,6 +426,7 @@ export const useClientActions = () => {
 			p_location: (place === "at_client" && location) || NO_LOCATION,
 			p_notes: notes.trim() || undefined,
 			p_request_id: requestId,
+			...(useReward && { p_use_reward: true }),
 		});
 		if (error) throw error;
 		clearCart("service");

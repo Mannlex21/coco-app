@@ -133,7 +133,8 @@ export interface Order {
 	shippingSponsor?: "business" | "coco"; // quién paga el envío gratis
 	shippingCredit: number; // abono de Coco al negocio por ese envío (se descuenta en su corte)
 	platformFee: number;
-	total: number; // subtotal + deliveryCost; se cobra en efectivo al entregar
+	total: number; // subtotal - stampDiscount + deliveryCost; se cobra en efectivo al entregar
+	stampDiscount: number; // premio de la tarjeta de sellos; lo paga el negocio
 
 	paymentStatus: PaymentStatus;
 

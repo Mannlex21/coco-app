@@ -14,9 +14,11 @@ interface Props {
 	addressesRoute?: string;
 	/** Ruta de "Mis tarjetas". */
 	cardsRoute?: string;
+	/** Ruta de «Mis sellos» (solo app-clientes). */
+	stampsRoute?: string;
 }
 
-export const PreferencesCard = ({ addressesRoute, cardsRoute }: Props) => {
+export const PreferencesCard = ({ addressesRoute, cardsRoute, stampsRoute }: Props) => {
 	const { colors, isDark, toggleTheme } = useTheme();
 	const navigation = useNavigation<any>();
 	const hasBank = useAppStore((s) => s.appRole === "business" || s.appRole === "driver");
@@ -41,6 +43,9 @@ export const PreferencesCard = ({ addressesRoute, cardsRoute }: Props) => {
 				)}
 				{cardsRoute && (
 					<MenuRow title={hasBank ? "Tarjetas y cuenta bancaria" : "Mis tarjetas"} leading={icon("card")} onPress={() => navigation.navigate(cardsRoute)} />
+				)}
+				{stampsRoute && (
+					<MenuRow title="Mis sellos" leading={icon("gift")} onPress={() => navigation.navigate(stampsRoute)} />
 				)}
 				<BiometricRow />
 				<MenuRow title="Notificaciones" leading={icon("notifications")} onPress={() => navigation.navigate("Inbox")} last />

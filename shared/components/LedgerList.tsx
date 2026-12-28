@@ -78,6 +78,7 @@ const useAmount = () => {
 interface MovementOrder {
 	client_name: string | null;
 	subtotal: number;
+	stamp_discount: number;
 	total: number;
 	payment_method: string | null;
 	created_at: string | null;
@@ -95,7 +96,7 @@ const MovementSheet = ({ movement, timeZone, onClose }: { movement: Movement; ti
 		let current = true;
 		supabase
 			.from("orders")
-			.select("client_name, subtotal, total, payment_method, created_at")
+			.select("client_name, subtotal, stamp_discount, total, payment_method, created_at")
 			.eq("id", movement.order_id)
 			.maybeSingle()
 			.then(({ data, error }) => {
@@ -116,6 +117,7 @@ const MovementSheet = ({ movement, timeZone, onClose }: { movement: Movement; ti
 		["Cliente", order?.client_name],
 		["Pedido hecho", order?.created_at && when(order.created_at)],
 		["Subtotal", order && formatMoney(Number(order.subtotal))],
+		["Premio de sellos", !!order && Number(order.stamp_discount) > 0 && `-${formatMoney(Number(order.stamp_discount))}`],
 		["Total", order && formatMoney(Number(order.total))],
 		["Forma de pago", order?.payment_method && (order.payment_method === "card" ? "Tarjeta" : "Efectivo")],
 		[balance != null && balance < 0 ? "A tu favor" : "Saldo después", balance != null && formatMoney(Math.abs(balance))],

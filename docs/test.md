@@ -1505,3 +1505,13 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Subir un comprobante y una foto de evidencia (con la 21700 ya no se reemplazan archivos).
 - [ ] Recoger en el negocio (requiere la 21800): aceptar, «Marcar listo» (al cliente le llega «Tu pedido está listo»), «Marcar entregado»; cancelar un pedido ya listo; en los botones ningún texto pasa de 2 líneas. Aceptar, listo, entregado, salir a entregar y cita realizada preguntan antes.
 
+## Pruebas pendientes en dispositivo: sellos y encargos (28-Dic-2026)
+
+- [ ] Negocio (dueño), Perfil → Tarjeta de sellos: activar con descuento y con producto gratis; guardar avisa y regresa. Un empleado no ve la opción.
+- [ ] Admin, detalle del negocio → Tarjeta de sellos: ve y cambia las reglas; Ajustes → Tarjeta de sellos.
+- [ ] Cliente en teléfono: la tienda muestra un renglón «Tarjeta de sellos» que abre la hoja; en pantalla ancha, la tarjeta va en el panel del pedido. Perfil → Mis sellos.
+- [ ] Sello al entregar y al cerrar una cita; no al cancelar ni bajo la compra mínima.
+- [ ] Canje al confirmar (efectivo, tarjeta, recoger, encargo con anticipo y cita): el total coincide en cliente, negocio y repartidor; cancelar devuelve el premio; la cuota se cobra sobre el subtotal.
+- [ ] Negocio con encargos: aparece la pestaña Agenda y los encargos salen por fecha (también siguen en Pedidos); al quitar el producto, la pestaña se queda mientras haya un encargo sin cerrar.
+- [ ] Carrito con un encargo y algo inmediato: avisa que todo llega en la fecha del encargo (carrito y confirmación).
+- [ ] Producto en teléfono, tablet y web: «Reportar» junto a «Compartir», arriba a la derecha.
