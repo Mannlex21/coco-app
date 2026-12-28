@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { AdBanner } from "@coco/shared/components/AdBanner";
 import { Spacing } from "@coco/shared/config/theme";
@@ -71,6 +72,20 @@ export const HomeBanners = ({ banners, visible }: { banners: Banner[]; visible: 
 	const shown = isTablet ? banners.slice(0, 2) : banners.slice(current, current + 1);
 	useSeen(shown.map((b) => b.id), [], visible);
 
+	// En teléfono pasan solos. No mientras el cliente desliza, sin verse, ni si pidió reducir el movimiento.
+	const scroll = useRef<ScrollViewInstance>(null);
+	const focused = useIsFocused();
+	const [dragging, setDragging] = useState(false);
+	const reducedMotion = useReducedMotion();
+	const rotate = !reducedMotion && !isTablet && banners.length > 1 && visible && focused && !dragging;
+	useEffect(() => {
+		if (!rotate) return;
+		const timer = setTimeout(() => {
+			scroll.current?.scrollTo({ x: ((current + 1) % banners.length) * width });
+		}, 5000);
+		return () => clearTimeout(timer);
+	}, [rotate, current, banners.length, width]);
+
 	const banner = (b: Banner) => <AdBanner imageUrl={b.imageUrl} title={b.title} body={b.body} cta={b.cta} onPress={() => open(b.businessId, b.id)} />;
 
 	if (isTablet) {
@@ -88,7 +103,10 @@ export const HomeBanners = ({ banners, visible }: { banners: Banner[]; visible: 
 		<View style={styles.wrap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
 			{width > 0 && (
 				<ScrollView
+					ref={scroll}
 					horizontal
+					onScrollBeginDrag={() => setDragging(true)}
+					onScrollEndDrag={() => setDragging(false)}
 					pagingEnabled
 					showsHorizontalScrollIndicator={false}
 					scrollEventThrottle={32}

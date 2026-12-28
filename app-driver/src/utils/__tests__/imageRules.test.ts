@@ -1,6 +1,7 @@
 // Reglas de subida de imágenes de shared (StorageRepository): tipo real, tamaño y traducción de errores.
 import {
 	shrinkSize,
+	coverCrop,
 	GENERIC_UPLOAD_ERROR,
 	IMAGE_RULES,
 	detectImageType,
@@ -80,4 +81,10 @@ test("reduce solo las fotos grandes, por su lado mayor", () => {
 	expect(shrinkSize(4000, 3000, "coco-media")).toEqual({ width: 1280 });
 	expect(shrinkSize(1000, 2400, "coco-private")).toEqual({ height: 1600 });
 	expect(shrinkSize(1280, 1280, "coco-media")).toBeNull();
+});
+
+test("coverCrop recorta al centro cualquier foto a la proporción del banner", () => {
+	expect(coverCrop(3000, 3000, 960 / 408)).toEqual({ originX: 0, originY: 862, width: 3000, height: 1275 });
+	expect(coverCrop(4000, 1000, 960 / 408)).toEqual({ originX: 823, originY: 0, width: 2353, height: 1000 });
+	expect(coverCrop(500, 500, 960 / 408)).toEqual({ originX: 0, originY: 143, width: 500, height: 213 });
 });

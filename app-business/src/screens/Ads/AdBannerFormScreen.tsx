@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { AdBanner } from "@coco/shared/components/AdBanner";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
@@ -21,6 +22,7 @@ import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { coverCrop } from "@coco/shared/infrastructure/supabase/imageRules";
 import { StorageRepository } from "@coco/shared/infrastructure/supabase/StorageRepository";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { useToast } from "@coco/shared/providers/ToastContext";
@@ -78,12 +80,23 @@ export const AdBannerFormScreen = ({ navigation }: any) => {
 	const pick = async () => {
 		const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 		if (status !== "granted") return validation.notice.show("error", "Necesitamos permiso para acceder a tus fotos.");
-		const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [40, 17], quality: 0.8 });
+		// En iOS el recorte del selector solo es cuadrado: ahí se recorta al centro, sin preguntar.
+		const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: Platform.OS === "android", aspect: [40, 17] });
 		if (result.canceled) return;
-		const asset = result.assets[0];
-		const problem = asset.width && asset.width < 960 ? "La imagen debe medir al menos 960 px de ancho." : await storage.checkImage(asset.uri);
+		let uri: string;
+		try {
+			const original = await ImageManipulator.manipulate(result.assets[0].uri).renderAsync();
+			const banner = await ImageManipulator.manipulate(original)
+				.crop(coverCrop(original.width, original.height, 960 / 408))
+				.resize({ width: 960, height: 408 })
+				.renderAsync();
+			uri = (await banner.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })).uri;
+		} catch {
+			return setErrors((e) => ({ ...e, image: "No se pudo leer la imagen. Prueba con otra." }));
+		}
+		const problem = await storage.checkImage(uri);
 		if (problem) return setErrors((e) => ({ ...e, image: problem }));
-		setImage(asset.uri);
+		setImage(uri);
 		setErrors((e) => ({ ...e, image: undefined }));
 	};
 
@@ -142,7 +155,7 @@ export const AdBannerFormScreen = ({ navigation }: any) => {
 	const fields = (
 		<View style={styles.column}>
 			<View ref={validation.field("image")} collapsable={false} style={styles.gap}>
-				<Note>Imagen de 960 × 408, JPG o PNG, máximo 1 MB. Sin códigos QR, ligas ni botones pintados.</Note>
+				<Note>Usa cualquier foto: se recorta a lo ancho, como se ve en la vista previa. Sin códigos QR, ligas ni botones pintados.</Note>
 				<SecondaryButton title={image ? "Cambiar imagen" : "Subir imagen"} onPress={pick} disabled={sending} />
 				{!!errors.image && <Note warning>{errors.image}</Note>}
 			</View>

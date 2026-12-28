@@ -96,7 +96,7 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 				</Text>
 				{rating}
 			</View>
-			{sponsored ? (
+			{sponsored && view === "list" ? (
 				<View style={styles.footer}>
 					{delivery}
 					<Text style={[styles.sponsored, { color: colors.textSecondaryLight, borderColor: colors.borderStrong }]}>Patrocinado</Text>
@@ -120,7 +120,10 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 		>
 			{view === "cover" ? (
 				<>
-					<BusinessImage kind="cover" uri={business.coverUrl} style={[styles.cover, { opacity: closedOpacity }]} />
+					<View>
+						<BusinessImage kind="cover" uri={business.coverUrl} style={[styles.cover, { opacity: closedOpacity }]} />
+						{sponsored && <Text style={[styles.sponsoredOnCover, { color: colors.textSecondaryLight, backgroundColor: colors.surfaceLight }]}>Patrocinado</Text>}
+					</View>
 					<View style={[styles.statusPill, { backgroundColor: colors.surfaceLight }]}>{status}</View>
 				</>
 			) : (
@@ -145,6 +148,7 @@ const styles = StyleSheet.create({
 	shrink: { flexShrink: 1 },
 	// Sin alto propio: la tarjeta mide lo mismo que las demás.
 	sponsored: { fontSize: FontSize.xs, borderWidth: 1, borderRadius: BorderRadius.sm, paddingHorizontal: 6 },
+	sponsoredOnCover: { position: "absolute", right: Spacing.sm, bottom: Spacing.sm, fontSize: FontSize.xs, borderRadius: BorderRadius.sm, paddingHorizontal: 6, paddingVertical: 2, overflow: "hidden" },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold, paddingRight: 2 },
 	meta: { flexShrink: 1, fontSize: FontSize.sm },
 	small: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
