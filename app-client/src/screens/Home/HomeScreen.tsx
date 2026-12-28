@@ -1,7 +1,6 @@
 import { Chip } from "@coco/shared/components/Chip";
 import { plain } from "@coco/shared/utils/text";
 import { useBootPending } from "@coco/shared/hooks/useBootPending";
-import { useBusinessCardView } from "@coco/shared/hooks/useBusinessCardView";
 import { CONTENT_MAX_WIDTH, useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { CocoWordmark } from "@coco/shared/components/CocoWordmark";
 import { countOf } from "@coco/shared/utils/plural";
@@ -139,10 +138,7 @@ export const HomeScreen = () => {
 
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
-	const [savedView, setView] = useBusinessCardView();
 	const isTablet = useIsTablet();
-	// En tablet y computadora la tarjeta siempre es grande; elegirla es cosa del teléfono.
-	const view = isTablet ? "cover" : savedView;
 	const wide = useIsWide();
 	const { width } = useWindowDimensions();
 	// En pantalla ancha el contenido queda centrado, alineado con la barra de arriba.
@@ -207,7 +203,6 @@ export const HomeScreen = () => {
 	const renderItem = ({ item }: { item: Business }) => (
 		<View style={columns > 1 ? { width: cellWidth } : undefined}>
 			<HomeCard
-				view={view}
 				business={item}
 				categoryName={matches.has(item.id) ? `Tiene: ${matches.get(item.id)!.join(", ")}` : categoryLabel(item.category)}
 				shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, feeHints[item.id], deliverySettings) : null}
@@ -271,7 +266,7 @@ export const HomeScreen = () => {
 			{header}
 
 			<FlatList
-				key={`${view}-${columns}`}
+				key={columns}
 				numColumns={columns}
 				columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
 				data={visible}
@@ -312,8 +307,6 @@ export const HomeScreen = () => {
 				selected={filters}
 				onToggle={(id) => toggleFilter(id as FilterId)}
 				onClear={() => setFilters([])}
-				view={view}
-				onViewChange={setView}
 			/>
 			{/* Carrito flotante: solo en Inicio y Pedidos. En tablet y computadora va en el encabezado. */}
 			{!isTablet && <CartBar variant="floating" />}
