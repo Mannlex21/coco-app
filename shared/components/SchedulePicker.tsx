@@ -80,5 +80,5 @@ const Sheet = ({ openingHours, timezone, leadHours, onClose, onPick }: Props) =>
 };
 
 const styles = StyleSheet.create({
-	sheet: { padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
+	sheet: { flexShrink: 1, padding: Spacing.lg, gap: Spacing.sm, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 });
