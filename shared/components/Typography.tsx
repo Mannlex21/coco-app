@@ -1,5 +1,6 @@
 import React from "react";
 import {
+	Platform,
 	StyleSheet,
 	Text as RNText,
 	TextInput as RNTextInput,
@@ -48,6 +49,16 @@ export const withInter = (style: StyleProp<TextStyle>, scale = 1): StyleProp<Tex
 
 /** Para montos: nunca se salen de su espacio, la letra se achica. Su contenedor debe poder encogerse (`flexShrink`). */
 export const FIT_LINE = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 } as const;
+
+/**
+ * Texto de botón: una línea y la letra se achica hasta caber. Los muy largos (y la web, que no achica la letra)
+ * usan dos líneas; nunca más.
+ */
+export const fitButtonText = (title: string) => ({
+	numberOfLines: Platform.OS === "web" || title.length > 24 ? 2 : 1,
+	adjustsFontSizeToFit: true,
+	minimumFontScale: 0.7,
+});
 
 export type Text = RNText;
 export const Text = ({ style, ...props }: React.ComponentProps<typeof RNText>) => {

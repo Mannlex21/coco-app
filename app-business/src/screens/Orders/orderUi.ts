@@ -20,7 +20,7 @@ export const ORDER_TABS: {
 		id: "active",
 		title: "En curso",
 		matches: (o) =>
-			["accepted", "assigned", "in_transit"].includes(o.status),
+			["accepted", "ready", "assigned", "in_transit"].includes(o.status),
 	},
 	{ id: "missed", title: "No aceptados", matches: isMissedOrder },
 	{
@@ -54,6 +54,12 @@ export const ORDER_STATUS_META: Record<
 		icon: "checkmark-circle-outline",
 		fg: "info",
 		bg: "infoLight",
+	},
+	ready: {
+		label: "Listo para recoger",
+		icon: "bag-check-outline",
+		fg: "success",
+		bg: "successLight",
 	},
 	assigned: {
 		label: "Repartidor asignado",

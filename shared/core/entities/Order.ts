@@ -8,6 +8,7 @@ import type {
 export type OrderStatus =
 	| "pending"
 	| "accepted"
+	| "ready" // para recoger: el negocio ya lo tiene listo
 	| "assigned"
 	| "in_transit"
 	| "delivered"

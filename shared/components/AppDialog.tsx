@@ -4,7 +4,7 @@ import {
 	TouchableOpacity,
 	StyleSheet,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
+import { fitButtonText, Text } from "@coco/shared/components/Typography";
 import {
 	BorderRadius,
 	FontSize,
@@ -129,6 +129,7 @@ export const AppDialog = ({
 							activeOpacity={0.7}
 						>
 							<Text
+							{...fitButtonText(cancelText)}
 								style={[
 									styles.btnText,
 									{
@@ -158,6 +159,7 @@ export const AppDialog = ({
 						activeOpacity={0.7}
 					>
 						<Text
+							{...fitButtonText(confirmText)}
 							style={[
 								styles.btnText,
 								{ color: confirmBgColor === colors.error ? colors.textOnStrong : colors.textOnPrimary },

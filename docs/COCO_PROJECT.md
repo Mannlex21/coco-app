@@ -317,7 +317,7 @@ id, business_id, client_id, driver_id?, address_id?
 client_name, client_phone            -- snapshot, los llena un trigger al insertar
 delivery_address_text, delivery_location (jsonb {lat,lng})
 subtotal, delivery_cost, platform_fee, total
-status: pending | accepted | assigned | in_transit | delivered | cancelled
+status: pending | accepted | ready | assigned | in_transit | delivered | cancelled
 driver_type?: business | independent
 payment_status: pending | paid       -- MVP: efectivo al entregar
 notes?
@@ -850,7 +850,7 @@ Dos interruptores del negocio (Mis repartidores): `autoAssignDrivers` (propios) 
 
 **Tipos de negocio y formas de entrega (migraciones `3200` y `3300`):** el negocio ya no es solo comida. `category` acepta `food`, `grocery`, `pharmacy`, `bakery`, `retail` (tiendas de objetos), `services` y `other`, y `businesses.fulfillment_modes` dice cómo atiende (se puede combinar):
 - `delivery`: lo lleva un repartidor (flujo de siempre). `delivery_vehicles` (text[], migración `11200`) fija con qué tipos de vehículo acepta entregas (uno, varios o todos; vacío = todos, también los que el admin agregue después). Se copia al pedido (`orders.allowed_vehicles`) y solo se ofrece a repartidores con un vehículo activo de esos tipos (`driver_vehicle_ok(driver, min, allowed)`); los mandados siguen usando el mínimo `min_vehicle`.
-- `pickup`: el cliente recoge en el negocio. Sin repartidor ni envío; la dirección del pedido es la del negocio. Flujo `pending → accepted → delivered` (lo cierra el dueño con "Marcar como entregado"; queda pagado).
+- `pickup`: el cliente recoge en el negocio. Sin repartidor ni envío; la dirección del pedido es la del negocio. Flujo `pending → accepted → ready → delivered`: «Marcar listo» (avisa al cliente que ya puede pasar) y «Marcar entregado» (queda pagado). `ready` solo existe para pedidos de recoger (migración `21800`).
 - `service`: cita agendada que atiende el propio dueño (no hay repartidor). El cliente elige `scheduled_for` y `service_place` (`at_business` o `at_client`, según `service_places` del negocio). La base valida que sea futura (máx. 60 días), dentro de `openingHours` y con cupo: cada franja dura `service_slot_minutes` y admite `service_capacity` citas a la vez (`service_slot_free(negocio, fecha)` sirve también a la app del cliente). El dueño tiene 12 h (o hasta la cita) para confirmar; luego se cancela sola. Estados: solicitada (`pending`) → confirmada (`accepted`) → realizada (`delivered`), o cancelada. El dueño puede mover una cita confirmada con `business_reschedule_service(pedido, fecha)` y el cliente recibe push. Los productos del catálogo son los servicios (nombre y precio).
 - `orders.fulfillment` guarda lo elegido; en `pickup` y `service` el envío es 0, nunca se ofrecen a repartidores ni se autoasignan, y el dueño no puede asignarles repartidor. Pushes: nueva cita/pedido para recoger al dueño; cita o pedido confirmado y cancelado por el negocio al cliente.
 - No hay todavía recordatorio automático de la cita (pendiente) ni calendario visual para el dueño: la lista "En curso" muestra la fecha de cada cita.

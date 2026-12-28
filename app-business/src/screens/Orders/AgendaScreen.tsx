@@ -232,7 +232,7 @@ const AppointmentCard = ({ order, onPress }: { order: Order; onPress: () => void
 	const { colors } = useTheme();
 	const timezone = useBusinessTimezone();
 	const deposit = formatDeposit(order, timezone);
-	const overdue = order.status === "accepted" && order.scheduledFor! < new Date();
+	const overdue = (order.status === "accepted" || order.status === "ready") && order.scheduledFor! < new Date();
 	return (
 		<TouchableOpacity
 			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: overdue ? colors.warning : colors.borderLight }]}

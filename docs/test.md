@@ -1503,4 +1503,5 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Las cuatro apps: entrar, ver el perfil propio y editar nombre, teléfono y foto.
 - [ ] Un pedido completo entre cliente, negocio y repartidor: cada uno ve el nombre y el teléfono de los otros.
 - [ ] Subir un comprobante y una foto de evidencia (con la 21700 ya no se reemplazan archivos).
+- [ ] Recoger en el negocio (requiere la 21800): aceptar, «Marcar listo» (al cliente le llega «Tu pedido está listo»), «Marcar entregado»; cancelar un pedido ya listo; en los botones ningún texto pasa de 2 líneas. Aceptar, listo, entregado, salir a entregar y cita realizada preguntan antes.
 

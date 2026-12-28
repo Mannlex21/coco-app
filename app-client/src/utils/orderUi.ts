@@ -26,6 +26,7 @@ interface StatusMeta {
 const STATUS_META: Record<OrderStatus, StatusMeta> = {
 	pending: { label: "Esperando confirmación", icon: "time-outline", fg: "warning", bg: "warningLight" },
 	accepted: { label: "Confirmado", icon: "checkmark-circle-outline", fg: "info", bg: "infoLight" },
+	ready: { label: "Listo para recoger", icon: "bag-check-outline", fg: "success", bg: "successLight" },
 	assigned: { label: "Repartidor asignado", icon: "bicycle-outline", fg: "info", bg: "infoLight" },
 	in_transit: { label: "En camino", icon: "navigate-outline", fg: "clientBg", bg: "clientLight" },
 	delivered: { label: "Entregado", icon: "checkmark-done-outline", fg: "success", bg: "successLight" },
@@ -70,4 +71,4 @@ export const getStatusMeta = (order: Order): StatusMeta => {
 };
 
 export const isActiveOrder = (order: Order) =>
-	["pending", "accepted", "assigned", "in_transit"].includes(order.status);
+	["pending", "accepted", "ready", "assigned", "in_transit"].includes(order.status);

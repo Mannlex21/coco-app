@@ -97,6 +97,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		loadings,
 		acceptOrder,
 		completeOrder,
+		markReady,
 		rescheduleService,
 		proposeReschedule,
 		setDepositPaid,
@@ -205,7 +206,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	// Recoger en el negocio y las citas no llevan repartidor: las cierra el propio negocio.
 	const hasDriver = order.fulfillment === "delivery";
 	// El cliente se contacta mientras el pedido sigue en curso (ya aceptado y sin entregar).
-	const clientReachable = order.status === "accepted" || order.status === "assigned" || order.status === "in_transit";
+	const clientReachable = order.status === "accepted" || order.status === "ready" || order.status === "assigned" || order.status === "in_transit";
 	const isService = order.fulfillment === "service";
 	// Citas: apartado. Encargos (entrega programada): anticipo.
 	const hasDeposit = order.depositAmount > 0;
@@ -223,7 +224,9 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 	const acceptedHint = !hasDriver
 		? isService
 			? "Atiende al cliente en la fecha acordada y, al terminar, marca la cita como realizada. Si necesitas moverla, reprográmala."
-			: "Cuando el cliente recoja su pedido, márcalo como entregado."
+			: order.status === "ready"
+				? "El cliente ya recibió el aviso. Cuando recoja su pedido, márcalo como entregado."
+				: "Cuando esté listo, márcalo: le avisamos al cliente que puede pasar por él."
 		: searching
 			? "Buscando repartidor independiente. Mientras dura la espera no puedes repartirlo de otra forma."
 			: offered > 0
@@ -247,7 +250,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		hasDriver && !!userId && order.driverId === userId &&
 		["assigned", "in_transit"].includes(order.status);
 	const pinNeeded = order.pinRequired && !order.pinReleasedAt;
-	const canCancel = ["pending", "accepted", "assigned"].includes(
+	const canCancel = ["pending", "accepted", "ready", "assigned"].includes(
 		order.status,
 	);
 
@@ -263,6 +266,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 			cancelText: "Cancelar",
 			intent: "warning",
 			onConfirm: () => run(() => releaseDeliveryPin(order.id)),
+		});
+	// Avanzar el pedido se pregunta antes: el botón principal se toca fácil sin querer.
+	const ask = (title: string, message: string, confirmText: string, action: () => Promise<void>) =>
+		showDialog({
+			title,
+			message,
+			type: "options",
+			confirmText,
+			cancelText: "Volver",
+			intent: "primary",
+			onConfirm: () => run(action),
 		});
 	// Los dos cambian dinero o quitan el pedido a alguien: se preguntan antes.
 	const releaseLabel = isMine ? "Liberar pedido" : "Liberar repartidor";
@@ -373,7 +387,16 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 										intent: "warning",
 										onConfirm: () => run(() => acceptOrder(order.id)),
 									})
-								: run(() => acceptOrder(order.id)),
+								: ask(
+										isService ? "Confirmar cita" : "Aceptar pedido",
+										isService
+											? "El cliente verá su cita como confirmada."
+											: hasDriver
+												? "El cliente verá que aceptaste su pedido."
+												: "El cliente verá que ya estás preparando su pedido.",
+										isService ? "Sí, confirmar" : "Sí, aceptar",
+										() => acceptOrder(order.id),
+									),
 					}
 				: isMine && order.status === "in_transit"
 					? {
@@ -382,36 +405,36 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 							onPress: () =>
 								pinNeeded && pin.length < 4
 									? (setPinMissing(true), notice.show("error", "Escribe el PIN de 4 dígitos"))
-									: run(async () => {
-							const ok = await confirmOwnDelivery(
-								order.id,
-								pinNeeded ? pin : undefined,
-							);
-							if (!ok) {
-								throw new Error(
-									"El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.",
-								);
-							}
-						}),
+									: ask("Confirmar entrega", "¿Entregaste el pedido y recibiste el pago?", "Sí, entregado", async () => {
+										const ok = await confirmOwnDelivery(order.id, pinNeeded ? pin : undefined);
+										if (!ok) throw new Error("El PIN no es correcto. Pídeselo de nuevo al cliente o libéralo arriba.");
+									}),
 						}
 					: isMine && order.status === "assigned"
-						? { title: "Salir a entregar", loading, onPress: () => run(() => startOwnDelivery(order.id)) }
+						? {
+								title: "Salir a entregar",
+								loading,
+								onPress: () =>
+									ask("Salir a entregar", "El cliente verá que su pedido va en camino.", "Sí, salir", () => startOwnDelivery(order.id)),
+							}
 						: canReleasePin && canAdvance
 							? { title: "Liberar PIN", loading, onPress: releasePin }
 							: canOffer
 								? searching
 									? { title: "Buscando repartidor", onPress: () => setSearchingVisible(true) }
 									: { title: "Repartir", disabled: loading, onPress: () => setDeliveryVisible(true) }
-								: canAdvance && order.status === "accepted" && !hasDriver && serviceStarted
+								: canAdvance && (order.status === "accepted" || order.status === "ready") && !hasDriver && serviceStarted
 									? {
-											title: isService ? "Cita realizada" : "Marcar como entregado",
+											title: isService ? "Cita realizada" : order.status === "ready" ? "Marcar entregado" : "Marcar listo",
 											loading,
 											onPress: () =>
 												isService
 													? order.totalIsEstimate
 														? setFinalPriceVisible(true)
-														: run(() => completeService(order.id))
-													: run(() => completeOrder(order.id)),
+														: ask("Cita realizada", "La cita se cierra como realizada. No se puede deshacer.", "Sí, realizada", () => completeService(order.id))
+													: order.status === "ready"
+														? ask("Marcar entregado", "¿El cliente ya recogió y pagó su pedido? No se puede deshacer.", "Sí, entregado", () => completeOrder(order.id))
+														: ask("Marcar listo", "Le avisaremos al cliente que ya puede pasar a recogerlo.", "Sí, está listo", () => markReady(order.id)),
 										}
 									: undefined;
 
@@ -432,7 +455,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 				actions={[
 					isMine && order.status === "in_transit" && canReleasePin && canAdvance && { label: "Liberar PIN", onPress: releasePin },
 					canAssign && order.status === "assigned" && { label: releaseLabel, onPress: release },
-					hasDeposit && canDeposit && (order.status === "pending" || order.status === "accepted") && {
+					hasDeposit && canDeposit && ["pending", "accepted", "ready"].includes(order.status) && {
 						label: order.depositPaidAt ? "Marcar como no recibido" : `Confirmar ${depositWord} recibido`,
 						disabled: loading,
 						onPress: () => run(() => setDepositPaid(order.id, !order.depositPaidAt)),
@@ -550,7 +573,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					)}
 				</OrderStatusCard>
 
-				{canCancelOrders && !!order.cancelRequestedAt && ["accepted", "assigned", "in_transit"].includes(order.status) && (
+				{canCancelOrders && !!order.cancelRequestedAt && ["accepted", "ready", "assigned", "in_transit"].includes(order.status) && (
 					<View style={{ gap: Spacing.sm }}>
 						<Text style={{ color: colors.warning, fontWeight: FontWeight.semibold, textAlign: "center" }}>
 							El cliente pide cancelar este pedido.
@@ -953,7 +976,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 					</Card>
 				)}
 
-				{order.status === "accepted" && (
+				{(order.status === "accepted" || order.status === "ready") && (
 					<Text
 						style={{
 							color: colors.textSecondaryLight,

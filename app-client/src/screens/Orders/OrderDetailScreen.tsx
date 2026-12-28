@@ -114,7 +114,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 	// Apartado de una cita o anticipo de un encargo.
 	const hasDeposit = order.depositAmount > 0;
 	const isPreorder = !isService && !!order.scheduledFor;
-	const open = order.status === "pending" || order.status === "accepted";
+	const open = order.status === "pending" || order.status === "accepted" || order.status === "ready";
 	const { info: payment } = useBusinessPaymentInfo(hasDeposit && !order.depositPaidAt && open ? order.businessId : undefined);
 
 	const [pin, setPin] = useState<string | null>(null);
@@ -246,7 +246,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 	// Pedido a negocio: libre mientras no lo aceptan; después solo con motivo.
 	const canCancelOrder =
 		!isErrand && !isService && !order.cancelRequestedAt &&
-		["pending", "accepted", "assigned", "in_transit"].includes(order.status);
+		["pending", "accepted", "ready", "assigned", "in_transit"].includes(order.status);
 	const businessReasons = [
 		...(order.fulfillment === "delivery" ? [{ id: "overdue", label: "No llegó en el tiempo máximo" }] : []),
 		{ id: "mutual", label: "De común acuerdo con el negocio" },

@@ -46,17 +46,17 @@ export const ReceivedPrompt = ({ orderId, isService, waiting }: { orderId: strin
 	};
 
 	const press = () =>
-		waiting
-			? showDialog({
-					title: "¿Ya lo recibiste?",
-					message: "El pedido se marcará como entregado. Confirma solo si ya lo tienes.",
-					type: "options",
-					confirmText: "Sí, lo recibí",
-					cancelText: "Cancelar",
-					intent: "primary",
-					onConfirm: send,
-				})
-			: send();
+		showDialog({
+			title: isService ? "¿Ya te atendieron?" : "¿Ya lo recibiste?",
+			message: waiting
+				? "El pedido se marcará como entregado. Confirma solo si ya lo tienes."
+				: "Avisaremos a soporte para revisarlo. Confirma solo si de verdad pasó.",
+			type: "options",
+			confirmText: "Sí, confirmar",
+			cancelText: "Volver",
+			intent: "primary",
+			onConfirm: send,
+		});
 
 	return (
 		<View style={{ gap: Spacing.sm }}>

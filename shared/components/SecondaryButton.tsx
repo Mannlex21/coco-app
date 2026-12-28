@@ -3,7 +3,7 @@ import {
 	StyleSheet,
 	ViewStyle,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
+import { Text, fitButtonText } from "@coco/shared/components/Typography";
 import { BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
@@ -24,14 +24,14 @@ export const SecondaryButton: React.FC<SecondaryButtonProps> = ({ title, onPress
 			disabled={disabled}
 			activeOpacity={0.7}
 		>
-			<Text style={[styles.text, { color: colors.textPrimaryLight }]}>{title}</Text>
+			<Text {...fitButtonText(title)} style={[styles.text, { color: colors.textPrimaryLight }]}>{title}</Text>
 		</TouchableOpacity>
 	);
 };
 
 const styles = StyleSheet.create({
 	btn: {
-		paddingVertical: 12,
+		paddingVertical: 5, // con el borde, 2 líneas de 18 caben en 48
 		paddingHorizontal: 16,
 		borderRadius: BorderRadius.md,
 		borderWidth: 1,
@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
 		minHeight: 48,
 	},
 	disabled: { opacity: 0.6 },
-	text: { fontWeight: FontWeight.semibold, fontSize: 15, textAlign: "center" },
+	text: { fontWeight: FontWeight.semibold, fontSize: 15, lineHeight: 18, textAlign: "center" },
 });

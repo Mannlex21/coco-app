@@ -33,6 +33,12 @@ export const DRIVER_STATUS_META: Record<"offer" | DriverOrder["status"], StatusM
 		fg: "info",
 		bg: "infoLight",
 	},
+	ready: {
+		label: "Listo para recoger",
+		icon: "bag-check-outline",
+		fg: "success",
+		bg: "successLight",
+	},
 	assigned: {
 		label: "Por recoger",
 		icon: "bag-handle-outline",

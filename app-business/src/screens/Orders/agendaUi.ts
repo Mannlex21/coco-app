@@ -41,7 +41,7 @@ export const agendaMatches = (tab: AgendaTab, o: Order, days: number, now = new 
 			// confirmadas, dentro del rango, e incluidas las que ya pasaron: falta cerrarlas o marcar inasistencia.
 			return (
 				o.status === "pending" ||
-				(o.status === "accepted" && o.scheduledFor! <= addDays(now, days))
+				((o.status === "accepted" || o.status === "ready") && o.scheduledFor! <= addDays(now, days))
 			);
 		case "history":
 			return o.status === "delivered";

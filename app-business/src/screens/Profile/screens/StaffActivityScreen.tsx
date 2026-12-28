@@ -13,6 +13,7 @@ import { formatDateTimeIn } from "@coco/shared/utils/calendar";
 const STATUS_LABEL: Record<string, string> = {
 	pending: "pendiente",
 	accepted: "aceptado",
+	ready: "listo",
 	assigned: "asignado",
 	delivered: "entregado",
 	cancelled: "cancelado",

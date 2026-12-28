@@ -7,7 +7,7 @@ import {
 	ViewStyle,
 	TextStyle,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
+import { Text, fitButtonText } from "@coco/shared/components/Typography";
 import { BorderRadius, FontWeight } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
@@ -73,7 +73,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 			) : (
 				<View style={styles.content}>
 					{icon ? <Ionicons name={icon} size={18} color={onColor} /> : null}
-					<Text style={[styles.btnText, { color: onColor }, textStyle]}>{title}</Text>
+					<Text {...fitButtonText(title)} style={[styles.btnText, styles.title, { color: onColor }, textStyle]}>{title}</Text>
 				</View>
 			)}
 			{leftLabel && !loading ? (
@@ -104,7 +104,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 const styles = StyleSheet.create({
 	btn: {
 		paddingHorizontal: 16,
-		paddingVertical: 12,
+		paddingVertical: 6, // 2 líneas de 18 caben en 48: el botón no cambia de alto
 		borderRadius: BorderRadius.md,
 		alignItems: "center",
 		justifyContent: "center",
@@ -118,6 +118,7 @@ const styles = StyleSheet.create({
 		opacity: 0.6,
 	},
 	content: { flexDirection: "row", alignItems: "center", gap: 8 },
+	title: { flexShrink: 1 },
 	right: { position: "absolute", right: 16 },
 	left: {
 		position: "absolute",
@@ -130,5 +131,6 @@ const styles = StyleSheet.create({
 		textAlign: "center", // si el título se parte en dos líneas, ambas quedan centradas
 		fontWeight: FontWeight.semibold,
 		fontSize: 15,
+		lineHeight: 18,
 	},
 });

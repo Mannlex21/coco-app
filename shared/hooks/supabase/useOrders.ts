@@ -15,7 +15,7 @@ import { fetchAllRows } from "@coco/shared/utils/fetchAllRows";
 const ORDER_SELECT = "*, order_items(*, products(name)), order_offers(count)";
 // Tope solo para lo ya cerrado. Lo que sigue abierto (o con un apartado por devolver) se trae completo.
 const HISTORY_LIMIT = 200;
-const OPEN = "status.in.(pending,accepted,assigned,in_transit),deposit_refund.eq.pending";
+const OPEN = "status.in.(pending,accepted,ready,assigned,in_transit),deposit_refund.eq.pending";
 // Un pedido con tarjeta no existe para el negocio hasta que se cobra.
 export const PAID_OR_CASH = "payment_method.eq.cash,card_paid_at.not.is.null";
 
@@ -194,7 +194,10 @@ export const useOrders = () => {
 
 	// Recogida en tienda o servicio: lo cierra el propio negocio (sin repartidor).
 	const completeOrder = (orderId: string) =>
-		updateOrder(orderId, ["accepted"], { status: "delivered" });
+		updateOrder(orderId, ["accepted", "ready"], { status: "delivered" });
+
+	// Para recoger: la base avisa al cliente que ya puede pasar por su pedido.
+	const markReady = (orderId: string) => updateOrder(orderId, ["accepted"], { status: "ready" });
 
 	// Cambia la fecha de una cita ya confirmada; la base avisa al cliente.
 	const rescheduleService = async (orderId: string, at: Date) => {
@@ -307,7 +310,7 @@ export const useOrders = () => {
 		callOrderRpc("business_mark_no_show", { p_order_id: orderId }, orderId);
 
 	const cancelOrder = (orderId: string, reason: string) =>
-		updateOrder(orderId, ["pending", "accepted", "assigned"], {
+		updateOrder(orderId, ["pending", "accepted", "ready", "assigned"], {
 			status: "cancelled",
 			cancellation_reason: reason.trim(),
 		});
@@ -431,6 +434,7 @@ export const useOrders = () => {
 		onRefresh,
 		acceptOrder,
 		completeOrder,
+		markReady,
 		rescheduleService,
 		proposeReschedule,
 		setDepositPaid,

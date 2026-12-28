@@ -25,6 +25,7 @@ export const USER_STATUS: Record<UserStatus | "partial", { label: string; tone: 
 export const ORDER_STATUS: Record<string, { label: string; tone: Tone }> = {
 	pending: { label: "Pendiente", tone: "warning" },
 	accepted: { label: "Aceptado", tone: "info" },
+	ready: { label: "Listo para recoger", tone: "success" },
 	assigned: { label: "Asignado", tone: "info" },
 	in_transit: { label: "En camino", tone: "info" },
 	delivered: { label: "Entregado", tone: "success" },
