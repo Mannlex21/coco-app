@@ -53,7 +53,9 @@ interface Props {
 	footer?: ReactNode;
 	/** Selector de archivos del producto (app-clientes). Sin él solo se avisa qué pide. */
 	attachmentSlot?: ReactNode;
-	/** Enlace «Reportar producto» al final (app-clientes; la vista previa no lo pone). */
+	/** Bandera «Reportar» junto a «Compartir» (app-clientes; la vista previa no la pone). */
+	onReport?: () => void;
+	/** Hoja y aviso del reporte: van fuera del scroll. */
 	reportSlot?: ReactNode;
 	/** Momento del último intento fallido: marca lo que falta y sube al primer obligatorio pendiente. */
 	errorAt?: number;
@@ -80,6 +82,7 @@ export const ProductDetailView = ({
 	added = [],
 	footer,
 	attachmentSlot,
+	onReport,
 	reportSlot,
 	errorAt,
 	layout,
@@ -365,12 +368,17 @@ export const ProductDetailView = ({
 				onAdd={onQuickAdd}
 			/>
 		))}
-		{reportSlot}
 		</View>
 		</View>
 	);
 
 	const viewer = viewing !== null && <ImageViewer images={images} start={viewing} onClose={() => setViewing(null)} />;
+	const headButtons = (
+		<View style={styles.headButtons}>
+			{onShare && <StorefrontRoundButton icon="share-social-outline" label="Compartir producto" onPress={onShare} />}
+			{onReport && <StorefrontRoundButton icon="flag-outline" label="Reportar producto" onPress={onReport} />}
+		</View>
+	);
 
 	if (wide) {
 		return (
@@ -379,7 +387,7 @@ export const ProductDetailView = ({
 					<View style={styles.media}>
 						<View style={styles.mediaHead}>
 							<StorefrontRoundButton icon="arrow-back" label="Regresar" onPress={onBack} />
-							{onShare && <StorefrontRoundButton icon="share-social-outline" label="Compartir producto" onPress={onShare} />}
+							{headButtons}
 						</View>
 						{images.length > 0 ? (
 							<TouchableOpacity activeOpacity={0.9} onPress={() => setViewing(page)} accessibilityRole="imagebutton" accessibilityLabel="Ver la foto en pantalla completa">
@@ -412,6 +420,7 @@ export const ProductDetailView = ({
 					</View>
 				</View>
 				{viewer}
+				{reportSlot}
 			</SoftKeyboardAvoidingView>
 		);
 	}
@@ -431,6 +440,7 @@ export const ProductDetailView = ({
 				onSelect={selectTab}
 				onBack={onBack}
 				action={onShare && { icon: "share-social-outline", label: "Compartir producto", onPress: onShare }}
+				extraAction={onReport && { icon: "flag-outline", label: "Reportar producto", onPress: onReport }}
 			/>
 			<ScrollView
 				ref={scrollRef}
@@ -472,11 +482,7 @@ export const ProductDetailView = ({
 						</View>
 					)}
 					<BackButton onPress={onBack} top={backTop} />
-					{onShare && (
-						<View style={[styles.shareBtn, { top: backTop }]}>
-							<StorefrontRoundButton icon="share-social-outline" label="Compartir producto" onPress={onShare} />
-						</View>
-					)}
+					<View style={[styles.shareBtn, { top: backTop }]}>{headButtons}</View>
 				</View>
 
 				{sheet}
@@ -484,6 +490,7 @@ export const ProductDetailView = ({
 			</View>
 			{footer}
 			{viewer}
+			{reportSlot}
 		</SoftKeyboardAvoidingView>
 	);
 };
@@ -610,6 +617,7 @@ const styles = StyleSheet.create({
 	choice: { width: "49%" },
 	back: { position: "absolute", left: Spacing.md },
 	shareBtn: { position: "absolute", right: Spacing.md },
+	headButtons: { flexDirection: "row", gap: Spacing.sm },
 	section: { padding: Spacing.md, gap: Spacing.sm },
 	title: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold },
 	priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: Spacing.sm },

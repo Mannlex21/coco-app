@@ -77,6 +77,7 @@ export const ProductDetailScreen = () => {
 
 	// Recomendados que ya se agregaron desde esta página (para mostrar la palomita).
 	const [added, setAdded] = useState<string[]>([]);
+	const [reporting, setReporting] = useState(false);
 
 	const goBack = () => navigation.goBack();
 
@@ -210,7 +211,8 @@ export const ProductDetailScreen = () => {
 			onQuickAdd={quickAdd}
 			added={added}
 			footer={footer}
-			reportSlot={product ? <ReportContent businessId={business.id} productId={product.id} /> : undefined}
+			onReport={product ? () => setReporting(true) : undefined}
+			reportSlot={product ? <ReportContent businessId={business.id} productId={product.id} open={reporting} onClose={() => setReporting(false)} /> : undefined}
 			attachmentSlot={
 				product && asked ? (
 					<View>
