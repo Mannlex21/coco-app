@@ -87,7 +87,8 @@
 					"faceIDPermission": "Coco usa Face ID para que entres a tu cuenta más rápido."
 				}
 			],
-			"expo-apple-authentication"
+			"expo-apple-authentication",
+			"./plugins/withSingleTop"
 		],
 		"extra": {
 			"eas": {
