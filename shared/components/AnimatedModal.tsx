@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
 	Animated,
 	Easing,
@@ -20,12 +20,15 @@ interface AnimatedModalProps {
 	onRequestClose: () => void;
 	/** center: tarjeta al centro (aparece con fundido y un leve zoom). sheet: hoja inferior (desliza desde abajo). */
 	variant?: "center" | "sheet";
-	/** Si es false, tocar el fondo no cierra. */
+	/** Si es false, ni tocar el fondo ni arrastrar la pestaña cierran. */
 	dismissOnBackdrop?: boolean;
 	/** Solo en `sheet`: encabezado con pestaña; la hoja sigue al dedo al arrastrarlo y, al soltar abajo, se cierra. */
 	handle?: React.ReactNode;
 	children: React.ReactNode;
 }
+
+/** Dentro de una hoja: el aviso se dibuja aquí para salir desde detrás de ella, sin taparle nada (lo usa StickyFooter). */
+export const AboveSheet = createContext<((node: React.ReactNode) => void) | null>(null);
 
 /** Una hoja de formulario no debe ocupar toda una tablet. */
 const MAX_SHEET_WIDTH = 640;
@@ -80,6 +83,7 @@ export const AnimatedModal = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	const [mounted, setMounted] = useState(visible);
+	const [above, setAbove] = useState<React.ReactNode>(null);
 	const me = useRef(Symbol("AnimatedModal")).current;
 	const presence = useRef<Presence>({ visible, mounted, dismissing: false }).current;
 	// Antes de cualquier efecto: los demás modales ven si éste se está cerrando (ver modalGate).
@@ -97,9 +101,9 @@ export const AnimatedModal = ({
 
 	const { height } = useWindowDimensions();
 	const dragged = useRef(new Animated.Value(0)).current;
-	const close = useRef(onRequestClose);
+	const close = useRef<(() => void) | null>(null);
 	useLayoutEffect(() => {
-		close.current = onRequestClose;
+		close.current = dismissOnBackdrop ? onRequestClose : null;
 	});
 	const [pan] = useState(() => {
 		const back = () => Animated.spring(dragged, { toValue: 0, bounciness: 0, useNativeDriver: true }).start();
@@ -107,7 +111,7 @@ export const AnimatedModal = ({
 			onStartShouldSetPanResponder: () => true,
 			onPanResponderMove: (_e, { dy }) => dragged.setValue(Math.max(0, dy)),
 			// Se cierra si se bajó lo suficiente o con un tirón rápido; la salida parte de donde quedó.
-			onPanResponderRelease: (_e, { dy, vy }) => (dy > 80 || vy > 0.5 ? close.current() : back()),
+			onPanResponderRelease: (_e, { dy, vy }) => ((dy > 80 || vy > 0.5) && close.current ? close.current() : back()),
 			onPanResponderTerminate: back,
 		});
 	});
@@ -199,6 +203,12 @@ export const AnimatedModal = ({
 					style={StyleSheet.absoluteFill}
 					onPress={dismissOnBackdrop ? onRequestClose : undefined}
 				/>
+				{/* Antes que la hoja: así ella lo tapa mientras sube. Se mueve con ella. */}
+				{variant === "sheet" && !!above && (
+					<Animated.View style={[styles.above, contentStyle]} pointerEvents="box-none">
+						{above}
+					</Animated.View>
+				)}
 				<Animated.View
 					style={[
 						variant === "sheet"
@@ -213,7 +223,7 @@ export const AnimatedModal = ({
 							{handle}
 						</View>
 					)}
-					{visible ? children : shown.current}
+					<AboveSheet.Provider value={variant === "sheet" ? setAbove : null}>{visible ? children : shown.current}</AboveSheet.Provider>
 					{/* La hoja llega al borde de la pantalla: este relleno (mismo color) deja libre la barra del sistema. */}
 					{variant === "sheet" && !keyboardOpen && (
 						<View style={{ height: insets.bottom + 2, marginTop: -2, backgroundColor: colors.surfaceLight }} />
@@ -251,6 +261,7 @@ const styles = StyleSheet.create({
 		padding: Spacing.xl,
 	},
 	sheet: { justifyContent: "flex-end", alignItems: "center" },
+	above: { width: "100%", maxWidth: MAX_SHEET_WIDTH },
 	handle: { borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md },
 	grip: { alignSelf: "center", width: 40, height: 4, borderRadius: 2 },
 	centerContent: { width: "100%", maxWidth: MAX_DIALOG_WIDTH, alignItems: "center" },

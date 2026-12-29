@@ -21,6 +21,8 @@ export const TeamCard = () => {
 	const isOwner = useIsOwner();
 	const canManageDrivers = usePermission("drivers_manage");
 	const canAssign = usePermission("orders_assign");
+	// Apagado en el administrador = no se ofrece.
+	const adsOn = usePlatformSettings("ad_")?.ad_enabled === 1;
 
 	const items: { icon: any; label: string; screen: string }[] = [
 		...((canManageDrivers || canAssign) ? [{ icon: "bicycle", label: "Mis repartidores", screen: "Drivers" }] : []),
@@ -28,6 +30,7 @@ export const TeamCard = () => {
 		...(isOwner ? [{ icon: "card-outline", label: "Saldo y movimientos", screen: "PaymentSettings" }] : []),
 		...(isOwner ? [{ icon: "gift-outline", label: "Tarjeta de sellos", screen: "StampCard" }] : []),
 		...(isOwner && hasOrders && kitchenOn ? [{ icon: "tv-outline", label: "Mesas y comanda", screen: "KitchenScreens" }] : []),
+		...(isOwner && adsOn ? [{ icon: "megaphone-outline", label: "Anuncios", screen: "Ads" }] : []),
 		...(isStaffMode ? [{ icon: "briefcase-outline", label: "Trabajar en un negocio", screen: "MyStaff" }] : []),
 	];
 	items.push({ icon: "musical-notes-outline", label: "Tono de avisos", screen: "Tone" });

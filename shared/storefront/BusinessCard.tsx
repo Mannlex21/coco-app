@@ -12,6 +12,8 @@ interface Props {
 	categoryName: string;
 	shipping: ReturnType<typeof shippingBadge> | null;
 	liked?: boolean;
+	/** Paga por salir primero: la tarjeta lo dice. */
+	sponsored?: boolean;
 	/** Sin ella el corazón es solo de muestra (vista previa del negocio). */
 	onToggleLike?: () => void;
 	onPress?: () => void;
@@ -21,7 +23,7 @@ interface Props {
  * Tarjeta de un negocio. Portada arriba. Todas miden lo mismo: cada dato ocupa siempre una línea
  * (se corta con «…») y lo que falta tiene un texto de relleno.
  */
-export const BusinessCard = ({ business, categoryName, shipping, liked = false, onToggleLike, onPress }: Props) => {
+export const BusinessCard = ({ business, categoryName, shipping, liked = false, sponsored = false, onToggleLike, onPress }: Props) => {
 	const { colors } = useTheme();
 
 	const status = (
@@ -95,7 +97,10 @@ export const BusinessCard = ({ business, categoryName, shipping, liked = false, 
 			disabled={!onPress}
 			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 		>
-			<BusinessImage kind="cover" uri={business.coverUrl} style={[styles.cover, { opacity: closedOpacity }]} />
+			<View>
+				<BusinessImage kind="cover" uri={business.coverUrl} style={[styles.cover, { opacity: closedOpacity }]} />
+				{sponsored && <Text style={[styles.sponsored, { color: colors.textSecondaryLight, backgroundColor: colors.surfaceLight }]}>Patrocinado</Text>}
+			</View>
 			<View style={[styles.statusPill, { backgroundColor: colors.surfaceLight }]}>{status}</View>
 			{body}
 			{heart}
@@ -108,6 +113,8 @@ const styles = StyleSheet.create({
 	cover: { width: "100%", aspectRatio: 16 / 9 },
 	body: { gap: 3, padding: Spacing.md },
 	inline: { flexDirection: "row", alignItems: "center", gap: 5 },
+	// Sobre la portada: la tarjeta mide lo mismo que las demás.
+	sponsored: { position: "absolute", right: Spacing.sm, bottom: Spacing.sm, fontSize: FontSize.xs, borderRadius: BorderRadius.sm, paddingHorizontal: 6, paddingVertical: 2, overflow: "hidden" },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold, paddingRight: 2 },
 	meta: { flexShrink: 1, fontSize: FontSize.sm },
 	small: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },

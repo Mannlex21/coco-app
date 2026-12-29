@@ -3628,6 +3628,19 @@ export type Database = {
         Args: { p_role: string; p_user: string }
         Returns: boolean
       }
+      ad_banner_quote: { Args: { p_business: string }; Returns: Json }
+      ad_banner_submit: { Args: { p_business: string; p_title: string; p_body: string; p_cta: string; p_image_url: string; p_starts_on: string; p_weeks: number; p_offer_until: string }; Returns: string }
+      ad_campaign_save: { Args: { p_business: string; p_active: boolean; p_budget: number }; Returns: undefined }
+      ad_campaign_summary: { Args: { p_business: string }; Returns: Json }
+      ad_click: { Args: { p_business: string; p_banner?: string }; Returns: undefined }
+      ad_home_banners: { Args: Record<PropertyKey, never>; Returns: Json }
+      ad_my_banners: { Args: { p_business: string }; Returns: Json }
+      ad_seen: { Args: { p_banners?: string[]; p_sponsored?: string[] }; Returns: undefined }
+      ad_sponsored: { Args: { p_wide: boolean; p_ids: string[]; p_search?: boolean }; Returns: string[] }
+      ad_statement: { Args: { p_business: string }; Returns: Json }
+      ad_store_event: { Args: { p_business: string; p_type: string; p_transaction: string; p_amount?: number }; Returns: string }
+      app_admin_ad_banners: { Args: Record<PropertyKey, never>; Returns: Json }
+      app_admin_review_ad: { Args: { p_id: string; p_approve: boolean; p_reason?: string }; Returns: string }
       admin_log: {
         Args: {
           p_action: string

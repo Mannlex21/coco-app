@@ -65,6 +65,7 @@ export const SETTING_GROUPS: { prefix: string; title: string }[] = [
 	{ prefix: "zone_", title: "Zonas de cobertura" },
 	{ prefix: "stamp_", title: "Tarjeta de sellos" },
 	{ prefix: "kitchen_", title: "Comanda de cocina" },
+	{ prefix: "ad_", title: "Anuncios" },
 	{ prefix: "driver_", title: "Repartidores" },
 	{ prefix: "offer_", title: "Ofertas" },
 	{ prefix: "order_", title: "Pedidos" },

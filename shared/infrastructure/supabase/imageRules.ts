@@ -110,3 +110,10 @@ export function checkAttachment(bytes: Uint8Array, size: number): { type: string
 	if (size > ATTACHMENT_MAX_BYTES) return { error: `El archivo pesa ${mb(size)} MB; el máximo es 5 MB.` };
 	return { type };
 }
+
+/** Recorte centrado más grande con la proporción dada: así cualquier foto sirve para un banner. */
+export function coverCrop(width: number, height: number, ratio: number) {
+	const w = Math.min(width, Math.round(height * ratio));
+	const h = Math.min(height, Math.round(width / ratio));
+	return { originX: Math.floor((width - w) / 2), originY: Math.floor((height - h) / 2), width: w, height: h };
+}

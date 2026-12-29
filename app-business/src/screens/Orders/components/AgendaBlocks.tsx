@@ -217,5 +217,5 @@ const styles = StyleSheet.create({
 	body: { flexShrink: 1 },
 	bodyContent: { gap: Spacing.md },
 	noMargin: { marginTop: 0 },
-	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
+	sheet: { flexShrink: 1, padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
 });

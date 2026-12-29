@@ -37,6 +37,7 @@ import { AuditScreen } from "@/screens/More/AuditScreen";
 import { PushScreen } from "@/screens/More/PushScreen";
 import { BillingScreen } from "@/screens/More/BillingScreen";
 import { PromotionsScreen } from "@/screens/More/PromotionsScreen";
+import { AdReviewScreen } from "@/screens/More/AdReviewScreen";
 import { NoticesScreen } from "@/screens/More/NoticesScreen";
 import { ProspectsScreen } from "@/screens/Prospects/ProspectsScreen";
 import { ProspectFormScreen } from "@/screens/Prospects/ProspectFormScreen";
@@ -67,6 +68,7 @@ export const WEB_ROUTES: WebRoutes = {
 		Push: "avisos",
 		Billing: "cobros",
 		Promotions: "promociones",
+		AdReview: "anuncios",
 		Notices: "comunicados",
 		Prospects: "prospectos",
 		ProspectForm: "prospectos/lugar",
@@ -154,6 +156,7 @@ export const MainNavigator = () => {
 		openFromPush(navigation, data, {
 			admin_notice: "Inbox",
 			admin_approval: pending,
+			admin_ad: "AdReview",
 			admin_access: pending,
 			admin_receipt: "Billing",
 			admin_report: "Billing",
@@ -188,6 +191,7 @@ export const MainNavigator = () => {
 				<RootStack.Screen name="Push" layout={more} component={PushScreen} />
 				<RootStack.Screen name="Billing" layout={more} component={BillingScreen} />
 				<RootStack.Screen name="Promotions" layout={more} component={PromotionsScreen} />
+				<RootStack.Screen name="AdReview" layout={more} component={AdReviewScreen} />
 				<RootStack.Screen name="Notices" layout={more} component={NoticesScreen} />
 				<RootStack.Screen name="ChangePassword" layout={more} component={ChangePasswordScreen} />
 				<RootStack.Screen name="UserSetup" layout={more} component={UserSetupScreen} />
