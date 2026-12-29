@@ -7,30 +7,23 @@ import type { Business } from "@coco/shared/core/entities";
 import type { shippingBadge } from "@coco/shared/hooks/supabase/usePlatformSettings";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
-/** Cómo se ven los negocios en Inicio: lista (foto al lado) o grande (portada arriba). */
-export type BusinessCardView = "list" | "cover";
-
-export const BUSINESS_CARD_VIEWS = [
-	{ value: "list" as const, label: "Lista", icon: "list" as const },
-	{ value: "cover" as const, label: "Grande", icon: "image-outline" as const },
-];
-
 interface Props {
 	business: Business;
 	categoryName: string;
 	shipping: ReturnType<typeof shippingBadge> | null;
-	view: BusinessCardView;
 	liked?: boolean;
+	/** Paga por salir primero: la tarjeta lo dice. */
+	sponsored?: boolean;
 	/** Sin ella el corazón es solo de muestra (vista previa del negocio). */
 	onToggleLike?: () => void;
 	onPress?: () => void;
 }
 
 /**
- * Tarjeta de un negocio. Todas las de una misma vista miden lo mismo: cada dato ocupa siempre una línea
+ * Tarjeta de un negocio. Portada arriba. Todas miden lo mismo: cada dato ocupa siempre una línea
  * (se corta con «…») y lo que falta tiene un texto de relleno.
  */
-export const BusinessCard = ({ business, categoryName, shipping, view, liked = false, onToggleLike, onPress }: Props) => {
+export const BusinessCard = ({ business, categoryName, shipping, liked = false, sponsored = false, onToggleLike, onPress }: Props) => {
 	const { colors } = useTheme();
 
 	const status = (
@@ -47,7 +40,7 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 			onPress={onToggleLike}
 			disabled={!onToggleLike}
 			hitSlop={10}
-			style={[styles.heart, view !== "list" && [styles.heartFloating, { backgroundColor: colors.surfaceLight }]]}
+			style={[styles.heart, { backgroundColor: colors.surfaceLight }]}
 			accessibilityRole="button"
 			accessibilityLabel={liked ? "Quitar Me gusta" : "Me gusta"}
 		>
@@ -80,11 +73,10 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 		</View>
 	);
 
-	const closedOpacity = view === "cover" && !business.isOpen ? 0.45 : 1;
+	const closedOpacity = business.isOpen ? 1 : 0.45;
 
 	const body = (
-		<View style={[styles.body, view === "list" && styles.listBody, view === "cover" && styles.coverBody, { opacity: closedOpacity }]}>
-			{view === "list" && status}
+		<View style={[styles.body, { opacity: closedOpacity }]}>
 			<Text numberOfLines={1} style={[styles.name, { color: colors.textPrimaryLight }]}>
 				{business.name}
 			</Text>
@@ -103,20 +95,13 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 			activeOpacity={0.85}
 			onPress={onPress}
 			disabled={!onPress}
-			style={[
-				styles.card,
-				view === "list" && styles.list,
-				{ backgroundColor: colors.surfaceLight, borderColor: colors.borderLight },
-			]}
+			style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}
 		>
-			{view === "cover" ? (
-				<>
-					<BusinessImage kind="cover" uri={business.coverUrl} style={[styles.cover, { opacity: closedOpacity }]} />
-					<View style={[styles.statusPill, { backgroundColor: colors.surfaceLight }]}>{status}</View>
-				</>
-			) : (
-				<BusinessImage kind="logo" uri={business.logoUrl} style={styles.listLogo} />
-			)}
+			<View>
+				<BusinessImage kind="cover" uri={business.coverUrl} style={[styles.cover, { opacity: closedOpacity }]} />
+				{sponsored && <Text style={[styles.sponsored, { color: colors.textSecondaryLight, backgroundColor: colors.surfaceLight }]}>Patrocinado</Text>}
+			</View>
+			<View style={[styles.statusPill, { backgroundColor: colors.surfaceLight }]}>{status}</View>
 			{body}
 			{heart}
 		</TouchableOpacity>
@@ -125,20 +110,17 @@ export const BusinessCard = ({ business, categoryName, shipping, view, liked = f
 
 const styles = StyleSheet.create({
 	card: { borderRadius: BorderRadius.lg, borderWidth: 1, overflow: "hidden" },
-	list: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md },
 	cover: { width: "100%", aspectRatio: 16 / 9 },
-	listLogo: { width: 88, height: 88, borderRadius: BorderRadius.md },
-	body: { gap: 3 },
-	listBody: { flex: 1 },
-	coverBody: { padding: Spacing.md },
+	body: { gap: 3, padding: Spacing.md },
 	inline: { flexDirection: "row", alignItems: "center", gap: 5 },
+	// Sobre la portada: la tarjeta mide lo mismo que las demás.
+	sponsored: { position: "absolute", right: Spacing.sm, bottom: Spacing.sm, fontSize: FontSize.xs, borderRadius: BorderRadius.sm, paddingHorizontal: 6, paddingVertical: 2, overflow: "hidden" },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.bold, paddingRight: 2 },
 	meta: { flexShrink: 1, fontSize: FontSize.sm },
 	small: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
 	dot: { width: 6, height: 6, borderRadius: 3 },
 	fee: { flexShrink: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	freeFrom: { fontSize: FontSize.xs, fontWeight: FontWeight.regular },
-	heart: { alignSelf: "flex-start" },
 	statusPill: {
 		position: "absolute",
 		top: Spacing.sm,
@@ -148,7 +130,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: Spacing.md,
 		justifyContent: "center",
 	},
-	heartFloating: {
+	heart: {
 		position: "absolute",
 		top: Spacing.sm,
 		right: Spacing.sm,

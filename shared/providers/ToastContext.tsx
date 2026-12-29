@@ -68,7 +68,7 @@ export const useToast = () => {
 };
 
 const styles = StyleSheet.create({
-	layer: { position: "absolute", top: Spacing.md, left: 0, right: 0, alignItems: "center", paddingHorizontal: Spacing.md, zIndex: 100 },
+	layer: { position: "absolute", top: Spacing.md, left: 0, right: 0, alignItems: "center", paddingHorizontal: Spacing.lg, zIndex: 100 },
 	toast: {
 		flexDirection: "row",
 		alignItems: "center",

@@ -1,5 +1,5 @@
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View  } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text } from "@coco/shared/components/Typography";
@@ -35,9 +35,10 @@ import {
 } from "@/api/admin";
 import { useAdminData, usePagedList } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
-import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, FilterTabs, InfoLine, Loading, TabScreen } from "@/components/ui";
+import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, InfoLine, Loading, TabScreen } from "@/components/ui";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
+import { AccessGrid, useBackToGrid, type Access } from "@/components/AccessGrid";
 import { FormModal, type FormField, type FormValues } from "@/components/FormModal";
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDate, fmtDateTime, money, parseAmount } from "@/utils/format";
@@ -46,11 +47,14 @@ type Section = "businesses" | "drivers" | "admins" | "reports" | "noshows" | "ca
 
 export const PendingScreen = () => {
 	const route = useRoute<any>();
-	const [section, setSection] = useState<Section>("businesses");
+	// null = la cuadrícula de accesos.
+	const [section, setSection] = useState<Section | null>(null);
 	// Los accesos del Resumen abren directo la sección que corresponde.
 	useEffect(() => {
 		if (route.params?.section) setSection(route.params.section);
 	}, [route.params?.section, route.params?.nonce]);
+	const closeSection = useCallback(() => setSection(null), []);
+	useBackToGrid(section !== null, closeSection);
 	const { data: counts, reload } = useAdminData(getDashboard, []);
 	const { data: driverRequests, reload: reloadDrivers } = useAdminData(() => listDriverRequests(), []);
 	const { data: openCash, reload: reloadCash } = useAdminData(() => listCashReports("open"), []);
@@ -59,24 +63,28 @@ export const PendingScreen = () => {
 	const { data: adminRequests, reload: reloadAdmins } = useAdminData(() => listAdminAccessRequests(), []);
 	const adminsPending = adminRequests?.filter((r) => r.status === "pending").length;
 
+	const accesses: { value: Section; label: string; icon: Access<Section>["icon"]; count?: number }[] = [
+		{ value: "businesses", label: "Negocios", icon: "storefront-outline", count: counts?.businesses_pending },
+		{ value: "drivers", label: "Repartidores", icon: "bicycle-outline", count: driversPending },
+		{ value: "admins", label: "Administradores", icon: "shield-checkmark-outline", count: adminsPending },
+		{ value: "reports", label: "Reembolsos", icon: "alert-circle-outline", count: counts?.reports_open },
+		{ value: "noshows", label: "Inasistencias", icon: "person-remove-outline", count: counts?.client_reports_open },
+		{ value: "cash", label: "Efectivo", icon: "cash-outline", count: openCash?.length },
+		{ value: "refunds", label: "Devoluciones", icon: "return-up-back-outline", count: openRefunds?.length },
+		{ value: "reviews", label: "Reseñas", icon: "star-outline", count: counts?.review_reports_open },
+		{ value: "content", label: "Contenido", icon: "flag-outline", count: counts?.content_reports_open },
+		{ value: "history", label: "Historial", icon: "time-outline" },
+	];
+	const current = accesses.find((a) => a.value === section);
+
 	return (
-		<TabScreen title="Pendientes">
-			<FilterTabs<Section>
-				value={section}
-				onChange={setSection}
-				options={[
-					{ value: "businesses", label: "Negocios", count: counts?.businesses_pending },
-					{ value: "drivers", label: "Repartidores", count: driversPending },
-					{ value: "admins", label: "Administradores", count: adminsPending },
-					{ value: "reports", label: "Reembolsos", count: counts?.reports_open },
-					{ value: "noshows", label: "Inasistencias", count: counts?.client_reports_open },
-					{ value: "cash", label: "Efectivo", count: openCash?.length },
-					{ value: "refunds", label: "Devoluciones", count: openRefunds?.length },
-					{ value: "reviews", label: "Reseñas", count: counts?.review_reports_open },
-					{ value: "content", label: "Contenido", count: counts?.content_reports_open },
-					{ value: "history", label: "Historial" },
-				]}
-			/>
+		<TabScreen title={current?.label ?? "Pendientes"} onBack={current && closeSection}>
+			{!current && (
+				<AccessGrid
+					accesses={accesses.map((x) => ({ ...x, count: x.value === "history" ? undefined : String(x.count ?? "–"), tone: x.count ? "warning" : undefined }))}
+					onPick={setSection}
+				/>
+			)}
 			{section === "businesses" && <PendingBusinesses onChanged={reload} />}
 			{section === "drivers" && <DriverRequests onChanged={reloadDrivers} />}
 			{section === "admins" && <AdminRequests onChanged={reloadAdmins} />}

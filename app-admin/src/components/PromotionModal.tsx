@@ -47,7 +47,7 @@ const isNumeric = (filter: unknown): filter is NumericFilter => typeof filter ==
 
 // "en-CA" escribe AAAA-MM-DD.
 const isoDay = (offset: number) =>
-	new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+	new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
 
 /** El servidor entrega de 100 en 100; el buscador necesita la lista completa. */
 const every = async <T,>(page: (offset: number) => Promise<T[]>) => {

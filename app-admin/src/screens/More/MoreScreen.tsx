@@ -17,6 +17,7 @@ import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import { Body, Card, Row, SectionTitle } from "@/components/ui";
 import { useMenuScroll } from "@coco/shared/components/profile/ProfileShell";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
+import { useProfileRefresh } from "@coco/shared/hooks/useProfileRefresh";
 import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -30,6 +31,7 @@ export const MoreScreen = () => {
 	const { showDialog } = useDialog();
 	const setUser = useAppStore((s) => s.setUser);
 	const hasPassword = useHasPassword();
+	const { refreshing, onRefresh } = useProfileRefresh();
 
 	const icon = (name: IconName) => <Ionicons name={name} size={22} color={colors.textSecondaryLight} />;
 
@@ -56,7 +58,7 @@ export const MoreScreen = () => {
 	return (
 		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
 			<ProfileHeader badge={{ label: "Administrador", icon: "shield-checkmark", color: "success" }} />
-			<Body bottomSpace={tabBarSpace} scroll={menuScroll}>
+			<Body refreshing={refreshing} onRefresh={onRefresh} bottomSpace={tabBarSpace} scroll={menuScroll}>
 				<SectionTitle>Operación</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Pedidos" subtitle="Consulta todos los pedidos de la plataforma" leading={icon("receipt-outline")} onPress={() => navigation.navigate("Orders")} />
@@ -64,7 +66,9 @@ export const MoreScreen = () => {
 					<Row title="Ganancias de repartidores" subtitle="Cuánto lleva cada uno en el mes" leading={icon("bicycle-outline")} onPress={() => navigation.navigate("DriverEarnings")} />
 					<Row title="Pagos con tarjeta" subtitle="Cobros, comisión de Mercado Pago y reparto" leading={icon("card-outline")} onPress={() => navigation.navigate("CardPayments")} />
 					<Row title="Cobranza" subtitle="Comprobantes de pago y cuenta donde te depositan" leading={icon("cash-outline")} onPress={() => navigation.navigate("Billing")} />
-					<Row last title="Enviar avisos" subtitle="Notificaciones push a todos, por rol o a un usuario" leading={icon("notifications-outline")} onPress={() => navigation.navigate("Push")} />
+					<Row title="Anuncios por revisar" subtitle="Banners que los negocios quieren poner en el Inicio" leading={icon("megaphone-outline")} onPress={() => navigation.navigate("AdReview")} />
+					<Row title="Enviar avisos" subtitle="Notificaciones push a todos, por rol o a un usuario" leading={icon("notifications-outline")} onPress={() => navigation.navigate("Push")} />
+					<Row last title="Prospectos" subtitle="Lugares que visitaste y cómo te fue" leading={icon("location-outline")} onPress={() => navigation.navigate("Prospects")} />
 				</Card>
 
 				<SectionTitle>Configuración</SectionTitle>

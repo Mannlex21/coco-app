@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -6,8 +6,8 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useDialog } from "@coco/shared/providers";
 import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 import { listCardPayments, listChargebacks, resolveChargeback, type CardPayment, type Chargeback } from "@/api/admin";
-import { useAdminData, usePagedList } from "@/hooks/useAdminData";
-import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, InfoLine, Loading, StackScreen } from "@/components/ui";
+import { useAdminData, useDebounced, usePagedList } from "@/hooks/useAdminData";
+import { ActionBar, ActionButton, Badge, Card, Empty, ErrorState, InfoLine, ListSearch, Loading, StackScreen } from "@/components/ui";
 import { fmtDateTime, money } from "@/utils/format";
 
 const STATUS = {
@@ -80,7 +80,9 @@ const DisputeCard = ({ item: c, onChoose }: { item: Chargeback; onChoose: (who: 
 
 export const CardPaymentsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
-	const list = usePagedList((offset) => listCardPayments(offset), []);
+	const [search, setSearch] = useState("");
+	const q = useDebounced(search.trim());
+	const list = usePagedList((offset) => listCardPayments(offset, q), [q]);
 	const { showDialog } = useDialog();
 	const disputes = useAdminData(listChargebacks, []);
 
@@ -104,6 +106,7 @@ export const CardPaymentsScreen = ({ navigation }: any) => {
 
 	return (
 		<StackScreen title="Pagos con tarjeta" onBack={navigation.goBack}>
+			<ListSearch value={search} onChange={setSearch} placeholder="Buscar por negocio, cliente o folio" top />
 			{list.loading ? (
 				<Loading />
 			) : list.error && list.items.length === 0 ? (
@@ -122,7 +125,14 @@ export const CardPaymentsScreen = ({ navigation }: any) => {
 							</View>
 						) : undefined
 					}
-					ListEmptyComponent={<Empty icon="card-outline" title="Sin pagos" text="Aquí aparece cada cobro con tarjeta." />}
+					ListEmptyComponent={
+						q ? (
+							<Empty icon="search-outline" title="Sin coincidencias" />
+						) : (
+							<Empty icon="card-outline" title="Sin pagos" text="Aquí aparece cada cobro con tarjeta." />
+						)
+					}
+					keyboardShouldPersistTaps="handled"
 					onEndReached={list.loadMore}
 					onEndReachedThreshold={0.4}
 					refreshControl={

@@ -503,8 +503,9 @@ export interface CardPayment {
 	created_at: string;
 }
 
-export const listCardPayments = (offset = 0) =>
-	call<CardPayment[]>("app_admin_card_payments", { p_limit: PAGE_SIZE, p_offset: offset });
+export const listCardPayments = (offset = 0, search = "") =>
+	// Sin búsqueda no se manda el parámetro: así sigue sirviendo con la base sin la migración 22500.
+	call<CardPayment[]>("app_admin_card_payments", { p_limit: PAGE_SIZE, p_offset: offset, p_search: search || undefined });
 
 /** settled = el efectivo sí se entregó (cierra la rendición); false = no procede y la rendición se reabre. */
 export const resolveCashReport = (a: { id: string; settled: boolean; note: string }) =>
@@ -535,8 +536,13 @@ export const getRevenue = (from: string, to: string) =>
 
 export const listSettings = () => call<PlatformSetting[]>("app_admin_settings");
 
-export const listAudit = (offset = 0) =>
-	call<AuditEntry[]>("app_admin_audit", { p_limit: PAGE_SIZE, p_offset: offset });
+export const listAudit = (offset = 0, search = "", actions?: string[]) =>
+	call<AuditEntry[]>("app_admin_audit", {
+		p_limit: PAGE_SIZE,
+		p_offset: offset,
+		p_search: search || undefined,
+		p_actions: search ? actions : undefined,
+	});
 
 // Los catálogos los puede leer cualquier usuario autenticado (RLS), incluidos los ocultos.
 export async function listCatalogs() {
@@ -1007,3 +1013,75 @@ export const transferBusiness = (businessId: string, email: string) =>
 
 export const reviewLoadReport = (id: string, uphold: boolean) =>
 	call<void>("app_admin_review_load", { p_id: id, p_uphold: uphold });
+
+// ---------------------------------------------------------------- control de visitas (prospectos)
+// Tabla propia sin lógica de negocio: la protege RLS (solo administrador, migración 22600).
+
+export type ProspectStatus = "pending" | "visited" | "accepted" | "declined";
+
+export interface Prospect {
+	id: string;
+	name: string;
+	category_id: string;
+	location: { lat: number; lng: number };
+	status: ProspectStatus;
+	contact_name: string | null;
+	phone: string | null;
+	return_on: string | null;
+	note: string | null;
+	visited_at: string | null;
+}
+
+export type ProspectInput = Omit<Prospect, "id" | "visited_at">;
+
+const fail = (error: { message: string } | null) => {
+	if (error) throw new Error(error.message);
+};
+
+/** Los lugares y los giros para nombrarlos. */
+export async function listProspects() {
+	const [places, categories] = await Promise.all([
+		// shortcut: la base entrega hasta 1000 filas; paginar cuando se acerque.
+		supabase.from("prospects").select("*").order("created_at", { ascending: false }),
+		supabase.from("business_categories").select("id, label, active").order("label"),
+	]);
+	fail(places.error ?? categories.error);
+	return {
+		places: (places.data ?? []) as Prospect[],
+		categories: (categories.data ?? []) as { id: string; label: string; active: boolean }[],
+	};
+}
+
+export async function saveProspect(id: string | undefined, input: ProspectInput) {
+	const table = supabase.from("prospects");
+	const { error } = await (id ? table.update(input).eq("id", id) : table.insert(input));
+	fail(error);
+}
+
+export async function deleteProspect(id: string) {
+	const { error } = await supabase.from("prospects").delete().eq("id", id);
+	fail(error);
+}
+
+// ---------------------------------------------------------------- anuncios
+
+export interface AdToReview {
+	id: string;
+	businessId: string;
+	businessName: string;
+	title: string;
+	body: string;
+	cta: string;
+	imageUrl: string;
+	startsOn: string;
+	weeks: number;
+	offerUntil: string;
+	total: number;
+	zones: string[];
+}
+
+export const listAdBanners = () => call<AdToReview[]>("app_admin_ad_banners");
+
+/** «expired» = ya había empezado su semana: se le regresa el saldo. */
+export const reviewAdBanner = (id: string, approve: boolean, reason?: string) =>
+	call<"approved" | "rejected" | "expired">("app_admin_review_ad", { p_id: id, p_approve: approve, p_reason: reason ?? null });

@@ -1,7 +1,6 @@
 import { Chip } from "@coco/shared/components/Chip";
 import { plain } from "@coco/shared/utils/text";
 import { useBootPending } from "@coco/shared/hooks/useBootPending";
-import { useBusinessCardView } from "@coco/shared/hooks/useBusinessCardView";
 import { CONTENT_MAX_WIDTH, useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { CocoWordmark } from "@coco/shared/components/CocoWordmark";
 import { countOf } from "@coco/shared/utils/plural";
@@ -34,6 +33,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { EmptyState } from "@coco/shared/components/EmptyState";
 import { HomeSearch } from "@/components/HomeSearch";
 import { CartBar } from "@/components/CartBar";
+import { HomeBanners, useHomeBanners, useOpenAd, useSponsored } from "@/components/HomeAds";
 import { AddressSheet } from "@/components/AddressSheet";
 import { FilterSheet } from "@/components/FilterSheet";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
@@ -137,12 +137,19 @@ export const HomeScreen = () => {
 	// Con búsqueda, primero los más parecidos a lo escrito (los que aún no responde la base, al final).
 	if (term) visible.sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
 
+	// Los patrocinados salen primero y no se repiten abajo. Las vistas solo cuentan con el principio de la lista a la vista.
+	const [atTop, setAtTop] = useState(true);
+	const sponsored = useSponsored(visible.map((b) => b.id), !!term, atTop);
+	const openAd = useOpenAd();
+	const banners = useHomeBanners();
+	const listed = [
+		...sponsored.flatMap((id) => visible.filter((b) => b.id === id)),
+		...visible.filter((b) => !sponsored.includes(b.id)),
+	];
+
 	const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
-	const [savedView, setView] = useBusinessCardView();
 	const isTablet = useIsTablet();
-	// En tablet y computadora la tarjeta siempre es grande; elegirla es cosa del teléfono.
-	const view = isTablet ? "cover" : savedView;
 	const wide = useIsWide();
 	const { width } = useWindowDimensions();
 	// En pantalla ancha el contenido queda centrado, alineado con la barra de arriba.
@@ -207,11 +214,11 @@ export const HomeScreen = () => {
 	const renderItem = ({ item }: { item: Business }) => (
 		<View style={columns > 1 ? { width: cellWidth } : undefined}>
 			<HomeCard
-				view={view}
 				business={item}
 				categoryName={matches.has(item.id) ? `Tiene: ${matches.get(item.id)!.join(", ")}` : categoryLabel(item.category)}
 				shipping={item.fulfillmentModes.includes("delivery") ? shippingBadge(item, feeHints[item.id], deliverySettings) : null}
-				onPress={() => navigation.navigate("BusinessDetail", { businessId: item.id })}
+				sponsored={sponsored.includes(item.id)}
+				onPress={() => (sponsored.includes(item.id) ? openAd(item.id) : navigation.navigate("BusinessDetail", { businessId: item.id }))}
 			/>
 		</View>
 	);
@@ -271,10 +278,12 @@ export const HomeScreen = () => {
 			{header}
 
 			<FlatList
-				key={`${view}-${columns}`}
+				key={columns}
 				numColumns={columns}
 				columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
-				data={visible}
+				data={listed}
+				onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y < 80)}
+				scrollEventThrottle={64}
 				keyExtractor={(b) => b.id}
 				renderItem={renderItem}
 				contentContainerStyle={[styles.list, { paddingBottom: wide ? Spacing.xl + insets.bottom : tabClearance }, wide && { paddingRight: edge }]}
@@ -284,7 +293,13 @@ export const HomeScreen = () => {
 					<RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.clientBg]} tintColor={colors.clientBg} />
 				}
 				// Mientras la base responde la búsqueda la lista puede quedar en blanco: se avisa que sigue buscando.
-				ListHeaderComponent={searching ? <ActivityIndicator style={styles.searching} color={colors.clientBg} /> : undefined}
+				ListHeaderComponent={
+					searching ? (
+						<ActivityIndicator style={styles.searching} color={colors.clientBg} />
+					) : banners.length > 0 && !term && !category && filters.length === 0 ? (
+						<HomeBanners banners={banners} visible={atTop} />
+					) : undefined
+				}
 				ListEmptyComponent={
 					loading || searching ? undefined : (
 						<EmptyState
@@ -312,8 +327,6 @@ export const HomeScreen = () => {
 				selected={filters}
 				onToggle={(id) => toggleFilter(id as FilterId)}
 				onClear={() => setFilters([])}
-				view={view}
-				onViewChange={setView}
 			/>
 			{/* Carrito flotante: solo en Inicio y Pedidos. En tablet y computadora va en el encabezado. */}
 			{!isTablet && <CartBar variant="floating" />}

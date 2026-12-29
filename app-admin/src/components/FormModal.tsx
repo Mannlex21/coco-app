@@ -295,6 +295,7 @@ export const FormModal = ({ visible, title, message, fields, confirmText = "Guar
 
 const styles = StyleSheet.create({
 	sheet: {
+		flexShrink: 1,
 		borderTopLeftRadius: BorderRadius.xl,
 		borderTopRightRadius: BorderRadius.xl,
 		borderWidth: 1,

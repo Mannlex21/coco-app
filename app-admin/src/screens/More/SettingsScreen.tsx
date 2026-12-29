@@ -7,7 +7,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listSettings, setSetting, type PlatformSetting } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
-import { Body, Card, ErrorState, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
+import { Body, Card, Empty, ErrorState, ListSearch, Loading, matches, Row, SectionTitle, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
 import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
 import { money } from "@/utils/format";
@@ -40,6 +40,7 @@ export const SettingsScreen = ({ navigation }: any) => {
 	const { busy, run } = useRunAction();
 	const [editing, setEditing] = useState<PlatformSetting | null>(null);
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(listSettings, []);
+	const [query, setQuery] = useState("");
 
 	const save = async (key: string, value: number) => {
 		const ok = await run(() => setSetting(key, value));
@@ -59,7 +60,9 @@ export const SettingsScreen = ({ navigation }: any) => {
 			items.forEach((s) => rest.splice(rest.indexOf(s), 1));
 		}
 		if (rest.length) out.push({ title: "General", items: rest });
-		return out;
+		return out
+			.map((g) => ({ ...g, items: g.items.filter((s) => matches(query, g.title, s.label, s.key, s.description)) }))
+			.filter((g) => g.items.length);
 	})();
 
 	return (
@@ -69,10 +72,13 @@ export const SettingsScreen = ({ navigation }: any) => {
 			) : error || !data ? (
 				<ErrorState message={error ?? ""} onRetry={reload} />
 			) : (
+				<>
+				<ListSearch value={query} onChange={setQuery} placeholder="Buscar ajuste" />
 				<Body refreshing={refreshing} onRefresh={refresh}>
 					<Text style={[styles.intro, { color: colors.textSecondaryLight }]}>
 						Estos valores los usan las tres apps al instante. Cada cambio queda en el registro de actividad.
 					</Text>
+					{groups.length === 0 && <Empty icon="search-outline" title="Sin coincidencias" />}
 					{groups.map((g) => (
 						<React.Fragment key={g.title}>
 							<SectionTitle>{g.title}</SectionTitle>
@@ -114,6 +120,7 @@ export const SettingsScreen = ({ navigation }: any) => {
 						</React.Fragment>
 					))}
 				</Body>
+				</>
 			)}
 
 			<FormModal

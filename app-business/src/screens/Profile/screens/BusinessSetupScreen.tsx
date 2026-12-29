@@ -14,7 +14,6 @@ import {
 	StyleSheet,
 	TouchableOpacity,
 	Image,
-	ViewStyle,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -36,6 +35,7 @@ import { CocoLoader, finishLoaderCycle } from "@coco/shared/components/CocoLoade
 import { AddressField, AddressParts, formatAddress, parseAddressParts, validateAddressFields } from "@coco/shared/utils/address";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { MultiDropdown } from "@coco/shared/components/MultiDropdown";
 import { CustomDropdown } from "@coco/shared/components/CustomDropdown";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
@@ -45,6 +45,7 @@ import { useBusiness, useCatalogs, usePlatformSettings } from "@coco/shared/hook
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	PrimaryButton,
+	SecondaryButton,
 	ScreenHeader,
 	InputField,
 	NumberStepper,
@@ -150,19 +151,20 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 	const [removeCover, setRemoveCover] = useState(false);
 	const shownLogo = removeLogo ? null : (logoUri ?? business?.logoUrl);
 	const shownCover = removeCover ? null : (coverUri ?? business?.coverUrl);
+	/** Hoja de opciones de la imagen que se tocó. */
+	const [imageSheet, setImageSheet] = useState<"logo" | "cover" | null>(null);
 	const isInactive = business?.status === "inactive";
 	const [errors, setErrors] = useState<FormErrors>({});
 	const [addressErrors, setAddressErrors] = useState<Partial<Record<AddressField, string>>>({});
 	const validation = useFormErrors();
 	const clearError = (key: keyof FormErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 
-	const pickImage = async (
-		aspect: [number, number],
-		onPick: (uri: string) => void,
-	) => {
+	// El selector se abre con la hoja todavía puesta: en iOS, abrirlo mientras se cierra traba la pantalla.
+	const pickImage = async (kind: "logo" | "cover") => {
 		const { status } =
 			await ImagePicker.requestMediaLibraryPermissionsAsync();
 		if (status !== "granted") {
+			setImageSheet(null);
 			return showDialog({
 				title: "Permiso denegado",
 				message: "Necesitamos permiso para acceder a tus fotos.",
@@ -172,10 +174,31 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		const result = await ImagePicker.launchImageLibraryAsync({
 			mediaTypes: ["images"],
 			allowsEditing: true,
-			aspect,
+			aspect: kind === "logo" ? [1, 1] : [16, 9],
 			quality: 0.6,
 		});
-		if (!result.canceled) onPick(result.assets[0].uri);
+		setImageSheet(null);
+		if (result.canceled) return;
+		const uri = result.assets[0].uri;
+		if (kind === "logo") {
+			setLogoUri(uri);
+			setRemoveLogo(false);
+		} else {
+			setCoverUri(uri);
+			setRemoveCover(false);
+		}
+	};
+
+	/** Se borra al guardar. */
+	const removeImage = (kind: "logo" | "cover") => {
+		setImageSheet(null);
+		if (kind === "logo") {
+			setLogoUri(null);
+			setRemoveLogo(true);
+		} else {
+			setCoverUri(null);
+			setRemoveCover(true);
+		}
 	};
 
 	const uploadBusinessImage = async (
@@ -414,20 +437,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		</TouchableOpacity>
 	);
 
-	/** Bote de basura sobre la imagen; se borra al guardar. */
-	const removeButton = (label: string, position: ViewStyle, onPress: () => void) => (
-		<TouchableOpacity
-			style={[styles.remove, position, { backgroundColor: colors.surfaceLight, borderColor }]}
-			onPress={onPress}
-			disabled={loading}
-			hitSlop={8}
-			accessibilityRole="button"
-			accessibilityLabel={label}
-		>
-			<Ionicons name="trash-outline" size={16} color={colors.error} />
-		</TouchableOpacity>
-	);
-
 	return (
 		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
 			<ScreenHeader
@@ -455,14 +464,11 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							borderColor: borderColor,
 						},
 					]}
-					onPress={() =>
-						pickImage([16, 9], (uri) => {
-							setCoverUri(uri);
-							setRemoveCover(false);
-						})
-					}
+					onPress={() => setImageSheet("cover")}
 					disabled={loading}
 					activeOpacity={0.8}
+					accessibilityRole="button"
+					accessibilityLabel="Opciones de la portada"
 				>
 					{/* Sin portada se ve la imagen por defecto de Coco, con la invitación a agregar una. */}
 					<BusinessImage kind="cover" uri={shownCover} style={styles.coverImage} />
@@ -474,12 +480,7 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						</View>
 					)}
 				</TouchableOpacity>
-				{!!shownCover && removeButton("Quitar portada", styles.removeCover, () => {
-					setCoverUri(null);
-					setRemoveCover(true);
-				})}
 				</View>
-				<View style={styles.logoWrap}>
 				<TouchableOpacity
 					style={[
 						styles.logo,
@@ -488,31 +489,14 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							borderColor: borderColor,
 						},
 					]}
-					onPress={() =>
-						pickImage([1, 1], (uri) => {
-							setLogoUri(uri);
-							setRemoveLogo(false);
-						})
-					}
+					onPress={() => setImageSheet("logo")}
 					disabled={loading}
 					activeOpacity={0.8}
+					accessibilityRole="button"
+					accessibilityLabel="Opciones del logo"
 				>
 					<BusinessImage kind="logo" uri={shownLogo} style={styles.logoImage} />
-					<View
-						style={[
-							styles.logoBadge,
-							{ backgroundColor: colors.businessBg },
-						]}
-					>
-						<Ionicons name="camera" size={12} color={colors.textOnPrimary} />
-					</View>
 				</TouchableOpacity>
-
-				{!!shownLogo && removeButton("Quitar logo", styles.removeLogo, () => {
-					setLogoUri(null);
-					setRemoveLogo(true);
-				})}
-				</View>
 
 				<InputField flush
 					label="Nombre comercial"
@@ -855,6 +839,26 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					},
 				]}
 			/>
+			<AnimatedModal visible={!!imageSheet} onRequestClose={() => setImageSheet(null)} variant="sheet">
+				{imageSheet && (
+					<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+						<FormSection title={imageSheet === "logo" ? "Logo" : "Portada"} />
+						<View style={styles.sheetButtons}>
+							{!!(imageSheet === "logo" ? shownLogo : shownCover) && (
+								<View style={styles.sheetButton}>
+									<SecondaryButton title="Quitar foto" onPress={() => removeImage(imageSheet)} />
+								</View>
+							)}
+							<View style={styles.sheetButton}>
+								<PrimaryButton
+									title={(imageSheet === "logo" ? shownLogo : shownCover) ? "Cambiar foto" : "Elegir foto"}
+									onPress={() => pickImage(imageSheet)}
+								/>
+							</View>
+						</View>
+					</View>
+				)}
+			</AnimatedModal>
 			<CocoLoader overlay visible={loading} color={colors.businessBg} label={isEditing ? "Guardando cambios…" : "Registrando tu negocio…"} />
 		</SoftKeyboardAvoidingView>
 	);
@@ -895,19 +899,6 @@ const styles = StyleSheet.create({
 		// Al usar flex-start evitamos que el chip intente estirarse para llenar espacio
 		alignSelf: "flex-start",
 	},
-	remove: {
-		position: "absolute",
-		width: 30,
-		height: 30,
-		borderRadius: 15,
-		borderWidth: 1,
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	removeCover: { top: 8, right: 8 },
-	removeLogo: { top: -6, right: -6 },
-	// El margen va en el contenedor para que el bote se mida desde el logo.
-	logoWrap: { alignSelf: "flex-start", marginTop: -36, marginLeft: 16 },
 	cover: {
 		height: 140,
 		borderRadius: 8,
@@ -922,6 +913,9 @@ const styles = StyleSheet.create({
 		gap: 4,
 	},
 	logo: {
+		alignSelf: "flex-start",
+		marginTop: -36,
+		marginLeft: 16,
 		width: 80,
 		height: 80,
 		borderRadius: 40,
@@ -930,16 +924,9 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	logoImage: { width: "100%", height: "100%", borderRadius: 40 },
-	logoBadge: {
-		position: "absolute",
-		right: 0,
-		bottom: 0,
-		width: 24,
-		height: 24,
-		borderRadius: 8,
-		alignItems: "center",
-		justifyContent: "center",
-	},
+	sheet: { padding: Spacing.lg, gap: Spacing.md, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl },
+	sheetButtons: { flexDirection: "row", gap: Spacing.sm },
+	sheetButton: { flex: 1 },
 	customChipText: {
 		fontSize: 14,
 	},

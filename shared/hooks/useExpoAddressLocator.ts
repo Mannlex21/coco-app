@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Linking, Platform } from "react-native";
 import * as Location from "expo-location";
+import { currentPosition } from "@coco/shared/utils/location";
 import type { AddressLocator, LocateResult } from "@coco/shared/hooks/useAddressLocator";
 
 /**
@@ -39,7 +40,7 @@ const locate = async ({ ask }: { ask: boolean }): Promise<LocateResult> => {
 
 		const { latitude, longitude, place } = await withTimeout(
 			(async () => {
-				const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+				const position = await currentPosition(Location.Accuracy.Balanced);
 				const { latitude, longitude } = position.coords;
 				// Web no tiene geocodificación inversa: se guarda el punto y los campos se llenan a mano.
 				const [found] = Platform.OS === "web" ? [] : await Location.reverseGeocodeAsync({ latitude, longitude });

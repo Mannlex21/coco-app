@@ -2719,6 +2719,65 @@ export type Database = {
           },
         ]
       }
+      kitchen_settings: {
+        Row: {
+          business_id: string
+          late_min: number
+          table_count: number
+          warn_min: number
+        }
+        Insert: {
+          business_id: string
+          late_min?: number
+          table_count?: number
+          warn_min?: number
+        }
+        Update: {
+          business_id?: string
+          late_min?: number
+          table_count?: number
+          warn_min?: number
+        }
+        Relationships: []
+      }
+      kitchen_screens: {
+        Row: {
+          business_id: string | null
+          id: string
+          last_seen_at: string | null
+          linked_at: string | null
+          name: string
+        }
+        ComputedFields: never
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      staff_devices: {
+        Row: {
+          business_id: string
+          created_at: string
+          device: string
+          user_id: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      staff_invites: {
+        Row: {
+          business_id: string
+          claimed_at: string | null
+          code: string
+          expires_at: string
+          name: string
+          notify: Json
+          permissions: Json
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       platform_settings: {
         Row: {
           description: string
@@ -3535,6 +3594,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      kitchen_feed: { Args: { p_token: string }; Returns: Json }
+      kitchen_item_set: {
+        Args: { p_item: string; p_order: string; p_state: string; p_token: string }
+        Returns: undefined
+      }
+      kitchen_order_done: {
+        Args: { p_done: boolean; p_items?: string[]; p_order: string; p_token: string }
+        Returns: undefined
+      }
+      staff_invite_create: {
+        Args: { p_business: string; p_name: string; p_permissions: Json }
+        Returns: Json
+      }
+      staff_invite_relink: {
+        Args: { p_link_id: string }
+        Returns: Json
+      }
+      kitchen_screen_link: {
+        Args: { p_business: string; p_code: string; p_name: string }
+        Returns: boolean
+      }
+      kitchen_screen_new: { Args: never; Returns: Json }
       accept_independent_order: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -3547,6 +3628,19 @@ export type Database = {
         Args: { p_role: string; p_user: string }
         Returns: boolean
       }
+      ad_banner_quote: { Args: { p_business: string }; Returns: Json }
+      ad_banner_submit: { Args: { p_business: string; p_title: string; p_body: string; p_cta: string; p_image_url: string; p_starts_on: string; p_weeks: number; p_offer_until: string }; Returns: string }
+      ad_campaign_save: { Args: { p_business: string; p_active: boolean; p_budget: number }; Returns: undefined }
+      ad_campaign_summary: { Args: { p_business: string }; Returns: Json }
+      ad_click: { Args: { p_business: string; p_banner?: string }; Returns: undefined }
+      ad_home_banners: { Args: Record<PropertyKey, never>; Returns: Json }
+      ad_my_banners: { Args: { p_business: string }; Returns: Json }
+      ad_seen: { Args: { p_banners?: string[]; p_sponsored?: string[] }; Returns: undefined }
+      ad_sponsored: { Args: { p_wide: boolean; p_ids: string[]; p_search?: boolean }; Returns: string[] }
+      ad_statement: { Args: { p_business: string }; Returns: Json }
+      ad_store_event: { Args: { p_business: string; p_type: string; p_transaction: string; p_amount?: number }; Returns: string }
+      app_admin_ad_banners: { Args: Record<PropertyKey, never>; Returns: Json }
+      app_admin_review_ad: { Args: { p_id: string; p_approve: boolean; p_reason?: string }; Returns: string }
       admin_log: {
         Args: {
           p_action: string

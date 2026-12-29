@@ -285,6 +285,7 @@ export const useDriverActions = () => {
 
 	return {
 		refreshOrder,
+		refreshLinks,
 		acceptOffer,
 		rejectOffer,
 		startDelivery,

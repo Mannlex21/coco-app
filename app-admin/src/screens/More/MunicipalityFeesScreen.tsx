@@ -6,7 +6,7 @@ import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listMunicipalityFees, setMunicipalityFee, MUNICIPALITY_FEE_MAX, type MunicipalityFee, type MunicipalityFeeInput } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
-import { Badge, Body, Card, Empty, ErrorState, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
+import { Badge, Body, Card, Empty, ErrorState, ListSearch, Loading, matches, Row, SectionTitle, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
 import { money, parseAmount, zoneLabel } from "@/utils/format";
 
@@ -27,8 +27,7 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 	const [editing, setEditing] = useState<MunicipalityFee | null>(null);
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(listMunicipalityFees, []);
 
-	const missing = (data ?? []).filter((f) => f.fee_kind == null);
-	const set = (data ?? []).filter((f) => f.fee_kind != null);
+	const [query, setQuery] = useState("");
 
 	const save = async (input: MunicipalityFeeInput | null) => {
 		if (!editing) return;
@@ -46,6 +45,10 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 
 	const pairTitle = (f: MunicipalityFee) =>
 		f.municipality_a === f.municipality_b ? `${zoneLabel(f.municipality_a)} (misma zona)` : `${zoneLabel(f.municipality_a)} ↔ ${zoneLabel(f.municipality_b)}`;
+
+	const found = (data ?? []).filter((f) => matches(query, pairTitle(f)));
+	const missing = found.filter((f) => f.fee_kind == null);
+	const set = found.filter((f) => f.fee_kind != null);
 
 	const section = (title: string, items: MunicipalityFee[]) =>
 		items.length > 0 && (
@@ -77,6 +80,8 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 			) : error || !data ? (
 				<ErrorState message={error ?? ""} onRetry={reload} />
 			) : (
+				<>
+				<ListSearch value={query} onChange={setQuery} placeholder="Buscar zona" count={data.length} />
 				<Body refreshing={refreshing} onRefresh={refresh}>
 					<Text style={[styles.intro, { color: colors.textSecondaryLight }]}>
 						Cada pareja de zonas (vale igual en ambos sentidos, y la misma zona también) fija el envío que paga el cliente con
@@ -89,11 +94,13 @@ export const MunicipalityFeesScreen = ({ navigation }: any) => {
 						<Empty icon="map-outline" title="Aún no hay parejas" text="Aparecen cuando negocios o repartidores atienden alguna zona." />
 					) : (
 						<>
+							{found.length === 0 && <Empty icon="search-outline" title="Sin coincidencias" />}
 							{section("Sin tarifa", missing)}
 							{section("Con tarifa", set)}
 						</>
 					)}
 				</Body>
+				</>
 			)}
 
 			<FormModal

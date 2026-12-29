@@ -24,7 +24,7 @@ export const OutOfShiftScreen = () => {
 			</View>
 			<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Fuera de tu horario laboral</Text>
 			<Text style={[styles.text, { color: colors.textSecondaryLight }]}>
-				Tu cuenta de empleado solo entra dentro del horario que fijó cada negocio. Vuelve cuando empiece tu turno. Si tienes un negocio propio, cierra sesión y entra como Dueño.
+				Tu cuenta de colaborador solo entra dentro del horario que fijó cada negocio. Vuelve cuando empiece tu turno. Si tienes un negocio propio, cierra sesión y entra como Dueño.
 			</Text>
 
 			<View style={styles.list}>

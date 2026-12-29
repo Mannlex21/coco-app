@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import * as Location from "expo-location";
+import { currentPosition } from "@coco/shared/utils/location";
 import type { GeoLocation } from "@coco/shared/core/entities";
 
 /**
@@ -13,9 +14,7 @@ export const useMyLocation = () => {
 		try {
 			const { status } = await Location.requestForegroundPermissionsAsync();
 			if (status !== "granted") return null;
-			const pos = await Location.getCurrentPositionAsync({
-				accuracy: Location.Accuracy.Balanced,
-			});
+			const pos = await currentPosition(Location.Accuracy.Balanced);
 			const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
 			setLocation(here);
 			return here;

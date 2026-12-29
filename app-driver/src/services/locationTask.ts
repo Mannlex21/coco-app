@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { supabase } from "@/infrastructure/supabase/config";
+import { currentPosition } from "@coco/shared/utils/location";
 import { IS_EXPO_GO } from "@coco/shared/native/expoGo";
 
 const TASK = "coco-driver-location";
@@ -97,7 +98,7 @@ export const startLocationUpdates = async (level: number) => {
 export const sendPreciseLocation = async () => {
 	const attempt = async () => {
 		const { granted } = await Location.getForegroundPermissionsAsync();
-		if (granted) await send(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
+		if (granted) await send(await currentPosition(Location.Accuracy.High));
 	};
 	await Promise.race([attempt().catch(() => null), new Promise((done) => setTimeout(done, 5000))]);
 };

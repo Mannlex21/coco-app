@@ -4,7 +4,7 @@
 		"slug": "app-business",
 		"scheme": "coco-business",
 		"version": "1.0.0",
-		"orientation": "portrait",
+		"orientation": "default",
 		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "automatic",
 		"splash": {
@@ -45,7 +45,7 @@
 				"expo-image-picker",
 				{
 					"photosPermission": "Coco Negocios usa tus fotos para las imágenes de tu negocio y productos, y para adjuntar comprobantes.",
-					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos.",
+					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos, y para leer los códigos QR de la cocina y de tus colaboradores.",
 					"microphonePermission": false
 				}
 			],
@@ -87,7 +87,16 @@
 					"faceIDPermission": "Coco usa Face ID para que entres a tu cuenta más rápido."
 				}
 			],
-			"expo-apple-authentication"
+			"expo-apple-authentication",
+			[
+				"expo-camera",
+				{
+					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos, y para leer los códigos QR de la cocina y de tus colaboradores.",
+					"microphonePermission": false,
+					"recordAudioAndroid": false
+				}
+			],
+			"./plugins/withSingleTop"
 		],
 		"extra": {
 			"eas": {

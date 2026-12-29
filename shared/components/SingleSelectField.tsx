@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { OptionRow } from "@coco/shared/components/OptionRow";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { SelectField } from "@coco/shared/components/SelectField";
 import { Text } from "@coco/shared/components/Typography";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 export interface SingleSelectOption {
@@ -29,12 +30,14 @@ interface Props {
 
 /**
  * Selector único: muestra lo elegido y, al tocarlo, abre una hoja desde abajo con la lista. Elegir una opción la aplica y
- * cierra la hoja (sin «Listo»). Es la pareja de `MultiSelectField`; sustituye a las filas de chips cuando solo cabe una.
+ * cierra la hoja (sin «Listo»). La hoja deja ver la pantalla
+ * de atrás y se cierra también deslizando la pestaña hacia abajo o con «Cerrar». Es la pareja de `MultiSelectField`; sustituye a las filas de chips cuando solo cabe una.
  */
 export const SingleSelectField = ({ label, title, placeholder = "Selecciona una opción", options, value, onChange, disabled, error, flush }: Props) => {
 	const { colors } = useTheme();
 	const [open, setOpen] = useState(false);
 	const chosen = options.find((o) => o.value === value);
+	const { height } = useWindowDimensions();
 
 	return (
 		<View style={!flush && styles.field}>
@@ -48,9 +51,13 @@ export const SingleSelectField = ({ label, title, placeholder = "Selecciona una 
 				accessibilityLabel={`${label ?? title ?? "Opción"}: ${chosen?.label ?? placeholder}`}
 				{...(error !== undefined && { error })}
 			/>
-			<AnimatedModal visible={open} onRequestClose={() => setOpen(false)} variant="sheet">
-				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
-					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title ?? label ?? placeholder}</Text>
+			<AnimatedModal
+				visible={open}
+				onRequestClose={() => setOpen(false)}
+				variant="sheet"
+				handle={<Text style={[styles.title, { color: colors.textPrimaryLight }]}>{title ?? label ?? placeholder}</Text>}
+			>
+				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight, maxHeight: height * 0.55 }]}>
 					<ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
 						{options.map((o) => (
 							<OptionRow
@@ -65,6 +72,7 @@ export const SingleSelectField = ({ label, title, placeholder = "Selecciona una 
 							/>
 						))}
 					</ScrollView>
+					<SecondaryButton title="Cerrar" onPress={() => setOpen(false)} />
 				</View>
 			</AnimatedModal>
 		</View>
@@ -73,7 +81,7 @@ export const SingleSelectField = ({ label, title, placeholder = "Selecciona una 
 
 const styles = StyleSheet.create({
 	field: { margin: 5 },
-	sheet: { flexShrink: 1, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, padding: Spacing.lg, gap: Spacing.sm },
+	sheet: { flexShrink: 1, padding: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.sm },
 	title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, marginBottom: Spacing.xs },
 	body: { flexGrow: 0, flexShrink: 1 },
 	bodyContent: { gap: Spacing.sm },

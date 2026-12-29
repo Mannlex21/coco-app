@@ -1087,7 +1087,7 @@ Ningún diálogo muestra texto interno: `DialogProvider.showDialog` pasa el mens
 - **Tienda (cliente):** el encabezado muestra portada y foto de perfil; el producto que ya está en el carrito cambia su «+» por un contador `− n +` (con opciones, «+» abre la hoja y «−» quita de la última variante). `ProductSheet` es compacto: X para cerrar y una fila con cantidad y «Agregar».
 - **Inicio (cliente):** una sola fila de giros; los filtros (Abierto ahora, Envío gratis…) están en un icono que abre `FilterSheet`.
 - **Tienda y producto, línea gráfica (cliente, 17-Dic):** los productos (lista, cuadrícula, carrusel) van en tarjetas como las de negocios; la lista conserva la imagen a la derecha y en tablet usa 2 columnas. La página de producto tiene hoja redondeada sobre la foto, contador «1 de n», visor a pantalla completa con zoom (`shared/storefront/ImageViewer.tsx`), pestañas de variantes/extras cuando hay 2 o más (con aviso de lo que falta) y barra fija al hacer scroll. En tablet el contenido y el pie se limitan a 640. (Sin probar en dispositivo.)
-- **Tarjetas de negocio en Inicio (cliente):** `shared/storefront/BusinessCard.tsx` con dos vistas —Lista y Grande— que se eligen en la hoja de filtros («Cómo ver los negocios») y se guardan por dispositivo (clave `home:view`, hook `shared/hooks/useBusinessCardView.ts`). Por omisión: Lista en teléfono y Grande (portada, 2–4 columnas) en tablet. Tarjetas de la misma altura, un dato por línea y «Nuevo» sin calificación. En la vista Grande la etiqueta Abierto/Cerrado va sobre la portada (arriba a la izquierda) y, si está cerrado, la tarjeta se ve atenuada pero se puede tocar. La vista previa de app-business abre una hoja inferior para elegir «En Inicio» (hoja inferior pequeña con la tarjeta, Lista/Grande) o «Tu negocio» (pantalla completa con portada y menú, sin la tarjeta de Inicio); ambas muestran el negocio como abierto y de solo lectura. (Código hecho; falta compilar y probar en dispositivo.)
+- **Tarjetas de negocio en Inicio (cliente):** `shared/storefront/BusinessCard.tsx` siempre grande (portada arriba; 2–4 columnas en tablet y web). Tarjetas de la misma altura, un dato por línea y «Nuevo» sin calificación. La etiqueta Abierto/Cerrado va sobre la portada (arriba a la izquierda) y, si está cerrado, la tarjeta se ve atenuada pero se puede tocar. La vista previa de app-business abre una hoja inferior para elegir «En Inicio» (hoja inferior pequeña con la tarjeta) o «Tu negocio» (pantalla completa con portada y menú, sin la tarjeta de Inicio); ambas muestran el negocio como abierto y de solo lectura. (Código hecho; falta compilar y probar en dispositivo.)
 - **Catálogo y Inicio de business/driver, línea gráfica (17-Dic):** las tarjetas de los catálogos usan `shared/components/CatalogCard` (mismo diseño que `BusinessCard`: borde fino, esquinas `lg`, foto de 88 px al lado o 16:9 arriba) y el Inicio de business y driver usa el mismo estilo de tarjeta (sin fondo gris; «>» en las que se tocan). Productos, grupos de modificadores, modificadores, grupos de sugerencias y secciones van A–Z (`AlphabeticalList`) con tira de letras a la derecha (`AlphaIndex`) y filtros a la izquierda del buscador (`FilterButton`); en Catálogo > Productos, Lista/Cuadrícula está dentro de la hoja de Filtros como primer grupo «Vista» (`FilterGroup.viewPicker`), no cuenta como filtro y «Limpiar» no la cambia; Secciones puede ordenarse «Mi orden» o A–Z. Formularios de catálogo: toast y salir al guardar, campos con los límites de la base, dos columnas por pesos en tablet (`FormBlock`), etiquetas en hoja inferior (`MultiSelectField`). Las hojas y visores llevan su propio `SafeAreaProvider` (botones de Android). Reglas completas en `AI_PROJECT_CONTEXT.md` §7.5. (Sin probar en dispositivo.)
 - **Perfil:** el avatar sin foto muestra máximo 2 iniciales (o una tienda en la app de negocio); tocar el nombre abre la información del usuario (ya no hay lápiz).
 - **Seed:** `supabase/seeds/test_data_full.sql` rellena `address_parts` de direcciones y negocios (Tuxpan, Nayarit, CP 63200).
@@ -1247,7 +1247,40 @@ Recomendado: limitar la disponibilidad a México (Pricing and Availability).
 
 Ideas y su estado.
 
-- **Comanda y pedidos en mesa:** módulo con suscripción para negocios de comida (cocina, mesas y pedido por QR). Información completa en [`diseno/comanda/PROPUESTA.md`](../../diseno/comanda/PROPUESTA.md).
+- **Comanda y pedidos en mesa:** módulo con suscripción para negocios de comida (cocina, mesas y pedido por QR). El módulo está programado en la rama `comanda`, apagado y sin publicar. Información completa en [`diseno/comanda/PROPUESTA.md`](../../diseno/comanda/PROPUESTA.md).
 - **Tarjeta de sellos:** premio por compras repetidas en un negocio. En `main`, con su migración (21900) aplicada en producción el 28-Dic-2026; apps y web sin publicar. Información completa en [`diseno/sellos/PROPUESTA.md`](../../diseno/sellos/PROPUESTA.md).
-- **Anuncios en el Inicio:** banner pagado por un negocio. Información completa en [`diseno/anuncios/PROPUESTA.md`](../../diseno/anuncios/PROPUESTA.md).
-- **Negocios patrocinados:** salir primero pagando por clic. Información completa en [`diseno/promocionados/PROPUESTA.md`](../../diseno/promocionados/PROPUESTA.md).
+- **Anuncios en el Inicio y negocios patrocinados:** banner semanal y salir primero pagando por clic, con un saldo prepagado. Implementados en la rama `anuncios` (migración 22000, apagados, sin publicar). Información completa en [`diseno/anuncios/PROPUESTA.md`](../../diseno/anuncios/PROPUESTA.md) y [`diseno/promocionados/PROPUESTA.md`](../../diseno/promocionados/PROPUESTA.md).
+- **Prospectos en el mapa:** control de visitas en admin, con mapa y estado. Programado en la rama `comanda`, sin publicar la web (migración 22600 ya en producción). Información completa en [`diseno/prospectos/PROPUESTA.md`](../../diseno/prospectos/PROPUESTA.md).
+
+### Para encender los anuncios
+
+1. Aplicar las migraciones 22000 y 22100 y desplegar la función `revenuecat-webhook` con `--no-verify-jwt`.
+2. En App Store Connect y Play Console, crear los consumibles `saldo_100`, `saldo_200` y `saldo_500`. El nombre lleva el monto: es lo que se abona.
+3. En RevenueCat, dar de alta las dos apps y esos productos, ponerlos como tres paquetes de una «offering» con identificador `saldo` (la app los pide por ahí), y crear el webhook hacia la función con un encabezado `Authorization` propio. Configurar también los avisos de reembolso de cada tienda: un reembolso que deja el saldo en negativo cancela los banners (regresan las semanas sin empezar).
+4. Secretos de la función: `REVENUECAT_WEBHOOK_AUTH` (el mismo valor del encabezado). Solo en pruebas, `REVENUECAT_ALLOW_SANDBOX=true`: las compras de prueba no cuestan y abonarían saldo real.
+5. En app-business (`.env` y EAS): `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` y `EXPO_PUBLIC_REVENUECAT_IOS_KEY`; compilar de nuevo (módulo nativo). Con la llave de la Test Store (`test_`) la compra se simula en Expo Go; una compilación de lanzamiento se cierra con esa llave.
+6. Declarar las compras y el registro de vistas y clics en el aviso de privacidad y en las tiendas.
+7. Admin → Ajustes → Anuncios: revisar precios y cupo, y encender «Anuncios encendidos».
+
+### Estado de la compra de saldo (28-Dic-2026)
+
+- **Supabase (producción):** migraciones 22000 y 22100 aplicadas, `revenuecat-webhook` desplegada y `REVENUECAT_WEBHOOK_AUTH` puesto. **`REVENUECAT_ALLOW_SANDBOX=true` está puesto** para probar; vale para las dos tiendas. Quitarlo antes de lanzar, cuando se termine de probar Android: `npx supabase secrets unset REVENUECAT_ALLOW_SANDBOX`.
+- **iOS: listo y probado con sandbox** (la compra subió el saldo por el webhook). Falta que el Paid Apps Agreement pase a «Active» y mandar la versión con anuncios a revisión.
+- **Android:** pendiente (ver abajo).
+
+### iOS (App Store y RevenueCat)
+
+- **Acuerdo y formularios:** Paid Apps Agreement con cuenta Banamex y formularios fiscales (W-8BEN con el artículo 12(2) del tratado con México, 10 %, y el Certificate of Foreign Status). Mientras el acuerdo no esté «Active», StoreKit no entrega productos.
+- **Productos:** `saldo_100`, `saldo_200` y `saldo_500`, consumibles en Coco Negocios (`com.mannlex21.cocoapp.business`), en «Ready to Submit». La primera compra dentro de la app solo se aprueba junto con una versión de la app: al mandar la versión con anuncios, asociarlos en la sección «In-App Purchases and Subscriptions». La captura para la revisión debe medir como un iPhone (1290×2796).
+- **RevenueCat:** app «Coco Negocios (iOS)» con la In-App Purchase Key (.p8) y la llave de App Store Connect API (rol App Manager, para importar productos y precios). Cada paquete de la offering `saldo` lleva su producto de App Store, además del de Test Store y Play. Si la app dice «La compra de saldo todavía no está disponible», revisar primero que los paquetes tengan el producto de la tienda.
+- **Reembolsos:** la URL de notificaciones de RevenueCat está en App Store Connect (App Information → App Store Server Notifications), la misma en Production y Sandbox, Version 2.
+- **Llave:** `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (`appl_…`) en `app-business/.env`; `scripts/ios-release.sh` compila con ese `.env`.
+- **SDK:** `react-native-purchases` 11. La 12 en iOS solo se instala con Swift Package Manager y `pod install` falla; volver a subir de versión cuando el proyecto use SPM.
+- **Probar en el iPhone:** `npx expo run:ios --device --configuration Release` con la cuenta de sandbox (App Store Connect → Users and Access → Sandbox). En Debug no enlaza con el React Native precompilado (`expo-dev-launcher` y `react-native-gesture-handler`); no afecta a los builds de la tienda.
+- **Revisión de Apple:** la opción «Anuncios» solo sale con «Anuncios encendidos». Para la revisión, encenderlos o dar una cuenta de dueño de negocio y la ruta: Perfil → Anuncios → Saldo para anuncios → Comprar saldo.
+
+### Android (pendiente)
+
+- Llave `goog_…` en el `.bat` de compilación (no la `test_`: un build de release se cierra con ella).
+- Productos en Play Console, cuenta de servicio de Google Play en RevenueCat y productos de Play en los paquetes de `saldo`.
+- La actividad principal está en `singleTop` (plugin `app-business/plugins/withSingleTop.js`) para que no se cancele una compra al volver de autorizar el pago. Probar la compra con un license tester, y que las notificaciones y los enlaces sigan abriendo la pantalla correcta.

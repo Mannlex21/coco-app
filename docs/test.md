@@ -959,7 +959,7 @@ Código hecho; falta compilar build nativo nuevo y probar en dispositivo.
 | S31-HP1 | HP | app-business y app-driver → Perfil → «Tono de avisos»: tocar el altavoz de una opción | Suena el `.wav` directo con `expo-audio` con el volumen multimedia, sin notificación en la barra; suena aunque las notificaciones estén silenciadas | UI | ⬜ |
 | S31-HP2 | HP | Llega un aviso real de pedido/oferta con el tono elegido | Sigue usando canal de notificación y volumen de notificaciones; la app no pide permiso de micrófono | UI | ⬜ |
 | S31-HP3 | HP | Formularios en las 4 apps: Enter en campos de texto | `next` pasa al campo siguiente; `last` ejecuta lo del botón principal (o solo cierra el teclado en reportes de pago, precio final, ofertas/contraofertas, crear mandado, reporte de carga, PIN de entrega, eliminar cuenta e invitar repartidor/trabajador); multilínea hace salto de línea; en app-admin `FormModal` envía con Enter, también montos | UI | ⬜ |
-| S31-HP4 | HP | app-client Inicio: abrir filtros → «Cómo ver los negocios» y cambiar Lista / Grande / Cuadrícula | Cambia la vista; se conserva al reiniciar la app (`home:view`); por omisión Lista en teléfono y Grande (portada, 2–4 columnas) en tablet; tarjetas de igual altura, un dato por línea y «Nuevo» sin calificación | UI | ⬜ |
+| S31-HP4 | HP | app-client Inicio (teléfono y tablet) y abrir Filtros | Los negocios salen siempre en tarjeta grande (portada; 2–4 columnas en tablet), sin opción de cambiar la vista; tarjetas de igual altura, un dato por línea y «Nuevo» sin calificación | UI | ⬜ |
 | S31-HP5 | HP | app-business → Catálogo → vista previa «Así apareces en Inicio» | Abre una hoja inferior para elegir En Inicio o Tu negocio: En Inicio muestra una hoja inferior pequeña con la tarjeta (Lista/Grande); Tu negocio abre pantalla completa con portada y menú, sin la tarjeta de Inicio; ambas se ven como abierto y de solo lectura | UI | ⬜ |
 | S31-HP6 | HP | app-client Inicio, vista Grande: negocio abierto y negocio cerrado | Sobre la portada, arriba a la izquierda, muestra Abierto o Cerrado; si está cerrado la tarjeta se ve atenuada pero se puede tocar | UI | ⬜ |
 | S31-HP7 | HP | app-business → Catálogo → Productos: abrir Filtros y cambiar Lista/Cuadrícula | Primer grupo Vista con `VisualizationPicker` a todo lo ancho; no cuenta como filtro; «Limpiar» no lo cambia; aplica con «Aplicar» | UI | ⬜ |
@@ -1515,3 +1515,16 @@ Encender «Tarjeta en pedidos» en admin para probar y apagarlo al terminar.
 - [ ] Negocio con encargos: aparece la pestaña Agenda y los encargos salen por fecha (también siguen en Pedidos); al quitar el producto, la pestaña se queda mientras haya un encargo sin cerrar.
 - [ ] Carrito con un encargo y algo inmediato: avisa que todo llega en la fecha del encargo (carrito y confirmación).
 - [ ] Producto en teléfono, tablet y web: «Reportar» junto a «Compartir», arriba a la derecha.
+
+## Pruebas pendientes en dispositivo: anuncios (rama `anuncios`, 28-Dic-2026)
+
+Antes: migración 22000 y «Anuncios encendidos» en Admin → Ajustes → Anuncios.
+
+- [ ] Negocio (dueño): Perfil → Anuncios. No aparece con los anuncios apagados ni para un empleado.
+- [ ] Crear banner: recortar la imagen (en iPhone el recorte no fija la proporción), vista previa, fecha de la oferta, semanas; sin saldo no deja enviar.
+- [ ] Admin: llega el aviso y abre «Anuncios por revisar»; aprobar pide las 4 casillas; rechazar regresa el saldo y el negocio lee el motivo.
+- [ ] Cliente: el banner sale en Inicio desde su semana (teléfono uno, tablet y web dos); desaparece al buscar o filtrar; tocarlo abre el negocio y cuenta el toque.
+- [ ] Patrocinado: sale primero en Inicio, categoría y búsqueda con «Patrocinado», sin repetirse; un clic cobra una vez al día por cliente; al llegar al tope o sin saldo deja de salir.
+- [ ] Compra de saldo en Android y iPhone con cuenta de prueba: cancelar, comprar, abono único, reembolso desde la tienda (si el saldo queda en negativo, el banner se cancela y avisa al dueño). Revisar que la compra no se corte si Android pide verificar en otra app.
+- [ ] Web del negocio: el saldo se consulta, no se compra.
+
