@@ -5,7 +5,10 @@ import {
 	View,
 	StyleSheet,
 	ScrollView,
+	RefreshControl,
 } from "react-native";
+import { useProfileRefresh } from "@coco/shared/hooks/useProfileRefresh";
+import { useDriverActions } from "@/hooks/useDriverActions";
 import { useMenuScroll } from "@coco/shared/components/profile/ProfileShell";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { Text } from "@coco/shared/components/Typography";
@@ -24,6 +27,9 @@ export const ProfileScreen = () => {
 	const tabClearance = useTabBarClearance();
 	const menuScroll = useMenuScroll();
 	const { approval, reload } = useDriverApproval();
+	const { refreshLinks } = useDriverActions();
+	// Aprobación y las invitaciones de negocios.
+	const { refreshing, onRefresh } = useProfileRefresh(() => Promise.all([reload(), refreshLinks()]));
 	// Si el administrador resuelve la solicitud mientras la app está abierta, la insignia se actualiza al volver aquí.
 	useFocusEffect(
 		useCallback(() => {
@@ -38,6 +44,7 @@ export const ProfileScreen = () => {
 			<View style={[styles.body, { backgroundColor: colors.backgroundLight }]}>
 				<ScrollView
 					{...menuScroll}
+					refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.driverBg]} tintColor={colors.driverBg} />}
 					contentContainerStyle={[
 						styles.scrollContent,
 						{

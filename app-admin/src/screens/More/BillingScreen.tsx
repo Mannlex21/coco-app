@@ -8,7 +8,7 @@ import { getCocoBank, listDriverReports, listFeeAlerts, listPaymentReceipts, lis
 	releasePin, resolveErrandReport, reviewReceipt, setCocoBank, type PaymentReceipt } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
-import { ActionBar, ActionButton, Body, Card, Empty, ErrorState, InfoLine, Loading, Row, SectionTitle, StackScreen } from "@/components/ui";
+import { ActionBar, ActionButton, Body, Card, Empty, ErrorState, InfoLine, ListSearch, Loading, matches, Row, SectionTitle, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
 import { ReceiptThumb } from "@/components/ReceiptViewer";
 import { fmtDateTime, money } from "@/utils/format";
@@ -33,6 +33,12 @@ export const BillingScreen = ({ navigation }: any) => {
 	const [editingBank, setEditingBank] = useState(false);
 	const [paying, setPaying] = useState<Payout | null>(null);
 	const [rejecting, setRejecting] = useState<PaymentReceipt | null>(null);
+	const [query, setQuery] = useState("");
+	const payouts = (data?.payouts ?? []).filter((p) => matches(query, p.name));
+	const receipts = (data?.receipts ?? []).filter((r) => matches(query, r.name));
+	const reports = (data?.reports ?? []).filter((r) => matches(query, r.client_name, r.driver_name));
+	const alerts = (data?.alerts ?? []).filter((a) => matches(query, a.name));
+	const total = data ? data.payouts.length + data.receipts.length + data.reports.length + data.alerts.length : 0;
 
 	return (
 		<StackScreen title="Cobranza" onBack={navigation.goBack}>
@@ -41,6 +47,8 @@ export const BillingScreen = ({ navigation }: any) => {
 			) : error || !data ? (
 				<ErrorState message={error ?? ""} onRetry={reload} />
 			) : (
+				<>
+				<ListSearch value={query} onChange={setQuery} placeholder="Buscar por nombre" count={total} />
 				<Body refreshing={refreshing} onRefresh={refresh}>
 					<Card style={styles.flush}>
 						<Row
@@ -65,8 +73,8 @@ export const BillingScreen = ({ navigation }: any) => {
 						/>
 					</Card>
 
-					{data.payouts.length > 0 && <SectionTitle>Por depositar</SectionTitle>}
-					{data.payouts.map((p) => (
+					{payouts.length > 0 && <SectionTitle>Por depositar</SectionTitle>}
+					{payouts.map((p) => (
 						<Card key={p.id}>
 							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
 								{p.name} {p.is_driver ? "(repartidor)" : "(negocio)"}
@@ -89,10 +97,10 @@ export const BillingScreen = ({ navigation }: any) => {
 					))}
 
 					<SectionTitle>Comprobantes por revisar</SectionTitle>
-					{data.receipts.length === 0 ? (
+					{receipts.length === 0 ? (
 						<Empty icon="receipt-outline" title="Sin comprobantes" />
 					) : (
-						data.receipts.map((r) => (
+						receipts.map((r) => (
 							<Card key={r.id}>
 								<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
 									{r.name} {r.is_driver ? "(repartidor)" : "(negocio)"}
@@ -125,8 +133,8 @@ export const BillingScreen = ({ navigation }: any) => {
 						))
 					)}
 
-					{data.reports.length > 0 && <SectionTitle>Reportes de pedidos, mandados, fletes y esperas</SectionTitle>}
-					{data.reports.map((r) => (
+					{reports.length > 0 && <SectionTitle>Reportes de pedidos, mandados, fletes y esperas</SectionTitle>}
+					{reports.map((r) => (
 						<Card key={`${r.kind}-${r.id}`}>
 							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>
 								{r.kind === "order" ? `Pedido de ${r.client_name ?? "cliente"}` : r.kind === "errand" ? `Mandado de ${r.client_name ?? "cliente"} con ${r.driver_name}` : r.kind === "load" ? `${r.driver_name}: la carga no coincide` : `${r.client_name ?? "Cliente"} reportó a ${r.driver_name}`}
@@ -216,8 +224,8 @@ export const BillingScreen = ({ navigation }: any) => {
 						</Card>
 					))}
 
-					{data.alerts.length > 0 && <SectionTitle>Alertas (30 días)</SectionTitle>}
-					{data.alerts.map((a) => (
+					{alerts.length > 0 && <SectionTitle>Alertas (30 días)</SectionTitle>}
+					{alerts.map((a) => (
 						<Card key={`${a.kind}-${a.order_id}`}>
 							<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{a.name}</Text>
 							<InfoLine
@@ -228,6 +236,7 @@ export const BillingScreen = ({ navigation }: any) => {
 						</Card>
 					))}
 				</Body>
+				</>
 			)}
 
 			<FormModal

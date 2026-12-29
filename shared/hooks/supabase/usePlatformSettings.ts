@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
+import { create } from "zustand";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import type { Business } from "@coco/shared/core/entities";
 import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAddresses";
+
+/** Cambia para que quienes leen los ajustes los vuelvan a pedir. */
+const useSettingsVersion = create(() => ({ version: 0 }));
+export const reloadPlatformSettings = () => useSettingsVersion.setState((s) => ({ version: s.version + 1 }));
 
 /**
  * Ajustes de la plataforma que fija el administrador (tabla platform_settings) cuyas claves
@@ -11,6 +16,7 @@ import { selectCurrentAddress, useAddressStore } from "@coco/shared/hooks/useAdd
 export const usePlatformSettings = (prefix: string) => {
 	const supabase = useSupabaseContext();
 	const [settings, setSettings] = useState<Record<string, number> | null>(null);
+	const version = useSettingsVersion((s) => s.version);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -28,7 +34,7 @@ export const usePlatformSettings = (prefix: string) => {
 		return () => {
 			cancelled = true;
 		};
-	}, [supabase, prefix]);
+	}, [supabase, prefix, version]);
 
 	return settings;
 };

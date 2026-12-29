@@ -12,7 +12,9 @@
     "purge-attachments": { "verify_jwt": false },
     "mp-refund": { "verify_jwt": false },
     "mp-webhook": { "verify_jwt": false },
-    "open-link": { "verify_jwt": false }
+    "open-link": { "verify_jwt": false },
+    // Canje del código de un empleado sin cuenta: la llave es el código, con límite de intentos.
+    "staff-link": { "verify_jwt": false }
   },
 
   "api": {

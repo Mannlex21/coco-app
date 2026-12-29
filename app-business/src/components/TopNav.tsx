@@ -12,6 +12,9 @@ import { useBusinessTabs } from "@/hooks/useBusinessTabs";
 /** A qué pestaña pertenece cada pantalla que se abre encima de ellas; lo que no está aquí es de Perfil. */
 const SECTION: Record<string, string> = {
 	OrderDetail: "Pedidos",
+	TableAccount: "Mesas",
+	TableMenu: "Mesas",
+	Kitchen: "Mesas",
 	ProductForm: "Catálogo",
 	ProductPicker: "Catálogo",
 	VariantForm: "Catálogo",
@@ -38,11 +41,12 @@ const TopNav = ({ state, navigation }: { state: any; navigation: any }) => {
 	const { colors } = useTheme();
 	const firstName = useAppStore((s) => s.user?.name?.split(" ")[0]);
 	const business = useAppStore((s) => s.activeBusiness?.name);
-	const { agendaTab, onlyAgenda, canOrders, canCatalog, pendingCount, pendingAppointments } = useBusinessTabs();
+	const { agendaTab, onlyAgenda, canOrders, canCatalog, hasTables, onlyTables, pendingCount, pendingAppointments } = useBusinessTabs();
 	const { section, go } = topBarSection(state, navigation, SECTION);
 
 	const tabs = [
-		{ name: "Inicio", icon: "home-outline" },
+		!onlyTables && { name: "Inicio", icon: "home-outline" },
+		hasTables && { name: "Mesas", icon: "restaurant-outline" },
 		canOrders && { name: "Pedidos", label: onlyAgenda ? "Agenda" : undefined, icon: onlyAgenda ? "calendar-outline" : "receipt-outline", badge: pendingCount },
 		canOrders && agendaTab && { name: "Agenda", icon: "calendar-outline", badge: pendingAppointments },
 		canCatalog && { name: "Catálogo", icon: "grid-outline" },

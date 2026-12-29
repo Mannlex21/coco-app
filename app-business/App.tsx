@@ -1,11 +1,13 @@
 import { useBooting } from "@coco/shared/hooks/useBootPending";
-import React from "react";
+import React, { useEffect } from "react";
 import { StyleSheet } from "react-native";
 import { Colors } from "@coco/shared/config/theme";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { MainNavigator, WEB_ROUTES } from "@/navigation/MainNavigator";
 import { webLinking } from "@coco/shared/navigation/webLinking";
 import { AuthStack } from "@/navigation/AuthStack";
+import { isLinkUrl, LinkPage } from "@/screens/Access/LinkPage";
+import { lockPhonePortrait } from "@/hooks/useRotation";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { BottomInset } from "@coco/shared/components/BottomInset";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -132,6 +134,9 @@ function AppContent() {
 }
 
 export default function App() {
+	useEffect(() => lockPhonePortrait(), []);
+	// La página de enlace (cocina y empleados, web) no pasa por sesión, permisos ni navegación.
+	if (isLinkUrl) return <LinkPage />;
 	return (
 		<SupabaseProvider supabaseClient={supabase}>
 			<AppContent />

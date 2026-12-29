@@ -7,7 +7,7 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config
 
 const OPTIONS = [
 	{ mode: "owner", icon: "storefront-outline", title: "Dueño", hint: "Mis negocios" },
-	{ mode: "staff", icon: "people-outline", title: "Empleado", hint: "Donde trabajo" },
+	{ mode: "staff", icon: "people-outline", title: "Colaborador", hint: "Donde trabajo" },
 ] as const;
 
 /** Elige con qué cuenta se trabaja: dueño (negocios propios) o empleado (negocios donde me agregaron). */

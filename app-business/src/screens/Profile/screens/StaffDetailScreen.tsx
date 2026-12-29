@@ -6,22 +6,18 @@ import { View, StyleSheet, ScrollView } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-	NOTIFY_TOPICS,
-	PERMISSION_GROUPS,
-	PERMISSION_REQUIRES,
-	type StaffNotifyTopic,
-	type StaffPermission,
-} from "@coco/shared/core/entities";
+import { NOTIFY_TOPICS, type StaffNotifyTopic } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessStaff } from "@coco/shared/hooks/supabase/useBusinessStaff";
-import { useDialog } from "@coco/shared/providers";
+import { useDialog, useSupabaseContext, useToast } from "@coco/shared/providers";
+import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton, ScreenHeader, SecondaryButton, ToggleField } from "@coco/shared/components";
 import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { WeeklyScheduleField, isScheduleValid } from "@/components/WeeklyScheduleField";
+import { PermissionFields, type Permissions } from "../components/PermissionFields";
+import { InviteCode, type Invite } from "../components/InviteCode";
 
-type Perms = Partial<Record<StaffPermission, boolean>>;
 type Notify = Partial<Record<StaffNotifyTopic, boolean>>;
 
 export const StaffDetailScreen = () => {
@@ -33,16 +29,42 @@ export const StaffDetailScreen = () => {
 	const { staff, fetchStaff, saveAccess, removeStaff } = useBusinessStaff();
 
 	const member = staff.find((s) => s.id === params.linkId);
-	const [perms, setPerms] = useState<Perms>({});
+	const [perms, setPerms] = useState<Permissions>({});
 	const [notify, setNotify] = useState<Notify>({});
 	const [schedule, setSchedule] = useState<WeeklySchedule | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const validation = useFormErrors();
+	const supabase = useSupabaseContext();
+	const { showToast } = useToast();
+	// Entró con un código, sin cuenta: si pierde la sesión se le puede dar otro. null = tiene cuenta propia.
+	const [device, setDevice] = useState<string | null>(null);
+	const [invite, setInvite] = useState<Invite | null>(null);
+	const [renewing, setRenewing] = useState(false);
 
 	useEffect(() => {
 		fetchStaff();
 	}, [fetchStaff]);
+
+	const userId = member?.userId;
+	useEffect(() => {
+		if (!userId) return;
+		supabase
+			.from("staff_devices")
+			.select("device")
+			.eq("user_id", userId)
+			.maybeSingle()
+			.then(({ data }) => setDevice(data ? (data.device ?? "un aparato") : null));
+	}, [supabase, userId]);
+
+	const relink = async () => {
+		if (!member) return;
+		setRenewing(true);
+		const { data, error } = await supabase.rpc("staff_invite_relink", { p_link_id: member.id });
+		setRenewing(false);
+		if (error) return validation.notice.show("error", friendlyMessage(error.message, "No se pudo crear el código. Inténtalo de nuevo."));
+		setInvite(data as unknown as Invite);
+	};
 
 	// Se llenan las casillas una sola vez, cuando llega el vínculo.
 	useEffect(() => {
@@ -52,31 +74,6 @@ export const StaffDetailScreen = () => {
 		setSchedule(member.schedule);
 		setLoaded(true);
 	}, [member, loaded]);
-
-	// Marcar una casilla marca de paso la que necesita; desmarcar una quita las que dependen de ella.
-	const setPerm = (key: StaffPermission, value: boolean) =>
-		setPerms((prev) => {
-			const next = { ...prev, [key]: value };
-			if (value) {
-				let need = PERMISSION_REQUIRES[key];
-				while (need) {
-					next[need] = true;
-					need = PERMISSION_REQUIRES[need];
-				}
-			} else {
-				let changed = true;
-				while (changed) {
-					changed = false;
-					for (const [dep, req] of Object.entries(PERMISSION_REQUIRES)) {
-						if (next[dep as StaffPermission] && !next[req as StaffPermission]) {
-							next[dep as StaffPermission] = false;
-							changed = true;
-						}
-					}
-				}
-			}
-			return next;
-		});
 
 	const { errorOf, validate } = validation.check({ schedule: !isScheduleValid(schedule) && "Revisa días y horas (formato 24 h)" });
 
@@ -108,6 +105,28 @@ export const StaffDetailScreen = () => {
 		});
 	};
 
+	if (invite && member) {
+		return (
+			<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
+				<View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }}>
+					<ScreenHeader step title={`Enlazar a ${member.name}`} onBack={() => setInvite(null)} fontSizeTitle={FontSize.xl} />
+				</View>
+				<InviteCode
+					key={invite.code}
+					invite={invite}
+					onRedeemed={() => {
+						showToast(`${member.name} volvió a entrar`);
+						navigation.goBack();
+					}}
+					onDone={() => setInvite(null)}
+					onRenew={relink}
+					renewing={renewing}
+					notice={validation.notice}
+				/>
+			</View>
+		);
+	}
+
 	return (
 		<View style={[styles.container, { backgroundColor: colors.backgroundLight }]}>
 			<View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }}>
@@ -127,31 +146,22 @@ export const StaffDetailScreen = () => {
 					Marca solo lo que esta persona puede hacer. Los datos bancarios, tu saldo con Coco, los datos del negocio y
 					el equipo son solo tuyos.
 				</Text>
+				{!!device && (
+					<Text style={{ color: colors.textSecondaryLight }}>
+						Entra sin cuenta, desde {device}. Si pierde su sesión, genera un nuevo acceso en «⋯»: conserva permisos e historial.
+					</Text>
+				)}
 
 				<WeeklyScheduleField
 					label="Horario laboral"
 					value={schedule}
 					onChange={setSchedule}
-					activeDescription="Solo puede entrar con su cuenta de empleado dentro de este horario (zona horaria del negocio). Fuera de él no ve ni hace nada ni recibe avisos."
+					activeDescription="Solo puede entrar con su cuenta de colaborador dentro de este horario (zona horaria del negocio). Fuera de él no ve ni hace nada ni recibe avisos."
 					inactiveDescription="Sin horario fijo: puede entrar a cualquier hora."
 				/>
 				<FieldError flush message={errorOf("schedule")} />
 
-				{PERMISSION_GROUPS.map((group) => (
-					<View key={group.title} style={styles.group}>
-						<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>{group.title}</Text>
-						{group.items.map((item) => (
-							<ToggleField
-								key={item.key}
-								label={item.label}
-								value={perms[item.key] === true}
-								onValueChange={(v) => setPerm(item.key, v)}
-								activeDescription={item.description}
-								inactiveDescription={item.description}
-							/>
-						))}
-					</View>
-				))}
+				<PermissionFields value={perms} onChange={setPerms} />
 
 				<View style={styles.group}>
 					<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>Avisos que recibe</Text>
@@ -174,7 +184,10 @@ export const StaffDetailScreen = () => {
 			<ActionBar
 				notice={validation.notice}
 				primary={{ title: "Guardar", onPress: handleSave, loading: saving, disabled: !member }}
-				actions={[!!member && { label: "Quitar trabajador", negative: true, onPress: handleRemove }]}
+				actions={[
+					!!device && member?.status === "active" && { label: "Generar nuevo acceso", onPress: relink },
+					!!member && { label: "Quitar trabajador", negative: true, onPress: handleRemove },
+				]}
 			/>
 		</View>
 	);

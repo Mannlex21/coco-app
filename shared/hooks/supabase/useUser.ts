@@ -300,6 +300,7 @@ export const useUser = () => {
 	return {
 		userData: user,
 		loadingUser,
+		refreshUser: fetchUserData,
 		updateProfile,
 		updateLastActiveBusiness,
 		updateNotificationPrefs,

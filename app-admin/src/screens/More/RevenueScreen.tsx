@@ -5,7 +5,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { getRevenue } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
-import { Body, Card, ErrorState, FilterTabs, InfoLine, Loading, Row, SectionTitle, StackScreen, StatTile } from "@/components/ui";
+import { Body, Card, ErrorState, FilterTabs, InfoLine, ListSearch, Loading, matches, Row, SectionTitle, StackScreen, StatTile } from "@/components/ui";
 import { isoDay, money, num } from "@/utils/format";
 import { countOf } from "@coco/shared/utils/plural";
 
@@ -38,7 +38,10 @@ export const RevenueScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const [period, setPeriod] = useState<Period>("month");
 	const [from, to] = useMemo(() => rangeOf(period), [period]);
+	const [query, setQuery] = useState("");
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(() => getRevenue(from, to), [from, to]);
+
+	const services = (data?.services ?? []).filter((s) => matches(query, s.business_name));
 
 	return (
 		<StackScreen title="Ingresos" onBack={navigation.goBack}>
@@ -64,14 +67,17 @@ export const RevenueScreen = ({ navigation }: any) => {
 					</Card>
 
 					<SectionTitle>Citas por negocio</SectionTitle>
+					<ListSearch value={query} onChange={setQuery} placeholder="Buscar negocio" count={data.services.length} />
 					<Card style={styles.flush}>
 						{data.services.length === 0 ? (
 							<Text style={[styles.empty, { color: colors.textSecondaryLight }]}>No hubo comisiones por citas en este periodo.</Text>
+						) : services.length === 0 ? (
+							<Text style={[styles.empty, { color: colors.textSecondaryLight }]}>Sin coincidencias.</Text>
 						) : (
-							data.services.map((s, i) => (
+							services.map((s, i) => (
 								<Row
 									key={s.business_id}
-									last={i === data.services.length - 1}
+									last={i === services.length - 1}
 									title={s.business_name}
 									subtitle={`${countOf(s.appointments, "cita")} · apartados ${money(s.deposits)}`}
 									onPress={() => navigation.navigate("BusinessDetail", { id: s.business_id })}

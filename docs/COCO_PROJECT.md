@@ -1247,7 +1247,8 @@ Recomendado: limitar la disponibilidad a México (Pricing and Availability).
 
 Ideas y su estado.
 
-- **Comanda y pedidos en mesa:** módulo con suscripción para negocios de comida (cocina, mesas y pedido por QR). Información completa en [`diseno/comanda/PROPUESTA.md`](../../diseno/comanda/PROPUESTA.md).
+- **Comanda y pedidos en mesa:** módulo con suscripción para negocios de comida (cocina, mesas y pedido por QR). El módulo está programado en la rama `comanda`, apagado y sin publicar. Información completa en [`diseno/comanda/PROPUESTA.md`](../../diseno/comanda/PROPUESTA.md).
 - **Tarjeta de sellos:** premio por compras repetidas en un negocio. En `main`, con su migración (21900) aplicada en producción el 28-Dic-2026; apps y web sin publicar. Información completa en [`diseno/sellos/PROPUESTA.md`](../../diseno/sellos/PROPUESTA.md).
 - **Anuncios en el Inicio:** banner pagado por un negocio. Información completa en [`diseno/anuncios/PROPUESTA.md`](../../diseno/anuncios/PROPUESTA.md).
 - **Negocios patrocinados:** salir primero pagando por clic. Información completa en [`diseno/promocionados/PROPUESTA.md`](../../diseno/promocionados/PROPUESTA.md).
+- **Prospectos en el mapa:** control de visitas en admin, con mapa y estado. Programado en la rama `comanda`, sin publicar la web (migración 22600 ya en producción). Información completa en [`diseno/prospectos/PROPUESTA.md`](../../diseno/prospectos/PROPUESTA.md).

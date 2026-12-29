@@ -1,6 +1,7 @@
 // No se exporta desde components/index: solo las apps que tienen @rnmapbox/maps pueden importarlo.
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native";
+import { currentPosition } from "@coco/shared/utils/location";
 import { GatedModal } from "@coco/shared/components/GatedModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useWindowInsets } from "@coco/shared/components/BottomInset";
@@ -65,6 +66,8 @@ interface PinMapProps {
 	style?: StyleProp<ViewStyle>;
 	/** Solo vista: no se mueve ni marca nada. */
 	preview?: boolean;
+	/** Texto bajo el mapa en vez de los de una dirección. */
+	hint?: string;
 }
 
 /** Centro de la zona (mx_zones) de la dirección. */
@@ -98,7 +101,7 @@ const queryOf = (p: AddressParts) => {
 };
 
 /** Mapa con pin fijo al centro y «mi ubicación». */
-const PinMap = ({ value, parts, onChange, style, preview }: PinMapProps) => {
+const PinMap = ({ value, parts, onChange, style, preview, hint }: PinMapProps) => {
 	const { colors, isDark } = useTheme();
 	const accent = useRoleColor();
 	const camera = useRef<Camera>(null);
@@ -152,7 +155,7 @@ const PinMap = ({ value, parts, onChange, style, preview }: PinMapProps) => {
 		try {
 			const { granted } = await Location.requestForegroundPermissionsAsync();
 			if (!granted) return setMessage("Activa el permiso de ubicación en los ajustes del teléfono.");
-			const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+			const { coords } = await currentPosition(Location.Accuracy.High);
 			const here = { lat: coords.latitude, lng: coords.longitude };
 			moveTo(here, 17);
 			onChange(here);
@@ -234,17 +237,17 @@ const PinMap = ({ value, parts, onChange, style, preview }: PinMapProps) => {
 			</View>
 			{!preview && (
 				<Text style={[styles.small, { color: colors.textSecondaryLight }]}>
-					{message || (pin ? "Punto marcado. La dirección no cambia." : "Mueve el mapa hasta poner el pin en tu puerta.")}
+					{message || hint || (pin ? "Punto marcado. La dirección no cambia." : "Mueve el mapa hasta poner el pin en tu puerta.")}
 				</Text>
 			)}
 		</View>
 	);
 };
 
-export type PinFieldProps = Pick<PinMapProps, "value" | "parts" | "onChange"> & { disabled?: boolean; /** Alto de la vista (mide 200). */ height?: number };
+export type PinFieldProps = Pick<PinMapProps, "value" | "parts" | "onChange" | "hint"> & { disabled?: boolean; /** Alto de la vista (mide 200). */ height?: number };
 
 /** Vista del mapa con «Editar pin», que abre el mapa completo. Si está activado lo decide quien lo usa (useAddressMap). */
-export const PinField = ({ value, parts, onChange, disabled, height }: PinFieldProps) => {
+export const PinField = ({ value, parts, onChange, disabled, height, hint }: PinFieldProps) => {
 	const { colors } = useTheme();
 	const insets = useWindowInsets();
 	const [open, setOpen] = useState(false);
@@ -272,7 +275,7 @@ export const PinField = ({ value, parts, onChange, disabled, height }: PinFieldP
 				<View style={[styles.editor, { backgroundColor: colors.backgroundLight, paddingTop: insets.top }]}>
 					<ScreenHeader title="Ajusta el pin" onBack={close} />
 					<View style={[styles.editorBody, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
-						<PinMap value={draft} parts={parts} onChange={setDraft} style={styles.editor} />
+						<PinMap value={draft} parts={parts} onChange={setDraft} style={styles.editor} hint={hint} />
 						<PrimaryButton
 							title={isValidGeo(draft) ? "Aceptar" : "Mueve el pin"}
 							disabled={!isValidGeo(draft)}

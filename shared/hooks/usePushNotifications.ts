@@ -79,6 +79,10 @@ export const openFromPush = (
 	if (typeof data.orderId === "string") {
 		return navigation.navigate("OrderDetail", { orderId: data.orderId });
 	}
+	// Avisos de mesa (solo llegan a la app de negocios).
+	if (typeof data.accountId === "string") {
+		return navigation.navigate("TableAccount", { accountId: data.accountId, businessId: data.businessId });
+	}
 	const route = data.type ? routes[data.type] : undefined;
 	if (!route) return;
 	if (typeof route === "string") navigation.navigate(route);
