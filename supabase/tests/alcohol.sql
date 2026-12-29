@@ -55,6 +55,10 @@ BEGIN
   -- Retirado el permiso, ya no se vende.
   UPDATE public.businesses SET alcohol_allowed = false WHERE id = biz;
   SET LOCAL ROLE authenticated;
+  -- Otro pedido: a uno que ya tiene artículos no se le agregan más.
+  ord := gen_random_uuid();
+  INSERT INTO public.orders (id, business_id, client_id, delivery_address_text, delivery_location, subtotal, delivery_cost, platform_fee, total, status, fulfillment)
+  VALUES (ord, biz, cli, 'x', '{"lat":0,"lng":0}', 30, 0, 0, 30, 'pending', 'pickup');
   BEGIN
     INSERT INTO public.order_items (order_id, product_id, product_name, quantity, price_at_order, selected_modifiers, note)
     VALUES (ord, beer, 'Cerveza', 1, 30, '[]', 'otra');

@@ -90,6 +90,8 @@ Deno.serve(async (req) => {
 		p_driver: account.driver,
 		p_amount: Math.round(Number(payment.transaction_amount) * 100) / 100,
 		p_reversed: reversed,
+		// Devolución parcial: el pago sigue «approved» y la base vuelve a cobrar lo devuelto.
+		p_refunded: Math.round(Number(payment.transaction_amount_refunded ?? 0) * 100) / 100,
 	});
 	if (error) {
 		console.error("billing_gateway_payment", dataId, error.message);

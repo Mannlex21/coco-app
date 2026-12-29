@@ -26,7 +26,7 @@ import { PromotionModal } from "@/components/PromotionModal";
 
 const AUDIENCE = { business: "Todos los negocios", driver: "Todos los repartidores", all: "Negocios y repartidores" };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mazatlan" });
 
 const load = async () => {
 	const [launch, paused, welcomeUntil, promotions] = await Promise.all([getLaunchDate(), getLaunchPaused(), getWelcomeUntil(), listPromotions()]);

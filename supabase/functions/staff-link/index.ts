@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
 	if (!code) return reply({ error: "Escribe el código" }, 400);
 
 	const admin = client("SUPABASE_SERVICE_ROLE_KEY");
-	const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
+	const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
 	const claim = await admin.rpc("staff_invite_claim", { p_code: code, p_ip: ip });
 	if (claim.error) return reply({ error: claim.error.message }, 429);
 	if (!claim.data) return reply({ error: "El código no es válido o ya venció. Pide uno nuevo." }, 400);

@@ -51,9 +51,7 @@ BEGIN
   ASSERT (SELECT count(*) FROM public.user_notifications n WHERE n.user_id = owner AND n.data->>'orderId' = o::text) = 0, 'sin artículos no avisa';
   SET LOCAL ROLE authenticated;
   INSERT INTO public.order_items (order_id, product_id, quantity, price_at_order, product_name)
-  SELECT o, p.id, 1, 100, p.name FROM public.products p WHERE p.business_id = biz;
-  INSERT INTO public.order_items (order_id, product_id, quantity, price_at_order, product_name)
-  SELECT o, p.id, 1, 100, p.name FROM public.products p WHERE p.business_id = biz;
+  SELECT o, p.id, 1, 100, p.name FROM public.products p, generate_series(1, 2) WHERE p.business_id = biz;
   RESET ROLE;
   ASSERT (SELECT count(*) FROM public.user_notifications n WHERE n.user_id = owner AND n.data->>'orderId' = o::text) = 1, 'un solo aviso';
 
