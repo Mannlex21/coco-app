@@ -113,6 +113,7 @@ const OrderSheet = ({ order, kindLabel, onClose }: { order: AdminOrder | null; k
 const styles = StyleSheet.create({
 	total: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
 	sheetLines: { gap: 8 },
-	badges: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+	// En un solo renglón: así todas las tarjetas miden igual.
+	badges: { flexDirection: "row", gap: 6 },
 	sheetHint: { fontSize: FontSize.sm },
 });

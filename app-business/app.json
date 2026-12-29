@@ -45,7 +45,7 @@
 				"expo-image-picker",
 				{
 					"photosPermission": "Coco Negocios usa tus fotos para las imágenes de tu negocio y productos, y para adjuntar comprobantes.",
-					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos, y para leer los códigos QR de la cocina y de tus empleados.",
+					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos, y para leer los códigos QR de la cocina y de tus colaboradores.",
 					"microphonePermission": false
 				}
 			],
@@ -91,7 +91,7 @@
 			[
 				"expo-camera",
 				{
-					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos, y para leer los códigos QR de la cocina y de tus empleados.",
+					"cameraPermission": "Coco Negocios usa la cámara para que tomes fotos de tu negocio y productos, y para leer los códigos QR de la cocina y de tus colaboradores.",
 					"microphonePermission": false,
 					"recordAudioAndroid": false
 				}

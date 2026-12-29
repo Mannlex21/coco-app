@@ -15,7 +15,7 @@ import { useRotation } from "@/hooks/useRotation";
 import { KitchenBoard } from "./KitchenBoard";
 import { kitchenClient } from "./kitchenApi";
 import { qrText, type ItemState, type KitchenFeed } from "./kitchen";
-import { readPairing, savePairing, type Pairing } from "./pairing";
+import { readPairing, savePairing, type Pairing, holdKitchenTab } from "./pairing";
 
 export const KitchenScreen = ({ onExit }: { onExit?: () => void }) => {
 	const [dark, setDark] = useState(true);
@@ -28,6 +28,7 @@ export const KitchenScreen = ({ onExit }: { onExit?: () => void }) => {
 	// Solo vale la respuesta de la consulta más reciente: una atrasada no deshace lo recién marcado.
 	const latest = useRef(0);
 	useRotation();
+	useEffect(() => holdKitchenTab(), []);
 
 	const keep = useCallback((next: Pairing | null) => {
 		token.current = next?.token ?? null;

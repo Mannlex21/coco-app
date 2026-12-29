@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
 import { useKeepAwake } from "expo-keep-awake";
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
+import { CocoWordmark } from "@coco/shared/components/CocoWordmark";
 import { Chip } from "@coco/shared/components/Chip";
 import { PrimaryButton } from "@coco/shared/components/PrimaryButton";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
@@ -33,6 +34,8 @@ const TONES = { ok: Colors.light.success, warn: Colors.light.warning, late: Colo
 const COLUMN = 280;
 const GAP = Spacing.sm;
 
+/** El coral va al revés que el tema: la placa de la hora es clara de noche y oscura de día. `coral(true)` es el de fondo claro. */
+const coral = (isDark: boolean) => (isDark ? "#c2452a" : "#ff8a6b");
 const clock = (time: string | number) => new Date(time).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
 
 const write = (key: string, value: string) => void AsyncStorage.setItem(`coco:kitchen:${key}`, value);
@@ -54,7 +57,8 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 	const { width } = useWindowDimensions();
 	const narrow = width < 600;
 	// Más angosto que esto, la placa de la hora no cabe junto a los filtros y ocupa su propio renglón.
-	const clockAbove = width < 900;
+	/** Desde aquí caben marca, pestañas al centro, botones y hora en un solo renglón. */
+	const oneRow = width >= 1200;
 	const columns = Math.max(1, Math.floor(width / COLUMN));
 	const [tab, setTab] = useState<"active" | "done">("active");
 	// Al cerrar se conserva cuál era: la ventana no cambia de contenido mientras se desvanece.
@@ -147,8 +151,30 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 		);
 	};
 
-	// En teléfono «salir» va junto a la hora: en la barra de filtros no cabe.
-	const exit = !!onExit && <Chip label="" icon="arrow-back" accessibilityLabel="Salir de la cocina" onPress={onExit} />;
+	const brand = (
+		<View style={styles.brandBox}>
+			<CocoWordmark width={110} color={colors.businessBg} />
+			<View style={[styles.divider, { backgroundColor: coral(isDark) }]} />
+			<Text style={[styles.brand, { color: colors.textPrimaryLight }]}>Cocina</Text>
+		</View>
+	);
+	const tabs = (
+		<View style={styles.tabs}>
+			<Chip large label="Activas" suffix={
+				<>
+					<Text style={styles.count}> · </Text>
+					<Text style={[styles.count, { color: coral(tab === "active" ? isDark : true) }]}>{pendingCount(feed.orders)}</Text>
+				</>
+			} active={tab === "active"} activeColor={colors.textPrimaryLight} onPress={() => setTab("active")} />
+			<Chip large label={narrow ? "Hechas" : "Completadas"} active={tab === "done"} activeColor={colors.textPrimaryLight} onPress={() => setTab("done")} />
+		</View>
+	);
+	const tools = (
+		<>
+			<Chip large label={narrow ? "" : "Agrupar"} icon="layers-outline" accessibilityLabel="Agrupar" onPress={() => open("totals")} />
+			<Chip large label="" icon="settings-outline" accessibilityLabel="Ajustes" onPress={() => open("settings")} />
+		</>
+	);
 
 	return (
 		<View style={[styles.page, { backgroundColor: colors.backgroundLight }]}>
@@ -159,27 +185,35 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 					</Text>
 				</View>
 			)}
-			{sound && !soundReady && (
-				<Pressable style={[styles.banner, { backgroundColor: colors.warningLight }]} onPress={unlockSound} accessibilityRole="button">
-					<Text style={[styles.bannerText, { color: colors.textPrimaryLight }]}>Toca aquí para activar el sonido</Text>
-				</Pressable>
-			)}
 
-			{clockAbove && (
-				<View style={[styles.clockRow, { backgroundColor: colors.surfaceLight }]}>
-					{narrow && exit}
-					<Clock block />
-				</View>
-			)}
-			<View style={[styles.bar, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
-				{!narrow && exit}
-				{!narrow && <Text style={[styles.brand, { color: colors.textPrimaryLight }]}>Cocina</Text>}
-				<Chip label={`Activas · ${pendingCount(feed.orders)}`} active={tab === "active"} activeColor={colors.textPrimaryLight} onPress={() => setTab("active")} />
-				<Chip label={narrow ? "Hechas" : "Completadas"} active={tab === "done"} activeColor={colors.textPrimaryLight} onPress={() => setTab("done")} />
-				<View style={styles.grow} />
-				<Chip label={narrow ? "" : "Agrupar"} icon="layers-outline" accessibilityLabel="Agrupar" onPress={() => open("totals")} />
-				<Chip label="" icon="settings-outline" accessibilityLabel="Ajustes" onPress={() => open("settings")} />
-				{!clockAbove && <Clock />}
+			<View style={[styles.bar, !oneRow && styles.barStacked, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
+				{oneRow ? (
+					// Los dos lados miden lo mismo: así las pestañas quedan al centro de la pantalla.
+					<>
+						<View style={styles.side}>{brand}</View>
+						{tabs}
+						<View style={[styles.side, styles.end]}>
+							{tools}
+							<Clock />
+						</View>
+					</>
+				) : (
+					<>
+						<View style={styles.topRow}>
+							{narrow ? (
+								<Clock block />
+							) : (
+								<>
+									{brand}
+									<View style={styles.grow} />
+								</>
+							)}
+							{tools}
+							{!narrow && <Clock />}
+						</View>
+						{tabs}
+					</>
+				)}
 			</View>
 
 			{orders.length === 0 ? (
@@ -246,6 +280,7 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 										}}
 									/>
 								</View>
+								{sound && !soundReady && <SecondaryButton title="Activar sonido en este navegador" onPress={unlockSound} />}
 								<View style={styles.setting}>
 									<Text style={[styles.totalName, { color: colors.textPrimaryLight }]}>Modo oscuro</Text>
 									<AppSwitch
@@ -265,6 +300,15 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 										write("large", value);
 									}}
 								/>
+								{!!onExit && (
+									<SecondaryButton
+										title="Cerrar cocina"
+										onPress={() => {
+											setPanelOpen(false);
+											onExit();
+										}}
+									/>
+								)}
 							</>
 						)}
 					</View>
@@ -296,11 +340,10 @@ const Clock = ({ block }: { block?: boolean }) => {
 			accessible
 			accessibilityLabel={`Hora: ${time}, ${date}`}
 		>
-			<Text style={[styles.digits, block && styles.digitsBlock, ink]}>{digits}</Text>
-			<View style={[styles.side, { borderColor: isDark ? "rgba(32,28,24,.18)" : "rgba(255,255,255,.22)" }]}>
-				{/* El coral va al revés que el tema: la placa es clara de noche y oscura de día. */}
-				{suffix.length > 0 && <Text style={[styles.subtitle, { color: isDark ? "#c2452a" : "#ff8a6b" }]}>{suffix.join(" ")}</Text>}
-				<Text style={[styles.subtitle, ink]}>{date}</Text>
+			<Text style={[styles.digits, ink]}>{digits}</Text>
+			<View style={[styles.date, { borderColor: isDark ? "rgba(32,28,24,.18)" : "rgba(255,255,255,.22)" }]}>
+				{suffix.length > 0 && <Text style={[styles.dateText, { color: coral(isDark) }]}>{suffix.join(" ")}</Text>}
+				<Text style={[styles.dateText, ink]}>{date}</Text>
 			</View>
 		</View>
 	);
@@ -407,14 +450,22 @@ const styles = StyleSheet.create({
 	grow: { flex: 1, minWidth: 0 },
 	banner: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, alignItems: "center" },
 	bannerText: { fontSize: FontSize.md, fontWeight: FontWeight.bold, textAlign: "center" },
-	bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
-	brand: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold, marginRight: Spacing.sm },
-	clockRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
-	plate: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: BorderRadius.xl, paddingHorizontal: 18, paddingVertical: 6 },
-	plateBlock: { flex: 1, justifyContent: "space-between", borderRadius: BorderRadius.lg },
-	digits: { fontSize: 46, lineHeight: 54, fontWeight: FontWeight.black, fontVariant: ["tabular-nums"], letterSpacing: -1 },
-	digitsBlock: { fontSize: 56, lineHeight: 64 },
-	side: { borderLeftWidth: 2, paddingLeft: 14 },
+	bar: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
+	barStacked: { flexDirection: "column", alignItems: "stretch" },
+	side: { flex: 1, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	end: { justifyContent: "flex-end" },
+	topRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	tabs: { flexDirection: "row", justifyContent: "center", gap: Spacing.sm },
+	brandBox: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+	count: { fontWeight: FontWeight.semibold },
+	// El logo ya trae ~13 px de aire a cada lado; el margen iguala el otro.
+	divider: { width: 8, height: 8, borderRadius: 4, marginRight: 13 },
+	brand: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold },
+	plate: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: BorderRadius.md, paddingHorizontal: 12, height: 44 },
+	plateBlock: { flex: 1, justifyContent: "space-between" },
+	digits: { fontSize: 30, lineHeight: 38, fontWeight: FontWeight.black, fontVariant: ["tabular-nums"], letterSpacing: -0.5 },
+	date: { borderLeftWidth: 2, paddingLeft: 10 },
+	dateText: { fontSize: FontSize.sm, lineHeight: 17, fontWeight: FontWeight.semibold },
 	grid: { flexDirection: "row", alignItems: "flex-start", gap: GAP, padding: GAP },
 	column: { flex: 1, minWidth: 0, gap: GAP },
 	empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: Spacing.sm, padding: Spacing.lg },

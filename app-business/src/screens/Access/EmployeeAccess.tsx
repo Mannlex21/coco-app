@@ -65,7 +65,7 @@ export const EmployeeAccess = ({ initialCode, onDone }: Props) => {
 				Pide a tu jefe el código: está en Coco Negocios, en Perfil › Trabajadores › Agregar.
 			</Text>
 			<InputField
-				label="Código de empleado"
+				label="Código de colaborador"
 				showLabel
 				placeholder="R4T 9KM"
 				value={code}

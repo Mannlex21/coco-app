@@ -43,9 +43,12 @@ export const TabScreen = ({
 	title,
 	label,
 	right,
+	onBack,
 	children,
 }: {
 	title: string;
+	/** Flecha a la izquierda del título (dentro de una sección de una cuadrícula). */
+	onBack?: () => void;
 	/** Línea pequeña de arriba si no es el nombre de la pantalla (p. ej. el saludo). */
 	label?: string;
 	right?: ReactNode;
@@ -58,10 +61,11 @@ export const TabScreen = ({
 			<PageColumn max={PAGE.grid}>
 				{/* En pantalla ancha saludo y campana están en la barra de arriba (TopNav). */}
 				{wide ? (
-					<PageTitle title={title} right={right} />
+					<PageTitle title={title} right={right} onBack={onBack} />
 				) : (
 					<TabHeader
 						label={label ?? title}
+						onBack={onBack}
 						title="Coco Admin"
 						right={
 							<>
@@ -92,10 +96,12 @@ export const StackScreen = ({
 	const { colors } = useTheme();
 	// Sin barra de pestañas: solo hay que librar la barra de navegación del sistema.
 	const { bottom } = useSafeAreaInsets();
+	const wide = useIsWide();
 	return (
 		<View style={[styles.flex, { backgroundColor: colors.backgroundLight, paddingBottom: bottom }]}>
-			<PageColumn max={PAGE.split}>
-				<ScreenHeader title={title} onBack={onBack} rightActions={right} />
+			{/* En pantalla ancha, mismo ancho y título que las pestañas. */}
+			<PageColumn max={PAGE.grid}>
+				{wide ? <PageTitle title={title} right={right} onBack={onBack} /> : <ScreenHeader title={title} onBack={onBack} rightActions={right} />}
 				{children}
 			</PageColumn>
 		</View>
@@ -151,16 +157,19 @@ export const ListSearch = ({
 	onChange,
 	placeholder,
 	count,
+	top,
 }: {
 	value: string;
 	onChange: (value: string) => void;
 	placeholder: string;
 	count?: number;
+	/** Va justo bajo el título de la pantalla: se separa de él. */
+	top?: boolean;
 }) => {
 	const { colors } = useTheme();
 	if (count !== undefined && count <= 8 && !value) return null;
 	return (
-		<View style={styles.listSearch}>
+		<View style={[styles.listSearch, top && styles.listSearchTop]}>
 			<SearchInput value={value} onChangeText={onChange} onClear={() => onChange("")} colors={colors} placeholder={placeholder} />
 		</View>
 	);
@@ -242,6 +251,7 @@ export const StatTile = ({
 	hint,
 	tone,
 	onPress,
+	style,
 }: {
 	label: string;
 	value: string;
@@ -249,6 +259,8 @@ export const StatTile = ({
 	hint?: string;
 	tone?: Tone;
 	onPress?: () => void;
+	/** Para cambiar cuántas caben por renglón (por defecto, dos). */
+	style?: ViewStyle;
 }) => {
 	const { colors } = useTheme();
 	const toneColor = useToneColor();
@@ -258,22 +270,26 @@ export const StatTile = ({
 		<Pressable
 			onPress={onPress}
 			disabled={!onPress}
-			style={[styles.tile, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }]}
+			style={[styles.tile, { borderColor: colors.borderLight, backgroundColor: colors.surfaceLight }, style]}
 		>
-			<View style={[styles.tileHead, isTablet && styles.tileHeadWrap]}>
-				<Ionicons name={icon} size={22} color={tone ? toneColor(tone) : colors.textSecondaryLight} />
-				<Text style={[styles.tileValue, isTablet && styles.tileValueSmall, { color: colors.textPrimaryLight }]} numberOfLines={1} adjustsFontSizeToFit>
-					{value}
+			<View style={styles.tileBody}>
+				<View style={[styles.tileHead, isTablet && styles.tileHeadWrap]}>
+					<Ionicons name={icon} size={22} color={tone ? toneColor(tone) : colors.textSecondaryLight} />
+					<Text style={[styles.tileValue, isTablet && styles.tileValueSmall, { color: colors.textPrimaryLight }]} numberOfLines={1} adjustsFontSizeToFit>
+						{value}
+					</Text>
+				</View>
+				<Text style={[styles.tileLabel, { color: colors.textSecondaryLight }]} numberOfLines={isTablet ? 2 : 1}>
+					{label}
 				</Text>
+				{!!hint && (
+					<Text style={[styles.tileHint, { color: colors.textSecondaryLight }]} numberOfLines={1}>
+						{hint}
+					</Text>
+				)}
 			</View>
-			<Text style={[styles.tileLabel, { color: colors.textSecondaryLight }]} numberOfLines={isTablet ? 2 : 1}>
-				{label}
-			</Text>
-			{!!hint && (
-				<Text style={[styles.tileHint, { color: colors.textSecondaryLight }]} numberOfLines={1}>
-					{hint}
-				</Text>
-			)}
+			{/* Tarjeta que se toca: siempre con su «>» centrado. */}
+			{!!onPress && <Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />}
 		</Pressable>
 	);
 };
@@ -357,7 +373,7 @@ export const Row = ({
 				)}
 			</View>
 			{right}
-			{onPress && !right && <Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />}
+			{onPress && <Ionicons name="chevron-forward" size={18} color={colors.textSecondaryLight} />}
 		</Pressable>
 	);
 };
@@ -497,6 +513,7 @@ export const ActionBar = ({ children }: { children: ReactNode }) => (
 
 const styles = StyleSheet.create({
 	listSearch: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xs },
+	listSearchTop: { paddingTop: Spacing.md },
 	flex: { flex: 1 },
 	tabHeader: {
 		flexDirection: "row",
@@ -524,14 +541,18 @@ const styles = StyleSheet.create({
 	dot: { width: 8, height: 8, borderRadius: 4 },
 	badgeText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	tile: {
+		// Todas del mismo alto, tengan o no la línea de ayuda.
+		minHeight: 112,
 		flexGrow: 1,
 		flexBasis: "46%",
 		borderWidth: 1,
 		borderRadius: BorderRadius.md,
 		padding: Spacing.md,
-		gap: 2,
-		justifyContent: "center",
+		flexDirection: "row",
+		alignItems: "center",
+		gap: Spacing.sm,
 	},
+	tileBody: { flex: 1, gap: 2 },
 	tileHead: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.xs },
 	tileHeadWrap: { flexWrap: "wrap" },
 	tileValue: { flexShrink: 1, fontSize: FontSize.hero, fontWeight: FontWeight.black },

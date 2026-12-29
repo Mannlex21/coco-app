@@ -58,6 +58,16 @@
       ],
       "expo-status-bar",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Coco Admin usa tu ubicación para marcar en el mapa los lugares que visitas.",
+          "locationAlwaysAndWhenInUsePermission": "Coco Admin usa tu ubicación para marcar en el mapa los lugares que visitas.",
+          "locationAlwaysPermission": "Coco Admin usa tu ubicación para marcar en el mapa los lugares que visitas.",
+          "motionUsagePermission": false
+        }
+      ],
+      "@rnmapbox/maps",
+      [
         "expo-local-authentication",
         {
           "faceIDPermission": "Coco usa Face ID para que entres a tu cuenta más rápido."

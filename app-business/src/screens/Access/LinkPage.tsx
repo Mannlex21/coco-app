@@ -9,6 +9,7 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppFonts } from "@coco/shared/hooks";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useTheme } from "@coco/shared/hooks/useTheme";
+import { hasStaffSession, keepStaffInTab } from "@coco/shared/native/secureStore";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { supabase } from "@/infrastructure/supabase/config";
 import { KitchenScreen } from "@/screens/Kitchen/KitchenScreen";
@@ -19,6 +20,10 @@ const path = Platform.OS === "web" ? window.location.pathname.replace(/\/+$/, ""
 export const isLinkUrl = path.endsWith("/link");
 
 const home = () => window.location.replace(path.slice(0, -"/link".length) + "/");
+const asStaff = () => {
+	keepStaffInTab();
+	home();
+};
 
 export const LinkPage = () => {
 	const fontsReady = useAppFonts();
@@ -37,6 +42,8 @@ export const LinkPage = () => {
 	const toKitchen = (open: boolean) => {
 		void setKitchenOpen(open);
 		setKitchen(open);
+		// La cocina abierta desde el acceso regresa al acceso.
+		if (!open && new URLSearchParams(window.location.search).has("acceso")) home();
 	};
 
 	if (!fontsReady || kitchen === null) return null;
@@ -49,8 +56,9 @@ export const LinkPage = () => {
 					<ScrollView style={{ backgroundColor: colors.backgroundLight }} contentContainerStyle={styles.page}>
 						<CocoWordmark color={colors.businessBg} label="Negocios" />
 						<View style={styles.box}>
-							<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Soy empleado</Text>
-							<EmployeeAccess initialCode={code} onDone={home} />
+							<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Soy colaborador</Text>
+							{hasStaffSession() && <SecondaryButton title="Seguir como colaborador" onPress={asStaff} />}
+								<EmployeeAccess initialCode={code} onDone={asStaff} />
 						</View>
 						<View style={[styles.box, styles.divider, { borderColor: colors.borderLight }]}>
 							<Text style={[styles.title, { color: colors.textPrimaryLight }]}>Pantalla de cocina</Text>

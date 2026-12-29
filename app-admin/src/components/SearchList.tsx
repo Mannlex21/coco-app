@@ -15,6 +15,7 @@ export function SearchList<T>({
 	keyOf,
 	renderRow,
 	header,
+	filter,
 	emptyTitle,
 	emptyText,
 	bottomSpace,
@@ -26,6 +27,8 @@ export function SearchList<T>({
 	keyOf: (item: T) => string;
 	renderRow: (item: T, isLast: boolean) => React.ReactElement;
 	header?: React.ReactNode;
+	/** Botón de filtros, a la izquierda del buscador. */
+	filter?: React.ReactNode;
 	emptyTitle: string;
 	emptyText?: string;
 	bottomSpace: number;
@@ -34,7 +37,12 @@ export function SearchList<T>({
 	const wide = useIsWide();
 	return (
 		<View style={styles.flex}>
-			<ListSearch value={search} onChange={onSearch} placeholder={placeholder} />
+			<View style={[styles.top, !!filter && styles.searchRow]}>
+				{filter}
+				<View style={!!filter && styles.flex}>
+					<ListSearch value={search} onChange={onSearch} placeholder={placeholder} />
+				</View>
+			</View>
 			{header}
 			{list.loading ? (
 				<Loading />
@@ -74,9 +82,12 @@ export function SearchList<T>({
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
+	top: { paddingTop: Spacing.md },
+	searchRow: { flexDirection: "row", alignItems: "center", paddingLeft: Spacing.md },
 	list: { padding: Spacing.md },
 	sep: { height: Spacing.sm },
 	columns: { gap: Spacing.sm },
 	half: { flex: 1, maxWidth: "49.5%" },
-	cardRow: { paddingVertical: 0, paddingHorizontal: Spacing.md, gap: 0 },
+	// Todas del mismo alto (título, texto y una línea de etiquetas), tengan o no etiqueta.
+	cardRow: { paddingVertical: 0, paddingHorizontal: Spacing.md, gap: 0, minHeight: 102, justifyContent: "center" },
 });

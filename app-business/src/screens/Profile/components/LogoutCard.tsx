@@ -33,7 +33,7 @@ export const LogoutCard = () => {
 		showDialog({
 			title: device ? "Desvincular este aparato" : "Cerrar Sesión",
 			message: device
-				? "Saldrás del negocio. Para volver a entrar, tu jefe tendrá que darte un código nuevo."
+				? "Saldrás en este aparato. Para volver a entrar, pide a tu jefe un código nuevo: tu historial se conserva."
 				: "¿Estás seguro de que quieres salir de tu cuenta?",
 			intent: "error",
 			type: "options",
@@ -41,16 +41,9 @@ export const LogoutCard = () => {
 				(async () => {
 					try {
 						await unregisterPushToken(supabase);
-						if (device) {
-							// La base cierra la cuenta al quedarse sin vínculo; aquí solo se borra la sesión del aparato.
-							const userId = useAppStore.getState().user!.id;
-							const { error: leave } = await supabase.from("business_staff").delete().eq("user_id", userId);
-							if (leave) throw leave;
-							await supabase.auth.signOut({ scope: "local" });
-						} else {
-							const { error } = await signOutKeepingBiometric(supabase);
-							if (error) throw error;
-						}
+						// Sin cuenta no hay huella que conservar: solo se cierra la sesión; el trabajador sigue en el equipo.
+						const { error } = device ? await supabase.auth.signOut({ scope: "local" }) : await signOutKeepingBiometric(supabase);
+						if (error) throw error;
 						setActiveBusiness(null);
 						setUser(null);
 					} catch (error: any) {

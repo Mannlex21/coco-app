@@ -106,7 +106,7 @@ export const CardPaymentsScreen = ({ navigation }: any) => {
 
 	return (
 		<StackScreen title="Pagos con tarjeta" onBack={navigation.goBack}>
-			<ListSearch value={search} onChange={setSearch} placeholder="Buscar por negocio, cliente o folio" />
+			<ListSearch value={search} onChange={setSearch} placeholder="Buscar por negocio, cliente o folio" top />
 			{list.loading ? (
 				<Loading />
 			) : list.error && list.items.length === 0 ? (

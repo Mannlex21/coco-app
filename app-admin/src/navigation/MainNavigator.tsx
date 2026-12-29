@@ -38,6 +38,8 @@ import { PushScreen } from "@/screens/More/PushScreen";
 import { BillingScreen } from "@/screens/More/BillingScreen";
 import { PromotionsScreen } from "@/screens/More/PromotionsScreen";
 import { NoticesScreen } from "@/screens/More/NoticesScreen";
+import { ProspectsScreen } from "@/screens/Prospects/ProspectsScreen";
+import { ProspectFormScreen } from "@/screens/Prospects/ProspectFormScreen";
 
 // Web: la dirección de cada pantalla (ver shared/navigation/webLinking). Una pantalla nueva se agrega aquí.
 export const WEB_ROUTES: WebRoutes = {
@@ -66,6 +68,8 @@ export const WEB_ROUTES: WebRoutes = {
 		Billing: "cobros",
 		Promotions: "promociones",
 		Notices: "comunicados",
+		Prospects: "prospectos",
+		ProspectForm: "prospectos/lugar",
 		ChangePassword: "cuenta/contrasena",
 		UserSetup: "cuenta/editar",
 		Inbox: "notificaciones",
@@ -188,6 +192,8 @@ export const MainNavigator = () => {
 				<RootStack.Screen name="ChangePassword" layout={more} component={ChangePasswordScreen} />
 				<RootStack.Screen name="UserSetup" layout={more} component={UserSetupScreen} />
 			</RootStack.Group>
+			<RootStack.Screen name="Prospects" component={ProspectsScreen} />
+			<RootStack.Screen name="ProspectForm" component={ProspectFormScreen} />
 			<RootStack.Screen name="Inbox" component={InboxScreen} layout={({ children }) => <PageColumn max={PAGE.narrow}>{children}</PageColumn>} />
 		</RootStack.Navigator>
 	);

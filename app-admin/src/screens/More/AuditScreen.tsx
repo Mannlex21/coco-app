@@ -35,7 +35,7 @@ export const AuditScreen = ({ navigation }: any) => {
 
 	return (
 		<StackScreen title="Registro de actividad" onBack={navigation.goBack}>
-			<ListSearch value={search} onChange={setSearch} placeholder="Buscar por acción, nombre o clave" />
+			<ListSearch value={search} onChange={setSearch} placeholder="Buscar por acción, nombre o clave" top />
 			{list.loading ? (
 				<Loading />
 			) : list.error && list.items.length === 0 ? (

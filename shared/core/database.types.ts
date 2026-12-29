@@ -3607,6 +3607,10 @@ export type Database = {
         Args: { p_business: string; p_name: string; p_permissions: Json }
         Returns: Json
       }
+      staff_invite_relink: {
+        Args: { p_link_id: string }
+        Returns: Json
+      }
       kitchen_screen_link: {
         Args: { p_business: string; p_code: string; p_name: string }
         Returns: boolean

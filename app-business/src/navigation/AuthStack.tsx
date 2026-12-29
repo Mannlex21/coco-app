@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 // src/navigation/AuthStack.tsx
 import React, { useEffect, useState } from "react";
 import { KitchenScreen } from "@/screens/Kitchen/KitchenScreen";
@@ -9,6 +10,9 @@ import { RegisterScreen } from "@coco/shared/screens/RegisterScreen";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { AuthFrame, AuthHeader } from "@coco/shared/components/AuthFrame";
 import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
+
+/** Web: la cocina vive en `/link`, que no atiende sesiones; en el acceso la quitaría un inicio de sesión en otra pestaña. */
+const toKitchenPage = () => window.location.replace(`${process.env.EXPO_BASE_URL ?? ""}/link?acceso`);
 
 export const AuthStack: React.FC = () => {
 	const [isRegistering, setIsRegistering] = useState(false);
@@ -22,10 +26,11 @@ export const AuthStack: React.FC = () => {
 	// Aparato puesto como cocina sin cuenta: al reabrir la app vuelve ahí.
 	const [kitchen, setKitchen] = useState(false);
 	useEffect(() => {
-		isKitchenOpen().then(setKitchen);
+		isKitchenOpen().then((open) => (open && Platform.OS === "web" ? toKitchenPage() : setKitchen(open)));
 	}, []);
 	const toKitchen = (open: boolean) => {
 		void setKitchenOpen(open);
+		if (open && Platform.OS === "web") return toKitchenPage();
 		setKitchen(open);
 	};
 
