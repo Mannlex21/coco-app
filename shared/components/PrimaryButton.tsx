@@ -50,8 +50,9 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 	const accent = useRoleColor();
 
 	const isInteractionDisabled = loading || disabled;
-	// Los botones rojos (cancelar, borrar) llevan su propia letra.
-	const onColor = StyleSheet.flatten(style)?.backgroundColor === colors.error ? colors.textOnStrong : colors.textOnPrimary;
+	// Los botones rojos (cancelar, borrar) y los neutros fuertes (cocina) llevan su propia letra.
+	const background = StyleSheet.flatten(style)?.backgroundColor;
+	const onColor = background === colors.error ? colors.textOnStrong : background === colors.textPrimaryLight ? colors.surfaceLight : colors.textOnPrimary;
 
 	return (
 		<TouchableOpacity

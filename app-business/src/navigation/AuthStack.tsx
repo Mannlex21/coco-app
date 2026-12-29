@@ -1,5 +1,7 @@
 // src/navigation/AuthStack.tsx
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { KitchenScreen } from "@/screens/Kitchen/KitchenScreen";
+import { isKitchenOpen, setKitchenOpen } from "@/screens/Kitchen/pairing";
 import { LoginScreen } from "@/screens/Start/LoginScreen";
 import { ForgotPasswordScreen } from "@coco/shared/screens/ForgotPasswordScreen";
 import { ConfirmEmailScreen } from "@coco/shared/screens/ConfirmEmailScreen";
@@ -17,6 +19,17 @@ export const AuthStack: React.FC = () => {
 	const [isRecovering, setIsRecovering] = useState(false);
 	// Correo por confirmar: al registrarse (el correo ya se envió) o al intentar entrar sin confirmar (se reenvía).
 	const [confirming, setConfirming] = useState<{ email: string; password: string; resend: boolean } | null>(null);
+	// Aparato puesto como cocina sin cuenta: al reabrir la app vuelve ahí.
+	const [kitchen, setKitchen] = useState(false);
+	useEffect(() => {
+		isKitchenOpen().then(setKitchen);
+	}, []);
+	const toKitchen = (open: boolean) => {
+		void setKitchenOpen(open);
+		setKitchen(open);
+	};
+
+	if (kitchen) return <KitchenScreen onExit={() => toKitchen(false)} />;
 
 	if (confirming) {
 		return (
@@ -57,6 +70,7 @@ export const AuthStack: React.FC = () => {
 			) : (
 				<LoginScreen
 					onRegister={() => setIsRegistering(true)}
+					onKitchen={() => toKitchen(true)}
 					onForgotPassword={() => setIsRecovering(true)}
 					onConfirmEmail={(email, password) => setConfirming({ email, password, resend: true })}
 				/>

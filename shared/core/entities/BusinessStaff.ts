@@ -14,7 +14,9 @@ export type StaffPermission =
 	| "hours_edit"
 	| "sales_view"
 	| "reviews_view"
-	| "drivers_manage";
+	| "drivers_manage"
+	| "tables_serve"
+	| "tables_charge";
 
 /** Avisos del negocio que el trabajador puede recibir (los activa el dueño). */
 export type StaffNotifyTopic = "orders_new" | "orders_updates" | "drivers";
@@ -66,6 +68,13 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
 		],
 	},
 	{
+		title: "Mesas",
+		items: [
+			{ key: "tables_serve", label: "Atender mesas", description: "Abre mesas, toma la orden y la manda a cocina. Ve solo sus mesas y las de los demás sin modificarlas." },
+			{ key: "tables_charge", label: "Cobrar mesas", description: "Cobra en efectivo o terminal, y quita o cierra lo que ya se envió a cocina." },
+		],
+	},
+	{
 		title: "Equipo",
 		items: [
 			{ key: "drivers_manage", label: "Gestionar repartidores", description: "Invita, edita y quita repartidores." },
@@ -88,6 +97,7 @@ export const PERMISSION_REQUIRES: Partial<Record<StaffPermission, StaffPermissio
 	deposit_manage: "orders_view",
 	client_report: "orders_view",
 	prices_edit: "catalog_edit",
+	tables_charge: "tables_serve",
 	catalog_edit: "catalog_view",
 };
 

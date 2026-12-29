@@ -18,10 +18,12 @@ interface Props {
 	fg?: string;
 	bg?: string;
 	style?: StyleProp<ViewStyle>;
+	/** Para una opción de solo ícono (`label` vacío). */
+	accessibilityLabel?: string;
 }
 
 /** La píldora de todas las apps: opción blanca con borde que se rellena al elegirla, o etiqueta gris. */
-export const Chip = ({ label, onPress, active, disabled, icon, activeColor, fg, bg, style }: Props) => {
+export const Chip = ({ label, onPress, active, disabled, icon, activeColor, fg, bg, style, accessibilityLabel }: Props) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
 
@@ -47,10 +49,11 @@ export const Chip = ({ label, onPress, active, disabled, icon, activeColor, fg, 
 			disabled={disabled}
 			activeOpacity={0.8}
 			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel}
 			accessibilityState={{ selected: !!active, disabled }}
 		>
 			{!!icon && <Ionicons name={icon} size={18} color={color} />}
-			<Text style={[styles.text, { color }]}>{label}</Text>
+			{!!label && <Text style={[styles.text, { color }]}>{label}</Text>}
 		</TouchableOpacity>
 	);
 };

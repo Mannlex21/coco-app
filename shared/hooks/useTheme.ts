@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { Platform } from "react-native";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { Colors } from "@coco/shared/config/theme";
@@ -15,9 +16,12 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
 const forAdmin = (c: typeof Colors.light) => ({ ...c, textOnPrimary: c.textOnStrong });
 const AdminColors = { light: forAdmin(Colors.light), dark: forAdmin(Colors.dark) };
 
+/** Una pantalla con su propio tema (la de cocina) lo impone aquí sin tocar el de la app. */
+export const ForcedTheme = createContext<"light" | "dark" | null>(null);
+
 export const useTheme = () => {
 	const { themeMode, setThemeMode, appRole } = useAppStore();
-	const isDark = themeMode === "dark";
+	const isDark = (useContext(ForcedTheme) ?? themeMode) === "dark";
 	const toggleTheme = () => {
 		setThemeMode(isDark ? "light" : "dark");
 	};

@@ -16,6 +16,7 @@ import { KeyboardRoot } from "@coco/shared/components/KeyboardRoot";
 import { UpdateGate } from "@coco/shared/components/UpdateGate";
 import { recordErrors } from "@coco/shared/utils/lastError";
 import { supabase } from "@/infrastructure/supabase/config";
+import { isTableUrl, TablePage } from "@/screens/Table/TablePage";
 import { ContextMenuProvider, DialogProvider } from "@coco/shared/providers";
 import { SupabaseProvider } from "@coco/shared/providers/SupabaseContext";
 import { AddressLocatorContext } from "@coco/shared/hooks/useAddressLocator";
@@ -136,6 +137,8 @@ function AppContent() {
 }
 
 export default function App() {
+	// El QR de una mesa (web) no pasa por sesión ni navegación.
+	if (isTableUrl) return <TablePage />;
 	return (
 		<SupabaseProvider supabaseClient={supabase}>
 			<AppContent />

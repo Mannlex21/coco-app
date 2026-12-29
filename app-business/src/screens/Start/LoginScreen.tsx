@@ -23,6 +23,8 @@ import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { StatusBar } from "expo-status-bar";
 import { AccessModeSelector } from "@/components/AccessModeSelector";
+import { EmployeeAccess } from "@/screens/Access/EmployeeAccess";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { AuthHeader } from "@coco/shared/components/AuthFrame";
 
@@ -30,12 +32,15 @@ interface LoginProps {
 	onRegister: () => void;
 	onForgotPassword: () => void;
 	onConfirmEmail: (email: string, password: string) => void;
+	/** Poner este aparato como pantalla de cocina (sin cuenta). */
+	onKitchen: () => void;
 }
 
 export const LoginScreen: React.FC<LoginProps> = ({
 	onRegister,
 	onForgotPassword,
 	onConfirmEmail,
+	onKitchen,
 }) => {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -49,6 +54,10 @@ export const LoginScreen: React.FC<LoginProps> = ({
 	const supabase = useSupabaseContext();
 	const { authError, setAuthError } = useAppStore();
 	const isTablet = useIsTablet();
+	// Como empleado se entra con un código; con correo, quien ya tenía cuenta.
+	const staff = useAppStore((s) => s.accessMode === "staff");
+	const [withAccount, setWithAccount] = useState(false);
+	const byCode = staff && !withAccount;
 
 	// Motivo por el que useSessionBootstrap cerró la sesión (cuenta de otra app).
 	useEffect(() => {
@@ -122,7 +131,7 @@ export const LoginScreen: React.FC<LoginProps> = ({
 
 				{isTablet ? <AuthHeader role="business" title="Iniciar sesión" /> : <CocoWordmark width={200} color={colors.businessBg} label="Negocios" />}
 
-				{quickLogin ? (
+				{quickLogin && !byCode ? (
 					<View style={styles.inputContainer}>
 						<BiometricLoginCard onOther={() => setOtherAccount(true)} onRegister={onRegister} />
 					</View>
@@ -131,6 +140,23 @@ export const LoginScreen: React.FC<LoginProps> = ({
 					<Text style={[styles.modeLabel, { color: colors.textSecondaryLight }]}>Entrar como</Text>
 					<AccessModeSelector />
 					<View style={{ height: Spacing.lg }} />
+					{byCode ? (
+						<>
+							<EmployeeAccess />
+							<TouchableOpacity style={styles.forgotBtn} onPress={() => setWithAccount(true)} accessibilityRole="button">
+								<Text style={[styles.link, { color: colors.businessBg }]}>Entrar con mi cuenta</Text>
+							</TouchableOpacity>
+							<View style={[styles.kitchen, { borderColor: colors.borderLight }]}>
+								<SecondaryButton title="Usar como pantalla de cocina" onPress={onKitchen} />
+							</View>
+						</>
+					) : (
+					<>
+					{staff && (
+						<TouchableOpacity style={styles.forgotBtn} onPress={() => setWithAccount(false)} accessibilityRole="button">
+							<Text style={[styles.link, { color: colors.businessBg }]}>Entrar con un código</Text>
+						</TouchableOpacity>
+					)}
 					<InputField
 						placeholder="Correo electrónico"
 						value={email}
@@ -215,6 +241,8 @@ export const LoginScreen: React.FC<LoginProps> = ({
 							¿No tienes cuenta? Regístrate
 						</Text>
 					</TouchableOpacity>
+					</>
+					)}
 				</FadeSlide>
 				)}
 			</ScrollView>
@@ -242,4 +270,5 @@ const styles = StyleSheet.create({
 	forgotBtn: { alignSelf: "center", paddingVertical: Spacing.sm },
 	link: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
 	registerBtn: { marginTop: Spacing.xl, alignItems: "center" },
+	kitchen: { borderTopWidth: 1, marginTop: Spacing.md, paddingTop: Spacing.md },
 });

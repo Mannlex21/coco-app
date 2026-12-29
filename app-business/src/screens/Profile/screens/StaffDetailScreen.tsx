@@ -6,13 +6,7 @@ import { View, StyleSheet, ScrollView } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-	NOTIFY_TOPICS,
-	PERMISSION_GROUPS,
-	PERMISSION_REQUIRES,
-	type StaffNotifyTopic,
-	type StaffPermission,
-} from "@coco/shared/core/entities";
+import { NOTIFY_TOPICS, type StaffNotifyTopic } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useBusinessStaff } from "@coco/shared/hooks/supabase/useBusinessStaff";
 import { useDialog } from "@coco/shared/providers";
@@ -20,8 +14,8 @@ import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { PrimaryButton, ScreenHeader, SecondaryButton, ToggleField } from "@coco/shared/components";
 import type { WeeklySchedule } from "@coco/shared/core/entities";
 import { WeeklyScheduleField, isScheduleValid } from "@/components/WeeklyScheduleField";
+import { PermissionFields, type Permissions } from "../components/PermissionFields";
 
-type Perms = Partial<Record<StaffPermission, boolean>>;
 type Notify = Partial<Record<StaffNotifyTopic, boolean>>;
 
 export const StaffDetailScreen = () => {
@@ -33,7 +27,7 @@ export const StaffDetailScreen = () => {
 	const { staff, fetchStaff, saveAccess, removeStaff } = useBusinessStaff();
 
 	const member = staff.find((s) => s.id === params.linkId);
-	const [perms, setPerms] = useState<Perms>({});
+	const [perms, setPerms] = useState<Permissions>({});
 	const [notify, setNotify] = useState<Notify>({});
 	const [schedule, setSchedule] = useState<WeeklySchedule | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -52,31 +46,6 @@ export const StaffDetailScreen = () => {
 		setSchedule(member.schedule);
 		setLoaded(true);
 	}, [member, loaded]);
-
-	// Marcar una casilla marca de paso la que necesita; desmarcar una quita las que dependen de ella.
-	const setPerm = (key: StaffPermission, value: boolean) =>
-		setPerms((prev) => {
-			const next = { ...prev, [key]: value };
-			if (value) {
-				let need = PERMISSION_REQUIRES[key];
-				while (need) {
-					next[need] = true;
-					need = PERMISSION_REQUIRES[need];
-				}
-			} else {
-				let changed = true;
-				while (changed) {
-					changed = false;
-					for (const [dep, req] of Object.entries(PERMISSION_REQUIRES)) {
-						if (next[dep as StaffPermission] && !next[req as StaffPermission]) {
-							next[dep as StaffPermission] = false;
-							changed = true;
-						}
-					}
-				}
-			}
-			return next;
-		});
 
 	const { errorOf, validate } = validation.check({ schedule: !isScheduleValid(schedule) && "Revisa días y horas (formato 24 h)" });
 
@@ -137,21 +106,7 @@ export const StaffDetailScreen = () => {
 				/>
 				<FieldError flush message={errorOf("schedule")} />
 
-				{PERMISSION_GROUPS.map((group) => (
-					<View key={group.title} style={styles.group}>
-						<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>{group.title}</Text>
-						{group.items.map((item) => (
-							<ToggleField
-								key={item.key}
-								label={item.label}
-								value={perms[item.key] === true}
-								onValueChange={(v) => setPerm(item.key, v)}
-								activeDescription={item.description}
-								inactiveDescription={item.description}
-							/>
-						))}
-					</View>
-				))}
+				<PermissionFields value={perms} onChange={setPerms} />
 
 				<View style={styles.group}>
 					<Text style={[styles.groupTitle, { color: colors.textPrimaryLight }]}>Avisos que recibe</Text>

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,7 +8,7 @@ import type { BusinessStaffMember } from "@coco/shared/core/entities";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useBusinessStaff } from "@coco/shared/hooks/supabase/useBusinessStaff";
-import { useDialog } from "@coco/shared/providers";
+import { useDialog, useSupabaseContext } from "@coco/shared/providers";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { EmptyState, FloatingButton, ScreenHeader } from "@coco/shared/components";
 
@@ -23,11 +23,21 @@ export const StaffScreen = () => {
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const { staff, loading, error, fetchStaff, removeStaff } = useBusinessStaff();
 
+	// Quien entró con un código, sin cuenta: en qué aparato.
+	const supabase = useSupabaseContext();
+	const [devices, setDevices] = useState<Record<string, string>>({});
+
 	// Al volver de "Agregar trabajador" o del detalle la lista se refresca sola.
 	useFocusEffect(
 		useCallback(() => {
 			fetchStaff();
-		}, [fetchStaff]),
+			if (!activeBusiness?.id) return;
+			supabase
+				.from("staff_devices")
+				.select("user_id, device")
+				.eq("business_id", activeBusiness.id)
+				.then(({ data }) => setDevices(Object.fromEntries((data ?? []).map((d) => [d.user_id, d.device]))));
+		}, [fetchStaff, supabase, activeBusiness?.id]),
 	);
 
 	const confirmRemove = (member: BusinessStaffMember) => {
@@ -71,6 +81,9 @@ export const StaffScreen = () => {
 						{item.name}
 					</Text>
 					{item.phone ? <Text style={[styles.phone, { color: colors.textSecondaryLight }]}>{item.phone}</Text> : null}
+					{devices[item.userId] ? (
+						<Text style={[styles.phone, { color: colors.textSecondaryLight }]}>{devices[item.userId]} · sin cuenta</Text>
+					) : null}
 					<View style={[styles.badge, { backgroundColor: badge.bg }]}>
 						<Text style={[styles.badgeText, { color: badge.fg }]}>{badge.text}</Text>
 					</View>
@@ -123,7 +136,7 @@ export const StaffScreen = () => {
 							isFiltering={false}
 							colors={colors}
 							title="Aún no tienes trabajadores"
-							description="Pídele a tu trabajador el código que genera en su app (Perfil → Trabajar en un negocio) y agrégalo aquí. Él deberá aceptar la invitación y tú eliges qué puede hacer."
+							description="Toca «Agregar trabajador»: escribe su nombre, elige qué puede hacer y muéstrale el QR. No necesita cuenta ni correo."
 						/>
 					}
 				/>

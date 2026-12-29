@@ -78,7 +78,7 @@ export const isOrderable = (p: Product) =>
  * Catálogo que ve el cliente: solo secciones activas y dentro de su horario (se evalúa en la
  * zona del negocio con `is_on_shift`), con sus productos y grupos de modificadores.
  */
-export const useBusinessCatalog = (business: Business) => {
+export const useBusinessCatalog = (business: Pick<Business, "id" | "timezone">) => {
 	const supabase = useSupabaseContext();
 	const [sections, setSections] = useState<CatalogSection[]>([]);
 	const [loading, setLoading] = useState(true);

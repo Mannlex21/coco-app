@@ -43,6 +43,11 @@ import { ReviewsScreen } from "@/screens/Reviews/ReviewsScreen";
 import { ToneScreen } from "@coco/shared/screens/ToneScreen";
 import { DepositSettingsScreen } from "@/screens/Profile/screens/DepositSettingsScreen";
 import { BusinessStampCardScreen } from "@/screens/Profile/screens/BusinessStampCardScreen";
+import { KitchenScreensScreen } from "@/screens/Profile/screens/KitchenScreensScreen";
+import { TableSignsScreen } from "@/screens/Profile/screens/TableSignsScreen";
+import { TablesScreen } from "@/screens/Tables/TablesScreen";
+import { TableAccountScreen, TableMenuScreen } from "@/screens/Tables/TableScreens";
+import { KitchenScreen } from "@/screens/Kitchen/KitchenScreen";
 import { PaymentSettingsScreen } from "@/screens/Profile/screens/PaymentSettingsScreen";
 import { DriverSettingsScreen } from "@/screens/Profile/screens/DriverSettingsScreen";
 import { DriverAddScreen } from "@/screens/Profile/screens/DriverAddScreen";
@@ -68,6 +73,8 @@ import { useSectionOptions } from "@coco/shared/components/profile/ProfileShell"
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { PAGE, PageColumn } from "@coco/shared/components/WideLayout";
 import { useBusinessTabs } from "@/hooks/useBusinessTabs";
+import { useDeviceAccount } from "@/hooks/useDeviceAccount";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { TopNavLayout } from "@/components/TopNav";
 import {
 	openFromPush,
@@ -90,6 +97,7 @@ const TONE_SOUNDS = {
 export const WEB_ROUTES: WebRoutes = {
 	tabs: {
 		Inicio: "",
+		Mesas: "mesas",
 		Pedidos: "pedidos",
 		Agenda: "agenda",
 		"Catálogo": "catalogo",
@@ -103,6 +111,11 @@ export const WEB_ROUTES: WebRoutes = {
 		PaymentSettings: "negocio/saldo",
 		DepositSettings: "negocio/anticipos",
 		StampCard: "negocio/sellos",
+		KitchenScreens: "negocio/comanda",
+		TableSigns: "negocio/carteles",
+		TableAccount: "mesas/cuenta",
+		TableMenu: "mesas/menu",
+		Kitchen: "cocina",
 		Reviews: "negocio/calificaciones",
 		Tone: "cuenta/tono",
 		ProductForm: "catalogo/producto",
@@ -155,6 +168,7 @@ const Tab = createBottomTabNavigator();
 
 const TAB_ICONS: Record<string, [any, any]> = {
 	Inicio: ["home-outline", "home"],
+	Mesas: ["restaurant-outline", "restaurant"],
 	Agenda: ["calendar-outline", "calendar"],
 	"Catálogo": ["grid-outline", "grid"],
 	Perfil: ["person-outline", "person"],
@@ -178,7 +192,7 @@ const TabNavigator = () => {
 			strike_warning: { name: "Tabs", params: { screen: "Pedidos" } },
 			business_status: { name: "Tabs", params: { screen: "Perfil" } },
 		}), "business");
-	const { agendaTab, onlyAgenda, canOrders, canCatalog, pendingCount, pendingAppointments } = useBusinessTabs();
+	const { agendaTab, onlyAgenda, canOrders, canCatalog, hasTables, onlyTables, pendingCount, pendingAppointments } = useBusinessTabs();
 	const wide = useIsWide();
 
 	// El loader cubre las pestañas mientras llegan los pedidos (de ellos salen las tarjetas de Inicio): así no se ve cómo
@@ -206,7 +220,8 @@ const TabNavigator = () => {
 			)}
 			screenOptions={{ headerShown: false }}
 		>
-			<Tab.Screen name="Inicio" component={DashboardScreen} />
+			{!onlyTables && <Tab.Screen name="Inicio" component={DashboardScreen} />}
+			{hasTables && <Tab.Screen name="Mesas" component={TablesScreen} />}
 			{canOrders && (
 				<Tab.Screen
 					name="Pedidos"
@@ -229,9 +244,22 @@ export const MainNavigator = () => {
 	const { colors } = useTheme();
 	const suspended = useAppStore((state) => state.user?.status === "suspended");
 	// Mis vínculos como trabajador, en vivo (un cambio de permisos u horario se ve al instante) y el reloj de turnos.
-	useMyStaffMemberships({ sync: true });
+	const { refresh: refreshMemberships } = useMyStaffMemberships({ sync: true });
 	useShiftClock();
 	const { isStaffMode, loaded, blocked, onShiftLinks } = useStaffGate();
+	// Una cuenta sin correo a la que le quitaron el vínculo no sirve para nada: sale sola. El aviso en vivo no llega al
+	// borrar (Realtime no filtra los borrados), así que se vuelve a preguntar cada medio minuto. Suspendida no sale.
+	const supabase = useSupabaseContext();
+	const deviceAccount = useDeviceAccount();
+	const removed = useStaffAccessStore((s) => deviceAccount && s.loaded && s.memberships.length === 0);
+	useEffect(() => {
+		if (!deviceAccount) return;
+		const timer = setInterval(refreshMemberships, 30_000);
+		return () => clearInterval(timer);
+	}, [deviceAccount, refreshMemberships]);
+	useEffect(() => {
+		if (removed) void supabase.auth.signOut({ scope: "local" });
+	}, [removed, supabase]);
 	// El dueño necesita su dirección con estado y municipio; el empleado no (depende del negocio).
 	const { missing: missingAddress, pending: addressPending } = useAddressGate(!isStaffMode);
 	const activeBusinessId = useAppStore((state) => state.activeBusiness?.id);
@@ -420,6 +448,13 @@ export const MainNavigator = () => {
 				component={BusinessStampCardScreen}
 				options={section(getScreenOptions("Tarjeta de sellos"))}
 			/>
+			<RootStack.Screen name="KitchenScreens" layout={profile} component={KitchenScreensScreen} options={section(getScreenOptions("Mesas y comanda"))} />
+			<RootStack.Screen name="TableSigns" layout={profile} component={TableSignsScreen} options={section(getScreenOptions("Carteles de mesa"))} />
+			<RootStack.Screen name="TableAccount" component={TableAccountScreen} options={getScreenOptions("Mesa")} />
+			<RootStack.Screen name="TableMenu" component={TableMenuScreen} options={getScreenOptions("Menú")} />
+			<RootStack.Screen name="Kitchen" options={getScreenOptions("Cocina")}>
+				{({ navigation }) => <KitchenScreen onExit={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs"))} />}
+			</RootStack.Screen>
 			<RootStack.Screen
 				name="DriverSettings" layout={profile}
 				component={DriverSettingsScreen}
