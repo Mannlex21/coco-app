@@ -3,7 +3,11 @@ import {
 	View,
 	StyleSheet,
 	ScrollView,
+	RefreshControl,
 } from "react-native";
+import { useProfileRefresh } from "@coco/shared/hooks/useProfileRefresh";
+import { useBusiness } from "@coco/shared/hooks/supabase/useBusiness";
+import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { Text } from "@coco/shared/components/Typography";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -37,6 +41,11 @@ const ProfileMenu = () => {
 	const activeBusiness = useAppStore((state) => state.activeBusiness);
 	const isStaffMode = useAppStore((state) => state.accessMode === "staff");
 
+	const { refetch } = useBusiness();
+	const { refresh } = useMyStaffMemberships();
+	// Negocio (estado y formas de entrega) y mis permisos como empleado.
+	const { refreshing, onRefresh } = useProfileRefresh(() => Promise.all([refetch(), refresh()]));
+
 	const headerBgColor = colors.surfaceLight;
 	const backgroundBg = colors.backgroundLight;
 	const subTextColor = colors.textSecondaryLight;
@@ -54,6 +63,7 @@ const ProfileMenu = () => {
 			<View style={[styles.body, { backgroundColor: backgroundBg }]}>
 				<ScrollView
 					{...menuScroll}
+					refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.businessBg]} tintColor={colors.businessBg} />}
 					contentContainerStyle={[
 						styles.scrollContent,
 						{

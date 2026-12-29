@@ -17,6 +17,7 @@ import { unregisterPushToken } from "@coco/shared/hooks/usePushNotifications";
 import { Body, Card, Row, SectionTitle } from "@/components/ui";
 import { useMenuScroll } from "@coco/shared/components/profile/ProfileShell";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
+import { useProfileRefresh } from "@coco/shared/hooks/useProfileRefresh";
 import { signOutKeepingBiometric } from "@coco/shared/hooks/useBiometricLock";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -30,6 +31,7 @@ export const MoreScreen = () => {
 	const { showDialog } = useDialog();
 	const setUser = useAppStore((s) => s.setUser);
 	const hasPassword = useHasPassword();
+	const { refreshing, onRefresh } = useProfileRefresh();
 
 	const icon = (name: IconName) => <Ionicons name={name} size={22} color={colors.textSecondaryLight} />;
 
@@ -56,7 +58,7 @@ export const MoreScreen = () => {
 	return (
 		<View style={[styles.flex, { backgroundColor: colors.backgroundLight }]}>
 			<ProfileHeader badge={{ label: "Administrador", icon: "shield-checkmark", color: "success" }} />
-			<Body bottomSpace={tabBarSpace} scroll={menuScroll}>
+			<Body refreshing={refreshing} onRefresh={onRefresh} bottomSpace={tabBarSpace} scroll={menuScroll}>
 				<SectionTitle>Operación</SectionTitle>
 				<Card style={styles.flush}>
 					<Row title="Pedidos" subtitle="Consulta todos los pedidos de la plataforma" leading={icon("receipt-outline")} onPress={() => navigation.navigate("Orders")} />
