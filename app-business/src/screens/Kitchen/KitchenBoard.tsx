@@ -53,6 +53,8 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 	const { colors, isDark } = useTheme();
 	const { width } = useWindowDimensions();
 	const narrow = width < 600;
+	// Más angosto que esto, la hora no cabe junto a los filtros.
+	const clockAbove = width < 760;
 	const columns = Math.max(1, Math.floor(width / COLUMN));
 	const [tab, setTab] = useState<"active" | "done">("active");
 	// Al cerrar se conserva cuál era: la ventana no cambia de contenido mientras se desvanece.
@@ -160,6 +162,11 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 				</Pressable>
 			)}
 
+			{clockAbove && (
+				<View style={[styles.clockRow, { backgroundColor: colors.surfaceLight }]}>
+					<Clock />
+				</View>
+			)}
 			<View style={[styles.bar, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
 				{!!onExit && <Chip label="" icon="arrow-back" accessibilityLabel="Salir de la cocina" onPress={onExit} />}
 				{!narrow && <Text style={[styles.brand, { color: colors.textPrimaryLight }]}>Cocina</Text>}
@@ -168,6 +175,7 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 				<View style={styles.grow} />
 				<Chip label={narrow ? "" : "Agrupar"} icon="layers-outline" accessibilityLabel="Agrupar" onPress={() => open("totals")} />
 				<Chip label="" icon="settings-outline" accessibilityLabel="Ajustes" onPress={() => open("settings")} />
+				{!clockAbove && <Clock />}
 			</View>
 
 			{orders.length === 0 ? (
@@ -259,6 +267,24 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 				</View>
 			</Modal>
 		</View>
+	);
+};
+
+/** La hora en grande. Aparte para que solo ella se redibuje, y solo al cambiar el minuto. */
+const Clock = () => {
+	const { colors } = useTheme();
+	const [time, setTime] = useState(() => clock(Date.now()));
+	useEffect(() => {
+		const timer = setInterval(() => setTime(clock(Date.now())), 1000);
+		return () => clearInterval(timer);
+	}, []);
+	// «3:45 p.m.»: los números grandes y el «p.m.» chico.
+	const cut = time.search(/\s/);
+	return (
+		<Text style={[styles.clock, { color: colors.textPrimaryLight }]} accessibilityLabel={`Hora: ${time}`}>
+			{cut < 0 ? time : time.slice(0, cut)}
+			{cut >= 0 && <Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>{time.slice(cut)}</Text>}
+		</Text>
 	);
 };
 
@@ -365,6 +391,8 @@ const styles = StyleSheet.create({
 	bannerText: { fontSize: FontSize.md, fontWeight: FontWeight.bold, textAlign: "center" },
 	bar: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
 	brand: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold, marginRight: Spacing.sm },
+	clockRow: { alignItems: "flex-end", paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
+	clock: { fontSize: 44, lineHeight: 52, fontWeight: FontWeight.black, fontVariant: ["tabular-nums"], marginLeft: Spacing.sm },
 	grid: { flexDirection: "row", alignItems: "flex-start", gap: GAP, padding: GAP },
 	column: { flex: 1, minWidth: 0, gap: GAP },
 	empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: Spacing.sm, padding: Spacing.lg },
