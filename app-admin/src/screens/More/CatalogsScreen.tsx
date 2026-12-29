@@ -19,7 +19,7 @@ import {
 } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
-import { Badge, Body, Card, Empty, ErrorState, FilterTabs, Loading, Row, StackScreen } from "@/components/ui";
+import { Badge, Body, Card, Empty, ErrorState, FilterTabs, ListSearch, Loading, matches, Row, StackScreen } from "@/components/ui";
 import { FormModal, type FormField, type FormValues } from "@/components/FormModal";
 import { parseAmount } from "@/utils/format";
 import { FULFILLMENT_MODES, SERVICE_PLACES } from "@/utils/labels";
@@ -91,12 +91,21 @@ export const CatalogsScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
 	const { busy, run } = useRunAction();
 	const [tab, setTab] = useState<Tab>("categories");
+	const [query, setQuery] = useState("");
 	const [editing, setEditing] = useState<Editing | null>(null);
 	const { data, loading, error, refreshing, refresh, reload } = useAdminData(listCatalogs, []);
 	const { data: words, reload: reloadWords } = useAdminData(listBannedWords, []);
 	const { confirm } = useRunAction();
 
 	const groupTitle = (id: string) => data?.groups.find((g) => g.id === id)?.title ?? id;
+
+	const categories = (data?.categories ?? []).filter((c) => matches(query, c.label, c.id, groupTitle(c.group_id)));
+	const groups = (data?.groups ?? []).filter((g) => matches(query, g.title, g.id));
+	const vehicles = (data?.vehicles ?? []).filter((v) => matches(query, v.label, v.id));
+	const errands = (data?.errands ?? []).filter((t) => matches(query, t.label, t.id));
+	const reasons = (data?.reasons ?? []).filter((r) => matches(query, r.label, r.code));
+	const banned = (words ?? []).filter((w) => matches(query, w));
+	const total = { categories: data?.categories, groups: data?.groups, vehicles: data?.vehicles, errands: data?.errands, reasons: data?.reasons, words }[tab]?.length ?? 0;
 
 	// ---------- campos del formulario según lo que se edita
 	const fields = (): FormField[] => {
@@ -274,7 +283,10 @@ export const CatalogsScreen = ({ navigation }: any) => {
 		>
 			<FilterTabs<Tab>
 				value={tab}
-				onChange={setTab}
+				onChange={(next) => {
+					setTab(next);
+					setQuery("");
+				}}
 				options={[
 					{ value: "categories", label: "Giros" },
 					{ value: "groups", label: "Grupos" },
@@ -289,32 +301,38 @@ export const CatalogsScreen = ({ navigation }: any) => {
 			) : error || !data ? (
 				<ErrorState message={error ?? ""} onRetry={reload} />
 			) : (
+				<>
+				<ListSearch value={query} onChange={setQuery} placeholder="Buscar en esta pestaña" count={total} />
 				<Body refreshing={refreshing} onRefresh={refresh}>
 					<Card style={styles.flush}>
+						{!!query.trim() &&
+							({ categories, groups, vehicles, errands, reasons, words: banned }[tab].length === 0) && (
+								<Empty icon="search-outline" title="Sin coincidencias" />
+							)}
 						{tab === "categories" &&
 							(data.categories.length === 0 ? (
 								<Empty title="Sin giros" />
 							) : (
-								data.categories.map((c, i) => (
-									<Row key={c.id} last={i === data.categories.length - 1} title={c.label} subtitle={`${groupTitle(c.group_id)} · ${c.id}`} meta={status(c.active)} onPress={() => setEditing({ kind: "categories", item: c })} />
+								categories.map((c, i) => (
+									<Row key={c.id} last={i === categories.length - 1} title={c.label} subtitle={`${groupTitle(c.group_id)} · ${c.id}`} meta={status(c.active)} onPress={() => setEditing({ kind: "categories", item: c })} />
 								))
 							))}
 						{tab === "groups" &&
 							(data.groups.length === 0 ? (
 								<Empty title="Sin grupos" />
 							) : (
-								data.groups.map((g, i) => (
-									<Row key={g.id} last={i === data.groups.length - 1} title={g.title} subtitle={`Orden ${g.position} · ${g.id}`} meta={status(g.active)} onPress={() => setEditing({ kind: "groups", item: g })} />
+								groups.map((g, i) => (
+									<Row key={g.id} last={i === groups.length - 1} title={g.title} subtitle={`Orden ${g.position} · ${g.id}`} meta={status(g.active)} onPress={() => setEditing({ kind: "groups", item: g })} />
 								))
 							))}
 						{tab === "vehicles" &&
 							(data.vehicles.length === 0 ? (
 								<Empty title="Sin vehículos" />
 							) : (
-								data.vehicles.map((v, i) => (
+								vehicles.map((v, i) => (
 									<Row
 										key={v.id}
-										last={i === data.vehicles.length - 1}
+										last={i === vehicles.length - 1}
 										title={v.label}
 										subtitle={`Capacidad ${v.rank}${v.allows_freight ? " · fletes" : ""}${v.requires_plate ? " · placa" : ""}`}
 										leading={<Ionicons name={v.icon as React.ComponentProps<typeof Ionicons>["name"]} size={24} color={colors.textSecondaryLight} />}
@@ -324,10 +342,10 @@ export const CatalogsScreen = ({ navigation }: any) => {
 								))
 							))}
 						{tab === "errands" &&
-							data.errands.map((t, i) => (
+							errands.map((t, i) => (
 								<Row
 									key={t.id}
-									last={i === data.errands.length - 1}
+									last={i === errands.length - 1}
 									title={t.label}
 									subtitle={`Desde $${t.min_fee} · ${t.max_minutes} min`}
 									leading={<Ionicons name={t.icon as IconName} size={24} color={colors.textSecondaryLight} />}
@@ -336,10 +354,10 @@ export const CatalogsScreen = ({ navigation }: any) => {
 								/>
 							))}
 						{tab === "words" &&
-							(words ?? []).map((w, i) => (
+							banned.map((w, i) => (
 								<Row
 									key={w}
-									last={i === (words ?? []).length - 1}
+									last={i === banned.length - 1}
 									title={w}
 									meta={<Badge label="Quitar" tone="neutral" />}
 									onPress={() =>
@@ -355,10 +373,10 @@ export const CatalogsScreen = ({ navigation }: any) => {
 								/>
 							))}
 						{tab === "reasons" &&
-							data.reasons.map((r, i) => (
+							reasons.map((r, i) => (
 								<Row
 									key={r.code}
-									last={i === data.reasons.length - 1}
+									last={i === reasons.length - 1}
 									title={r.label}
 									subtitle={RULES.find((x) => x.value === r.rule)?.label}
 									meta={status(r.active)}
@@ -367,6 +385,7 @@ export const CatalogsScreen = ({ navigation }: any) => {
 							))}
 					</Card>
 				</Body>
+				</>
 			)}
 
 			<FormModal

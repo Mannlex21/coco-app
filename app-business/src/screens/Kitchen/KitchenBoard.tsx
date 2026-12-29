@@ -53,8 +53,8 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 	const { colors, isDark } = useTheme();
 	const { width } = useWindowDimensions();
 	const narrow = width < 600;
-	// Más angosto que esto, la hora no cabe junto a los filtros.
-	const clockAbove = width < 760;
+	// Más angosto que esto, la placa de la hora no cabe junto a los filtros y ocupa su propio renglón.
+	const clockAbove = width < 900;
 	const columns = Math.max(1, Math.floor(width / COLUMN));
 	const [tab, setTab] = useState<"active" | "done">("active");
 	// Al cerrar se conserva cuál era: la ventana no cambia de contenido mientras se desvanece.
@@ -147,6 +147,9 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 		);
 	};
 
+	// En teléfono «salir» va junto a la hora: en la barra de filtros no cabe.
+	const exit = !!onExit && <Chip label="" icon="arrow-back" accessibilityLabel="Salir de la cocina" onPress={onExit} />;
+
 	return (
 		<View style={[styles.page, { backgroundColor: colors.backgroundLight }]}>
 			{!!error && (
@@ -164,14 +167,15 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 
 			{clockAbove && (
 				<View style={[styles.clockRow, { backgroundColor: colors.surfaceLight }]}>
-					<Clock />
+					{narrow && exit}
+					<Clock block />
 				</View>
 			)}
 			<View style={[styles.bar, { backgroundColor: colors.surfaceLight, borderColor: colors.borderLight }]}>
-				{!!onExit && <Chip label="" icon="arrow-back" accessibilityLabel="Salir de la cocina" onPress={onExit} />}
+				{!narrow && exit}
 				{!narrow && <Text style={[styles.brand, { color: colors.textPrimaryLight }]}>Cocina</Text>}
 				<Chip label={`Activas · ${pendingCount(feed.orders)}`} active={tab === "active"} activeColor={colors.textPrimaryLight} onPress={() => setTab("active")} />
-				<Chip label="Completadas" active={tab === "done"} activeColor={colors.textPrimaryLight} onPress={() => setTab("done")} />
+				<Chip label={narrow ? "Hechas" : "Completadas"} active={tab === "done"} activeColor={colors.textPrimaryLight} onPress={() => setTab("done")} />
 				<View style={styles.grow} />
 				<Chip label={narrow ? "" : "Agrupar"} icon="layers-outline" accessibilityLabel="Agrupar" onPress={() => open("totals")} />
 				<Chip label="" icon="settings-outline" accessibilityLabel="Ajustes" onPress={() => open("settings")} />
@@ -270,21 +274,35 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 	);
 };
 
-/** La hora en grande. Aparte para que solo ella se redibuje, y solo al cambiar el minuto. */
-const Clock = () => {
-	const { colors } = useTheme();
+/**
+ * La hora en una placa de color invertido (diseno/comanda/14-reloj, 1). Aparte para que solo ella se redibuje,
+ * y solo al cambiar el minuto. `block`: a todo el ancho.
+ */
+const Clock = ({ block }: { block?: boolean }) => {
+	const { colors, isDark } = useTheme();
 	const [time, setTime] = useState(() => clock(Date.now()));
 	useEffect(() => {
 		const timer = setInterval(() => setTime(clock(Date.now())), 1000);
 		return () => clearInterval(timer);
 	}, []);
-	// «3:45 p.m.»: los números grandes y el «p.m.» chico.
-	const cut = time.search(/\s/);
+	// «3:45 p.m.»: los números grandes; el «p.m.» y la fecha al lado.
+	const [digits, ...suffix] = time.split(/\s+/);
+	const day = new Date().toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }).replace(/[.,]| de\b/g, "");
+	const date = day.charAt(0).toUpperCase() + day.slice(1);
+	const ink = { color: colors.surfaceLight };
 	return (
-		<Text style={[styles.clock, { color: colors.textPrimaryLight }]} accessibilityLabel={`Hora: ${time}`}>
-			{cut < 0 ? time : time.slice(0, cut)}
-			{cut >= 0 && <Text style={[styles.subtitle, { color: colors.textSecondaryLight }]}>{time.slice(cut)}</Text>}
-		</Text>
+		<View
+			style={[styles.plate, block && styles.plateBlock, { backgroundColor: colors.textPrimaryLight }]}
+			accessible
+			accessibilityLabel={`Hora: ${time}, ${date}`}
+		>
+			<Text style={[styles.digits, block && styles.digitsBlock, ink]}>{digits}</Text>
+			<View style={[styles.side, { borderColor: isDark ? "rgba(32,28,24,.18)" : "rgba(255,255,255,.22)" }]}>
+				{/* El coral va al revés que el tema: la placa es clara de noche y oscura de día. */}
+				{suffix.length > 0 && <Text style={[styles.subtitle, { color: isDark ? "#c2452a" : "#ff8a6b" }]}>{suffix.join(" ")}</Text>}
+				<Text style={[styles.subtitle, ink]}>{date}</Text>
+			</View>
+		</View>
 	);
 };
 
@@ -389,10 +407,14 @@ const styles = StyleSheet.create({
 	grow: { flex: 1, minWidth: 0 },
 	banner: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, alignItems: "center" },
 	bannerText: { fontSize: FontSize.md, fontWeight: FontWeight.bold, textAlign: "center" },
-	bar: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
+	bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
 	brand: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold, marginRight: Spacing.sm },
-	clockRow: { alignItems: "flex-end", paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
-	clock: { fontSize: 44, lineHeight: 52, fontWeight: FontWeight.black, fontVariant: ["tabular-nums"], marginLeft: Spacing.sm },
+	clockRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
+	plate: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: BorderRadius.xl, paddingHorizontal: 18, paddingVertical: 6 },
+	plateBlock: { flex: 1, justifyContent: "space-between", borderRadius: BorderRadius.lg },
+	digits: { fontSize: 46, lineHeight: 54, fontWeight: FontWeight.black, fontVariant: ["tabular-nums"], letterSpacing: -1 },
+	digitsBlock: { fontSize: 56, lineHeight: 64 },
+	side: { borderLeftWidth: 2, paddingLeft: 14 },
 	grid: { flexDirection: "row", alignItems: "flex-start", gap: GAP, padding: GAP },
 	column: { flex: 1, minWidth: 0, gap: GAP },
 	empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: Spacing.sm, padding: Spacing.lg },

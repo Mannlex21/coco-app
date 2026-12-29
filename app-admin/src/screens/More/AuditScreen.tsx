@@ -1,11 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { FlatList, RefreshControl, StyleSheet } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { listAudit, type AuditEntry } from "@/api/admin";
-import { usePagedList } from "@/hooks/useAdminData";
-import { Card, Empty, ErrorState, Loading, StackScreen } from "@/components/ui";
+import { useDebounced, usePagedList } from "@/hooks/useAdminData";
+import { Card, Empty, ErrorState, ListSearch, Loading, matches, StackScreen } from "@/components/ui";
 import { fmtDateTime, money } from "@/utils/format";
 import { AUDIT_ACTIONS } from "@/utils/labels";
 
@@ -26,10 +26,16 @@ const summarize = (e: AuditEntry) => {
 
 export const AuditScreen = ({ navigation }: any) => {
 	const { colors } = useTheme();
-	const list = usePagedList((offset) => listAudit(offset), []);
+	const [search, setSearch] = useState("");
+	const q = useDebounced(search.trim());
+	const list = usePagedList(
+		(offset) => listAudit(offset, q, Object.keys(AUDIT_ACTIONS).filter((a) => matches(q, AUDIT_ACTIONS[a]))),
+		[q],
+	);
 
 	return (
 		<StackScreen title="Registro de actividad" onBack={navigation.goBack}>
+			<ListSearch value={search} onChange={setSearch} placeholder="Buscar por acción, nombre o clave" />
 			{list.loading ? (
 				<Loading />
 			) : list.error && list.items.length === 0 ? (
@@ -39,7 +45,14 @@ export const AuditScreen = ({ navigation }: any) => {
 					data={list.items}
 					keyExtractor={(e) => e.id}
 					contentContainerStyle={styles.list}
-					ListEmptyComponent={<Empty icon="time-outline" title="Sin actividad" text="Cada cambio que hagas quedará registrado aquí." />}
+					ListEmptyComponent={
+						q ? (
+							<Empty icon="search-outline" title="Sin coincidencias" />
+						) : (
+							<Empty icon="time-outline" title="Sin actividad" text="Cada cambio que hagas quedará registrado aquí." />
+						)
+					}
+					keyboardShouldPersistTaps="handled"
 					onEndReached={list.loadMore}
 					onEndReachedThreshold={0.4}
 					refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={colors.textSecondaryLight} colors={[colors.textSecondaryLight]} />}

@@ -1,10 +1,9 @@
 import React from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
-import { SearchInput } from "@coco/shared/components";
 import { Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import type { usePagedList } from "@/hooks/useAdminData";
-import { Card, Empty, ErrorState, Loading } from "@/components/ui";
+import { Card, Empty, ErrorState, ListSearch, Loading } from "@/components/ui";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 
 /** Buscador + lista paginada dentro de una tarjeta, reutilizada por Negocios, Usuarios y Pedidos. */
@@ -35,15 +34,7 @@ export function SearchList<T>({
 	const wide = useIsWide();
 	return (
 		<View style={styles.flex}>
-			<View style={styles.search}>
-				<SearchInput
-					value={search}
-					onChangeText={onSearch}
-					onClear={() => onSearch("")}
-					colors={colors}
-					placeholder={placeholder}
-				/>
-			</View>
+			<ListSearch value={search} onChange={onSearch} placeholder={placeholder} />
 			{header}
 			{list.loading ? (
 				<Loading />
@@ -83,7 +74,6 @@ export function SearchList<T>({
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	search: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xs },
 	list: { padding: Spacing.md },
 	sep: { height: Spacing.sm },
 	columns: { gap: Spacing.sm },

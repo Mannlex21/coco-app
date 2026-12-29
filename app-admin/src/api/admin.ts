@@ -503,8 +503,9 @@ export interface CardPayment {
 	created_at: string;
 }
 
-export const listCardPayments = (offset = 0) =>
-	call<CardPayment[]>("app_admin_card_payments", { p_limit: PAGE_SIZE, p_offset: offset });
+export const listCardPayments = (offset = 0, search = "") =>
+	// Sin búsqueda no se manda el parámetro: así sigue sirviendo con la base sin la migración 22500.
+	call<CardPayment[]>("app_admin_card_payments", { p_limit: PAGE_SIZE, p_offset: offset, p_search: search || undefined });
 
 /** settled = el efectivo sí se entregó (cierra la rendición); false = no procede y la rendición se reabre. */
 export const resolveCashReport = (a: { id: string; settled: boolean; note: string }) =>
@@ -535,8 +536,13 @@ export const getRevenue = (from: string, to: string) =>
 
 export const listSettings = () => call<PlatformSetting[]>("app_admin_settings");
 
-export const listAudit = (offset = 0) =>
-	call<AuditEntry[]>("app_admin_audit", { p_limit: PAGE_SIZE, p_offset: offset });
+export const listAudit = (offset = 0, search = "", actions?: string[]) =>
+	call<AuditEntry[]>("app_admin_audit", {
+		p_limit: PAGE_SIZE,
+		p_offset: offset,
+		p_search: search || undefined,
+		p_actions: search ? actions : undefined,
+	});
 
 // Los catálogos los puede leer cualquier usuario autenticado (RLS), incluidos los ocultos.
 export async function listCatalogs() {

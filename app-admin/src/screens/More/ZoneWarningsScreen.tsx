@@ -14,7 +14,7 @@ import { useDialog } from "@coco/shared/providers/DialogContext";
 import { listZoneWarnings, setZoneWarning, type ZoneWarning } from "@/api/admin";
 import { useAdminData } from "@/hooks/useAdminData";
 import { useRunAction } from "@/hooks/useRunAction";
-import { Body, Card, Empty, ErrorState, Loading, Row, StackScreen } from "@/components/ui";
+import { Body, Card, Empty, ErrorState, ListSearch, Loading, matches, Row, StackScreen } from "@/components/ui";
 import { FormModal } from "@/components/FormModal";
 import { zoneLabel } from "@/utils/format";
 
@@ -29,6 +29,7 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 	const tablet = useIsTablet();
 	const insets = useSafeAreaInsets();
 	const [adding, setAdding] = useState(false);
+	const [query, setQuery] = useState("");
 	const [newKm, setNewKm] = useState("");
 	const [saving, setSaving] = useState(false);
 	// Las que ya tienen distancia propia se editan en la lista, no se agregan otra vez.
@@ -89,6 +90,7 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 	// En tablet y web agregar es una página en el lugar de la lista.
 	if (tablet && adding) return addSheet;
 
+	const found = (data ?? []).filter((z) => matches(query, zoneLabel(z.zone_key)));
 	const distance = (km: number) => (km === 0 ? "Sin aviso" : `${km} km`);
 	const summary = (z: ZoneWarning) => {
 		if (z.warn_km != null) return distance(z.warn_km);
@@ -102,6 +104,8 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 			) : error || !data ? (
 				<ErrorState message={error ?? ""} onRetry={reload} />
 			) : (
+				<>
+				<ListSearch value={query} onChange={setQuery} placeholder="Buscar zona" count={data.length} />
 				<Body refreshing={refreshing} onRefresh={refresh} bottomSpace={96}>
 					<Text style={[styles.intro, { color: colors.textSecondaryLight }]}>
 						Al agregar una zona más lejos que esta distancia, se avisa al negocio o repartidor de lo que cuesta cancelar.
@@ -110,12 +114,14 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 					</Text>
 					{data.length === 0 ? (
 						<Empty icon="map-outline" title="Aún no hay zonas" text="Agrega una, o aparecerán cuando haya negocios o repartidores registrados." />
+					) : found.length === 0 ? (
+						<Empty icon="search-outline" title="Sin coincidencias" />
 					) : (
 						<Card style={styles.flush}>
-							{data.map((z, i) => (
+							{found.map((z, i) => (
 								<Row
 									key={z.zone_key}
-									last={i === data.length - 1}
+									last={i === found.length - 1}
 									title={zoneLabel(z.zone_key)}
 									onPress={() => setEditing(z)}
 									right={
@@ -143,6 +149,7 @@ export const ZoneWarningsScreen = ({ navigation }: any) => {
 						</Card>
 					)}
 				</Body>
+				</>
 			)}
 
 			{!!data && !loading && (

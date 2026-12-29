@@ -13,7 +13,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessImage } from "@coco/shared/components/BusinessImage";
 import { Text } from "@coco/shared/components/Typography";
-import { NotificationBell, PrimaryButton, ScreenHeader, TabHeader } from "@coco/shared/components";
+import { NotificationBell, PrimaryButton, ScreenHeader, SearchInput, TabHeader } from "@coco/shared/components";
+import { fuzzyMatches } from "@coco/shared/utils/fuzzy";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
@@ -137,6 +138,31 @@ export const Body = ({
 		>
 			{children}
 		</ScrollView>
+	);
+};
+
+/** ¿Coincide la fila con lo escrito? Sin escribir nada, todas. */
+export const matches = (query: string, ...texts: (string | null | undefined)[]) =>
+	!query.trim() || fuzzyMatches(query, ...texts);
+
+/** Buscador fijo de una lista larga. Con `count` de 8 o menos estorba y no sale. */
+export const ListSearch = ({
+	value,
+	onChange,
+	placeholder,
+	count,
+}: {
+	value: string;
+	onChange: (value: string) => void;
+	placeholder: string;
+	count?: number;
+}) => {
+	const { colors } = useTheme();
+	if (count !== undefined && count <= 8 && !value) return null;
+	return (
+		<View style={styles.listSearch}>
+			<SearchInput value={value} onChangeText={onChange} onClear={() => onChange("")} colors={colors} placeholder={placeholder} />
+		</View>
 	);
 };
 
@@ -470,6 +496,7 @@ export const ActionBar = ({ children }: { children: ReactNode }) => (
 );
 
 const styles = StyleSheet.create({
+	listSearch: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xs },
 	flex: { flex: 1 },
 	tabHeader: {
 		flexDirection: "row",
