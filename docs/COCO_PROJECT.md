@@ -1260,3 +1260,26 @@ Ideas y su estado.
 5. En app-business (`.env` y EAS): `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` y `EXPO_PUBLIC_REVENUECAT_IOS_KEY`; compilar de nuevo (módulo nativo). Con la llave de la Test Store (`test_`) la compra se simula en Expo Go; una compilación de lanzamiento se cierra con esa llave.
 6. Declarar las compras y el registro de vistas y clics en el aviso de privacidad y en las tiendas.
 7. Admin → Ajustes → Anuncios: revisar precios y cupo, y encender «Anuncios encendidos».
+
+### Estado de la compra de saldo (28-Dic-2026)
+
+- **Supabase (producción):** migraciones 22000 y 22100 aplicadas, `revenuecat-webhook` desplegada y `REVENUECAT_WEBHOOK_AUTH` puesto. **`REVENUECAT_ALLOW_SANDBOX=true` está puesto** para probar; vale para las dos tiendas. Quitarlo antes de lanzar, cuando se termine de probar Android: `npx supabase secrets unset REVENUECAT_ALLOW_SANDBOX`.
+- **iOS: listo y probado con sandbox** (la compra subió el saldo por el webhook). Falta que el Paid Apps Agreement pase a «Active» y mandar la versión con anuncios a revisión.
+- **Android:** pendiente (ver abajo).
+
+### iOS (App Store y RevenueCat)
+
+- **Acuerdo y formularios:** Paid Apps Agreement con cuenta Banamex y formularios fiscales (W-8BEN con el artículo 12(2) del tratado con México, 10 %, y el Certificate of Foreign Status). Mientras el acuerdo no esté «Active», StoreKit no entrega productos.
+- **Productos:** `saldo_100`, `saldo_200` y `saldo_500`, consumibles en Coco Negocios (`com.mannlex21.cocoapp.business`), en «Ready to Submit». La primera compra dentro de la app solo se aprueba junto con una versión de la app: al mandar la versión con anuncios, asociarlos en la sección «In-App Purchases and Subscriptions». La captura para la revisión debe medir como un iPhone (1290×2796).
+- **RevenueCat:** app «Coco Negocios (iOS)» con la In-App Purchase Key (.p8) y la llave de App Store Connect API (rol App Manager, para importar productos y precios). Cada paquete de la offering `saldo` lleva su producto de App Store, además del de Test Store y Play. Si la app dice «La compra de saldo todavía no está disponible», revisar primero que los paquetes tengan el producto de la tienda.
+- **Reembolsos:** la URL de notificaciones de RevenueCat está en App Store Connect (App Information → App Store Server Notifications), la misma en Production y Sandbox, Version 2.
+- **Llave:** `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (`appl_…`) en `app-business/.env`; `scripts/ios-release.sh` compila con ese `.env`.
+- **SDK:** `react-native-purchases` 11. La 12 en iOS solo se instala con Swift Package Manager y `pod install` falla; volver a subir de versión cuando el proyecto use SPM.
+- **Probar en el iPhone:** `npx expo run:ios --device --configuration Release` con la cuenta de sandbox (App Store Connect → Users and Access → Sandbox). En Debug no enlaza con el React Native precompilado (`expo-dev-launcher` y `react-native-gesture-handler`); no afecta a los builds de la tienda.
+- **Revisión de Apple:** la opción «Anuncios» solo sale con «Anuncios encendidos». Para la revisión, encenderlos o dar una cuenta de dueño de negocio y la ruta: Perfil → Anuncios → Saldo para anuncios → Comprar saldo.
+
+### Android (pendiente)
+
+- Llave `goog_…` en el `.bat` de compilación (no la `test_`: un build de release se cierra con ella).
+- Productos en Play Console, cuenta de servicio de Google Play en RevenueCat y productos de Play en los paquetes de `saldo`.
+- La actividad principal está en `singleTop` (plugin `app-business/plugins/withSingleTop.js`) para que no se cancele una compra al volver de autorizar el pago. Probar la compra con un license tester, y que las notificaciones y los enlaces sigan abriendo la pantalla correcta.
