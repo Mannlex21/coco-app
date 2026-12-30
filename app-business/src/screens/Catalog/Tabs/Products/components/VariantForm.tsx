@@ -24,6 +24,8 @@ interface RouteParams {
 	variant?: VariantRow;
 	// Se llama con la variante armada (alta o edición, todavía sin guardar en la base).
 	onVariantSaved?: (variant: VariantRow) => void;
+	/** De qué cantidad es el precio en productos por peso o medida ("1 kg"). */
+	priceUnit?: string;
 }
 
 export const VariantForm = () => {
@@ -129,7 +131,7 @@ export const VariantForm = () => {
 				<FormBlock title="Precio" weight={1.1}>
 				<View ref={validation.field("price")} collapsable={false}>
 					<InputField money
-						label="Precio (opcional)"
+						label={params.priceUnit ? `Precio por ${params.priceUnit} (opcional)` : "Precio (opcional)"}
 						placeholder="El del producto"
 						value={form.price}
 						editable={canEditPrices}

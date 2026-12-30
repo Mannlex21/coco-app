@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import type { Ionicons } from "@expo/vector-icons";
+import { lineUnits } from "@coco/shared/core/productOptions";
 import type { ColorPalette } from "@coco/shared/config/theme";
 import type { ErrandPayment } from "@coco/shared/core/entities";
 import { isOffer, type DriverOrder } from "@/hooks/useDriverStore";
@@ -140,7 +141,7 @@ export const formatMoney = (amount: number) => `$${amount.toFixed(2)}`;
 
 export const shortOrderId = (id: string) => id.slice(0, 6).toUpperCase();
 
-export const countItems = (order: DriverOrder) => order.items.reduce((sum, item) => sum + item.quantity, 0);
+export const countItems = (order: DriverOrder) => order.items.reduce((sum, item) => sum + lineUnits(item.quantity, item.measured), 0);
 
 export const formatTimeAgo = (date: Date, now: number = Date.now()) => {
 	const minutes = Math.floor((now - date.getTime()) / 60000);

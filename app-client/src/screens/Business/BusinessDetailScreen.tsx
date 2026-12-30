@@ -1,3 +1,4 @@
+import { lineUnits } from "@coco/shared/core/productOptions";
 import { SearchInput } from "@coco/shared/components/SearchInput";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
@@ -270,7 +271,7 @@ const Detail = ({ business, onRefresh }: { business: Business; onRefresh: () => 
 	const inCart = useMemo(() => {
 		const counts: Record<string, number> = {};
 		for (const i of cart)
-			counts[i.productId] = (counts[i.productId] ?? 0) + i.quantity;
+			counts[i.productId] = (counts[i.productId] ?? 0) + lineUnits(i.quantity, !!i.sale);
 		return counts;
 	}, [cart]);
 

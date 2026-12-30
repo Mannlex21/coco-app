@@ -39,6 +39,8 @@ export interface OrderItem {
 	productName: string;
 	variantId?: string;
 	quantity: number;
+	/** Por peso o medida: «550 g» y el nombre sin el paso. */
+	measured?: { amount: string; name: string };
 	unitPrice: number; // precio al momento del pedido (sin modificadores)
 	modifiers: OrderItemModifier[];
 	note?: string; // instrucción del cliente para este artículo

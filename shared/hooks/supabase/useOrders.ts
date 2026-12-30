@@ -12,7 +12,7 @@ import { friendlyMessage } from "@coco/shared/utils/friendlyError";
 import { isOnShift } from "@coco/shared/utils/weeklySchedule";
 import { fetchAllRows } from "@coco/shared/utils/fetchAllRows";
 
-const ORDER_SELECT = "*, order_items(*, products(name)), order_offers(count)";
+const ORDER_SELECT = "*, order_items(*, products(name, sale_unit)), order_offers(count)";
 // Tope solo para lo ya cerrado. Lo que sigue abierto (o con un apartado por devolver) se trae completo.
 const HISTORY_LIMIT = 200;
 const OPEN = "status.in.(pending,accepted,ready,assigned,in_transit),deposit_refund.eq.pending";

@@ -1,4 +1,4 @@
-import { tierPrice } from "@coco/shared/core/productOptions";
+import { tierPrice, lineUnits } from "@coco/shared/core/productOptions";
 import type { AttachmentCount, AttachmentKind, PriceTier, SaleUnit } from "@coco/shared/core/entities/Product";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
@@ -282,7 +282,7 @@ export const useAppStore = create<AppState>()(
 				),
 
 			cartCount: () =>
-				get().cart.reduce((sum, item) => sum + item.quantity, 0),
+				get().cart.reduce((sum, item) => sum + lineUnits(item.quantity, !!item.sale), 0),
 		}),
 		{
 			name: "coco-app-storage",

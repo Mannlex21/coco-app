@@ -1,4 +1,5 @@
 import { mixedPreorderNote } from "@/utils/cartItem";
+import { lineText, measuredLine } from "@coco/shared/core/productOptions";
 import { ToggleField } from "@coco/shared/components/ToggleField";
 import { useStampCards } from "@coco/shared/hooks/supabase/useStampCards";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
@@ -399,7 +400,7 @@ export const CheckoutScreen = () => {
 				{cart.map((i) => (
 					<View key={i.lineId} style={styles.sumRow}>
 						<Text style={{ flex: 1, color: colors.textPrimaryLight }}>
-							{i.quantity} × {i.productName}
+							{lineText(i.quantity, i.productName, measuredLine(i.productName, i.quantity, i.sale?.unit))}
 							{i.modifiers.length > 0 ? ` (${i.modifiers.map((m) => m.name).join(", ")})` : ""}
 						</Text>
 						<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>

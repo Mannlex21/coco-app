@@ -828,6 +828,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 						id: item.id,
 						quantity: item.quantity,
 						name: item.productName,
+						measured: item.measured,
 						price: formatMoney(item.subtotal),
 						modifiers: item.modifiers.map((m) => `${m.name}${m.price > 0 ? ` (${formatMoney(m.price)})` : ""}`),
 						extra: (

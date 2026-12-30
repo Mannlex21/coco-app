@@ -9,6 +9,7 @@ import { SALE_UNITS, amountLabel } from "@coco/shared/core/productOptions";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { PhotoPicker, pickSquarePhoto } from "@/screens/Catalog/components/PhotoPicker";
 import type { OptionsForm } from "../productOptionsForm";
+import { priceUnitLabel } from "../productOptionsForm";
 
 interface Props {
 	value: OptionsForm;
@@ -28,6 +29,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 	const { colors } = useTheme();
 	const set = (patch: Partial<OptionsForm>) => onChange({ ...value, ...patch });
 	const step = amountLabel(value.saleUnit, Number(value.unitStep) || 0);
+	const priceUnit = priceUnitLabel(value.saleUnit, Number(value.unitStep) || 0);
 
 	const chip = (label: string, active: boolean, onPress: () => void) => (
 		<Chip key={label} label={label} active={active} onPress={onPress} disabled={disabled} />
@@ -52,7 +54,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 						maxLength={7}
 						editable={!disabled}
 					/>
-					{hint(`El precio y el inventario del producto son por cada ${step || "paso"}.`)}
+					{hint(`El precio es por ${priceUnit || "paso"}; el inventario y el máximo se cuentan en porciones de ${step || "un paso"}.`)}
 				</>
 			)}
 
@@ -71,7 +73,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 					</View>
 					<View style={styles.flex}>
 						<InputField money
-							label={value.saleUnit === "piece" ? "Precio c/u" : `Precio por ${step}`}
+							label={value.saleUnit === "piece" ? "Precio c/u" : `Precio por ${priceUnit}`}
 							value={tier.price}
 							onChangeText={(t) => set({ tiers: value.tiers.map((x, j) => (j === i ? { ...x, price: t } : x)) })}
 							editable={!disabled && canEditPrices}

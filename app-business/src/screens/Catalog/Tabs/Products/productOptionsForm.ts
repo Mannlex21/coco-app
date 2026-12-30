@@ -1,6 +1,6 @@
 // Estado del formulario para venta por unidad, mayoreo, variantes, fotos extra, encargos y adjuntos.
 import type { AttachmentCount, Product, SaleUnit } from "@coco/shared/core/entities/Product";
-import { attachmentTitle, variantLabel } from "@coco/shared/core/productOptions";
+import { amountLabel, attachmentTitle, priceFactor, roundMoney, variantLabel } from "@coco/shared/core/productOptions";
 import type { ProductOptionsInput } from "@coco/shared/hooks/supabase/useProduct";
 import { parseAmount } from "@coco/shared/utils/numberInput";
 
@@ -52,15 +52,24 @@ export const MAX_VARIANTS = 10;
 /** id temporal de una variante nueva (su producto todavía no tiene id): se quita al guardar. */
 export const isTempVariantId = (id?: string) => !!id && id.startsWith("tmp-");
 
+// En el formulario los precios van por kilo, litro o metro (pasos menores de 1); la base los guarda por paso.
+export const formPrice = (stored: number | null | undefined, unit: SaleUnit, step: number) =>
+	stored == null ? "" : String(roundMoney(stored / priceFactor(unit, step)));
+
+export const storedPrice = (text: string, unit: SaleUnit, step: number) => roundMoney(parseAmount(text) * priceFactor(unit, step));
+
+/** De qué cantidad es el precio que se teclea: "1 kg", "2 kg"… ("" por pieza). */
+export const priceUnitLabel = (unit: SaleUnit, step: number) => amountLabel(unit, priceFactor(unit, step) === 1 ? step : 1);
+
 export const optionsFromProduct = (p: Product): OptionsForm => ({
 	saleUnit: p.saleUnit,
 	isAlcohol: !!p.isAlcohol,
 	unitStep: String(p.unitStep),
-	tiers: p.priceTiers.map((t) => ({ min: String(t.min), price: String(t.price) })),
+	tiers: p.priceTiers.map((t) => ({ min: String(t.min), price: formPrice(t.price, p.saleUnit, p.unitStep) })),
 	variants: p.variants.map((v) => ({
 		id: v.id,
 		name: variantLabel(v),
-		price: v.price?.toString() ?? "",
+		price: formPrice(v.price, p.saleUnit, p.unitStep),
 		stock: v.stock?.toString() ?? "",
 		isAvailable: v.isAvailable,
 		imageUrl: v.imageUrl,
@@ -98,18 +107,19 @@ export const optionsProblem = (form: OptionsForm, price: number): string | null 
 export const toOptionsInput = (form: OptionsForm, isService: boolean): ProductOptionsInput => {
 	const variants = !isService ? form.variants : [];
 	const unit = isService ? "piece" : form.saleUnit;
+	const step = unit === "piece" ? 1 : Number(form.unitStep);
 	return {
 		saleUnit: unit,
 		isAlcohol: !isService && form.isAlcohol,
-		unitStep: unit === "piece" ? 1 : Number(form.unitStep),
-		priceTiers: isService ? [] : form.tiers.map((t) => ({ min: Number(t.min), price: parseAmount(t.price) })),
+		unitStep: step,
+		priceTiers: isService ? [] : form.tiers.map((t) => ({ min: Number(t.min), price: storedPrice(t.price, unit, step) })),
 		// Un solo "atributo" (el nombre de cada variante): la tienda lo muestra como una lista de opciones.
 		variantNames: variants.length ? ["Variante"] : [],
 		variants: variants.map((v, position) => ({
 			id: isTempVariantId(v.id) ? undefined : v.id,
 			value1: v.name.trim(),
 			value2: null,
-			price: v.price === "" ? null : parseAmount(v.price),
+			price: v.price === "" ? null : storedPrice(v.price, unit, step),
 			stock: v.stock === "" ? null : Number(v.stock),
 			isAvailable: v.isAvailable,
 			imageUrl: v.imageUrl,

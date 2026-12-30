@@ -53,6 +53,8 @@ interface Props {
 	footer?: ReactNode;
 	/** Selector de archivos del producto (app-clientes). Sin él solo se avisa qué pide. */
 	attachmentSlot?: ReactNode;
+	/** Cuánto pedir de un producto por peso o medida (app-clientes). */
+	amountSlot?: ReactNode;
 	/** Bandera «Reportar» junto a «Compartir» (app-clientes; la vista previa no la pone). */
 	onReport?: () => void;
 	/** Hoja y aviso del reporte: van fuera del scroll. */
@@ -84,6 +86,7 @@ export const ProductDetailView = ({
 	added = [],
 	footer,
 	attachmentSlot,
+	amountSlot,
 	onReport,
 	reportSlot,
 	errorAt,
@@ -244,6 +247,8 @@ export const ProductDetailView = ({
 				<Text style={{ color: colors.error, fontWeight: FontWeight.semibold }}>{blocked}</Text>
 			)}
 		</View>
+
+		{!!amountSlot && <View style={[styles.block, { borderTopColor: colors.borderLight }]}>{amountSlot}</View>}
 
 		{tabs.length > 0 && (
 			<View

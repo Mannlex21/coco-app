@@ -20,7 +20,7 @@ import type {
 // RLS: el repartidor solo lee los pedidos que son suyos; los negocios son de lectura pública.
 // Las ofertas (pedidos aún sin repartidor) llegan por driver_offers(), sin datos del cliente.
 const ORDER_SELECT =
-	"*, order_items(*, products(name)), business:businesses(name, address, phone, logoUrl, location)";
+	"*, order_items(*, products(name, sale_unit)), business:businesses(name, address, phone, logoUrl, location)";
 // Se cargan completos los pedidos en curso y solo una página del historial.
 export const HISTORY_PAGE_SIZE = 30;
 

@@ -55,10 +55,10 @@ import {
 	type ProductKind,
 } from "@coco/shared/core/entities";
 import * as ImagePicker from "expo-image-picker";
-import { amountLabel, stockToSave } from "@coco/shared/core/productOptions";
+import { amountLabel, priceFactor, roundMoney, stockToSave } from "@coco/shared/core/productOptions";
 import { ImageField } from "@/screens/Catalog/components/ImageField";
 import { ExtraPhotosField, ProductOptionsFields } from "./components/ProductOptionsFields";
-import { emptyOptions, MAX_VARIANTS, optionsFromProduct, optionsProblem, toOptionsInput, type VariantRow } from "./productOptionsForm";
+import { emptyOptions, formPrice, MAX_VARIANTS, optionsFromProduct, optionsProblem, priceUnitLabel, storedPrice, toOptionsInput, type VariantRow } from "./productOptionsForm";
 
 type ProductErrors = Partial<Record<"name" | "duration" | "price" | "compareAt" | "options", string>>;
 
@@ -227,13 +227,12 @@ export const ProductForm = () => {
 					setFormData({
 						name: currentProduct.name,
 						description: currentProduct.description || "",
-						price: currentProduct.price?.toString() || "",
+						price: formPrice(currentProduct.price, currentProduct.saleUnit, currentProduct.unitStep),
 						imageUrl: currentProduct.imageUrl || "",
 						showImage: currentProduct.showImage,
 						allowNote: currentProduct.allowNote,
 						isAvailable: currentProduct.isAvailable,
-						compareAtPrice:
-							currentProduct.compareAtPrice?.toString() || "",
+						compareAtPrice: formPrice(currentProduct.compareAtPrice, currentProduct.saleUnit, currentProduct.unitStep),
 						maxPerOrder:
 							currentProduct.maxPerOrder?.toString() || "",
 						stock: currentProduct.stock?.toString() || "",
@@ -324,8 +323,16 @@ export const ProductForm = () => {
 				setFormData((prev) => ({ ...prev, selectedModifierGroups: ids })),
 		});
 
+	// Por peso o medida: en qué cantidad va el precio, y que inventario y máximo se cuentan en porciones.
+	const unit = formData.kind === "product" ? options.saleUnit : "piece";
+	const unitStep = Number(options.unitStep) || 0;
+	const priceUnit = priceUnitLabel(unit, unitStep);
+	const portions = unit === "piece" ? "" : ` (porciones de ${amountLabel(unit, unitStep)})`;
+	const perUnit = priceFactor(unit, unitStep) !== 1;
+
 	const addVariant = () =>
 		navigation.navigate("VariantForm", {
+			priceUnit,
 			onVariantSaved: (variant: VariantRow) =>
 				setOptions((prev) => ({
 					...prev,
@@ -341,6 +348,7 @@ export const ProductForm = () => {
 		if (!variant) return;
 		navigation.navigate("VariantForm", {
 			variant,
+			priceUnit,
 			onVariantSaved: (next: VariantRow) =>
 				setOptions((prev) => ({
 					...prev,
@@ -400,15 +408,16 @@ export const ProductForm = () => {
 
 		try {
 			const input = toOptionsInput(options, isService);
+			const toStored = (text: string) => storedPrice(text, input.saleUnit, input.unitStep);
 			const saved = await saveProduct(currentProductId, {
 				name: formData.name.trim(),
 				description: formData.description.trim(),
-				price: parseAmount(formData.price) || 0,
+				price: toStored(formData.price) || 0,
 				imageUrl: formData.showImage ? formData.imageUrl : "",
 				showImage: formData.showImage,
 				allowNote: formData.allowNote,
 				isAvailable: formData.isAvailable,
-				compareAtPrice,
+				compareAtPrice: compareAtPrice === null ? null : toStored(formData.compareAtPrice),
 				maxPerOrder: toPositiveInt(formData.maxPerOrder),
 				stock: isService ? null : stockToSave(toPositiveInt(formData.stock, true), loadedStock.current.get("")),
 				calories: toPositiveInt(formData.calories, true),
@@ -627,8 +636,8 @@ export const ProductForm = () => {
 						label={
 							formData.priceType === "estimated"
 								? "Precio aproximado (MXN)"
-								: options.saleUnit !== "piece" && formData.kind === "product"
-									? `Precio por ${amountLabel(options.saleUnit, Number(options.unitStep) || 0)} (MXN)`
+								: priceUnit
+									? `Precio por ${priceUnit} (MXN)`
 									: "Precio (MXN)"
 						}
 						placeholder="0.00"
@@ -638,6 +647,11 @@ export const ProductForm = () => {
 							clearError("price");
 						}}
 						error={errors.price}
+						hint={
+							perUnit && formData.price.trim()
+								? `Cada ${amountLabel(unit, unitStep)}: $${roundMoney(storedPrice(formData.price, unit, unitStep) || 0).toFixed(2)}`
+								: undefined
+						}
 						editable={!loadings.save && canEditPrices}
 						{...keys.next(1)}
 					/>
@@ -668,7 +682,7 @@ export const ProductForm = () => {
 				{isActive("compareAt") && (
 				<View ref={validation.field("compareAt")} collapsable={false}>
 					<InputField money
-						label="Precio anterior (opcional)"
+						label={perUnit ? `Precio anterior por ${priceUnit} (opcional)` : "Precio anterior (opcional)"}
 						placeholder="Para mostrar el precio actual como oferta"
 						value={formData.compareAtPrice}
 						onChangeText={(val) => {
@@ -800,7 +814,7 @@ export const ProductForm = () => {
 				<FormBlock weight={optionalBlockWeight}>
 				{isActive("maxPerOrder") && (
 				<InputField
-					label={isService ? "Máximo por cita (opcional)" : "Cantidad máxima por pedido (opcional)"}
+					label={isService ? "Máximo por cita (opcional)" : `Máximo por pedido${portions || " (opcional)"}`}
 					placeholder="Sin límite propio"
 					value={formData.maxPerOrder}
 					onChangeText={(val) =>
@@ -818,7 +832,7 @@ export const ProductForm = () => {
 
 				{isActive("stock") && formData.kind === "product" && options.variants.length === 0 && (
 					<InputField
-						label="Inventario (opcional)"
+						label={`Inventario${portions || " (opcional)"}`}
 						placeholder="Sin control de inventario"
 						value={formData.stock}
 						onChangeText={(val) =>

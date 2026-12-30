@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { lineText, lineUnits, measuredLine } from "@coco/shared/core/productOptions";
 import { HeaderMenu } from "@coco/shared/components/HeaderMenu";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { FIT_LINE, Text } from "@coco/shared/components/Typography";
@@ -80,7 +81,7 @@ const CartMenu = ({ kind }: { kind: Kind }) => {
 	const navigation = useNavigation<any>();
 	const isService = kind === "service";
 	const list = useAppStore((s) => (isService ? s.serviceCart : s.cart));
-	const count = list.reduce((n, i) => n + i.quantity, 0);
+	const count = list.reduce((n, i) => n + lineUnits(i.quantity, !!i.sale), 0);
 	const total = list.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 	const title = isService ? "Por agendar" : "Tu carrito";
 
@@ -103,7 +104,7 @@ const CartMenu = ({ kind }: { kind: Kind }) => {
 							{list.map((i) => (
 								<View key={i.lineId} style={styles.totalRow}>
 									<Text style={{ flex: 1, color: colors.textPrimaryLight }} numberOfLines={2}>
-										{i.quantity} × {i.productName}
+										{lineText(i.quantity, i.productName, measuredLine(i.productName, i.quantity, i.sale?.unit))}
 									</Text>
 									<Text style={{ color: colors.textPrimaryLight }}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
 								</View>
@@ -133,7 +134,7 @@ const Button = ({ kind, variant }: { kind: Kind; variant: Variant }) => {
 	const { colors } = useTheme();
 	const navigation = useNavigation<any>();
 	const list = useAppStore((s) => (kind === "service" ? s.serviceCart : s.cart));
-	const count = list.reduce((n, i) => n + i.quantity, 0);
+	const count = list.reduce((n, i) => n + lineUnits(i.quantity, !!i.sale), 0);
 	const total = list.reduce((sum, i) => sum + cartItemUnitPrice(i) * i.quantity, 0);
 	const label = kind === "service" ? "Agendar" : "Ver carrito";
 	const open = () => navigation.navigate("Cart", { kind });

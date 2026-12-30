@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import { lineUnits } from "@coco/shared/core/productOptions";
 import { OrderCard } from "@coco/shared/components/order/OrderCard";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -10,6 +11,8 @@ export interface OrderLine {
 	id: string;
 	quantity: number;
 	name: string;
+	/** Por peso o medida: se muestra en vez de la cantidad. */
+	measured?: { amount: string; name: string };
 	/** Precio ya formateado; sin él no se muestra. */
 	price?: string;
 	modifiers?: string[];
@@ -22,7 +25,7 @@ export interface OrderLine {
 export const OrderItemsCard = ({ items, title = "Productos", alcohol, children }: { items: OrderLine[]; title?: string; /** El pedido lleva alcohol. */ alcohol?: boolean; children?: React.ReactNode }) => {
 	const { colors } = useTheme();
 	const accent = useRoleColor();
-	const count = items.reduce((n, i) => n + i.quantity, 0);
+	const count = items.reduce((n, i) => n + lineUnits(i.quantity, i.measured), 0);
 	return (
 		<OrderCard title={title} subtitle={countOf(count, "artículo", "artículos")}>
 			{alcohol && (
@@ -33,9 +36,9 @@ export const OrderItemsCard = ({ items, title = "Productos", alcohol, children }
 			<View>
 				{items.map((item, i) => (
 					<View key={item.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight }]}>
-						<Text style={[styles.qty, { color: accent }]}>{item.quantity}×</Text>
+						<Text style={[styles.qty, { color: accent }]}>{item.measured?.amount ?? `${item.quantity}×`}</Text>
 						<View style={styles.flex}>
-							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>{item.name}</Text>
+							<Text style={{ color: colors.textPrimaryLight, fontSize: FontSize.lg }}>{item.measured?.name ?? item.name}</Text>
 							{item.modifiers?.map((m, k) => (
 								<Text key={k} style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 									+ {m}

@@ -14,7 +14,7 @@ import { onRejoin } from "@coco/shared/utils/onRejoin";
 import { changedSinceSent, rememberSent } from "@coco/shared/utils/previousOrder";
 import { useClientStore } from "@/hooks/useClientStore";
 
-const ORDER_SELECT = "*, order_items(*)";
+const ORDER_SELECT = "*, order_items(*, products(name, sale_unit))";
 const HISTORY_LIMIT = 100;
 
 type OrderRow = Tables<"orders"> & { order_items: OrderItemRow[] | null };

@@ -71,3 +71,61 @@ export const matchVariantIds = <T extends { id?: string; value1: string; value2?
 		v.id ? v : { ...v, id: saved.find((s) => !used.has(s.id) && s.value1 === v.value1 && s.value2 === (v.value2 ?? null))?.id },
 	);
 };
+
+// ---------- Venta por peso o medida ----------
+// La base guarda precio, inventario y cantidad por paso (50 g, 0.25 kg…); esto traduce a lo que se lee y se teclea.
+
+export interface MeasuredLine {
+	amount: string;
+	name: string;
+}
+
+/**
+ * «Bistec (50 g)» × 11 → 550 g de «Bistec». El paso sale del nombre (es el del día del pedido; el negocio
+ * pudo cambiarlo después) y `unit` confirma que sí es por peso: una pieza «Salsa (250 g)» no se suma.
+ */
+export const measuredLine = (name: string, quantity: number, unit?: SaleUnit): MeasuredLine | undefined => {
+	if (!unit || unit === "piece") return undefined;
+	const m = name.match(/ \(([\d.]+) (g|kg|ml|l|cm|m)\)$/);
+	const [small, factor] = SMALL_UNIT[unit];
+	if (!m || (m[2] !== small && m[2] !== unit)) return undefined;
+	const step = Number(m[1]) / (m[2] === small ? factor : 1);
+	return { amount: amountLabel(unit, step * quantity), name: name.slice(0, m.index) };
+};
+
+/** «550 g · Bistec» o «2 × Taco». */
+export const lineText = (quantity: number, name: string, measured?: MeasuredLine) =>
+	measured ? `${measured.amount} · ${measured.name}` : `${quantity} × ${name}`;
+
+/** Cuántos «artículos» cuenta una línea: por peso es uno, no sus pasos. */
+export const lineUnits = (quantity: number, measured?: MeasuredLine | boolean) => (measured ? 1 : quantity);
+
+/** El precio se captura por kilo, litro o metro cuando el paso es menor que 1; si no, por paso. */
+export const priceFactor = (unit: SaleUnit, step: number) => (unit !== "piece" && step > 0 && step < 1 ? step : 1);
+export const roundMoney = (n: number) => Math.round(n * 100) / 100;
+
+/** En qué se teclea la cantidad (g y ml para pasos menores de 1 kg o 1 l) y si también se puede pedir por dinero. */
+export const amountInput = (unit: Exclude<SaleUnit, "piece">, step: number) => {
+	const small = unit !== "m" && step < 1;
+	const factor = small ? SMALL_UNIT[unit][1] : 1;
+	return { factor, suffix: small ? SMALL_UNIT[unit][0] : unit, byMoney: small };
+};
+
+/** Atajos, en lo que se teclea: solo los que caen en un paso exacto. */
+export const amountChips = (unit: Exclude<SaleUnit, "piece">, step: number) => {
+	const { factor } = amountInput(unit, step);
+	const size = step * factor;
+	const usual = factor > 1 ? [250, 500, 1000] : step < 1 ? [1, 2, 5] : [1, 2, 5].map((n) => n * size);
+	const exact = usual.filter((v) => Math.abs(v / size - Math.round(v / size)) < 1e-6);
+	return exact.length ? exact : [1, 2, 5].map((n) => roundMoney(n * size));
+};
+
+/** Pasos de una cantidad tecleada, al más cercano. */
+export const stepsForAmount = (value: number, unit: Exclude<SaleUnit, "piece">, step: number) =>
+	Math.round(value / (step * amountInput(unit, step).factor)) || 0;
+
+/** Pasos que alcanza un dinero: nunca cobra más de lo pedido (el total puede bajar con mayoreo, por eso se busca). */
+export const stepsForMoney = (money: number, totalFor: (steps: number) => number, max: number) => {
+	for (let n = max; n >= 1; n--) if (Math.round(totalFor(n) * 100) <= Math.round(money * 100)) return n;
+	return 0;
+};

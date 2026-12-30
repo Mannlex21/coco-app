@@ -8,7 +8,9 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { useTabBarBottom } from "@coco/shared/components/FloatingTabBar";
 import { SAVE_BUTTON_MAX_WIDTH } from "@coco/shared/components/FloatingSaveButton";
 import { FIT_LINE, Text } from "@coco/shared/components/Typography";
-import { amountLabel, attachmentTitle } from "@coco/shared/core/productOptions";
+import { attachmentTitle, stepsForAmount, stepsForMoney } from "@coco/shared/core/productOptions";
+import { parseAmount } from "@coco/shared/utils/numberInput";
+import { AmountPicker, type AmountEntry } from "@/components/AmountPicker";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 import { ReportContent } from "@/components/ReportContent";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
@@ -65,6 +67,8 @@ export const ProductDetailScreen = () => {
 	const notice = useNotice();
 	const [errorAt, setErrorAt] = useState(0);
 	const [chosen, setQuantity] = useState(editing?.quantity ?? 1);
+	// Por peso o medida: lo tecleado (g, l, m o dinero); de ahí salen los pasos.
+	const [entry, setEntry] = useState<AmountEntry | null>(null);
 	const [files, setFiles] = useState(editing?.attachments ?? []);
 	const productCart = useAppStore((s) => s.cart);
 	const reusable = [...new Map(productCart.filter((c) => c.lineId !== editLineId).flatMap((c) => c.attachments ?? []).map((a) => [a.id, a])).values()];
@@ -72,7 +76,7 @@ export const ProductDetailScreen = () => {
 	const countBy = asked ? product!.attachmentCount : "manual";
 	// Con archivos que cuentan (fotos, documentos) la cantidad sale de ellos.
 	const counted = countBy !== "manual" && files.length > 0;
-	const quantity = counted ? attachmentUnits(files, countBy) : chosen;
+	const picked = counted ? attachmentUnits(files, countBy) : chosen;
 	const unread = countBy === "page" ? files.find((f) => !f.pages) : undefined;
 
 	// Recomendados que ya se agregaron desde esta página (para mostrar la palomita).
@@ -105,13 +109,27 @@ export const ProductDetailScreen = () => {
 	};
 
 	let footer = null;
+	let amountSlot = null;
 	if (product) {
 		const blocked = productBlockReason(business, product);
 		const variant = selection.variant;
 		// Precio de la línea con la cantidad elegida (variante, mayoreo y extras).
-		// 99 es el tope de la plataforma cuando el negocio no fija uno; el inventario también limita.
-		const cap = product.maxPerOrder ?? (countBy === "manual" ? 99 : 999);
+		// 99 es el tope de la plataforma cuando el negocio no fija uno (999 por peso, medida o archivos); el inventario también limita.
+		const unit = product.saleUnit === "piece" || counted ? null : product.saleUnit;
+		const cap = product.maxPerOrder ?? (countBy === "manual" && !unit ? 99 : 999);
 		const maxQty = Math.min(cap, (variant ? variant.stock : product.stock) ?? cap);
+		const base = toCartItem(product, 1, selection.modifiers, selection.note, variant);
+		const totalFor = (n: number) => cartItemUnitPrice({ ...base, quantity: n }) * n;
+		const quantity = !unit || !entry
+			? picked
+			: entry.money
+				? stepsForMoney(parseAmount(entry.text) || 0, totalFor, maxQty)
+				: stepsForAmount(Number(entry.text), unit, product.unitStep);
+		if (unit) {
+			amountSlot = (
+				<AmountPicker unit={unit} step={product.unitStep} entry={entry} onEntry={setEntry} steps={quantity} maxSteps={maxQty} total={totalFor} />
+			);
+		}
 		const problem =
 			selection.variantProblem ??
 			(selection.missing
@@ -135,8 +153,11 @@ export const ProductDetailScreen = () => {
 		const submit = () => {
 			if (removing || canAdd) return add();
 			setErrorAt(Date.now());
-			notice.show("error", blocked ?? problem ?? (quantity < 1 ? "Elige la cantidad" : `Máximo ${maxQty}`));
+			notice.show("error", blocked ?? problem ?? (quantity < 1 ? "Elige la cantidad" : unit ? "Pide menos: pasa del máximo" : `Máximo ${maxQty}`));
 		};
+		const addLabel = unit
+			? `${editing ? "Actualizar" : "Agregar"}${quantity > 0 ? ` · ${formatMoney(total)}` : ""}`
+			: editing ? "Actualizar carrito" : "Agregar al carrito";
 
 		footer = (
 			<StickyFooter notice={notice} style={{ backgroundColor: colors.surfaceLight }}>
@@ -151,20 +172,16 @@ export const ProductDetailScreen = () => {
 					]}
 				>
 					<View style={styles.footerContent}>
-					{!blocked && !removing && (
+					{!blocked && !removing && !unit && (
 						<View style={styles.sumRow}>
 							<Text style={{ color: quantity > maxQty ? colors.warning : colors.textSecondaryLight }}>
-								{quantity > maxQty
-									? `Máximo ${maxQty}`
-									: product.saleUnit !== "piece"
-										? `Total · ${amountLabel(product.saleUnit, quantity * product.unitStep)}`
-										: "Total"}
+								{quantity > maxQty ? `Máximo ${maxQty}` : "Total"}
 							</Text>
 							<Text {...FIT_LINE} style={[styles.sum, { color: colors.textPrimaryLight }]}>{formatMoney(total)}</Text>
 						</View>
 					)}
 					<View style={styles.footerRow}>
-						{removing ? null : counted ? (
+						{removing || unit ? null : counted ? (
 							<View style={[styles.stepper, styles.total, { backgroundColor: colors.inputBg }]}>
 								<Text style={[styles.qty, { color: colors.textPrimaryLight }]}>{quantity}</Text>
 								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>{countBy === "page" ? "hojas" : "pzas"}</Text>
@@ -185,7 +202,7 @@ export const ProductDetailScreen = () => {
 							activeOpacity={0.8}
 						>
 							<Text style={{ color: removing ? colors.textOnStrong : colors.textOnPrimary, fontWeight: FontWeight.semibold, fontSize: FontSize.md }}>
-								{removing ? "Quitar del carrito" : (blocked ?? (editing ? "Actualizar carrito" : "Agregar al carrito"))}
+								{removing ? "Quitar del carrito" : (blocked ?? addLabel)}
 							</Text>
 						</TouchableOpacity>
 					</View>

@@ -1,5 +1,6 @@
 import type { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
+import { lineUnits } from "@coco/shared/core/productOptions";
 import { NO_DRIVER_CANCEL_REASON, type Order, type OrderStatus } from "@coco/shared/core/entities";
 import type { ColorPalette } from "@coco/shared/config/theme";
 import { capitalizeFirst, formatDateTimeIn } from "@coco/shared/utils/calendar";
@@ -171,4 +172,4 @@ export const formatCountdown = (remainingMs: number) => {
 };
 
 export const countItems = (order: Order) =>
-	order.items.reduce((sum, item) => sum + item.quantity, 0);
+	order.items.reduce((sum, item) => sum + lineUnits(item.quantity, item.measured), 0);

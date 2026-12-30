@@ -1,3 +1,4 @@
+import { lineText } from "@coco/shared/core/productOptions";
 import { NotificationBell, TabHeader } from "@coco/shared/components";
 import { useTabBarClearance } from "@coco/shared/hooks/useTabBarClearance";
 import { useMemo, useState } from "react";
@@ -86,7 +87,7 @@ export const OrdersScreen = () => {
 				</View>
 				<OrderStatusBadge order={item} />
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }} numberOfLines={1}>
-					{isErrand ? item.errandDescription : item.items.map((i) => `${i.quantity}× ${i.productName}`).join(", ")}
+					{isErrand ? item.errandDescription : item.items.map((i) => (i.measured ? lineText(i.quantity, i.productName, i.measured) : `${i.quantity}× ${i.productName}`)).join(", ")}
 				</Text>
 				<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>
 					{item.fulfillment === "service" ? "Cita · " : item.scheduledFor ? "Encargo · " : ""}

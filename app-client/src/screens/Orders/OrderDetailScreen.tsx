@@ -665,6 +665,7 @@ const Body = ({ order, bizName, bizPhone, bizLogo, timezone, refundDays, driver 
 							id: i.id,
 							quantity: i.quantity,
 							name: i.productName,
+							measured: i.measured,
 							price: formatMoney(i.subtotal),
 							modifiers: i.modifiers.map((m) => m.name),
 							note: i.note,

@@ -1,5 +1,6 @@
 import { mixedPreorderNote } from "@/utils/cartItem";
 import { useEffect } from "react";
+import { amountLabel, measuredLine } from "@coco/shared/core/productOptions";
 import { Stepper } from "@coco/shared/components/Stepper";
 import { Dock, PAGE, PageColumn, Split } from "@coco/shared/components/WideLayout";
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
@@ -164,11 +165,14 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 	const { incrementItem, decrementItem } = useAppStore.getState();
 	const atMax = item.quantity >= (item.maxPerOrder ?? Infinity);
 	const isService = item.kind === "service";
+	// Por peso o medida se ve «550 g», no sus 11 pasos.
+	const measured = measuredLine(item.productName, item.quantity, item.sale?.unit);
+	const name = measured?.name ?? item.productName;
 
 	const details = [
 		isService && item.durationMinutes ? `${item.durationMinutes} min` : null,
 		item.isEstimate ? "Precio aproximado" : null,
-		item.maxPerOrder != null ? `Máx. ${item.maxPerOrder} por pedido` : null,
+		item.maxPerOrder != null ? `Máx. ${item.sale ? amountLabel(item.sale.unit, item.maxPerOrder * item.sale.step) : item.maxPerOrder} por pedido` : null,
 	].filter(Boolean);
 
 	return (
@@ -182,7 +186,7 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 					</View>
 				)}
 				<View style={{ flex: 1, gap: 2 }}>
-					<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{item.productName}</Text>
+					<Text style={[styles.name, { color: colors.textPrimaryLight }]}>{name}</Text>
 					{item.modifiers.map((m) => (
 						<Text key={m.name} style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
 							+ {m.name}
@@ -205,7 +209,7 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 						<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.xs }}>{details.join(" · ")}</Text>
 					)}
 					<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>
-						{formatMoney(cartItemUnitPrice(item))} c/u
+						{formatMoney(cartItemUnitPrice(item))} {item.sale ? `por ${amountLabel(item.sale.unit, item.sale.step)}` : "c/u"}
 					</Text>
 				</View>
 				<Text style={[styles.lineTotal, { color: colors.textPrimaryLight }]}>
@@ -226,7 +230,7 @@ const CartLine = ({ item, onOpen }: { item: CartItem; onOpen: () => void }) => {
 					) : (
 						<Stepper
 							small
-							value={item.quantity}
+							value={measured?.amount ?? item.quantity}
 							trash={item.quantity <= 1}
 							onMinus={() => decrementItem(item.lineId)}
 							onPlus={() => incrementItem(item.lineId)}

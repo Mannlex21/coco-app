@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
+import { lineText } from "@coco/shared/core/productOptions";
 import { Text } from "@coco/shared/components/Typography";
 import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { InputField } from "@coco/shared/components/InputField";
@@ -69,7 +70,7 @@ export const RouteOrderDetails = ({ order, onRoute }: { order: DriverOrder; onRo
 					{order.items.map((item) => (
 						<View key={item.id}>
 							<Text style={{ color: colors.textPrimaryLight }}>
-								{item.quantity} × {item.productName}
+								{lineText(item.quantity, item.productName, item.measured)}
 							</Text>
 							{item.modifiers.length > 0 && (
 								<Text style={{ color: colors.textSecondaryLight, fontSize: FontSize.sm }}>

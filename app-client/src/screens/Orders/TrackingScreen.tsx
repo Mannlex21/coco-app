@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Linking, StyleSheet, View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import { lineText } from "@coco/shared/core/productOptions";
 import { PrimaryButton, ScreenHeader } from "@coco/shared/components";
 import { BusinessIdentityCard } from "@coco/shared/components/BusinessIdentityCard";
 import { MapSheet } from "@coco/shared/components/MapSheet";
@@ -129,7 +130,7 @@ export const TrackingScreen = () => {
 				<View style={[styles.card, { borderColor: colors.borderLight }]}>
 					{order.items.map((item) => (
 						<Text key={item.id} style={{ color: colors.textPrimaryLight }}>
-							{item.quantity} × {item.productName}
+							{lineText(item.quantity, item.productName, item.measured)}
 						</Text>
 					))}
 					<Text style={[styles.total, { color: colors.textPrimaryLight }]}>Total {formatMoney(order.total)}</Text>

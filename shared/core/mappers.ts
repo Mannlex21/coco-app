@@ -1,5 +1,6 @@
 import type { Tables } from "@coco/shared/core/database.types";
 import { parseAddressParts } from "@coco/shared/utils/address";
+import { measuredLine } from "@coco/shared/core/productOptions";
 import type {
 	Business,
 	OpeningDay,
@@ -178,7 +179,7 @@ export const mapProduct = (
 });
 
 export type OrderItemRow = Tables<"order_items"> & {
-	products?: { name: string } | null;
+	products?: { name: string; sale_unit?: string } | null;
 };
 
 const mapOrderModifiers = (raw: unknown): OrderItemModifier[] => {
@@ -203,6 +204,7 @@ export const mapOrderItem = (row: OrderItemRow): OrderItem => {
 		productId: row.product_id,
 		productName: row.product_name ?? row.products?.name ?? "Producto",
 		quantity: row.quantity,
+		measured: measuredLine(row.product_name ?? "", row.quantity, row.products?.sale_unit as SaleUnit | undefined),
 		unitPrice: row.price_at_order,
 		variantId: row.variant_id ?? undefined,
 		modifiers,

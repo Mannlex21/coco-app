@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { measuredLine } from "@coco/shared/core/productOptions";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { cartItemUnitPrice, useAppStore, type CartItem } from "@coco/shared/hooks/useAppStore";
@@ -29,8 +30,8 @@ export const OrderPanel = ({ businessId, minOrder, kind }: { businessId: string;
 					<ScrollView style={{ maxHeight: height * 0.35 }} contentContainerStyle={styles.lines}>
 						{lines.map((i) => (
 							<View key={i.lineId} style={styles.line}>
-								<Text style={[styles.qty, { color: colors.clientBg }]}>{i.quantity}×</Text>
-								<Text style={{ flex: 1, color: colors.textPrimaryLight }} numberOfLines={2}>{i.productName}</Text>
+								<Text style={[styles.qty, { color: colors.clientBg }]}>{measuredLine(i.productName, i.quantity, i.sale?.unit)?.amount ?? `${i.quantity}×`}</Text>
+								<Text style={{ flex: 1, color: colors.textPrimaryLight }} numberOfLines={2}>{measuredLine(i.productName, i.quantity, i.sale?.unit)?.name ?? i.productName}</Text>
 								<Text style={[styles.price, { color: colors.textPrimaryLight }]}>{formatMoney(cartItemUnitPrice(i) * i.quantity)}</Text>
 							</View>
 						))}
