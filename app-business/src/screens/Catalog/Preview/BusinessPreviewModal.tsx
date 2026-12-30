@@ -169,6 +169,8 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 				</TouchableOpacity>
 			</View>
 
+			{/* El producto abierto cubre solo esta zona: el encabezado de la vista previa se queda arriba. */}
+			<View style={styles.body}>
 			<SectionList
 				sections={data}
 				keyExtractor={(p) => p.id}
@@ -225,12 +227,14 @@ const Preview = ({ business: real, onClose }: { business: Business; onClose: () 
 					onOpen={open}
 				/>
 			)}
+			</View>
 		</View>
 	);
 };
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
+	body: { flex: 1 },
 	kindRow: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 	bar: {
 		flexDirection: "row",

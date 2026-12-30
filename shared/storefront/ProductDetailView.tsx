@@ -61,6 +61,8 @@ interface Props {
 	errorAt?: number;
 	/** Acomodo del cliente en pantallas grandes: opciones a dos columnas y, en `wide`, foto a un lado. */
 	layout?: "tablet" | "wide";
+	/** Margen de la barra de estado; 0 si encima ya hay un encabezado (vista previa). */
+	topInset?: number;
 }
 
 /**
@@ -86,11 +88,12 @@ export const ProductDetailView = ({
 	reportSlot,
 	errorAt,
 	layout,
+	topInset,
 }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	// Misma altura que los botones sobre la portada de la página del negocio (StorefrontHeader).
-	const backTop = Math.max(insets.top - 30, Spacing.sm);
+	const backTop = Math.max((topInset ?? insets.top) - 30, Spacing.sm);
 	// URLs cuyas fotos no cargaron: salen del carrusel; si no queda ninguna se muestra la imagen por defecto.
 	const [failedImages, setFailedImages] = useState<string[]>([]);
 	const { width } = useWindowDimensions();
