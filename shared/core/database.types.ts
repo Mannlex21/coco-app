@@ -5152,6 +5152,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      max_businesses: { Args: { p_owner: string }; Returns: number }
       set_business_active: {
         Args: { p_active: boolean; p_business_id: string }
         Returns: undefined

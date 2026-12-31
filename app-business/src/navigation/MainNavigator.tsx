@@ -60,6 +60,7 @@ import { StaffAddScreen } from "@/screens/Profile/screens/StaffAddScreen";
 import { StaffDetailScreen } from "@/screens/Profile/screens/StaffDetailScreen";
 import { StaffActivityScreen } from "@/screens/Profile/screens/StaffActivityScreen";
 import { MyStaffScreen } from "@/screens/Profile/screens/MyStaffScreen";
+import { MyBusinessesScreen } from "@/screens/Profile/screens/MyBusinessesScreen";
 import { useShiftClock, useStaffAccessStore, useStaffGate } from "@coco/shared/hooks/useStaffAccess";
 import { OutOfShiftScreen } from "@/screens/Access/OutOfShiftScreen";
 import { useMyStaffMemberships } from "@coco/shared/hooks/supabase/useMyStaffMemberships";
@@ -148,6 +149,7 @@ export const WEB_ROUTES: WebRoutes = {
 		StaffDetail: "trabajadores/detalle",
 		StaffActivity: "trabajadores/actividad",
 		MyStaff: "trabajar",
+		MyBusinesses: "negocios",
 		UserSetup: "cuenta/editar",
 		Legal: "legal",
 		Inbox: "notificaciones",
@@ -437,6 +439,7 @@ export const MainNavigator = () => {
 			<RootStack.Screen name="StaffAdd" layout={profile} component={StaffAddScreen} options={section(getScreenOptions("Agregar trabajador", "modal"))} />
 			<RootStack.Screen name="StaffDetail" layout={profile} component={StaffDetailScreen} options={section(getScreenOptions("Trabajador"))} />
 			<RootStack.Screen name="StaffActivity" layout={profile} component={StaffActivityScreen} options={section(getScreenOptions("Actividad del equipo"))} />
+			<RootStack.Screen name="MyBusinesses" layout={profile} component={MyBusinessesScreen} options={section(getScreenOptions("Tus negocios"))} />
 			<RootStack.Screen name="MyStaff" layout={profile} component={MyStaffScreen} options={section(getScreenOptions("Trabajar en un negocio"))} />
 			<RootStack.Screen name="Tone" layout={profile} options={section(getScreenOptions("Tono de avisos"))}>
 				{(props) => <ToneScreen {...props} role="business" sounds={TONE_SOUNDS} />}

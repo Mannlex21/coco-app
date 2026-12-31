@@ -21,8 +21,12 @@ import { useConfirmClose } from "@/hooks/useConfirmClose";
 import { usePermissionIn } from "@coco/shared/hooks/useStaffAccess";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { businessSections } from "@/screens/Profile/BusinessSections";
+import { useBusinessLimit } from "@/hooks/useBusinessLimit";
+import { businessList, PROFILE_BUSINESSES } from "@coco/shared/utils/businessLimit";
+import { plain } from "@coco/shared/utils/text";
 
-export const BusinessSelectorCard = () => {
+/** `all`: la lista completa (pantalla «Tus negocios»); sin él, la corta de Perfil. */
+export const BusinessSelectorCard = ({ all, search = "" }: { all?: boolean; search?: string }) => {
 	const { colors } = useTheme();
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
@@ -36,6 +40,7 @@ export const BusinessSelectorCard = () => {
 	const confirmClose = useConfirmClose();
 	const can = usePermissionIn();
 	const tablet = useIsTablet();
+	const limit = useBusinessLimit();
 
 	const separatorColor = colors.borderLight;
 	const textColor = colors.textPrimaryLight;
@@ -151,9 +156,14 @@ export const BusinessSelectorCard = () => {
 		showContextMenu(business.name, getMenuOptions(business));
 	};
 
+	const visible = businessList(businesses as Business[], activeBusiness?.id, !all).filter((b) => plain(b.name).includes(plain(search)));
+	const more = !all && businesses.length > PROFILE_BUSINESSES;
+	// Debajo de los negocios, en Perfil: «Ver más», registrar otro o el aviso del tope.
+	const footer = more || (!all && !isStaffMode);
+
 	return (
 		<View style={styles.wrap}>
-			<MenuSectionTitle>{isStaffMode ? "Donde trabajo" : "Tus negocios"}</MenuSectionTitle>
+			{!all && <MenuSectionTitle>{isStaffMode ? "Donde trabajo" : "Tus negocios"}</MenuSectionTitle>}
 			<MenuCard>
 				{loadings.fetch ? (
 					<View style={styles.loadingContainer}>
@@ -162,9 +172,9 @@ export const BusinessSelectorCard = () => {
 					</View>
 				) : (
 					<>
-						{businesses.map((business: Business, index: number) => {
+						{visible.map((business: Business, index: number) => {
 							const isSelected = business.id === activeBusiness?.id;
-							const isLast = index === businesses.length - 1 && isStaffMode;
+							const isLast = index === visible.length - 1 && !footer;
 							return (
 								<MenuRow
 									key={business.id}
@@ -189,18 +199,27 @@ export const BusinessSelectorCard = () => {
 								/>
 							);
 						})}
-						{businesses.length === 0 && (
+						{visible.length === 0 && (
 							<Text style={[styles.emptyText, { color: subTextColor }]}>
-								{isStaffMode ? "Aún no trabajas en ningún negocio." : "Aún no tienes negocios registrados."}
+								{search ? "Ningún negocio con ese nombre." : isStaffMode ? "Aún no trabajas en ningún negocio." : "Aún no tienes negocios registrados."}
 							</Text>
 						)}
-						{!isStaffMode && (
+						{more ? (
+							<MenuRow
+								title={`Ver más (${businesses.length})`}
+								leading={<Ionicons name="list" size={22} color={iconColor} />}
+								onPress={() => navigation.navigate("MyBusinesses")}
+								last
+							/>
+						) : all || isStaffMode ? null : businesses.length < limit ? (
 							<MenuRow
 								title="Registrar otro negocio"
 								leading={<Ionicons name="add-circle" size={22} color={iconColor} />}
 								onPress={handleRegisterBusiness}
 								last
 							/>
+						) : (
+							<Text style={[styles.emptyText, { color: subTextColor }]}>Tu cuenta admite hasta {limit} negocios.</Text>
 						)}
 					</>
 				)}
