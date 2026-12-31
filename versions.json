@@ -1,5 +1,5 @@
 {
   "version": "1.0.0",
-  "builds": { "client": 53, "business": 49, "driver": 44, "admin": 23 },
+  "builds": { "client": 54, "business": 50, "driver": 45, "admin": 23 },
   "iosBuilds": { "client": 20, "business": 20, "driver": 19, "admin": 14 }
 }
