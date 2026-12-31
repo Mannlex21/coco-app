@@ -1,5 +1,5 @@
 import { DashboardHeader } from "@/screens/Dashboard/components";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, type ReactNode } from "react";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { View, StyleSheet, TouchableOpacity, ScrollView, BackHandler, type ScrollViewInstance } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
@@ -9,6 +9,7 @@ import { useIsTablet, useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { PAGE, PageColumn, PageTitle } from "@coco/shared/components/WideLayout";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { EmptyState } from "@coco/shared/components";
+import { HeaderActionContext } from "@coco/shared/components/FloatingButton";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { SectionsTab } from "@/screens/Catalog/Tabs/Sections/SectionsTab";
 import { ProductsTab } from "@/screens/Catalog/Tabs/Products/ProductsTab";
@@ -72,6 +73,8 @@ export const CatalogScreen = () => {
 		}, [both, area]),
 	);
 	const [previewing, setPreviewing] = useState(false);
+	// Tablet y web: el «Nuevo …» de la pestaña abierta va a la derecha de «Vista previa».
+	const [addButton, setAddButton] = useState<ReactNode>(null);
 	const isTablet = useIsTablet();
 	const wide = useIsWide();
 	const scrollViewRef = useRef<ScrollViewInstance>(null);
@@ -187,14 +190,22 @@ export const CatalogScreen = () => {
 		</TouchableOpacity>
 	);
 
+	const actions = (
+		<View style={styles.actions}>
+			{previewButton}
+			{addButton}
+		</View>
+	);
+
 	return (
+		<HeaderActionContext.Provider value={setAddButton}>
 		<View style={styles.container}>
 			<PageColumn max={PAGE.grid}>
 			{/* En pantalla ancha el negocio y la campana están en la barra de arriba (TopNav). */}
 			{wide ? (
-				<PageTitle title={title} onBack={onBack} right={previewButton} />
+				<PageTitle title={title} onBack={onBack} right={actions} />
 			) : (
-				<DashboardHeader label={title} onBack={onBack} extraAction={previewButton} />
+				<DashboardHeader label={title} onBack={onBack} extraAction={actions} />
 			)}
 			<BusinessPreviewModal visible={previewing} business={activeBusiness} onClose={() => setPreviewing(false)} />
 			{statusNote && (
@@ -307,12 +318,14 @@ export const CatalogScreen = () => {
 			)}
 			</PageColumn>
 		</View>
+		</HeaderActionContext.Provider>
 	);
 };
 
 const styles = StyleSheet.create({
 	// Misma forma que la campana de notificaciones (NotificationBell).
 	// En tablet el botón se ensancha para llevar el texto junto al ícono.
+	actions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	previewBtnWide: { flexDirection: "row", gap: 8, paddingHorizontal: Spacing.md, width: "auto" },
 	previewBtn: {
 		width: 44,

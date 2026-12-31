@@ -65,7 +65,8 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
    Agregar algo desde una sección abre una página ahí mismo, con flecha, no una hoja inferior (`AddZonesSheet`
    ya lo hace: la pantalla la devuelve en su lugar en tablet).
    El botón principal de una sección va abajo, en la barra con divisor (`FloatingSaveButton`, o
-   `FloatingButton bar`); no dentro de la lista ni junto al título.
+   `FloatingButton bar`); no dentro de la lista ni junto al título. Excepción: en Catálogo, el «Nuevo …» de la pestaña
+   abierta va en el encabezado, a la derecha de «Vista previa» (`HeaderActionContext`).
    Los diálogos y selectores al centro miden máximo 480 (`AnimatedModal`); las hojas inferiores, 640. Ambos llevan borde `borderStrong` y el mismo velo del fondo (no se pasa uno propio). Dentro de un modal el alto máximo va en puntos (`useWindowDimensions`), nunca en %: se mide contra el propio modal y deja un hueco transparente.
    El fondo de una pantalla es `backgroundLight`; `surfaceLight` es solo para tarjetas y barras (en oscuro no son iguales).
    La campana (`NotificationBell`) no navega: en tablet y computadora despliega los avisos en un panel bajo ella.

@@ -128,7 +128,8 @@ const styles = StyleSheet.create({
 	panel: { width: "44%", alignItems: "center", justifyContent: "center", overflow: "hidden" },
 	form: { flex: 1 },
 	abs: { position: "absolute" },
-	band: { left: 0 },
+	// Tenues: adornan sin competir con el formulario.
+	band: { left: 0, opacity: 0.65 },
 	brand: { alignItems: "center", marginBottom: Spacing.lg },
 	slogan: { fontSize: 22, fontWeight: FontWeight.black, marginTop: -Spacing.md },
 	title: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, textAlign: "center", marginBottom: Spacing.md },

@@ -10,6 +10,7 @@ import { AboveSheet, AnimatedModal } from "@coco/shared/components/AnimatedModal
 import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { Text } from "@coco/shared/components/Typography";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 
 const SHOW_MS = 4000;
@@ -192,16 +193,26 @@ export const NoticeHost = ({ children }: { children: React.ReactNode }) => {
 	);
 };
 
-/** Muestra `notice` en el borde inferior (no dibuja nada en su sitio). */
+/** Muestra `notice` en el borde inferior (en teléfono no dibuja nada en su sitio; en tablet y computadora sale ahí). */
 export const BottomNotice = ({ notice }: { notice: Notice }) => {
 	const setHost = useContext(HostContext);
 	// Dentro de una hoja el borde de la pantalla queda tapado por ella: sale por encima de la hoja.
 	const inSheet = !!useContext(AboveSheet);
+	// En pantalla grande el borde queda lejos del botón y la tablet en «modo escritorio» lo tapa: sale junto al botón.
+	const inPlace = useIsTablet() && !inSheet;
 	useEffect(() => {
 		if (notice.message) Keyboard.dismiss(); // con el teclado abierto quedaría tapado
-		if (!inSheet) setHost(notice.message ? notice : null);
-	}, [notice, setHost, inSheet]);
+		if (!inSheet) setHost(notice.message && !inPlace ? notice : null);
+	}, [notice, setHost, inSheet, inPlace]);
 	useEffect(() => () => setHost(null), [setHost]);
+	if (inPlace) {
+		// Sin mensaje no dibuja nada: no agrega separación entre el campo y el botón.
+		return notice.message ? (
+			<StickyFooter notice={notice} lifted={false} inset={0} style={styles.clear}>
+				{null}
+			</StickyFooter>
+		) : null;
+	}
 	if (!inSheet) return null;
 	return (
 		// Fuera del flujo: no agrega separación dentro de la hoja.
