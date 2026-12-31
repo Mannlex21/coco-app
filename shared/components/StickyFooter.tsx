@@ -56,9 +56,11 @@ interface Props {
 	lifted?: boolean;
 	/** Aplica el estilo estándar de barra fija al fondo de la pantalla. */
 	bar?: boolean;
+	/** El aviso entra desde arriba (el que no va pegado a una barra, en tablet y web). */
+	fromTop?: boolean;
 }
 
-export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lifted = true, bar }: Props) => {
+export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lifted = true, bar, fromTop }: Props) => {
 	const { colors } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { height } = useWindowDimensions();
@@ -114,7 +116,7 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 					pointerEvents={message ? "box-none" : "none"}
 					style={[
 						styles.slot,
-						{ paddingHorizontal: aboveSheet ? Spacing.lg : inset, opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [HEIGHT, 0] }) }] },
+						{ paddingHorizontal: aboveSheet ? Spacing.lg : inset, opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [fromTop ? -HEIGHT : HEIGHT, 0] }) }] },
 					]}
 				>
 					<NoticeBar icon={ICONS[shown.kind]} accent={accent} text={shown.text} onPress={read} />
@@ -122,7 +124,7 @@ export const StickyFooter = ({ notice, children, style, inset = Spacing.md, lift
 			),
 		// `read` se vuelve a crear en cada render, pero hace siempre lo mismo.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[shown, message, accent, inset, progress, aboveSheet],
+		[shown, message, accent, inset, progress, aboveSheet, fromTop],
 	);
 	useLayoutEffect(() => aboveSheet?.(bubble), [aboveSheet, bubble]);
 	useLayoutEffect(() => () => aboveSheet?.(null), [aboveSheet]);
@@ -177,15 +179,19 @@ const NO_NOTICE: Notice = { message: null, show: () => {}, pin: () => {}, hide: 
 
 const HostContext = createContext<(notice: Notice | null) => void>(() => {});
 
-/** Aviso al borde inferior de la pantalla, para formularios sin barra fija. Va una vez, en la raíz de la app. */
+/**
+ * Aviso para formularios sin barra fija: en teléfono al borde inferior; en tablet y web arriba, donde sale el toast (abajo
+ * queda lejos del botón y la tablet en modo escritorio lo tapa). Va una vez, en la raíz de la app.
+ */
 export const NoticeHost = ({ children }: { children: React.ReactNode }) => {
 	const insets = useSafeAreaInsets();
+	const tablet = useIsTablet();
 	const [notice, setNotice] = useState<Notice | null>(null);
 	return (
 		<HostContext.Provider value={setNotice}>
 			{children}
-			<View style={[styles.bottom, { bottom: insets.bottom }]} pointerEvents="box-none">
-				<StickyFooter notice={notice ?? NO_NOTICE} lifted={false} style={styles.clear}>
+			<View style={[styles.bottom, tablet ? { top: Spacing.md, bottom: undefined } : { bottom: insets.bottom }]} pointerEvents="box-none">
+				<StickyFooter notice={notice ?? NO_NOTICE} lifted={false} fromTop={tablet} style={styles.clear}>
 					{null}
 				</StickyFooter>
 			</View>
@@ -193,26 +199,16 @@ export const NoticeHost = ({ children }: { children: React.ReactNode }) => {
 	);
 };
 
-/** Muestra `notice` en el borde inferior (en teléfono no dibuja nada en su sitio; en tablet y computadora sale ahí). */
+/** Muestra `notice` en el aviso de la raíz (no dibuja nada en su sitio). */
 export const BottomNotice = ({ notice }: { notice: Notice }) => {
 	const setHost = useContext(HostContext);
 	// Dentro de una hoja el borde de la pantalla queda tapado por ella: sale por encima de la hoja.
 	const inSheet = !!useContext(AboveSheet);
-	// En pantalla grande el borde queda lejos del botón y la tablet en «modo escritorio» lo tapa: sale junto al botón.
-	const inPlace = useIsTablet() && !inSheet;
 	useEffect(() => {
 		if (notice.message) Keyboard.dismiss(); // con el teclado abierto quedaría tapado
-		if (!inSheet) setHost(notice.message && !inPlace ? notice : null);
-	}, [notice, setHost, inSheet, inPlace]);
+		if (!inSheet) setHost(notice.message ? notice : null);
+	}, [notice, setHost, inSheet]);
 	useEffect(() => () => setHost(null), [setHost]);
-	if (inPlace) {
-		// Sin mensaje no dibuja nada: no agrega separación entre el campo y el botón.
-		return notice.message ? (
-			<StickyFooter notice={notice} lifted={false} inset={0} style={styles.clear}>
-				{null}
-			</StickyFooter>
-		) : null;
-	}
 	if (!inSheet) return null;
 	return (
 		// Fuera del flujo: no agrega separación dentro de la hoja.

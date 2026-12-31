@@ -69,6 +69,7 @@ Aplica a las cuatro apps. El teléfono es el producto principal y **no cambia**:
    abierta va en el encabezado, a la derecha de «Vista previa» (`HeaderActionContext`).
    Los diálogos y selectores al centro miden máximo 480 (`AnimatedModal`); las hojas inferiores, 640. Ambos llevan borde `borderStrong` y el mismo velo del fondo (no se pasa uno propio). Dentro de un modal el alto máximo va en puntos (`useWindowDimensions`), nunca en %: se mide contra el propio modal y deja un hueco transparente.
    El fondo de una pantalla es `backgroundLight`; `surfaceLight` es solo para tarjetas y barras (en oscuro no son iguales).
+   El aviso de un formulario sin barra fija (`BottomNotice`) sale arriba, como el toast, sin mover nada.
    La campana (`NotificationBell`) no navega: en tablet y computadora despliega los avisos en un panel bajo ella.
    El carrito y «Por agendar» del cliente son igual (`HeaderMenu`): solo icono y número, siempre presentes junto a la
    campana, con un panel y un botón a la pantalla completa. No hay píldora flotante en tablet.
