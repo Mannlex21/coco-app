@@ -33,7 +33,7 @@ export const ORDER_STATUS_EMOJI: Record<string, string> = {
 };
 
 export const BUSINESS_CATEGORY_LABELS: Record<string, string> = {
-	food: "Restaurante / Comida rápida",
+	food: "Restaurante",
 	cafe: "Cafetería y postres",
 	bakery: "Panadería y pastelería",
 	grocery: "Abarrotes / Supermercado",
@@ -54,7 +54,7 @@ export const BUSINESS_CATEGORY_LABELS: Record<string, string> = {
 	appliances: "Electrodomésticos",
 	home_improvement: "Mejoras del hogar",
 	pets: "Mascotas (alimento y accesorios)",
-	florist: "Florería y regalos",
+	florist: "Florería",
 	beauty: "Belleza y barbería",
 	health: "Salud y bienestar",
 	repairs: "Reparaciones y oficios a domicilio",
@@ -62,22 +62,33 @@ export const BUSINESS_CATEGORY_LABELS: Record<string, string> = {
 	professional: "Asesoría y servicios profesionales",
 	education: "Clases y capacitación",
 	services: "Otros servicios con cita",
+	butcher: "Carnicería",
+	poultry: "Pollería",
+	seafood: "Pescadería y mariscos",
+	produce: "Frutería y verdulería",
+	dairy: "Cremería y salchichonería",
+	water: "Agua purificada",
+	candy: "Dulcería",
+	auto_parts: "Refaccionaria",
+	electronics: "Celulares y electrónica",
+	toys: "Juguetería",
+	laundry: "Lavandería y tintorería",
 	other: "Otro negocio",
 };
 
 // Cómo se agrupan los giros en el registro del negocio.
 export const BUSINESS_CATEGORY_GROUPS: { title: string; categories: string[] }[] = [
-	{ title: "Comida y bebida", categories: ["food", "fast_food", "cafe", "bakery", "icecream", "snacks", "tortilla"] },
+	{ title: "Comida y bebida", categories: ["food", "fast_food", "cafe", "bakery", "icecream", "snacks", "tortilla", "butcher", "poultry", "seafood", "produce", "dairy", "water", "candy"] },
 	{
 		title: "Tiendas y productos",
 		categories: [
 			"grocery", "pharmacy", "clothing", "stationery", "gifts", "jewelry", "fabrics", "retail",
-			"hardware", "paint", "furniture", "appliances", "home_improvement", "pets", "florist",
+			"hardware", "paint", "furniture", "appliances", "home_improvement", "pets", "florist", "auto_parts", "electronics", "toys",
 		],
 	},
 	{
 		title: "Servicios con cita",
-		categories: ["beauty", "health", "repairs", "auto", "professional", "education", "services"],
+		categories: ["beauty", "health", "repairs", "auto", "professional", "education", "laundry", "services"],
 	},
 	{ title: "Otros", categories: ["other"] },
 ];
@@ -116,6 +127,17 @@ export const DEFAULT_FULFILLMENT_BY_CATEGORY: Record<
 	professional: ["service"],
 	education: ["service"],
 	services: ["service"],
+	butcher: ["delivery", "pickup"],
+	poultry: ["delivery", "pickup"],
+	seafood: ["delivery", "pickup"],
+	produce: ["delivery", "pickup"],
+	dairy: ["delivery", "pickup"],
+	water: ["delivery", "pickup"],
+	candy: ["delivery", "pickup"],
+	auto_parts: ["delivery", "pickup"],
+	electronics: ["delivery", "pickup"],
+	toys: ["delivery", "pickup"],
+	laundry: ["service"],
 	other: ["delivery"],
 };
 

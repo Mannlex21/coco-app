@@ -13,7 +13,8 @@ import { NoticeBar } from "@coco/shared/components/NoticeBar";
 import { useNoDrivers } from "@/hooks/useNoDrivers";
 import { useBusinessStore } from "@coco/shared/hooks/useBusinessStore";
 import { useIsOwner, usePermission } from "@coco/shared/hooks/useStaffAccess";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 import { View, Image, StyleSheet, ScrollView, TouchableOpacity, Linking } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -93,6 +94,22 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
 		state.orders.find((o) => o.id === orderId),
 	);
 	const business = useBusinessStore((state) => state.businesses.find((b) => b.id === order?.businessId));
+	// Un aviso puede ser de otro de tus negocios: se cambia a ese, que es del que se cargan los pedidos.
+	const supabase = useSupabaseContext();
+	const hasBusinesses = useBusinessStore((state) => state.businesses.length > 0);
+	useEffect(() => {
+		if (!hasBusinesses || useOrderStore.getState().orders.some((o) => o.id === orderId)) return;
+		supabase
+			.from("orders")
+			.select("business_id")
+			.eq("id", orderId)
+			.maybeSingle()
+			.then(({ data }) => {
+				const other = useBusinessStore.getState().businesses.find((b) => b.id === data?.business_id);
+				const { activeBusiness, setActiveBusiness } = useAppStore.getState();
+				if (other && other.id !== activeBusiness?.id) setActiveBusiness(other);
+			});
+	}, [supabase, orderId, hasBusinesses]);
 	const {
 		loadings,
 		acceptOrder,
