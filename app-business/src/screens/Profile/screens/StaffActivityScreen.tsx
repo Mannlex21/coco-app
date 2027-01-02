@@ -47,7 +47,7 @@ const describe = (e: BusinessActivityEntry): string => {
 		case "staff_access_changed": return `Cambió los permisos de ${d.staff ?? "un trabajador"}`;
 		case "product_sold_out": return `Cambió disponibilidad de ${d.product ?? "un producto"}`;
 		case "table_charged": return `Cobró la mesa ${d.table}: ${money(d.total)} (${d.method === "cash" ? "efectivo" : "terminal"})`;
-		case "table_item_removed": return `Quitó ${d.item ?? "un platillo"} de la mesa ${d.table}`;
+		case "table_item_removed": return `Quitó ${d.item ?? "un producto"} de la mesa ${d.table}`;
 		case "table_cancelled": return `Cerró sin cobrar la mesa ${d.table}`;
 		default: return e.action;
 	}

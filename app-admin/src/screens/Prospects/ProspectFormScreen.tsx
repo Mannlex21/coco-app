@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import * as Location from "expo-location";
 import { currentPosition } from "@coco/shared/utils/location";
@@ -145,7 +146,7 @@ const Form = ({ place, categories, done }: { place?: Prospect; categories: { id:
 				)}
 
 				<View ref={field("name")}>
-					<InputField flush label="Nombre del lugar" value={name} onChangeText={setName} maxLength={80} error={errorOf("name")} placeholder="Ej. Tacos Don Beto" />
+					<InputField flush label="Nombre del lugar" value={name} onChangeText={setName} maxLength={80} error={errorOf("name")} placeholder={category ? `Ej. ${examplesFor(category).business}` : "Nombre del negocio"} />
 				</View>
 				<View ref={field("category")} style={styles.field}>
 					<FieldLabel>Giro</FieldLabel>

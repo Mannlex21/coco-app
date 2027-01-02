@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
@@ -29,7 +30,7 @@ const fitsTable = (p: CatalogProduct) => p.kind === "product" && !p.leadTimeHour
 const needsChoice = (p: CatalogProduct) => p.groups.length > 0 || p.variants.length > 0;
 
 interface Props {
-	business: Pick<Business, "id" | "timezone">;
+	business: Pick<Business, "id" | "timezone"> & Partial<Pick<Business, "category">>;
 	/** Unidades ya puestas por producto, para el contador de cada renglón. */
 	counts: Record<string, number>;
 	onAdd: (line: Line) => void;
@@ -119,7 +120,7 @@ export const MenuPicker = ({ business, counts, onAdd, columns = 1, header, cards
 			</ScrollView>
 			<AnimatedModal visible={!!choosing} onRequestClose={() => setChoosing(null)} variant="sheet">
 				{choosing ? (
-					<ProductOptions
+					<ProductOptions category={business.category}
 						key={choosing.id}
 						product={choosing}
 						onClose={() => setChoosing(null)}
@@ -134,7 +135,7 @@ export const MenuPicker = ({ business, counts, onAdd, columns = 1, header, cards
 	);
 };
 
-const ProductOptions = ({ product, onClose, onAdd }: { product: CatalogProduct; onClose: () => void; onAdd: (line: Line) => void }) => {
+const ProductOptions = ({ product, category, onClose, onAdd }: { product: CatalogProduct; category?: string; onClose: () => void; onAdd: (line: Line) => void }) => {
 	const { colors } = useTheme();
 	const selection = useProductSelection(product);
 	const [quantity, setQuantity] = useState(1);
@@ -196,7 +197,7 @@ const ProductOptions = ({ product, onClose, onAdd }: { product: CatalogProduct; 
 						))}
 					</View>
 				))}
-				<InputField label="Nota para cocina" value={selection.note} onChangeText={selection.setNote} placeholder="Ej. sin cebolla" maxLength={200} flush />
+				<InputField label="Nota para cocina" value={selection.note} onChangeText={selection.setNote} placeholder={`Ej. ${examplesFor(category).note}`} maxLength={200} flush />
 				<View style={styles.quantity}>
 					<Text style={{ color: colors.textPrimaryLight, fontWeight: FontWeight.semibold }}>Cantidad</Text>
 					<Stepper

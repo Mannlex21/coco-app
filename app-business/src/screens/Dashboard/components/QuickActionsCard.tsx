@@ -32,7 +32,7 @@ export const QuickActionsCard = () => {
 		{
 			id: "menu",
 			title: "Mi Menú",
-			subtitle: "Platillos y precios",
+			subtitle: "Productos y precios",
 			icon: "restaurant-outline",
 			screen: "Catálogo",
 		},

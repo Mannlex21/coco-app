@@ -409,69 +409,6 @@ export const useSection = () => {
 		}
 	};
 
-	// Orden de los productos dentro de una sección (lo que ve el público): posiciones 1..n.
-	const reorderSectionProducts = async (
-		sectionId: string,
-		ordered: Product[],
-	) => {
-		const previous = sections;
-		const section = sections.find((s) => s.id === sectionId);
-		if (!section) return { success: false, message: "No se encontró la sección." };
-
-		const before = (section.products ?? []).map((p) => p.id);
-		const changed = ordered.filter((p, i) => before[i] !== p.id);
-		if (changed.length === 0) return { success: true };
-
-		setSections(
-			sections.map((s) => (s.id === sectionId ? { ...s, products: ordered } : s)),
-		);
-		setFunctionLoading("move", true);
-		try {
-			const results = await Promise.all(
-				ordered.map((p, i) =>
-					supabase
-						.from("product_sections")
-						.update({ position: i + 1 })
-						.eq("section_id", sectionId)
-						.eq("product_id", p.id),
-				),
-			);
-			const failed = results.find((r) => r.error)?.error;
-			if (failed) throw failed;
-			return { success: true };
-		} catch (error) {
-			console.error("Error al reordenar los productos de la sección:", error);
-			setSections(previous);
-			return {
-				success: false,
-				message: "No se pudo actualizar el orden en el servidor.",
-			};
-		} finally {
-			setFunctionLoading("move", false);
-		}
-	};
-
-	const moveSection = async (
-		currentSection: Section,
-		direction: "up" | "down",
-	) => {
-		const index = sections.findIndex((s) => s.id === currentSection.id);
-		if (index === -1) {
-			return { success: false, message: "No se encontró la sección." };
-		}
-		const target = direction === "up" ? index - 1 : index + 1;
-		if (target < 0 || target >= sections.length) {
-			return {
-				success: false,
-				message:
-					direction === "up"
-						? "Esta sección ya está en la primera posición."
-						: "Esta sección ya está en la última posición.",
-			};
-		}
-		return reorderSections(moveItem(sections, index, target));
-	};
-
 	const onRefresh = useCallback(async () => {
 		setFunctionLoading("refresh", true);
 		try {
@@ -506,9 +443,7 @@ export const useSection = () => {
 		refetch: fetchSections,
 		searchTerm,
 		setSearchTerm,
-		moveSection,
 		reorderSections,
-		reorderSectionProducts,
 		fetch: fetchSections,
 	};
 };

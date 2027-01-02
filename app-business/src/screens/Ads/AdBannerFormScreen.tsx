@@ -19,6 +19,7 @@ import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { BorderRadius, FontSize, Spacing } from "@coco/shared/config/theme";
 import { AD_CTAS, useAdQuery, type AdCta } from "@coco/shared/hooks/supabase/useAds";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { useIsWide } from "@coco/shared/hooks/useIsTablet";
 import { useTheme } from "@coco/shared/hooks/useTheme";
@@ -160,7 +161,7 @@ export const AdBannerFormScreen = ({ navigation }: any) => {
 				{!!errors.image && <Note warning>{errors.image}</Note>}
 			</View>
 			<View ref={validation.field("title")} collapsable={false}>
-				<InputField label={`Título · ${title.length} de 45`} showLabel placeholder="2x1 en hamburguesas los martes" value={title} maxLength={45} error={errors.title} editable={!sending} onChangeText={setTitle} />
+				<InputField label={`Título · ${title.length} de 45`} showLabel placeholder={examplesFor(useAppStore.getState().activeBusiness?.category).ad} value={title} maxLength={45} error={errors.title} editable={!sending} onChangeText={setTitle} />
 			</View>
 			<InputField label={`Texto · ${body.length} de 35`} showLabel placeholder="Solo este mes" value={body} maxLength={35} editable={!sending} onChangeText={setBody} />
 			<SegmentedChoice label="Botón" value={cta} options={[...AD_CTAS]} onChange={setCta} disabled={sending} />

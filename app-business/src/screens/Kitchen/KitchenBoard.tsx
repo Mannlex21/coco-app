@@ -1,10 +1,11 @@
 // Tablero de la comanda de cocina (diseno/comanda/12-cocina-variantes, B), igual en la app y en el navegador.
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
 import { useKeepAwake } from "expo-keep-awake";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { CocoWordmark } from "@coco/shared/components/CocoWordmark";
 import { Chip } from "@coco/shared/components/Chip";
@@ -54,7 +55,7 @@ interface Props {
 
 export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, onExit }: Props) => {
 	const { colors, isDark } = useTheme();
-	const { width } = useWindowDimensions();
+	const { width, height: windowHeight } = useWindowDimensions();
 	const narrow = width < 600;
 	// Más angosto que esto, la placa de la hora no cabe junto a los filtros y ocupa su propio renglón.
 	/** Desde aquí caben marca, pestañas al centro, botones y hora en un solo renglón. */
@@ -246,74 +247,72 @@ export const KitchenBoard = ({ feed, error, updatedAt, onItem, onDone, onDark, o
 				</ScrollView>
 			)}
 
-			<Modal visible={panelOpen} transparent animationType="fade" onRequestClose={() => setPanelOpen(false)}>
-				<View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
-					<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
-						<View style={styles.sheetHead}>
-							<Text style={[styles.sheetTitle, { color: colors.textPrimaryLight }]}>{panel === "totals" ? "Por preparar" : "Ajustes"}</Text>
-							<Pressable onPress={() => setPanelOpen(false)} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
-								<Ionicons name="close" size={26} color={colors.textPrimaryLight} />
-							</Pressable>
-						</View>
-						{panel === "totals" ? (
-							<ScrollView>
-								{totalsToPrepare(feed.orders).map((t) => (
-									<View key={t.name} style={[styles.total, { borderColor: colors.borderLight }]}>
-										<Text style={[styles.grow, styles.totalName, { color: colors.textPrimaryLight }]}>{t.name}</Text>
-										<Text style={[styles.quantity, { color: colors.textPrimaryLight }]}>{t.quantity}</Text>
-									</View>
-								))}
-								{totalsToPrepare(feed.orders).length === 0 && (
-									<Text style={{ color: colors.textSecondaryLight }}>No hay nada pendiente.</Text>
-								)}
-							</ScrollView>
-						) : (
-							<>
-								<View style={styles.setting}>
-									<Text style={[styles.totalName, { color: colors.textPrimaryLight }]}>Sonido al entrar una comanda</Text>
-									<AppSwitch
-										value={sound}
-										onValueChange={(on) => {
-											setSound(on);
-											write("sound", on ? "on" : "off");
-											if (on) unlockSound();
-										}}
-									/>
+			<AnimatedModal visible={panelOpen} onRequestClose={() => setPanelOpen(false)}>
+				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight, maxHeight: windowHeight * 0.85 }]}>
+					<View style={styles.sheetHead}>
+						<Text style={[styles.sheetTitle, { color: colors.textPrimaryLight }]}>{panel === "totals" ? "Por preparar" : "Ajustes"}</Text>
+						<Pressable onPress={() => setPanelOpen(false)} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
+							<Ionicons name="close" size={26} color={colors.textPrimaryLight} />
+						</Pressable>
+					</View>
+					{panel === "totals" ? (
+						<ScrollView>
+							{totalsToPrepare(feed.orders).map((t) => (
+								<View key={t.name} style={[styles.total, { borderColor: colors.borderLight }]}>
+									<Text style={[styles.grow, styles.totalName, { color: colors.textPrimaryLight }]}>{t.name}</Text>
+									<Text style={[styles.quantity, { color: colors.textPrimaryLight }]}>{t.quantity}</Text>
 								</View>
-								{sound && !soundReady && <SecondaryButton title="Activar sonido en este navegador" onPress={unlockSound} />}
-								<View style={styles.setting}>
-									<Text style={[styles.totalName, { color: colors.textPrimaryLight }]}>Modo oscuro</Text>
-									<AppSwitch
-										value={isDark}
-										onValueChange={onDark}
-									/>
-								</View>
-								<SegmentedChoice
-									label="Letra"
-									value={large ? "on" : "off"}
-									options={[
-										{ value: "off", label: "Normal" },
-										{ value: "on", label: "Grande" },
-									]}
-									onChange={(value) => {
-										setLarge(value === "on");
-										write("large", value);
+							))}
+							{totalsToPrepare(feed.orders).length === 0 && (
+								<Text style={{ color: colors.textSecondaryLight }}>No hay nada pendiente.</Text>
+							)}
+						</ScrollView>
+					) : (
+						<>
+							<View style={styles.setting}>
+								<Text style={[styles.totalName, { color: colors.textPrimaryLight }]}>Sonido al entrar una comanda</Text>
+								<AppSwitch
+									value={sound}
+									onValueChange={(on) => {
+										setSound(on);
+										write("sound", on ? "on" : "off");
+										if (on) unlockSound();
 									}}
 								/>
-								{!!onExit && (
-									<SecondaryButton
-										title="Cerrar cocina"
-										onPress={() => {
-											setPanelOpen(false);
-											onExit();
-										}}
-									/>
-								)}
-							</>
-						)}
-					</View>
+							</View>
+							{sound && !soundReady && <SecondaryButton title="Activar sonido en este navegador" onPress={unlockSound} />}
+							<View style={styles.setting}>
+								<Text style={[styles.totalName, { color: colors.textPrimaryLight }]}>Modo oscuro</Text>
+								<AppSwitch
+									value={isDark}
+									onValueChange={onDark}
+								/>
+							</View>
+							<SegmentedChoice
+								label="Letra"
+								value={large ? "on" : "off"}
+								options={[
+									{ value: "off", label: "Normal" },
+									{ value: "on", label: "Grande" },
+								]}
+								onChange={(value) => {
+									setLarge(value === "on");
+									write("large", value);
+								}}
+							/>
+							{!!onExit && (
+								<SecondaryButton
+									title="Cerrar cocina"
+									onPress={() => {
+										setPanelOpen(false);
+										onExit();
+									}}
+								/>
+							)}
+						</>
+					)}
 				</View>
-			</Modal>
+			</AnimatedModal>
 		</View>
 	);
 };
@@ -483,8 +482,7 @@ const styles = StyleSheet.create({
 	new: { alignSelf: "flex-start" },
 	foot: { padding: Spacing.sm },
 	sent: { textAlign: "center", minHeight: 48, paddingTop: 14, fontWeight: FontWeight.semibold },
-	scrim: { flex: 1, alignItems: "center", justifyContent: "center", padding: Spacing.md },
-	sheet: { width: "100%", maxWidth: 480, maxHeight: "85%", borderRadius: BorderRadius.lg, padding: Spacing.lg, gap: Spacing.sm },
+	sheet: { width: "100%", maxWidth: 480, borderRadius: BorderRadius.lg, padding: Spacing.lg, gap: Spacing.sm },
 	sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
 	sheetTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
 	total: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },

@@ -18,10 +18,13 @@ import {
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
-import { InputField, ToggleField } from "@coco/shared/components";
+import { InputField } from "@coco/shared/components";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { Modifier } from "@coco/shared/core/entities";
 import { ImageField } from "@/screens/Catalog/components/ImageField";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { SettingList, SettingSheet } from "@/components/SettingList";
 import { useModifiers } from "@coco/shared/hooks/supabase/useModifiers";
 import { ScreenHeader, saveBarButtonStyle } from "@coco/shared/components";
 
@@ -32,6 +35,7 @@ interface RouteParams {
 }
 
 export const ModifierForm = () => {
+	const examples = examplesFor(useAppStore((s) => s.activeBusiness?.category));
 	const navigation = useNavigation<any>();
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
@@ -48,7 +52,6 @@ export const ModifierForm = () => {
 	const { saveModifier } = useModifiers();
 	const [saving, setSaving] = useState(false);
 
-	const subTextColor = colors.textSecondaryLight;
 	const borderColor = colors.borderLight;
 	const bgApp = colors.backgroundLight;
 
@@ -73,6 +76,8 @@ export const ModifierForm = () => {
 			});
 		}
 	}, [modifier]);
+
+	const [sheet, setSheet] = useState<"photo" | null>(null);
 
 	const handleSave = async () => {
 		const price = parseAmount(form.extraPrice) || 0;
@@ -114,12 +119,12 @@ export const ModifierForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock title="Datos básicos" weight={1.1}>
+				<FormBlock>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label="Nombre del modificador"
 						maxLength={100}
-						placeholder="Ej. Tocineta Crujiente"
+						placeholder={`Ej. ${examples.option}`}
 						value={form.name}
 						onChangeText={(val) => {
 							setForm({ ...form, name: val });
@@ -131,20 +136,10 @@ export const ModifierForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock title="Imagen" weight={1.9}>
-				<ImageField
-					label="Foto (opcional)"
-					uri={form.imageUrl}
-					disabled={saving}
-					onPick={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))}
-					onRemove={() => setForm((f) => ({ ...f, imageUrl: undefined }))}
-				/>
-				</FormBlock>
-
-				<FormBlock title="Precio" weight={1.1}>
+				<FormBlock>
 				<View ref={validation.field("price")} collapsable={false}>
 					<InputField money
-						label="Precio extra (MXN)"
+						label="Precio extra (MXN, 0 = gratis)"
 						placeholder="0.00"
 						value={form.extraPrice}
 						editable={canEditPrices}
@@ -158,15 +153,14 @@ export const ModifierForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock title="Estado" weight={1}>
-				<ToggleField
-					label="Disponibilidad"
-					activeDescription="Los clientes pueden ver este modificador"
-					inactiveDescription="Modificador oculto"
-					value={form.isAvailable}
-					onValueChange={(val) =>
-						setForm({ ...form, isAvailable: val })
-					}
+				<FormBlock side="right">
+				<SettingList
+					title="Opcional"
+					disabled={saving}
+					items={[
+						{ key: "photo", label: "Foto", value: form.imageUrl ? "Con foto" : "Sin agregar", set: !!form.imageUrl, onPress: () => setSheet("photo") },
+						{ key: "available", label: "Visible para clientes", toggle: { value: form.isAvailable, onChange: (isAvailable) => setForm((f) => ({ ...f, isAvailable })) } },
+					]}
 				/>
 				</FormBlock>
 
@@ -197,6 +191,14 @@ export const ModifierForm = () => {
 					</Text>
 				</TouchableOpacity>
 			</StickyFooter>
+			<SettingSheet visible={sheet === "photo"} title="Foto" onClose={() => setSheet(null)}>
+				<ImageField
+					label="Foto (opcional)"
+					uri={form.imageUrl}
+					onPick={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))}
+					onRemove={() => setForm((f) => ({ ...f, imageUrl: undefined }))}
+				/>
+			</SettingSheet>
 		</SoftKeyboardAvoidingView>
 	);
 };

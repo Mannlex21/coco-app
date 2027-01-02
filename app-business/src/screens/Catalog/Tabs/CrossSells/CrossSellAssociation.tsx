@@ -10,7 +10,6 @@ import {
 	StyleSheet,
 	View,
 } from "react-native";
-import { Text } from "@coco/shared/components/Typography";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -21,19 +20,18 @@ import {
 	useAppStore,
 } from "@coco/shared/hooks";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
-import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, Spacing } from "@coco/shared/config/theme";
 // Importamos el picker que acabamos de crear
 import {
 	ScreenHeader,
 	InputField,
 	PrimaryButton,
 	saveBarButtonStyle,
-	ToggleField,
 	VisualizationPicker,
 } from "@coco/shared/components";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
-import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
+import { SettingList, SettingSheet } from "@/components/SettingList";
 
 interface RouteParams {
 	title?: string;
@@ -114,6 +112,8 @@ export const CrossSellAssociation = () => {
 		setFormData((prev) => ({ ...prev, [key]: value }));
 	};
 
+	const [editingView, setEditingView] = useState(false);
+
 	const handleSave = async () => {
 		if (!originProductId) {
 			return validation.notice.show("error", "Falta el identificador del producto base.");
@@ -193,7 +193,7 @@ export const CrossSellAssociation = () => {
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label="Nombre del grupo de sugerencias"
-						placeholder="Ej. Sugerencias del Chef o Completa tu orden"
+						placeholder="Ej. ¿Algo más? o Completa tu compra"
 						value={formData.name}
 						onChangeText={(val) => {
 							handleInputChange("name", val);
@@ -225,23 +225,13 @@ export const CrossSellAssociation = () => {
 							onSaveConfig: addProduct,
 						})
 					}
-					onOrder={() =>
-						navigation.navigate("LinkedOrder", {
-							title: "Ordenar sugerencias",
-							hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en el grupo.",
-							items: formData.selectedCrossSellProducts.map((p) => ({
-								id: p.id,
-								title: p.name,
-								subtitle: money(p.price ?? 0),
-							})),
-							onChange: (ids: string[]) =>
-								setFormData((prev) => ({
-									...prev,
-									selectedCrossSellProducts: ids
-										.map((id) => prev.selectedCrossSellProducts.find((p) => p.id === id))
-										.filter(Boolean),
-								})),
-						})
+					onReorder={(ids) =>
+						setFormData((prev) => ({
+							...prev,
+							selectedCrossSellProducts: ids
+								.map((id) => prev.selectedCrossSellProducts.find((p) => p.id === id))
+								.filter(Boolean),
+						}))
 					}
 					onRemove={(id) => {
 						if (!isSaving) handleRemoveProduct(id);
@@ -253,52 +243,15 @@ export const CrossSellAssociation = () => {
 				</FormBlock>
 
 				<FormBlock>
-				<View style={styles.pickerWrapper}>
-					<VisualizationPicker
-						type={formData.visualizationType}
-						setType={(type) =>
-							handleInputChange("visualizationType", type)
-						}
-						label="Estilo de visualización"
-						showLabel={true}
-					/>
-				</View>
-				</FormBlock>
-
-				<FormBlock>
-				<ToggleField
-					label="Grupo Disponible"
-					activeDescription="Este grupo de sugerencias se muestra en el menú."
-					inactiveDescription="Este grupo de sugerencias está oculto en el menú."
-					value={formData.isAvailable}
-					onValueChange={(val) =>
-						handleInputChange("isAvailable", val)
-					}
+				<SettingList title="Se ofrece al pedir" items={[{ key: "base", label: originProductName }]} />
+				<SettingList
+					title="Opcional"
 					disabled={isSaving}
+					items={[
+						{ key: "view", label: "Cómo se ve", value: formData.visualizationType === "grid" ? "Cuadrícula" : "Lista", set: true, onPress: () => setEditingView(true) },
+						{ key: "available", label: "Visible para clientes", toggle: { value: formData.isAvailable, onChange: (val) => handleInputChange("isAvailable", val) } },
+					]}
 				/>
-				</FormBlock>
-
-				<FormBlock>
-				<View style={styles.inputContainer}>
-					<FormGroupLabel style={{ marginBottom: 8 }}>
-						Producto Base
-					</FormGroupLabel>
-					<View
-						style={[
-							styles.readOnlyBox,
-							{ backgroundColor: colors.borderLight },
-						]}
-					>
-						<Text
-							style={{
-								color: colors.textPrimaryLight,
-								fontWeight: FontWeight.bold,
-							}}
-						>
-							{originProductName}
-						</Text>
-					</View>
-				</View>
 				</FormBlock>
 
 				</FormColumns>
@@ -325,6 +278,13 @@ export const CrossSellAssociation = () => {
 					}
 				/>
 			</StickyFooter>
+			<SettingSheet visible={editingView} title="Cómo se ve" onClose={() => setEditingView(false)}>
+				<VisualizationPicker
+					type={formData.visualizationType}
+					setType={(type) => handleInputChange("visualizationType", type)}
+					label="Estilo de visualización"
+				/>
+			</SettingSheet>
 		</SoftKeyboardAvoidingView>
 	);
 };
@@ -332,20 +292,5 @@ export const CrossSellAssociation = () => {
 const styles = StyleSheet.create({
 	scrollContent: { paddingHorizontal: 16, paddingBottom: 20 },
 	centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-	headerSub: { fontSize: FontSize.md, marginBottom: 20, marginTop: 4 },
-	inputContainer: { marginBottom: 15 },
-	label: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.bold,
-		marginBottom: 8,
-	},
-	readOnlyBox: {
-		padding: 14,
-		borderRadius: 8,
-		marginTop: 4,
-	},
 	bottomContainer: { padding: 16, borderTopWidth: 1 },
-	pickerWrapper: {
-		marginBottom: 15, // Mantenemos la consistencia de separación del formulario
-	},
 });

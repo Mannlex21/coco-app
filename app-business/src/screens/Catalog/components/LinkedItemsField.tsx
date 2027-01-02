@@ -8,6 +8,7 @@ import {
 	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
+import { DragHandle, useDragReorder } from "@/screens/Catalog/components/DragReorder";
 
 export interface LinkedItem {
 	id: string;
@@ -25,17 +26,16 @@ interface Props {
 	disabled?: boolean;
 	/** Desactiva solo el botón de agregar (p. ej. al llegar al máximo). */
 	addDisabled?: boolean;
-	/** Texto del botón de ordenar; por omisión «Ordenar». */
-	orderLabel?: string;
 	onAdd: () => void;
-	onOrder: () => void;
+	/** Recibe los ids en el orden nuevo, al soltar una fila. */
+	onReorder: (orderedIds: string[]) => void;
 	// Quita el ítem de la lista (no lo borra del catálogo).
 	onRemove: (id: string) => void;
 	onPressItem?: (id: string) => void;
 }
 
 // Lista de ítems de un nivel inferior (productos de una sección, grupos de un producto, modificadores
-// de un grupo): se agregan con «Agregar», se ordenan y se quitan sin borrarlos del catálogo.
+// de un grupo): se agregan con «Agregar», se ordenan arrastrando ≡ y se quitan sin borrarlos del catálogo.
 export const LinkedItemsField = ({
 	label,
 	emptyText,
@@ -43,13 +43,13 @@ export const LinkedItemsField = ({
 	items,
 	disabled,
 	addDisabled,
-	orderLabel = "Organizar",
 	onAdd,
-	onOrder,
+	onReorder,
 	onRemove,
 	onPressItem,
 }: Props) => {
 	const { colors } = useTheme();
+	const drag = useDragReorder(items.map((item) => item.id), 1, onReorder);
 	return (
 		<View style={styles.container}>
 			<Text style={[styles.label, { color: colors.textPrimaryLight }]}>
@@ -76,14 +76,20 @@ export const LinkedItemsField = ({
 					items.map((item, i) => (
 						<View
 							key={item.id}
+							onLayout={drag.onLayout(i)}
 							style={[
 								styles.row,
+								drag.offset(i),
+								drag.dragging === i && [styles.dragging, { backgroundColor: colors.inputBg }],
 								i > 0 && {
 									borderTopWidth: StyleSheet.hairlineWidth,
 									borderTopColor: colors.borderLight,
 								},
 							]}
 						>
+							{items.length > 1 && !disabled && (
+								<DragHandle color={colors.textSecondaryLight} label={`Mover ${item.title}`} onMove={drag.move(i)} onEnd={drag.drop} />
+							)}
 							{!!item.imageUrl && (
 								<Image source={{ uri: item.imageUrl }} style={styles.thumb} resizeMode="cover" />
 							)}
@@ -129,19 +135,6 @@ export const LinkedItemsField = ({
 			</View>
 
 			<View style={styles.actions}>
-				{items.length > 1 && (
-					<TouchableOpacity
-						style={[styles.action, { borderColor: colors.businessBg }]}
-						onPress={onOrder}
-						disabled={disabled}
-						activeOpacity={0.7}
-					>
-						<Ionicons name="swap-vertical" size={20} color={colors.businessBg} />
-						<Text style={[styles.actionText, { color: colors.businessBg }]}>
-							{orderLabel}
-						</Text>
-					</TouchableOpacity>
-				)}
 				<TouchableOpacity
 					style={[
 						styles.action,
@@ -173,6 +166,7 @@ const styles = StyleSheet.create({
 		paddingVertical: Spacing.sm,
 	},
 	info: { flex: 1, gap: 2 },
+	dragging: { borderRadius: BorderRadius.md },
 	name: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 	thumb: { width: 40, height: 40, borderRadius: BorderRadius.sm },
 	actions: { flexDirection: "row", gap: Spacing.sm },

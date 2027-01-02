@@ -1,4 +1,5 @@
 import { friendlyError } from "@coco/shared/utils/friendlyError";
+import { AddItemSheet, type AddChoice } from "@/screens/Catalog/components/AddItemSheet";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
@@ -19,22 +20,26 @@ import {
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import {
 	FontSize,
-	BorderRadius,
-	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
 import {
 	ScreenHeader,
 	InputField,
-	ToggleField,
 	PrimaryButton,
 	saveBarButtonStyle,
 } from "@coco/shared/components";
 import { useModifiersGroup } from "@coco/shared/hooks/supabase/useModifiersGroup";
 import { Modifier } from "@coco/shared/core/entities";
 import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
+import { SettingList, SettingSheet } from "@/components/SettingList";
+import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
+import { NumberStepper } from "@coco/shared/components/NumberStepper";
 
-type GroupErrors = Partial<Record<"name" | "internalName" | "range" | "options", string>>;
+type GroupErrors = Partial<Record<"name" | "range", string>>;
+
+/** Nombre interno que se propone: el visible con las palabras unidas por "_". */
+const internalFrom = (name: string) => name.trim().split(/\s+/).filter(Boolean).join("_");
 
 interface RouteParams {
 	title?: string;
@@ -57,10 +62,10 @@ export const ModifierGroupForm = () => {
 	const validation = useFormErrors();
 	const keys = useFormKeys();
 	const { activeBusiness } = useAppStore();
+	const examples = examplesFor(activeBusiness?.category);
 	const { saveModifierGroup, getModifierGroupById, loadings } =
 		useModifiersGroup();
 
-	const borderColor = colors.borderLight;
 	const [errors, setErrors] = useState<GroupErrors>({});
 	const clearError = (key: keyof GroupErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 
@@ -107,7 +112,6 @@ export const ModifierGroupForm = () => {
 
 		const found: GroupErrors = {};
 		if (!formData.name.trim()) found.name = "Escribe el nombre visible";
-		if (!formData.internalName.trim()) found.internalName = "Escribe el nombre interno";
 		const options = formData.selectedModifier.length;
 		if (min > max) found.range = "El mínimo supera al máximo";
 		else if (min > options) found.range = `El mínimo es ${min} y el grupo tiene ${options} ${options === 1 ? "opción" : "opciones"}`;
@@ -117,7 +121,7 @@ export const ModifierGroupForm = () => {
 		try {
 			const savedId = await saveModifierGroup(currentGroupId, {
 				name: formData.name.trim(),
-				internalName: formData.internalName.trim(),
+				internalName: formData.internalName.trim() || internalFrom(formData.name),
 				minSelectable: min,
 				maxSelectable: max,
 				isAvailable: formData.isAvailable,
@@ -159,8 +163,9 @@ export const ModifierGroupForm = () => {
 		});
 	};
 
+	const [adding, setAdding] = useState<AddChoice | null>(null);
 	const addModifiers = () =>
-		navigation.navigate("AddItem", {
+		setAdding({
 			title: "Agregar modificador",
 			noun: "modificador",
 			existing: {
@@ -186,23 +191,21 @@ export const ModifierGroupForm = () => {
 			},
 		});
 
-	const orderModifiers = () =>
-		navigation.navigate("LinkedOrder", {
-			title: "Ordenar modificadores",
-			hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en el grupo.",
-			items: formData.selectedModifier.map((m) => ({
-				id: m.id,
-				title: m.name,
-				subtitle: m.extraPrice ? `+MXN$${m.extraPrice.toFixed(2)}` : "Sin costo extra",
-			})),
-			onChange: (ids: string[]) =>
-				setFormData((prev) => ({
-					...prev,
-					selectedModifier: ids
-						.map((id) => prev.selectedModifier.find((m) => m.id === id))
-						.filter((m): m is Modifier => !!m),
-				})),
-		});
+	const orderModifiers = (ids: string[]) =>
+		setFormData((prev) => ({
+			...prev,
+			selectedModifier: ids
+				.map((id) => prev.selectedModifier.find((m) => m.id === id))
+				.filter((m): m is Modifier => !!m),
+		}));
+
+	const [editingInternal, setEditingInternal] = useState(false);
+	const min = Number(formData.minSelectable) || 0;
+	const max = Number(formData.maxSelectable) || 1;
+	const setRange = (nextMin: number, nextMax: number) => {
+		setFormData((prev) => ({ ...prev, minSelectable: String(nextMin), maxSelectable: String(Math.max(nextMax, nextMin)) }));
+		clearError("range");
+	};
 
 	if (loadings.fetch) {
 		return (
@@ -233,21 +236,16 @@ export const ModifierGroupForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock title="Datos básicos" weight={1.1}>
+				<FormBlock>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
-						label="Nombre visible para el cliente"
+						label="Nombre que ve el cliente"
 						maxLength={100}
-						placeholder="Ej. Escoge tu refresco o Agrega extras"
+						placeholder={`Ej. ${examples.group}`}
 						value={formData.name}
 						onChangeText={(val) => {
-							setFormData({
-								...formData,
-								name: val,
-								internalName: internalEdited.current ? formData.internalName : val.trim().split(/\s+/).filter(Boolean).join("_"),
-							});
+							setFormData({ ...formData, name: val, internalName: internalEdited.current ? formData.internalName : internalFrom(val) });
 							clearError("name");
-							if (!internalEdited.current) clearError("internalName");
 						}}
 						error={errors.name}
 						editable={!loadings.save}
@@ -256,29 +254,10 @@ export const ModifierGroupForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock title="Identificación interna" weight={1.1}>
-				<View ref={validation.field("internalName")} collapsable={false}>
-					<InputField
-						label="Nombre interno"
-						maxLength={100}
-						placeholder="Ej. Modificadores_Alitas_combos"
-						value={formData.internalName}
-						onChangeText={(val) => {
-							internalEdited.current = true;
-							setFormData({ ...formData, internalName: val });
-							clearError("internalName");
-						}}
-						error={errors.internalName}
-						editable={!loadings.save}
-						{...keys.next(1)}
-					/>
-				</View>
-				</FormBlock>
-
-				<FormBlock title="Modificadores" side="right">
+				<FormBlock side="right">
 				<LinkedItemsField
-					label="Modificadores del grupo"
-					emptyText="Todavía no hay modificadores. Agrega uno existente o crea uno nuevo."
+					label="Opciones del grupo"
+					emptyText="Todavía no hay opciones. Agrega una existente o crea una nueva."
 					addLabel="Agregar"
 					items={formData.selectedModifier.map((m) => ({
 						id: m.id,
@@ -287,64 +266,39 @@ export const ModifierGroupForm = () => {
 					}))}
 					disabled={loadings.save}
 					onAdd={addModifiers}
-					onOrder={orderModifiers}
+					onReorder={orderModifiers}
 					onRemove={handleRemoveProduct}
 					onPressItem={handleEditModifier}
 				/>
 				</FormBlock>
 
-				<FormBlock title="Reglas de selección" weight={1.2}>
+				<FormBlock title="Reglas">
 				<View ref={validation.field("range")} collapsable={false}>
-					<View style={styles.rowInputs}>
-						<View style={{ flex: 1 }}>
-							<InputField
-								label="Mín. permitidos"
-								placeholder="0"
-								value={formData.minSelectable}
-								onChangeText={(val) => {
-									setFormData({ ...formData, minSelectable: val.replace(/\D/g, "") });
-									clearError("range");
-								}}
-								maxLength={2}
-															keyboardType="number-pad"
-								editable={!loadings.save}
-								{...keys.next(2)}
-							/>
-						</View>
-						<View style={{ width: 16 }} />
-						<View style={{ flex: 1 }}>
-							<InputField
-								label="Máx. permitidos"
-								placeholder="1"
-								value={formData.maxSelectable}
-								onChangeText={(val) => {
-									setFormData({ ...formData, maxSelectable: val.replace(/\D/g, "") });
-									clearError("range");
-								}}
-								maxLength={2}
-								keyboardType="number-pad"
-								editable={!loadings.save}
-								{...keys.last(3, handleSave, loadings.save)}
-							/>
-						</View>
-					</View>
+					<SegmentedChoice
+						label="¿Es obligatorio elegir?"
+						value={min > 0 ? "yes" : "no"}
+						options={[
+							{ value: "yes", label: "Sí" },
+							{ value: "no", label: "No" },
+						]}
+						onChange={(v) => setRange(v === "yes" ? 1 : 0, max)}
+						disabled={loadings.save}
+					/>
+					{min > 0 && <NumberStepper label="Tiene que elegir al menos" value={min} min={1} max={99} onChange={(v) => setRange(v, max)} disabled={loadings.save} />}
+					<NumberStepper label="Puede elegir hasta" value={max} min={Math.max(min, 1)} max={99} onChange={(v) => setRange(min, v)} disabled={loadings.save} />
 					<FieldError flush message={errors.range} />
 				</View>
 				</FormBlock>
 
-				<FormBlock title="Estado" weight={1}>
-				<View style={styles.divider}>
-					<ToggleField
-						label="Disponibilidad"
-						activeDescription="Los clientes pueden ver este grupo de modificadores"
-						inactiveDescription="Grupo de modificadores oculto"
-						value={formData.isAvailable}
-						onValueChange={(val) =>
-							setFormData({ ...formData, isAvailable: val })
-						}
-						disabled={loadings.save}
-					/>
-				</View>
+				<FormBlock>
+				<SettingList
+					title="Opcional"
+					disabled={loadings.save}
+					items={[
+						{ key: "internal", label: "Nombre interno", hint: "Solo lo ves tú", value: formData.internalName || "El mismo", set: !!formData.internalName, onPress: () => setEditingInternal(true) },
+						{ key: "available", label: "Visible para clientes", toggle: { value: formData.isAvailable, onChange: (val) => handleInputChange("isAvailable", val) } },
+					]}
+				/>
 				</FormBlock>
 
 				</FormColumns>
@@ -371,6 +325,21 @@ export const ModifierGroupForm = () => {
 					}
 				/>
 			</StickyFooter>
+			<AddItemSheet choice={adding} onClose={() => setAdding(null)} />
+
+			<SettingSheet visible={editingInternal} title="Nombre interno" hint="Te sirve para distinguir grupos parecidos." onClose={() => setEditingInternal(false)}>
+				<InputField
+					label="Nombre interno"
+					showLabel={false}
+					maxLength={100}
+					placeholder={`Ej. ${internalFrom(examples.group)}`}
+					value={formData.internalName}
+					onChangeText={(val) => {
+						internalEdited.current = true;
+						setFormData({ ...formData, internalName: val });
+					}}
+				/>
+			</SettingSheet>
 		</SoftKeyboardAvoidingView>
 	);
 };
@@ -378,26 +347,5 @@ export const ModifierGroupForm = () => {
 const styles = StyleSheet.create({
 	scrollContent: { paddingHorizontal: 16, paddingBottom: 20 },
 	centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-	headerSub: { fontSize: FontSize.md, marginBottom: 20, marginTop: 4 },
-	divider: { marginVertical: 10 },
-	rowInputs: { flexDirection: "row", alignItems: "center", marginBottom: 5 },
 	bottomContainer: { padding: 16, borderTopWidth: 1 },
-	saveBtn: {
-		padding: 16,
-		borderRadius: BorderRadius.md,
-		alignItems: "center",
-	},
-	saveBtnText: { fontWeight: FontWeight.bold, fontSize: 16 },
-	addModifierBtn: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		padding: 12,
-		borderRadius: BorderRadius.md,
-		borderWidth: 1,
-		borderStyle: "dashed",
-		marginTop: 5,
-		gap: 6,
-	},
-	addModifierBtnText: { fontWeight: "600", fontSize: 14 },
 });

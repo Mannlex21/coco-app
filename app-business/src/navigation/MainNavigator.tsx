@@ -25,10 +25,6 @@ import { ModifierForm } from "@/screens/Catalog/Tabs/ModifiersGroup/components/M
 import { VariantForm } from "@/screens/Catalog/Tabs/Products/components/VariantForm";
 import { ModifierPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierPicker";
 import { ModifierGroupForm } from "@/screens/Catalog/Tabs/ModifiersGroup/ModifierGroupForm";
-import { AddItemScreen } from "@/screens/Catalog/components/AddItemScreen";
-import { LinkedOrderScreen } from "@/screens/Catalog/components/LinkedOrderScreen";
-import { SectionProductsOrder } from "@/screens/Catalog/Tabs/Sections/components/SectionProductsOrder";
-import { SectionsOrder } from "@/screens/Catalog/Tabs/Sections/components/SectionsOrder";
 import { ModifierGroupPicker } from "@/screens/Catalog/Tabs/ModifiersGroup/components/ModifierGroupPicker";
 import { CrossSellAssociation } from "@/screens/Catalog/Tabs/CrossSells/CrossSellAssociation";
 import { CrossSellItemsConfig } from "@/screens/Catalog/Tabs/CrossSells/CrossSellItemsConfig";
@@ -131,16 +127,12 @@ export const WEB_ROUTES: WebRoutes = {
 		ProductPicker: "catalogo/elegir-productos",
 		VariantForm: "catalogo/variante",
 		SectionForm: "catalogo/seccion",
-		SectionsOrder: "catalogo/ordenar-secciones",
-		SectionProductsOrder: "catalogo/ordenar-productos",
 		ModifierGroupForm: "catalogo/grupo",
 		ModifierGroupPicker: "catalogo/elegir-grupos",
 		ModifierForm: "catalogo/modificador",
 		ModifierPicker: "catalogo/elegir-modificadores",
 		CrossSellAssociation: "catalogo/sugerencias",
 		CrossSellItemsConfig: "catalogo/sugerencia",
-		AddItem: "catalogo/agregar",
-		LinkedOrder: "catalogo/ordenar",
 		Drivers: "repartidores",
 		DriverSettings: "repartidores/detalle",
 		DriverAdd: "repartidores/agregar",
@@ -358,26 +350,6 @@ export const MainNavigator = () => {
 				name="CrossSellItemsConfig" layout={narrow}
 				component={CrossSellItemsConfig}
 				options={getScreenOptions("Configuración de producto", "modal")}
-			/>
-			<RootStack.Screen
-				name="SectionsOrder" layout={narrow}
-				component={SectionsOrder}
-				options={getScreenOptions("Ordenar secciones", "modal")}
-			/>
-			<RootStack.Screen
-				name="SectionProductsOrder" layout={narrow}
-				component={SectionProductsOrder}
-				options={getScreenOptions("Ordenar productos", "modal")}
-			/>
-			<RootStack.Screen
-				name="AddItem" layout={narrow}
-				component={AddItemScreen}
-				options={getScreenOptions("Agregar", "modal")}
-			/>
-			<RootStack.Screen
-				name="LinkedOrder" layout={narrow}
-				component={LinkedOrderScreen}
-				options={getScreenOptions("Ordenar", "modal")}
 			/>
 
 			<RootStack.Screen

@@ -3,17 +3,20 @@ import { FieldError } from "@coco/shared/components/FieldError";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { parseAmount } from "@coco/shared/utils/numberInput";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
-import { ActionBar } from "@coco/shared/components/ActionBar";
+import { StickyFooter } from "@coco/shared/components/StickyFooter";
+import { FormBlock, FormColumns } from "@coco/shared/components/FormColumns";
+import { countOf } from "@coco/shared/utils/plural";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
+import { SettingList, type Setting } from "@/components/SettingList";
 import { FieldLabel, FormSection, FormSubsection } from "@coco/shared/components/FormHeadings";
 import { useAddressMap } from "@coco/shared/hooks/useAddressMap";
 import { isValidGeo } from "@coco/shared/utils/maps";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import {
 	View,
 	StyleSheet,
 	TouchableOpacity,
-	Image,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -55,6 +58,20 @@ import {
 type FormErrors = Partial<
 	Record<"name" | "phone" | "prep" | "minOrder" | "modes" | "places" | "free" | "deliveryCost" | "category" | "vehicles" | "pin", string>
 >;
+type Section = "basics" | "photos" | "address" | "modes" | "orders" | "fees" | "free" | "vehicles";
+/** Dónde está el campo de cada aviso; los de la dirección no figuran. */
+const ERROR_SECTION: Partial<Record<string, Section>> = {
+	name: "basics",
+	phone: "basics",
+	category: "basics",
+	modes: "modes",
+	places: "modes",
+	prep: "orders",
+	minOrder: "orders",
+	deliveryCost: "fees",
+	free: "free",
+	vehicles: "vehicles",
+};
 const FORM_ERROR_KEY: Partial<Record<string, keyof FormErrors>> = {
 	name: "name",
 	phone: "phone",
@@ -257,8 +274,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		setLoading(false);
 	};
 
-	const handleSave = async () => {
-		// Validaciones (igual para ambos casos): cada error se muestra bajo su campo.
+	// Validaciones (igual para alta y edición): cada error se muestra bajo su campo.
+	const findProblems = () => {
 		const phoneDigits = form.phone.replace(/\D/g, "");
 		const prepTime = Number(form.prepTimeMinutes);
 		const found: FormErrors = {};
@@ -267,7 +284,6 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		if (!form.phone.trim()) found.phone = "Escribe el WhatsApp del negocio";
 		else if (phoneDigits.length !== 10) found.phone = "Escribe tu número a 10 dígitos";
 		const addressProblems = validateAddressFields(addressParts);
-		setAddressErrors(addressProblems);
 		// Pedido mínimo y tiempo de preparación solo aplican a quien vende productos.
 		if (hasProducts && (!Number.isInteger(prepTime) || prepTime < 5 || prepTime > 180)) found.prep = "Entre 5 y 180 minutos";
 		if (hasProducts && (Number.isNaN(parseAmount(form.minOrder)) || parseAmount(form.minOrder) < 0)) found.minOrder = "El mínimo debe ser 0 o mayor";
@@ -282,8 +298,40 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		}
 		// Con mapa el pin es obligatorio: de él salen la recogida del repartidor y el mapa del cliente.
 		if (PinField && !pin) found.pin = "Mueve el mapa y marca el pin de tu negocio.";
+		return { found, addressProblems };
+	};
+
+	const showProblem = (key: string) => {
+		const target: Section = ERROR_SECTION[key] ?? "address";
+		if (isEditing) return setSection(target);
+		// En el alta, lo de un paso se ve en su paso; lo opcional abre su sección.
+		if (target === "basics") (setSection(null), setStep(1));
+		else if (target === "address") (setSection(null), setStep(2));
+		else if (target === "modes") (setSection(null), setStep(3));
+		else (setStep(3), setSection(target));
+	};
+
+	const nextStep = () => {
+		const { found, addressProblems } = findProblems();
+		const here: Record<string, string | undefined> =
+			step === 1 ? { name: found.name, category: found.category, phone: found.phone } : { ...addressProblems, pin: found.pin };
+		setErrors(step === 1 ? here : { pin: found.pin });
+		if (step === 2) setAddressErrors(addressProblems);
+		if (validation.report(here)) setStep(step + 1);
+	};
+
+	const handleSave = async () => {
+		const phoneDigits = form.phone.replace(/\D/g, "");
+		const prepTime = Number(form.prepTimeMinutes);
+		const { found, addressProblems } = findProblems();
 		setErrors(found);
-		if (!validation.report({ ...found, ...addressProblems })) return;
+		setAddressErrors(addressProblems);
+		const all = { ...found, ...addressProblems };
+		if (!validation.report(all)) {
+			// Se abre donde está el primer dato que falta.
+			showProblem(Object.keys(all).find((k) => (all as Record<string, string | undefined>)[k])!);
+			return;
+		}
 
 		try {
 			setLoading(true);
@@ -392,6 +440,8 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			}
 
 			await endLoading();
+			snapshot.current = null;
+			if (isEditing && !isTablet) setSection(null);
 			showDialog({
 				title: isEditing ? "Cambios guardados" : "¡Bienvenido a Coco!",
 				message: isEditing
@@ -399,7 +449,12 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 					: `${form.name} ha sido registrado. Ya puedes configurar tu catálogo.`,
 				intent: "success",
 				// Editando se queda en Información; al registrar por primera vez vuelve a la pantalla anterior.
-				onConfirm: isEditing ? undefined : () => navigation.goBack(),
+				onConfirm: isEditing
+					? undefined
+					: () => {
+							leaving.current = true;
+							navigation.goBack();
+						},
 			});
 		} catch (error: any) {
 			console.error("Error al guardar negocio:", error);
@@ -409,6 +464,57 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 			setLoading(false);
 		}
 	};
+
+	const [step, setStep] = useState(1);
+	const [section, setSection] = useState<Section | null>(null);
+	/** Lo que había al abrir una sección: salir sin guardar lo devuelve. */
+	const snapshot = useRef<(() => void) | null>(null);
+	const leaving = useRef(false);
+	const twoPanes = isEditing && isTablet;
+	const shownSection: Section | null = twoPanes ? (section ?? "basics") : section;
+	/** Hay a dónde regresar sin salir de la pantalla. */
+	const inner = !twoPanes && (section !== null || (!isEditing && step > 1));
+
+	const openSection = (next: Section) => {
+		if (isEditing && !isTablet) {
+			const before = { form, addressParts, pin, ownPricing, freeOn, freeMin, modes, places, slotMinutes, capacity, pickedVehicles, logoUri, coverUri, removeLogo, removeCover, pickedGroup };
+			snapshot.current = () => {
+				setForm(before.form);
+				setAddressParts(before.addressParts);
+				setPin(before.pin);
+				setOwnPricing(before.ownPricing);
+				setFreeOn(before.freeOn);
+				setFreeMin(before.freeMin);
+				setModes(before.modes);
+				setPlaces(before.places);
+				setSlotMinutes(before.slotMinutes);
+				setCapacity(before.capacity);
+				setPickedVehicles(before.pickedVehicles);
+				setLogoUri(before.logoUri);
+				setCoverUri(before.coverUri);
+				setRemoveLogo(before.removeLogo);
+				setRemoveCover(before.removeCover);
+				setPickedGroup(before.pickedGroup);
+				setErrors({});
+				setAddressErrors({});
+			};
+		}
+		setSection(next);
+	};
+	const goBackInside = () => {
+		if (!section) return setStep((n) => n - 1);
+		snapshot.current?.();
+		snapshot.current = null;
+		setSection(null);
+	};
+	useEffect(() => {
+		navigation.setOptions?.({ gestureEnabled: !inner });
+		return navigation.addListener("beforeRemove", (e: any) => {
+			if (!inner || leaving.current || !["GO_BACK", "POP"].includes(e.data.action.type)) return;
+			e.preventDefault();
+			goBackInside();
+		});
+	});
 
 	const chip = (label: string, active: boolean, onPress: () => void) => (
 		<TouchableOpacity
@@ -437,131 +543,32 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 		</TouchableOpacity>
 	);
 
-	return (
-		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
-			<ScreenHeader
-				title={isEditing ? `Editando ${business.name}` : "Cuéntanos sobre tu negocio"}
-				subtitle="Esta información será visible para tus clientes."
-				onBack={() => navigation.goBack()}
-				fontSizeTitle={FontSize.xl}
-			/>
+	const examples = examplesFor(form.category);
+	const vehicleSummary = vehicles.length === vehicleOptions.length ? "Todos" : countOf(vehicles.length, "vehículo", "vehículos");
+	const categoryLabel = categoryGroups.flatMap((g) => g.categories).find((c) => c.id === form.category)?.label;
+	const hasPhotos = !!(shownLogo || shownCover || form.description.trim());
+	const streetLine = formatAddress(addressParts);
+	const row = (key: Section, label: string, hint: string, value: string, set = true): Setting => ({
+		key,
+		label,
+		hint,
+		value,
+		set,
+		active: twoPanes && shownSection === key,
+		onPress: () => openSection(key),
+	});
+	const photosRow = row("photos", "Fotos y reseña", "Portada, logo y qué vendes", hasPhotos ? "Agregadas" : "Sin agregar", hasPhotos);
+	const ordersRow = hasProducts && row("orders", "Pedidos", "Mínimo y preparación", `${parseAmount(form.minOrder) > 0 ? `$${form.minOrder}` : "Sin mínimo"} · ${form.prepTimeMinutes} min`);
+	const shippingRows = hasDelivery
+		? [
+				row("fees", "Tarifas de envío", "", ownPricing ? "Las mías" : "Las de Coco"),
+				row("free", "Envío gratis", "", freeOn ? `Desde $${freeMin}` : "No", freeOn),
+				row("vehicles", "Vehículos", "", vehicleSummary),
+			]
+		: [];
 
-			<FormScrollView
-				style={{ flex: 1 }}
-				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				showsVerticalScrollIndicator={false}
-			>
-				<View style={[styles.section, { borderColor }]}>
-				<FormSection title="Datos del negocio" />
-				<View>
-				<FieldLabel>Portada y logo</FieldLabel>
-				<TouchableOpacity
-					style={[
-						styles.cover,
-						{
-							backgroundColor: colors.surfaceLight,
-							borderColor: borderColor,
-						},
-					]}
-					onPress={() => setImageSheet("cover")}
-					disabled={loading}
-					activeOpacity={0.8}
-					accessibilityRole="button"
-					accessibilityLabel="Opciones de la portada"
-				>
-					{/* Sin portada se ve la imagen por defecto de Coco, con la invitación a agregar una. */}
-					<BusinessImage kind="cover" uri={shownCover} style={styles.coverImage} />
-					{!shownCover && (
-						<View style={[styles.imageEmpty, StyleSheet.absoluteFill, { justifyContent: "flex-end", paddingBottom: 10 }]}>
-							<Text style={{ color: subTextColor, fontWeight: FontWeight.semibold }}>
-								Toca para agregar portada
-							</Text>
-						</View>
-					)}
-				</TouchableOpacity>
-				</View>
-				<TouchableOpacity
-					style={[
-						styles.logo,
-						{
-							backgroundColor: colors.surfaceLight,
-							borderColor: borderColor,
-						},
-					]}
-					onPress={() => setImageSheet("logo")}
-					disabled={loading}
-					activeOpacity={0.8}
-					accessibilityRole="button"
-					accessibilityLabel="Opciones del logo"
-				>
-					<BusinessImage kind="logo" uri={shownLogo} style={styles.logoImage} />
-				</TouchableOpacity>
-
-				<InputField flush
-					label="Nombre comercial"
-					maxLength={80}
-					placeholder="Ej. Tacos El Pastor"
-					value={form.name}
-					onChangeText={(text) => handleInputChange("name", text)}
-					error={errors.name}
-					editable={!loading}
-					showLabel={true}
-					{...keys.next(0)}
-				/>
-
-				<InputField flush
-					label="¿Qué vendes? (Breve reseña)"
-					maxLength={500}
-					placeholder="Ej. Antojitos mexicanos y aguas frescas"
-					value={form.description}
-					onChangeText={(text) =>
-						handleInputChange("description", text)
-					}
-					{...keys.field(1)} multiline
-					editable={!loading}
-					showLabel={true}
-				/>
-
-				<InputField flush
-					label="Teléfono"
-					placeholder="323 123 4567"
-					value={form.phone}
-					keyboardType="phone-pad"
-					maxLength={14}
-					error={errors.phone}
-					onChangeText={(text) => handleInputChange("phone", text)}
-					editable={!loading}
-					showLabel={true}
-					{...keys.next(2)}
-				/>
-				</View>
-
-				<View style={[styles.section, { borderColor }]}>
-				<FormSection title="Dirección del negocio" />
-				{!business?.addressParts && !!business?.address && (
-					<Text style={[styles.hint, { color: subTextColor }]}>
-						Dirección actual: {business.address}. Complétala con los campos de abajo.
-					</Text>
-				)}
-				<AddressFields
-					value={addressParts}
-					onChange={(v) => {
-						// Otra zona (retocar calle, número o referencias no cuenta): el punto marcado ya no vale.
-						if ([v.state, v.municipality, v.locality, v.postalCode].join("|") !== [addressParts.state, addressParts.municipality, addressParts.locality, addressParts.postalCode].join("|")) setPin(null);
-						setAddressParts(v);
-						setAddressErrors({});
-					}}
-					errors={addressErrors}
-					editable={!loading}
-					singleColumn
-				/>
-				{PinField && <PinField value={pin} parts={addressParts} onChange={(v) => { setPin(v); clearError("pin"); }} />}
-				{PinField && <FieldError flush message={errors.pin} />}
-				</View>
-
-				<View style={[styles.section, { borderColor }]}>
-					<FormSection title="Categoría" />
+	const basics = (
+		<>
 					<CustomDropdown
 						placeholder="Grupo"
 						colors={colors}
@@ -595,10 +602,57 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 						}}
 					/>
 	<FieldError flush message={errors.category} />
-				</View>
+				<InputField flush
+					label="Nombre comercial"
+					maxLength={80}
+					placeholder={`Ej. ${examples.business}`}
+					value={form.name}
+					onChangeText={(text) => handleInputChange("name", text)}
+					error={errors.name}
+					editable={!loading}
+					showLabel={true}
+					{...keys.next(0)}
+				/>
 
-				<View style={[styles.section, { borderColor, gap: 0 }]}>
-					<FormSection title="Tipo de negocio" />
+				<InputField flush
+					label="Teléfono"
+					placeholder="323 123 4567"
+					value={form.phone}
+					keyboardType="phone-pad"
+					maxLength={14}
+					error={errors.phone}
+					onChangeText={(text) => handleInputChange("phone", text)}
+					editable={!loading}
+					showLabel={true}
+					{...keys.next(2)}
+				/>
+		</>
+	);
+	const addressBlock = (
+		<>
+				{!business?.addressParts && !!business?.address && (
+					<Text style={[styles.hint, { color: subTextColor }]}>
+						Dirección actual: {business.address}. Complétala con los campos de abajo.
+					</Text>
+				)}
+				<AddressFields
+					value={addressParts}
+					onChange={(v) => {
+						// Otra zona (retocar calle, número o referencias no cuenta): el punto marcado ya no vale.
+						if ([v.state, v.municipality, v.locality, v.postalCode].join("|") !== [addressParts.state, addressParts.municipality, addressParts.locality, addressParts.postalCode].join("|")) setPin(null);
+						setAddressParts(v);
+						setAddressErrors({});
+					}}
+					errors={addressErrors}
+					editable={!loading}
+					singleColumn
+				/>
+				{PinField && <PinField value={pin} parts={addressParts} onChange={(v) => { setPin(v); clearError("pin"); }} />}
+				{PinField && <FieldError flush message={errors.pin} />}
+		</>
+	);
+	const modesBlock = (
+		<View>
 					<View style={styles.chipWrapper}>
 						{chip("Vendo productos", hasProducts, toggleProducts)}
 						{chip("Doy servicios con cita", hasService, toggleServices)}
@@ -669,32 +723,113 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 							/>
 						</>
 					)}
-					{hasDelivery && (
-						<>
-							<FormSubsection title="Vehículos para tus entregas" style={{ marginTop: 22, marginBottom: 8 }} />
-							<MultiDropdown
-								placeholder="Elige uno o varios"
-								allLabel="Todos"
-								colors={colors}
-								options={vehicleOptions}
-								values={vehicles}
-								onChange={(v) => {
-									setPickedVehicles(v);
-									clearError("vehicles");
-								}}
-							/>
-							<FieldError flush message={errors.vehicles} />
-							<Text style={[styles.hint, { color: subTextColor }]}>
-								Solo repartidores con alguno de estos vehículos activos reciben tus pedidos.
+		</View>
+	);
+	const sections: Record<Section, { title: string; content: React.ReactNode }> = {
+		basics: { title: "Datos básicos", content: basics },
+		photos: {
+			title: "Fotos y reseña",
+			content: (
+				<>
+				<View>
+				<FieldLabel>Portada y logo</FieldLabel>
+				<TouchableOpacity
+					style={[
+						styles.cover,
+						{
+							backgroundColor: colors.surfaceLight,
+							borderColor: borderColor,
+						},
+					]}
+					onPress={() => setImageSheet("cover")}
+					disabled={loading}
+					activeOpacity={0.8}
+					accessibilityRole="button"
+					accessibilityLabel="Opciones de la portada"
+				>
+					{/* Sin portada se ve la imagen por defecto de Coco, con la invitación a agregar una. */}
+					<BusinessImage kind="cover" uri={shownCover} style={styles.coverImage} />
+					{!shownCover && (
+						<View style={[styles.imageEmpty, StyleSheet.absoluteFill, { justifyContent: "flex-end", paddingBottom: 10 }]}>
+							<Text style={{ color: subTextColor, fontWeight: FontWeight.semibold }}>
+								Toca para agregar portada
 							</Text>
-						</>
+						</View>
 					)}
+				</TouchableOpacity>
 				</View>
+				<TouchableOpacity
+					style={[
+						styles.logo,
+						{
+							backgroundColor: colors.surfaceLight,
+							borderColor: borderColor,
+						},
+					]}
+					onPress={() => setImageSheet("logo")}
+					disabled={loading}
+					activeOpacity={0.8}
+					accessibilityRole="button"
+					accessibilityLabel="Opciones del logo"
+				>
+					<BusinessImage kind="logo" uri={shownLogo} style={styles.logoImage} />
+				</TouchableOpacity>
 
-				{hasDelivery && (
-					<>
-					<View style={[styles.section, { borderColor }]}>
-						<FormSection title="Envío a domicilio" />
+				<InputField flush
+					label="¿Qué vendes? (Breve reseña)"
+					maxLength={500}
+					placeholder={`Ej. ${examples.about}`}
+					value={form.description}
+					onChangeText={(text) =>
+						handleInputChange("description", text)
+					}
+					{...keys.field(1)} multiline
+					editable={!loading}
+					showLabel={true}
+				/>
+
+				</>
+			),
+		},
+		address: { title: "Dirección y mapa", content: addressBlock },
+		modes: { title: "Entregas y citas", content: modesBlock },
+		orders: {
+			title: "Pedidos",
+			content: (
+				<>
+				<InputField money flush
+					label="Pedido mínimo (MXN, 0 = sin mínimo)"
+					placeholder="0"
+					value={form.minOrder}
+					maxLength={7}
+					error={errors.minOrder}
+					onChangeText={(text) => handleInputChange("minOrder", text)}
+					editable={!loading}
+					showLabel={true}
+					{...keys.next(5)}
+				/>
+
+				<InputField flush
+					label="Tiempo de preparación (minutos)"
+					placeholder="20"
+					value={form.prepTimeMinutes}
+					keyboardType="number-pad"
+					maxLength={3}
+					error={errors.prep}
+					onChangeText={(text) =>
+						handleInputChange("prepTimeMinutes", text)
+					}
+					editable={!loading}
+					showLabel={true}
+					{...keys.last(6, handleSave, loading)}
+				/>
+				</>
+			),
+		},
+		fees: {
+			title: "Tarifas de envío",
+			content: (
+				<>
 						<ToggleField
 							label="Cobrar mis propias tarifas de envío"
 							value={ownPricing}
@@ -739,9 +874,13 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								repartidor independiente, él se queda con ella. Si lo lleva uno de tus repartidores, ese dinero es tuyo.
 							</Text>
 						)}
-					</View>
-					<View style={[styles.section, { borderColor }]}>
-						<FormSection title="Envío gratis" />
+				</>
+			),
+		},
+		free: {
+			title: "Envío gratis",
+			content: (
+				<>
 						<View style={styles.chipWrapper}>
 							{chip("Sin envío gratis", !freeOn, () => setFreeOn(false))}
 							{chip("Envío gratis desde un monto", freeOn, () => setFreeOn(true))}
@@ -776,69 +915,134 @@ export const BusinessSetupScreen = ({ route, navigation }: any) => {
 								)}
 							</>
 						)}
-					</View>
-					</>
-				)}
-
-				{isEditing && (
-					<TouchableOpacity
-						onPress={() => navigation.navigate("DepositSettings", { businessId: business.id })}
-						accessibilityRole="button"
-						style={[styles.section, { borderColor, flexDirection: "row", alignItems: "center", gap: Spacing.md }]}
-					>
-						<View style={{ flex: 1 }}>
-							<FormSection title="Apartado y anticipos" />
-							<Text style={[styles.hint, { color: subTextColor }]}>Cuánto cobras por adelantado en este negocio.</Text>
-						</View>
-						<Ionicons name="chevron-forward" size={18} color={subTextColor} />
-					</TouchableOpacity>
-				)}
-
-				{hasProducts && (
-				<View style={[styles.section, { borderColor }]}>
-				<FormSection title="Pedidos" />
-				<InputField money flush
-					label="Pedido mínimo (MXN, 0 = sin mínimo)"
-					placeholder="0"
-					value={form.minOrder}
-					maxLength={7}
-					error={errors.minOrder}
-					onChangeText={(text) => handleInputChange("minOrder", text)}
-					editable={!loading}
-					showLabel={true}
-					{...keys.next(5)}
-				/>
-
-				<InputField flush
-					label="Tiempo de preparación (minutos)"
-					placeholder="20"
-					value={form.prepTimeMinutes}
-					keyboardType="number-pad"
-					maxLength={3}
-					error={errors.prep}
-					onChangeText={(text) =>
-						handleInputChange("prepTimeMinutes", text)
-					}
-					editable={!loading}
-					showLabel={true}
-					{...keys.last(6, handleSave, loading)}
-				/>
+				</>
+			),
+		},
+		vehicles: {
+			title: "Vehículos para tus entregas",
+			content: (
+				<View>
+							<MultiDropdown
+								placeholder="Elige uno o varios"
+								allLabel="Todos"
+								colors={colors}
+								options={vehicleOptions}
+								values={vehicles}
+								onChange={(v) => {
+									setPickedVehicles(v);
+									clearError("vehicles");
+								}}
+							/>
+							<FieldError flush message={errors.vehicles} />
+							<Text style={[styles.hint, { color: subTextColor }]}>
+								Solo repartidores con alguno de estos vehículos activos reciben tus pedidos.
+							</Text>
 				</View>
-				)}
+			),
+		},
+	};
 
-			</FormScrollView>
-			<ActionBar
-				notice={validation.notice}
-				primary={{ title: "Guardar Cambios", onPress: handleSave, loading }}
-				actions={[
-					isEditing && business.status !== "suspended" && {
-						label: isInactive ? "Reactivar negocio" : "Desactivar negocio",
-						negative: !isInactive,
-						disabled: loading,
-						onPress: handleToggleActive,
-					},
+	const editList = (
+		<>
+			<SettingList
+				title="Tu negocio"
+				items={[
+					row("basics", "Datos básicos", categoryLabel ?? "", form.name),
+					photosRow,
+					row("address", "Dirección y mapa", "", streetLine || "Sin agregar", !!streetLine),
 				]}
 			/>
+			<SettingList
+				title="Cómo atiendes"
+				items={[
+					row("modes", "Entregas y citas", "", modes.map((m) => FULFILLMENT_LABELS[m]).join(", ")),
+					...(ordersRow ? [ordersRow] : []),
+					...(isEditing ? [{ key: "deposit", label: "Apartado y anticipos", hint: "Lo que cobras por adelantado", onPress: () => navigation.navigate("DepositSettings", { businessId: business.id }) }] : []),
+				]}
+			/>
+			<SettingList title="Envío" items={shippingRows} />
+			{isEditing && business.status !== "suspended" && (
+				<SecondaryButton title={isInactive ? "Reactivar negocio" : "Desactivar negocio"} onPress={handleToggleActive} disabled={loading} style={styles.toggleActive} />
+			)}
+		</>
+	);
+
+	const STEP_TITLES = ["Tu negocio", "Dónde estás", "Cómo atiendes"];
+	const stepContent =
+		step === 1 ? (
+			basics
+		) : step === 2 ? (
+			addressBlock
+		) : (
+			<FormColumns>
+				<FormBlock>{modesBlock}</FormBlock>
+				<FormBlock side="right">
+					<SettingList title="Opcional: puedes cambiarlo después" items={[photosRow, ...(ordersRow ? [ordersRow] : []), ...shippingRows]} />
+				</FormBlock>
+			</FormColumns>
+		);
+
+	const title = shownSection && !twoPanes ? sections[shownSection].title : isEditing ? "Información" : STEP_TITLES[step - 1];
+	const subtitle = isEditing ? business.name : section ? "Opcional" : `Paso ${step} de 3`;
+	const wide = twoPanes || (!isEditing && !section && step === 3);
+
+	return (
+		<SoftKeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.backgroundLight }}>
+			<ScreenHeader
+				title={title}
+				subtitle={subtitle}
+				onBack={() => (inner ? goBackInside() : navigation.goBack())}
+				fontSizeTitle={FontSize.xl}
+			/>
+			{!isEditing && !section && (
+				<View style={styles.steps} accessibilityLabel={`Paso ${step} de 3`}>
+					{STEP_TITLES.map((name, i) => (
+						<View key={name} style={[styles.stepBar, { backgroundColor: i < step ? colors.businessBg : borderColor }]} />
+					))}
+				</View>
+			)}
+
+			<FormScrollView
+				// Cada paso o sección empieza arriba.
+				key={twoPanes ? "edit" : (section ?? `step-${step}`)}
+				ref={validation.scrollRef as any}
+				style={{ flex: 1 }}
+				contentContainerStyle={[styles.scrollContent, !wide && styles.narrow]}
+				keyboardShouldPersistTaps="handled"
+				showsVerticalScrollIndicator={false}
+			>
+				{twoPanes ? (
+					<View style={styles.panes}>
+						<View style={styles.pane}>{editList}</View>
+						<View style={styles.pane}>
+							<FormSection title={sections[shownSection!].title} />
+							{sections[shownSection!].content}
+						</View>
+					</View>
+				) : section ? (
+					<View style={styles.stack}>{sections[section].content}</View>
+				) : isEditing ? (
+					editList
+				) : (
+					<View style={styles.stack}>{stepContent}</View>
+				)}
+			</FormScrollView>
+
+			{/* La lista de edición no guarda nada: cada sección trae su botón. */}
+			{(!isEditing || twoPanes || !!section) && (
+				<StickyFooter notice={validation.notice} style={[styles.footer, { borderTopColor: borderColor, backgroundColor: colors.backgroundLight, paddingBottom: insets.bottom + Spacing.sm }]}>
+					<View style={styles.footerRow}>
+						{!isEditing && !section && step > 1 && <SecondaryButton title="Atrás" onPress={goBackInside} disabled={loading} style={styles.footerButton} />}
+						<View style={styles.footerButton}>
+							<PrimaryButton
+								title={isEditing ? "Guardar" : section ? "Listo" : step < 3 ? "Continuar" : "Registrar"}
+								onPress={isEditing ? handleSave : section ? goBackInside : step < 3 ? nextStep : handleSave}
+								loading={loading}
+							/>
+						</View>
+					</View>
+				</StickyFooter>
+			)}
 			<AnimatedModal visible={!!imageSheet} onRequestClose={() => setImageSheet(null)} variant="sheet">
 				{imageSheet && (
 					<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
@@ -870,18 +1074,16 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		paddingBottom: 20,
 	},
-	label: {
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.bold,
-		marginBottom: 8,
-		marginTop: 15,
-	},
-	divider: {
-		marginVertical: 5,
-	},
-	// Bloque encerrado con título: separa temas distintos para que un texto de ayuda no parezca del campo de abajo.
-	section: { marginTop: Spacing.lg, padding: Spacing.md, borderWidth: 1, borderRadius: BorderRadius.lg, gap: Spacing.xs },
-	sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
+	narrow: { width: "100%", maxWidth: 640, alignSelf: "center" },
+	stack: { gap: Spacing.xs, paddingTop: Spacing.sm },
+	panes: { flexDirection: "row", gap: Spacing.lg, alignItems: "flex-start" },
+	pane: { flex: 1, gap: Spacing.xs },
+	steps: { flexDirection: "row", gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
+	stepBar: { flex: 1, height: 5, borderRadius: 3 },
+	footer: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+	footerRow: { flexDirection: "row", gap: Spacing.sm, justifyContent: "center" },
+	footerButton: { flex: 1, maxWidth: 320 },
+	toggleActive: { marginTop: Spacing.lg },
 	// Ayuda de un campo: pegada a él, más chica y con aire.
 	hint: { fontSize: FontSize.sm, lineHeight: 19, marginTop: 6 },
 

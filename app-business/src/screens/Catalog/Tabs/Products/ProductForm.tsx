@@ -1,13 +1,16 @@
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { AddItemSheet, type AddChoice } from "@/screens/Catalog/components/AddItemSheet";
 import { StickyFooter } from "@coco/shared/components/StickyFooter";
 import { SoftKeyboardAvoidingView } from "@coco/shared/components/SoftKeyboardAvoidingView";
 import { FieldError } from "@coco/shared/components/FieldError";
 import { useFormErrors } from "@coco/shared/hooks/useFormErrors";
 import { parseAmount } from "@coco/shared/utils/numberInput";
 import { useToast } from "@coco/shared/providers/ToastContext";
-import { SegmentedChoice } from "@coco/shared/components/SegmentedChoice";
+import { Chip } from "@coco/shared/components/Chip";
+import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
+import { SettingList, SettingSheet, type Setting } from "@/components/SettingList";
 import { FormColumns, FormBlock } from "@coco/shared/components/FormColumns";
-import { FormGroupLabel } from "@coco/shared/components/FormHeadings";
 import { countOf } from "@coco/shared/utils/plural";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 import { useEffect, useRef, useState } from "react";
@@ -15,16 +18,12 @@ import { friendlyError } from "@coco/shared/utils/friendlyError";
 import { FormScrollView } from "@coco/shared/components/FormScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-import { useDialog } from "@coco/shared/providers";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
 	ActivityIndicator,
-	ScrollView,
 	StyleSheet,
 	View,
-	TouchableOpacity,
-	Image,
 } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { ImageUploadError } from "@coco/shared/infrastructure/supabase/imageRules";
@@ -32,33 +31,25 @@ import { useModifiersGroup, useProduct } from "@coco/shared/hooks/supabase";
 import type { Product } from "@coco/shared/core/entities";
 import {
 	FontSize,
-	BorderRadius,
-	FontWeight,
 	Spacing,
 } from "@coco/shared/config/theme";
 import {
-	AnimatedModal,
 	ScreenHeader,
 	InputField,
-	ToggleField,
-	MultiSelectField,
 	PrimaryButton,
-	SheetActions,
+	SecondaryButton,
 	saveBarButtonStyle,
 } from "@coco/shared/components";
-import { OptionRow } from "@coco/shared/components/OptionRow";
-import { Ionicons } from "@expo/vector-icons";
 import { LinkedItemsField } from "@/screens/Catalog/components/LinkedItemsField";
 import {
 	PRODUCT_TAGS,
 	type PriceType,
 	type ProductKind,
 } from "@coco/shared/core/entities";
-import * as ImagePicker from "expo-image-picker";
-import { amountLabel, priceFactor, roundMoney, stockToSave } from "@coco/shared/core/productOptions";
+import { SALE_UNITS, amountLabel, priceFactor, roundMoney, stockToSave } from "@coco/shared/core/productOptions";
 import { ImageField } from "@/screens/Catalog/components/ImageField";
 import { ExtraPhotosField, ProductOptionsFields } from "./components/ProductOptionsFields";
-import { emptyOptions, formPrice, MAX_VARIANTS, optionsFromProduct, optionsProblem, priceUnitLabel, storedPrice, toOptionsInput, type VariantRow } from "./productOptionsForm";
+import { emptyOptions, formPrice, MAX_VARIANTS, optionsFromProduct, optionsProblem, priceUnitLabel, recommendedOptions, storedPrice, toOptionsInput, type ProductOption, type VariantRow } from "./productOptionsForm";
 
 type ProductErrors = Partial<Record<"name" | "duration" | "price" | "compareAt" | "options", string>>;
 
@@ -78,50 +69,6 @@ const toPositiveInt = (value: string, allowZero = false) => {
 	return Number.isNaN(n) || n < (allowZero ? 0 : 1) ? null : n;
 };
 
-// Propiedades opcionales del producto: no salen en el formulario hasta que se activan
-// desde el botón «Agregar propiedades» del encabezado.
-type OptionalKey =
-	| "stock"
-	| "variants"
-	| "modifiers"
-	| "allowNote"
-	| "tags"
-	| "maxPerOrder"
-	| "calories"
-	| "compareAt"
-	| "options";
-
-const NO_OPTIONAL_PROPS: Record<OptionalKey, boolean> = {
-	stock: false,
-	variants: false,
-	modifiers: false,
-	allowNote: false,
-	tags: false,
-	maxPerOrder: false,
-	calories: false,
-	compareAt: false,
-	options: false,
-};
-
-interface OptionalProp {
-	key: OptionalKey;
-	label: string;
-	/** Solo tiene sentido para productos (un servicio no lleva inventario, variantes, notas, etc.). */
-	productOnly?: boolean;
-}
-
-const OPTIONAL_PROPS: OptionalProp[] = [
-	{ key: "stock", label: "Inventario", productOnly: true },
-	{ key: "variants", label: "Variantes", productOnly: true },
-	{ key: "modifiers", label: "Modificadores" },
-	{ key: "allowNote", label: "Notas del cliente", productOnly: true },
-	{ key: "tags", label: "Etiquetas", productOnly: true },
-	{ key: "maxPerOrder", label: "Cantidad máxima por pedido" },
-	{ key: "calories", label: "Calorías", productOnly: true },
-	{ key: "compareAt", label: "Precio anterior" },
-	{ key: "options", label: "Venta, mayoreo y encargos", productOnly: true },
-];
-
 export const ProductForm = () => {
 	const navigation = useNavigation<any>();
 	const route = useRoute<any>();
@@ -140,7 +87,6 @@ export const ProductForm = () => {
 	const [errors, setErrors] = useState<ProductErrors>({});
 	const clearError = (key: keyof ProductErrors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 	const { colors } = useTheme();
-	const { showDialog } = useDialog();
 	const { showToast } = useToast();
 	const validation = useFormErrors();
 	const keys = useFormKeys();
@@ -159,35 +105,10 @@ export const ProductForm = () => {
 	const loadedStock = useRef(new Map<string, number | null>());
 	// Un producto sin sección es un borrador: los clientes no lo ven.
 	const [inSections, setInSections] = useState(!!productId ? true : false);
-	// Propiedades opcionales activadas (solo duran mientras el formulario está abierto).
-	const [activeProps, setActiveProps] = useState<Record<OptionalKey, boolean>>(NO_OPTIONAL_PROPS);
-	const [propsSheetOpen, setPropsSheetOpen] = useState(false);
-	const [propsDraft, setPropsDraft] = useState<Record<OptionalKey, boolean>>(NO_OPTIONAL_PROPS);
-
-	const choice = (label: string, active: boolean, onPress: () => void) => (
-		<TouchableOpacity
-			key={label}
-			style={[
-				styles.choice,
-				{ borderColor, backgroundColor: colors.surfaceLight },
-				active && {
-					backgroundColor: colors.businessBg,
-					borderColor: colors.businessBg,
-				},
-			]}
-			onPress={onPress}
-			disabled={loadings.save}
-			activeOpacity={0.7}
-		>
-			<Text
-				 style={{
-						color: active ? colors.textOnPrimary : subTextColor,
-					}}
-			>
-				{label}
-			</Text>
-		</TouchableOpacity>
-	);
+	// La opción que se está editando en la hoja, y si en teléfono ya se abrieron todas.
+	const [sheet, setSheet] = useState<ProductOption | null>(null);
+	const [showAll, setShowAll] = useState(false);
+	const isTablet = useIsTablet();
 
 	const [formData, setFormData] = useState({
 		name: "",
@@ -247,22 +168,6 @@ export const ProductForm = () => {
 					});
 					setOptions(nextOptions);
 					setInSections(currentProduct.sectionIds.length > 0);
-					// Las propiedades que ya tienen datos quedan activadas.
-					setActiveProps({
-						stock: currentProduct.stock != null,
-						variants: nextOptions.variants.length > 0,
-						modifiers: currentProduct.modifierGroupIds.length > 0,
-						allowNote: currentProduct.allowNote,
-						tags: currentProduct.tags.length > 0,
-						maxPerOrder: currentProduct.maxPerOrder != null,
-						calories: currentProduct.calories != null,
-						compareAt: currentProduct.compareAtPrice != null,
-						options:
-							nextOptions.saleUnit !== "piece" ||
-							nextOptions.tiers.length > 0 ||
-							nextOptions.leadTimeHours !== "" ||
-							nextOptions.asksFile,
-					});
 				}
 			}
 		} catch (error) {
@@ -281,8 +186,9 @@ export const ProductForm = () => {
 		}));
 	};
 
+	const [adding, setAdding] = useState<AddChoice | null>(null);
 	const addGroups = () =>
-		navigation.navigate("AddItem", {
+		setAdding({
 			title: "Agregar grupo de modificadores",
 			noun: "grupo de modificadores",
 			existing: {
@@ -311,17 +217,7 @@ export const ProductForm = () => {
 			},
 		});
 
-	const orderGroups = () =>
-		navigation.navigate("LinkedOrder", {
-			title: "Ordenar grupos",
-			hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en el producto.",
-			items: formData.selectedModifierGroups.map((id) => {
-				const group = modifierGroups.find((g) => g.id === id);
-				return { id, title: group?.internalName || group?.name || "Grupo" };
-			}),
-			onChange: (ids: string[]) =>
-				setFormData((prev) => ({ ...prev, selectedModifierGroups: ids })),
-		});
+	const orderGroups = (ids: string[]) => setFormData((prev) => ({ ...prev, selectedModifierGroups: ids }));
 
 	// Por peso o medida: en qué cantidad va el precio, y que inventario y máximo se cuentan en porciones.
 	const unit = formData.kind === "product" ? options.saleUnit : "piece";
@@ -363,24 +259,13 @@ export const ProductForm = () => {
 			variants: prev.variants.filter((v) => v.id !== id),
 		}));
 
-	const orderVariants = () =>
-		navigation.navigate("LinkedOrder", {
-			title: "Ordenar variantes",
-			hint: "Mantén presionado y arrastra. El orden se guarda al pulsar «Guardar» en el producto.",
-			items: options.variants.map((v) => ({
-				id: v.id!,
-				title: v.name,
-				subtitle: v.price !== "" ? `MXN$${parseAmount(v.price).toFixed(2)}` : "Precio del producto",
-				imageUrl: v.imageUrl,
-			})),
-			onChange: (ids: string[]) =>
-				setOptions((prev) => ({
-					...prev,
-					variants: ids
-						.map((id) => prev.variants.find((v) => v.id === id))
-						.filter((v): v is VariantRow => !!v),
-				})),
-		});
+	const orderVariants = (ids: string[]) =>
+		setOptions((prev) => ({
+			...prev,
+			variants: ids
+				.map((id) => prev.variants.find((v) => v.id === id))
+				.filter((v): v is VariantRow => !!v),
+		}));
 
 	const handleSave = async () => {
 		const isService = formData.kind === "service";
@@ -451,85 +336,61 @@ export const ProductForm = () => {
 	};
 
 	const isService = formData.kind === "service";
+	const examples = examplesFor(activeBusiness?.category, formData.kind);
 	const noun = isService ? "servicio" : "producto";
-
-	const isActive = (key: OptionalKey) => !!activeProps[key];
-
-	const hasPropData = (key: OptionalKey): boolean => {
-		switch (key) {
-			case "stock": return formData.stock !== "";
-			case "variants": return options.variants.length > 0;
-			case "modifiers": return formData.selectedModifierGroups.length > 0;
-			case "allowNote": return formData.allowNote;
-			case "tags": return formData.tags.length > 0;
-			case "maxPerOrder": return formData.maxPerOrder !== "";
-			case "calories": return formData.calories !== "";
-			case "compareAt": return formData.compareAtPrice !== "";
-			case "options": return options.saleUnit !== "piece" || options.tiers.length > 0 || options.leadTimeHours !== "" || options.asksFile;
-		}
-	};
 
 	// Con el permiso retirado se sigue viendo en los ya marcados, para poder quitarlo.
 	const showAlcohol = formData.kind === "product" && (!!activeBusiness?.alcoholAllowed || options.isAlcohol);
 
-	// Desactivar una propiedad la deja vacía/apagada (no borra el producto).
-	const clearProp = (key: OptionalKey) => {
-		switch (key) {
-			case "stock": setFormData((p) => ({ ...p, stock: "" })); break;
-			case "variants": setOptions((p) => ({ ...p, variants: [] })); break;
-			case "modifiers": setFormData((p) => ({ ...p, selectedModifierGroups: [] })); break;
-			case "allowNote": setFormData((p) => ({ ...p, allowNote: false })); break;
-			case "tags": setFormData((p) => ({ ...p, tags: [] })); break;
-			case "maxPerOrder": setFormData((p) => ({ ...p, maxPerOrder: "" })); break;
-			case "calories": setFormData((p) => ({ ...p, calories: "" })); break;
-			case "compareAt": setFormData((p) => ({ ...p, compareAtPrice: "" })); break;
-			case "options": setOptions((p) => ({ ...p, saleUnit: "piece", unitStep: "1", tiers: [], leadTimeHours: "", asksFile: false, attachmentLabel: "", attachmentRequired: true, attachmentCount: "manual" })); break;
-		}
+	const patchForm = (patch: Partial<typeof formData>) => setFormData((p) => ({ ...p, ...patch }));
+	const patchOptions = (patch: Partial<typeof options>) => {
+		setOptions((p) => ({ ...p, ...patch }));
+		clearError("options");
 	};
 
-	// Solo las propiedades que aplican a este tipo (producto o servicio).
-	const optionalProps = OPTIONAL_PROPS.filter((p) => !isService || !p.productOnly).map((p) => ({
-		...p,
-		label: p.key === "maxPerOrder" && isService ? "Máximo por cita" : p.label,
-	}));
+	const row = (key: ProductOption, label: string, hint: string, value: string | null, empty: string): Setting => ({
+		key,
+		label,
+		hint,
+		value: value || empty,
+		set: !!value,
+		onPress: () => setSheet(key),
+	});
+	const switchRow = (key: string, label: string, hint: string, value: boolean, onChange: (v: boolean) => void): Setting => ({ key, label, hint, toggle: { value, onChange } });
 
-	const openPropsSheet = () => {
-		setPropsDraft(activeProps);
-		setPropsSheetOpen(true);
+	const unitLabel = SALE_UNITS.find((u) => u.value === options.saleUnit)?.label ?? "";
+	const hasVariants = !isService && options.variants.length > 0;
+	const hasGroups = formData.selectedModifierGroups.length > 0;
+
+	// Todo lo opcional, con su valor. Variantes y modificadores con contenido se ven como lista, no como fila.
+	const optionRows: Partial<Record<ProductOption, Setting>> = {
+		...(!hasGroups && { modifiers: { key: "modifiers", label: "Extras y modificadores", hint: `${examples.group}: ${examples.option}…`, value: "Agregar", onPress: addGroups } }),
+		priceType: switchRow("priceType", "Precio aproximado", "El final lo fijas al terminar", formData.priceType === "estimated", (v) => patchForm({ priceType: v ? "estimated" : "fixed" })),
+		maxPerOrder: row("maxPerOrder", isService ? "Máximo por cita" : "Máximo por pedido", "Límite por cliente", formData.maxPerOrder, "Sin límite"),
+		compareAt: row("compareAt", "Precio anterior", "Se muestra tachado, como oferta", formData.compareAtPrice && `$${formData.compareAtPrice}`, "No"),
+		...(formData.showImage && { photos: row("photos", "Más fotos", "", options.extraImages.length ? countOf(options.extraImages.length, "foto", "fotos") : null, "Sin agregar") }),
+		showImage: switchRow("showImage", "Mostrar imagen", "", formData.showImage, (v) => patchForm({ showImage: v, imageUrl: v ? formData.imageUrl : "" })),
+		...(!isService && {
+			...(!hasVariants && {
+				variants: { key: "variants", label: "Tamaños o variantes", hint: `${examples.variant}…`, value: "Agregar", onPress: addVariant },
+				stock: row("stock", "Inventario", "Se agota solo al venderse", formData.stock, "Sin control"),
+			}),
+			allowNote: switchRow("allowNote", "Notas del cliente", "Que escriba un detalle", formData.allowNote, (v) => patchForm({ allowNote: v })),
+			unit: row("unit", "Venta por peso o medida", "Kilo, metro, litro", options.saleUnit === "piece" ? null : unitLabel, "Por pieza"),
+			tiers: row("tiers", "Precio por mayoreo", "Más barato por cantidad", options.tiers.length ? countOf(options.tiers.length, "escalón", "escalones") : null, "No"),
+			lead: row("lead", "Por encargo", "Pide horas de anticipación", options.leadTimeHours && `${options.leadTimeHours} h`, "No"),
+			file: row("file", "Archivo del cliente", "Diseño, foto o documento", options.asksFile ? options.attachmentLabel || "Sí" : null, "No"),
+			tags: row("tags", "Etiquetas", examples.tags, formData.tags.length ? countOf(formData.tags.length, "etiqueta", "etiquetas") : null, "Ninguna"),
+			calories: row("calories", "Calorías", "", formData.calories, "Sin dato"),
+		}),
 	};
-
-	const toggleProp = (key: OptionalKey) => setPropsDraft((d) => ({ ...d, [key]: !d[key] }));
-
-	const applyProps = () => {
-		// Las que se apagan teniendo datos piden confirmación y luego se vacían.
-		const turnedOff = optionalProps.filter(
-			(p) => activeProps[p.key] && !propsDraft[p.key] && hasPropData(p.key),
-		);
-		const commit = () => {
-			turnedOff.forEach((p) => clearProp(p.key));
-			setActiveProps(propsDraft);
-			setPropsSheetOpen(false);
-		};
-		if (turnedOff.length === 0) {
-			commit();
-			return;
-		}
-		showDialog({
-			title: "Quitar propiedades",
-			message: `Al desactivar ${turnedOff.map((p) => p.label).join(", ")} se quitará la información que ya tiene. El ${noun} no se borra.`,
-			type: "options",
-			intent: "warning",
-			confirmText: "Quitar y desactivar",
-			cancelText: "Cancelar",
-			onConfirm: commit,
-		});
-	};
-
-	const optionalBlockWeight =
-		(isActive("maxPerOrder") ? 1 : 0) +
-		(isActive("stock") && formData.kind === "product" && options.variants.length === 0 ? 1 : 0) +
-		(isActive("calories") && !isService ? 1 : 0) +
-		(isActive("allowNote") && formData.kind === "product" ? 1.4 : 0);
+	const recommended = isService ? [] : recommendedOptions(activeBusiness?.category);
+	const recommendedRows = recommended.map((k) => optionRows[k]).filter((r): r is Setting => !!r);
+	const otherRows = (Object.keys(optionRows) as ProductOption[]).filter((k) => !recommended.includes(k)).map((k) => optionRows[k]!);
+	// En teléfono las demás se abren con un botón; las que ya tienen dato se ven siempre.
+	const expanded = showAll || isTablet || isService;
+	const shownOthers = expanded ? otherRows : otherRows.filter((r) => r.set || r.toggle?.value === true && r.key !== "showImage");
+	const hiddenCount = otherRows.length - shownOthers.length;
 
 	if (loading) {
 		return (
@@ -545,18 +406,6 @@ export const ProductForm = () => {
 				title={title || `Formulario de ${noun}`}
 				fontSizeTitle={FontSize.xl}
 				onBack={() => navigation.goBack()}
-				rightActions={
-					<TouchableOpacity
-						style={[styles.headerButton, { backgroundColor: colors.inputBg }]}
-						onPress={openPropsSheet}
-						disabled={loadings.save}
-						accessibilityRole="button"
-						accessibilityLabel="Agregar propiedades"
-						hitSlop={8}
-					>
-						<Ionicons name="add" size={22} color={colors.textPrimaryLight} />
-					</TouchableOpacity>
-				}
 			/>
 
 			<FormScrollView
@@ -567,12 +416,21 @@ export const ProductForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock title="Datos básicos" weight={0.9}>
+				<FormBlock>
+				{formData.showImage && (
+					<ImageField
+						label={`Imagen del ${noun}`}
+						uri={formData.imageUrl}
+						disabled={loadings.save}
+						onPick={(imageUrl) => setFormData({ ...formData, imageUrl })}
+						onRemove={() => setFormData({ ...formData, imageUrl: "" })}
+					/>
+				)}
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label={isService ? "Nombre del servicio" : "Nombre del artículo"}
 						maxLength={100}
-						placeholder={isService ? "Ej. Corte de cabello" : "Ej. Hamburguesa Doble Queso"}
+						placeholder={`Ej. ${examples.product}`}
 						value={formData.name}
 						onChangeText={(val) => {
 							setFormData({ ...formData, name: val });
@@ -583,54 +441,6 @@ export const ProductForm = () => {
 						{...keys.next(0)}
 					/>
 				</View>
-				</FormBlock>
-
-				<FormBlock title="Imágenes" weight={formData.showImage ? 3.9 : 1}>
-				<SegmentedChoice
-					label="Mostrar imagen"
-					value={formData.showImage ? "yes" : "no"}
-					options={[
-						{ value: "yes", label: "Sí", icon: "image-outline" },
-						{ value: "no", label: "No", icon: "eye-off-outline" },
-					]}
-					onChange={(v) => setFormData({ ...formData, showImage: v === "yes", imageUrl: v === "yes" ? formData.imageUrl : "" })}
-					disabled={loadings.save}
-					hint={formData.showImage ? undefined : `Este ${noun} se mostrará a los clientes sin imagen.`}
-				/>
-
-				{formData.showImage && (
-					<>
-						<ImageField
-							label={`Imagen del ${noun}`}
-							uri={formData.imageUrl}
-							disabled={loadings.save}
-							onPick={(imageUrl) => setFormData({ ...formData, imageUrl })}
-							onRemove={() => setFormData({ ...formData, imageUrl: "" })}
-						/>
-						<ExtraPhotosField photos={options.extraImages} onChange={(extraImages) => setOptions({ ...options, extraImages })} disabled={loadings.save} />
-					</>
-				)}
-				</FormBlock>
-
-				<FormBlock title="Precio" weight={formData.kind === "service" ? 3.5 : 2.6}>
-				<FormGroupLabel style={{ marginHorizontal: 5, marginTop: 10, marginBottom: 8 }}>Tipo de precio</FormGroupLabel>
-				<View style={styles.chips}>
-					{choice("Precio fijo", formData.priceType === "fixed", () =>
-						setFormData({ ...formData, priceType: "fixed" }),
-					)}
-					{choice(
-						"Precio aproximado",
-						formData.priceType === "estimated",
-						() => setFormData({ ...formData, priceType: "estimated" }),
-					)}
-				</View>
-				{formData.priceType === "estimated" && (
-					<Text style={[styles.hint, { color: subTextColor }]}>
-						El cliente verá el precio como aproximado y tú fijas el monto final al
-						terminar el servicio.
-					</Text>
-				)}
-
 				<View ref={validation.field("price")} collapsable={false}>
 					<InputField money
 						label={
@@ -656,18 +466,14 @@ export const ProductForm = () => {
 						{...keys.next(1)}
 					/>
 				</View>
-
-				{formData.kind === "service" && (
+				{isService && (
 					<View ref={validation.field("duration")} collapsable={false}>
 						<InputField
 							label="Tiempo máximo de ejecución (minutos)"
 							placeholder="Ej. 60"
 							value={formData.durationMinutes}
 							onChangeText={(val) => {
-								setFormData({
-									...formData,
-									durationMinutes: val.replace(/\D/g, ""),
-								});
+								setFormData({ ...formData, durationMinutes: val.replace(/\D/g, "") });
 								clearError("duration");
 							}}
 							maxLength={4}
@@ -678,93 +484,24 @@ export const ProductForm = () => {
 						/>
 					</View>
 				)}
-
-				{isActive("compareAt") && (
-				<View ref={validation.field("compareAt")} collapsable={false}>
-					<InputField money
-						label={perUnit ? `Precio anterior por ${priceUnit} (opcional)` : "Precio anterior (opcional)"}
-						placeholder="Para mostrar el precio actual como oferta"
-						value={formData.compareAtPrice}
-						onChangeText={(val) => {
-							setFormData({ ...formData, compareAtPrice: val });
-							clearError("compareAt");
-						}}
-						error={errors.compareAt}
-						editable={!loadings.save}
-						{...keys.next(3)}
-					/>
-				</View>
-				)}
-				</FormBlock>
-
-				<FormBlock title="Información" weight={1.5}>
 				<InputField
-					label="Descripción"
+					label="Descripción (opcional)"
 					maxLength={500}
-					placeholder={isService ? "Qué incluye, cómo prepararse, etc." : "Ingredientes, porciones, etc..."}
+					placeholder={examples.description}
 					value={formData.description}
-					onChangeText={(val) =>
-						setFormData({ ...formData, description: val })
-					}
-					{...keys.field(4)} multiline
+					onChangeText={(val) => setFormData({ ...formData, description: val })}
+					{...keys.field(3)} multiline
 					editable={!loadings.save}
 				/>
 				</FormBlock>
 
-				<FormBlock title="Estado" weight={showAlcohol ? 2 : 1}>
-				<View style={[styles.divider]}>
-					<ToggleField
-						label="Disponibilidad"
-						activeDescription={`Los clientes pueden ver este ${noun}`}
-						inactiveDescription={isService ? "Servicio oculto" : "Producto oculto"}
-						value={formData.isAvailable}
-						onValueChange={(val) =>
-							setFormData({ ...formData, isAvailable: val })
-						}
-						disabled={loadings.save}
-					/>
-				</View>
-				{showAlcohol && (
-					<View style={[styles.divider]}>
-						<ToggleField
-							label="Contiene alcohol"
-							activeDescription="Solo se entrega a mayores de 18 años"
-							inactiveDescription="No lleva alcohol"
-							value={options.isAlcohol}
-							onValueChange={(isAlcohol) => setOptions((p) => ({ ...p, isAlcohol }))}
-							disabled={loadings.save}
-						/>
-					</View>
-				)}
-				</FormBlock>
-
-				<FormBlock weight={formData.kind === "product" && isActive("options") ? 4.6 + options.tiers.length + (options.asksFile ? 3.2 : 0) : 0}>
-				{formData.kind === "product" && isActive("options") && (
-					<>
-						<ProductOptionsFields
-							value={options}
-							onChange={(next) => {
-								setOptions(next);
-								clearError("options");
-							}}
-							disabled={loadings.save}
-							canEditPrices={canEditPrices}
-						/>
-						<View ref={validation.field("options")} collapsable={false}>
-							<FieldError flush message={errors.options} />
-						</View>
-					</>
-				)}
-				</FormBlock>
-
-				<FormBlock weight={formData.kind === "product" && isActive("variants") ? 1.4 + 0.7 * options.variants.length : 0}>
-				{formData.kind === "product" && isActive("variants") && (
+				<FormBlock side="right">
+				{hasVariants && (
 					<>
 						<LinkedItemsField
-							label="Variantes del producto"
-							emptyText="Sin variantes: el cliente pide este producto tal cual. Crea una para ofrecer opciones (talla, sabor, presentación…)."
+							label="Tamaños o variantes"
+							emptyText=""
 							addLabel="Nueva variante"
-							orderLabel="Organizar"
 							items={options.variants.map((v) => ({
 								id: v.id!,
 								title: v.name,
@@ -774,124 +511,55 @@ export const ProductForm = () => {
 							disabled={loadings.save}
 							addDisabled={options.variants.length >= MAX_VARIANTS}
 							onAdd={addVariant}
-							onOrder={orderVariants}
+							onReorder={orderVariants}
 							onRemove={removeVariant}
 							onPressItem={editVariant}
 						/>
 						{options.variants.length >= MAX_VARIANTS && (
-							<Text style={[styles.hint, { color: subTextColor }]}>
-								Máximo {MAX_VARIANTS} variantes por producto.
-							</Text>
+							<Text style={[styles.hint, { color: subTextColor }]}>Máximo {MAX_VARIANTS} variantes por producto.</Text>
 						)}
 					</>
 				)}
-				</FormBlock>
-
-				<FormBlock weight={isActive("modifiers") ? 1.4 + 0.7 * formData.selectedModifierGroups.length : 0}>
-				{isActive("modifiers") && (
-				<LinkedItemsField
-					label="Grupos de modificadores"
-					emptyText="Sin grupos: el cliente no verá opciones extra. Agrega uno existente o crea uno nuevo."
-					addLabel="Agregar"
-					items={formData.selectedModifierGroups.map((id) => {
-						const group = modifierGroups.find((g) => g.id === id);
-						return {
-							id,
-							title: group?.internalName || group?.name || "Grupo",
-							subtitle: group
-								? `${countOf(group.choices.length, "opción", "opciones")} • ${group.minSelectable === 0 ? "Opcional" : `Mínimo ${group.minSelectable}`}`
-								: undefined,
-						};
-					})}
-					disabled={loadings.save}
-					onAdd={addGroups}
-					onOrder={orderGroups}
-					onRemove={handleRemoveModifierGroup}
-				/>
-				)}
-				</FormBlock>
-
-				<FormBlock weight={optionalBlockWeight}>
-				{isActive("maxPerOrder") && (
-				<InputField
-					label={isService ? "Máximo por cita (opcional)" : `Máximo por pedido${portions || " (opcional)"}`}
-					placeholder="Sin límite propio"
-					value={formData.maxPerOrder}
-					onChangeText={(val) =>
-						setFormData({
-							...formData,
-							maxPerOrder: val.replace(/\D/g, ""),
-						})
-					}
-					keyboardType="number-pad"
-					maxLength={4}
-					editable={!loadings.save}
-					{...(isService ? keys.last(5, handleSave, loadings.save) : keys.next(5))}
-				/>
-				)}
-
-				{isActive("stock") && formData.kind === "product" && options.variants.length === 0 && (
-					<InputField
-						label={`Inventario${portions || " (opcional)"}`}
-						placeholder="Sin control de inventario"
-						value={formData.stock}
-						onChangeText={(val) =>
-							setFormData({
-								...formData,
-								stock: val.replace(/\D/g, ""),
-							})
-						}
-						keyboardType="number-pad"
-						maxLength={6}
-						editable={!loadings.save}
-						{...keys.next(6)}
+				{hasGroups && (
+					<LinkedItemsField
+						label="Extras y modificadores"
+						emptyText=""
+						addLabel="Agregar"
+						items={formData.selectedModifierGroups.map((id) => {
+							const group = modifierGroups.find((g) => g.id === id);
+							return {
+								id,
+								title: group?.internalName || group?.name || "Grupo",
+								subtitle: group
+									? `${countOf(group.choices.length, "opción", "opciones")} • ${group.minSelectable === 0 ? "Opcional" : `Mínimo ${group.minSelectable}`}`
+									: undefined,
+							};
+						})}
+						disabled={loadings.save}
+						onAdd={addGroups}
+						onReorder={orderGroups}
+						onRemove={handleRemoveModifierGroup}
 					/>
 				)}
-
-				{isActive("calories") && !isService && (
-				<InputField
-					label="Calorías (opcional)"
-					placeholder="Ej. 650"
-					value={formData.calories}
-					onChangeText={(val) =>
-						setFormData({
-							...formData,
-							calories: val.replace(/\D/g, ""),
-						})
-					}
-					keyboardType="number-pad"
-					maxLength={5}
-					editable={!loadings.save}
-					{...keys.last(7, handleSave, loadings.save)}
-				/>
+				<View ref={validation.field("compareAt")} collapsable={false}>
+					<SettingList title={isService ? "Opciones" : "Recomendado para tu giro"} disabled={loadings.save} items={isService ? shownOthers : recommendedRows} />
+					{!isService && <SettingList title="Más opciones" disabled={loadings.save} items={shownOthers} />}
+					<FieldError flush message={errors.compareAt} />
+				</View>
+				<View ref={validation.field("options")} collapsable={false}>
+					<FieldError flush message={errors.options} />
+				</View>
+				{hiddenCount > 0 && (
+					<SecondaryButton title={`Ver ${countOf(hiddenCount, "opción más", "opciones más")}`} onPress={() => setShowAll(true)} style={styles.showAll} />
 				)}
-
-				{isActive("allowNote") && formData.kind === "product" && (
-					<View style={[styles.divider]}>
-						<ToggleField
-							label="Instrucciones especiales"
-							activeDescription="El cliente puede dejar una nota para este producto"
-							inactiveDescription="Sin notas del cliente"
-							value={formData.allowNote}
-							onValueChange={(val) => setFormData({ ...formData, allowNote: val })}
-							disabled={loadings.save}
-						/>
-					</View>
-				)}
-				</FormBlock>
-
-				<FormBlock weight={isService || !isActive("tags") ? 0 : 1}>
-				{!isService && isActive("tags") && (
-				<MultiSelectField
-					label="Etiquetas"
-					title="Etiquetas del producto"
-					placeholder="Sin etiquetas"
-					options={PRODUCT_TAGS.map((t) => ({ value: t.value, label: t.label }))}
-					values={formData.tags}
-					onChange={(tags) => setFormData({ ...formData, tags })}
+				<SettingList
+					title="Estado"
 					disabled={loadings.save}
+					items={[
+						switchRow("available", "Visible para clientes", "", formData.isAvailable, (v) => patchForm({ isAvailable: v })),
+						...(showAlcohol ? [switchRow("alcohol", "Contiene alcohol", "Solo se entrega a mayores de 18 años", options.isAlcohol, (isAlcohol) => patchOptions({ isAlcohol }))] : []),
+					]}
 				/>
-				)}
 				</FormBlock>
 
 				</FormColumns>
@@ -914,61 +582,84 @@ export const ProductForm = () => {
 					}
 				/>
 			</StickyFooter>
+			<AddItemSheet choice={adding} onClose={() => setAdding(null)} />
 
-			<AnimatedModal visible={propsSheetOpen} onRequestClose={() => setPropsSheetOpen(false)} variant="sheet">
-				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
-					<Text style={[styles.sheetTitle, { color: colors.textPrimaryLight }]}>
-						Agregar propiedades
-					</Text>
-					<ScrollView style={styles.sheetBody} contentContainerStyle={styles.sheetBodyContent}>
-						{optionalProps.map((p) => {
-							const on = propsDraft[p.key];
-							return (
-								<OptionRow
-									key={p.key}
-									type="check"
-									label={p.label}
-									selected={on}
-									onPress={() => toggleProp(p.key)}
-								/>
-							);
-						})}
-					</ScrollView>
-					<SheetActions
-						cancelTitle="Cancelar"
-						onCancel={() => setPropsSheetOpen(false)}
-						confirmTitle="Listo"
-						onConfirm={applyProps}
-					/>
+			<SettingSheet visible={sheet === "stock"} title="Inventario" hint="Cuando llegue a 0 se marca como agotado." onClose={() => setSheet(null)} onRemove={formData.stock ? () => patchForm({ stock: "" }) : undefined}>
+				<InputField
+					label={`Disponibles${portions}`}
+					placeholder="Sin control de inventario"
+					value={formData.stock}
+					onChangeText={(val) => patchForm({ stock: val.replace(/\D/g, "") })}
+					keyboardType="number-pad"
+					maxLength={6}
+					editable={!loadings.save}
+				/>
+			</SettingSheet>
+			<SettingSheet visible={sheet === "maxPerOrder"} title={isService ? "Máximo por cita" : "Máximo por pedido"} hint="Lo más que puede pedir un cliente de una vez." onClose={() => setSheet(null)} onRemove={formData.maxPerOrder ? () => patchForm({ maxPerOrder: "" }) : undefined}>
+				<InputField
+					label={`Máximo${portions}`}
+					placeholder="Sin límite propio"
+					value={formData.maxPerOrder}
+					onChangeText={(val) => patchForm({ maxPerOrder: val.replace(/\D/g, "") })}
+					keyboardType="number-pad"
+					maxLength={4}
+					editable={!loadings.save}
+				/>
+			</SettingSheet>
+			<SettingSheet visible={sheet === "calories"} title="Calorías" hint="" onClose={() => setSheet(null)} onRemove={formData.calories ? () => patchForm({ calories: "" }) : undefined}>
+				<InputField
+					label="Calorías"
+					placeholder="Ej. 650"
+					value={formData.calories}
+					onChangeText={(val) => patchForm({ calories: val.replace(/\D/g, "") })}
+					keyboardType="number-pad"
+					maxLength={5}
+					editable={!loadings.save}
+				/>
+			</SettingSheet>
+			<SettingSheet visible={sheet === "compareAt"} title="Precio anterior" hint="Debe ser mayor que el precio actual." onClose={() => setSheet(null)} onRemove={formData.compareAtPrice ? () => { patchForm({ compareAtPrice: "" }); clearError("compareAt"); } : undefined}>
+				<InputField money
+					label={perUnit ? `Precio anterior por ${priceUnit}` : "Precio anterior"}
+					placeholder="0.00"
+					value={formData.compareAtPrice}
+					onChangeText={(val) => {
+						patchForm({ compareAtPrice: val });
+						clearError("compareAt");
+					}}
+					editable={!loadings.save}
+				/>
+			</SettingSheet>
+			<SettingSheet visible={sheet === "unit"} title="Venta por peso o medida" hint="" onClose={() => setSheet(null)} onRemove={options.saleUnit !== "piece" ? () => patchOptions({ saleUnit: "piece", unitStep: "1" }) : undefined}>
+				<ProductOptionsFields part="unit" value={options} onChange={(next) => { setOptions(next); clearError("options"); }} disabled={loadings.save} canEditPrices={canEditPrices} />
+			</SettingSheet>
+			<SettingSheet visible={sheet === "tiers"} title="Precio por mayoreo" hint="Más barato a partir de cierta cantidad." onClose={() => setSheet(null)} onRemove={options.tiers.length ? () => patchOptions({ tiers: [] }) : undefined}>
+				<ProductOptionsFields part="tiers" value={options} onChange={(next) => { setOptions(next); clearError("options"); }} disabled={loadings.save} canEditPrices={canEditPrices} />
+			</SettingSheet>
+			<SettingSheet visible={sheet === "lead"} title="Por encargo" hint="Vacío = se entrega al momento." onClose={() => setSheet(null)} onRemove={options.leadTimeHours ? () => patchOptions({ leadTimeHours: "" }) : undefined}>
+				<ProductOptionsFields part="lead" value={options} onChange={(next) => { setOptions(next); clearError("options"); }} disabled={loadings.save} canEditPrices={canEditPrices} />
+			</SettingSheet>
+			<SettingSheet visible={sheet === "file"} title="Archivo del cliente" hint="" onClose={() => setSheet(null)} onRemove={options.asksFile ? () => patchOptions({ asksFile: false, attachmentLabel: "", attachmentRequired: true, attachmentCount: "manual" }) : undefined}>
+				<ProductOptionsFields part="file" value={options} onChange={(next) => { setOptions(next); clearError("options"); }} disabled={loadings.save} canEditPrices={canEditPrices} />
+			</SettingSheet>
+			<SettingSheet visible={sheet === "tags"} title="Etiquetas" onClose={() => setSheet(null)} onRemove={formData.tags.length ? () => patchForm({ tags: [] }) : undefined}>
+				<View style={styles.chips}>
+					{PRODUCT_TAGS.map((t) => {
+						const on = formData.tags.includes(t.value);
+						return <Chip key={t.value} label={t.label} active={on} onPress={() => patchForm({ tags: on ? formData.tags.filter((x) => x !== t.value) : [...formData.tags, t.value] })} />;
+					})}
 				</View>
-			</AnimatedModal>
+			</SettingSheet>
+			<SettingSheet visible={sheet === "photos"} title="Más fotos" onClose={() => setSheet(null)}>
+				<ExtraPhotosField photos={options.extraImages} onChange={(extraImages) => patchOptions({ extraImages })} disabled={loadings.save} />
+			</SettingSheet>
 		</SoftKeyboardAvoidingView>
 	);
 };
 
 const styles = StyleSheet.create({
-	// Mismos márgenes que InputField para que el ritmo vertical sea uniforme.
-	fieldLabel: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.semibold,
-		marginHorizontal: 5,
-		marginTop: 10,
-		marginBottom: 8,
-	},
 	hint: { fontSize: FontSize.xs, marginHorizontal: 5, marginBottom: 5 },
-	chips: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: 8,
-		marginHorizontal: 5,
-		marginBottom: 5,
-	},
-	choice: {
-		paddingVertical: 8,
-		paddingHorizontal: 16,
-		borderRadius: 8,
-		borderWidth: 1,
-	},
+	chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, paddingVertical: Spacing.sm },
+	showAll: { marginTop: Spacing.md },
 	scrollContent: {
 		paddingHorizontal: Spacing.md,
 		paddingBottom: Spacing.lg,
@@ -978,126 +669,8 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		alignItems: "center",
 	},
-	headerSub: {
-		fontSize: FontSize.md,
-		marginBottom: Spacing.lg,
-		marginTop: Spacing.xs,
-	},
-	tags: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: Spacing.sm,
-		marginHorizontal: 5,
-		marginBottom: 5,
-	},
-	tag: {
-		paddingHorizontal: Spacing.md,
-		paddingVertical: 6,
-		borderRadius: BorderRadius.md,
-		borderWidth: 1,
-	},
-	divider: {
-		marginVertical: Spacing.xs,
-	},
 	bottomContainer: {
 		padding: Spacing.md,
 		borderTopWidth: 1,
-	},
-	headerButton: {
-		width: 40,
-		height: 40,
-		borderRadius: BorderRadius.md,
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	sheet: {
-		flexShrink: 1,
-		borderTopLeftRadius: BorderRadius.xl,
-		borderTopRightRadius: BorderRadius.xl,
-		padding: Spacing.lg,
-		gap: Spacing.sm,
-	},
-	sheetTitle: {
-		fontSize: FontSize.lg,
-		fontWeight: FontWeight.bold,
-		marginBottom: Spacing.xs,
-	},
-	sheetBody: { flexGrow: 0, flexShrink: 1 },
-	sheetBodyContent: { gap: Spacing.sm },
-	addProductBtn: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		padding: Spacing.md,
-		borderRadius: BorderRadius.md,
-		borderWidth: 1,
-		borderStyle: "dashed",
-		marginTop: Spacing.xs,
-		gap: Spacing.xs,
-	},
-	addProductBtnText: {
-		fontWeight: FontWeight.semibold,
-		fontSize: FontSize.sm,
-	},
-	imageContainer: {
-		width: "100%",
-		height: 120,
-		borderRadius: BorderRadius.md,
-		borderWidth: 1.5,
-		borderStyle: "dashed",
-		justifyContent: "center",
-		alignItems: "center",
-		overflow: "hidden",
-		marginTop: Spacing.xs,
-	},
-	image: {
-		width: "100%",
-		height: "100%",
-	},
-	imagePlaceholder: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	placeholderText: {
-		fontSize: FontSize.sm,
-		fontWeight: FontWeight.medium,
-		marginLeft: Spacing.sm,
-	},
-	pureCssIcon: {
-		width: 16,
-		height: 16,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	iconVertical: {
-		width: 2,
-		height: 14,
-		borderRadius: 1,
-		position: "absolute",
-	},
-	iconHorizontal: {
-		width: 14,
-		height: 2,
-		borderRadius: 1,
-		position: "absolute",
-	},
-	// --- NUEVOS ESTILOS PARA LOS BOTONES ---
-	actionButtonsContainer: {
-		flexDirection: "row",
-		position: "absolute",
-		top: 12,
-		right: 8,
-		gap: 6, // Espaciado entre botones
-	},
-	actionBtn: {
-		paddingVertical: 4,
-		paddingHorizontal: 10,
-		borderRadius: 6,
-		borderWidth: StyleSheet.hairlineWidth,
-	},
-	actionBtnText: {
-		fontSize: 12,
-		fontWeight: "600",
 	},
 });

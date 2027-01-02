@@ -1,29 +1,11 @@
-import React, { useEffect, useRef } from "react";
-import {
-	View,
-	TouchableOpacity,
-	TouchableWithoutFeedback,
-	StyleSheet,
-	Animated,
-	ScrollView,
-	useWindowDimensions,
-} from "react-native";
-import { GatedModal } from "@coco/shared/components/GatedModal";
+import React from "react";
+import { View, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useWindowInsets } from "@coco/shared/components/BottomInset";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { SecondaryButton } from "@coco/shared/components/SecondaryButton";
 import { Text } from "@coco/shared/components/Typography";
-import {
-	BorderRadius,
-	FontSize,
-	FontWeight,
-	Shadow,
-	SheetEdge,
-	Spacing,
-} from "../config/theme";
+import { BorderRadius, FontSize, FontWeight, Spacing } from "../config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
-
-/** En tablet la hoja no se estira de lado a lado. */
-const MAX_WIDTH = 560;
 
 export interface ContextMenuItem {
 	label: string;
@@ -49,77 +31,10 @@ export const CustomContextMenu = ({
 	items,
 }: CustomContextMenuProps) => {
 	const { colors } = useTheme();
-	const { height: SCREEN_HEIGHT } = useWindowDimensions();
-	const insets = useWindowInsets();
-
-	// 🧠 Valores de referencia para las animaciones
-	const fadeAnim = useRef(new Animated.Value(0)).current; // Opacidad del overlay
-	const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current; // Posición Y de la tarjeta
-
-	useEffect(() => {
-		if (visible) {
-			// 🎬 Cuando se abre: Fade in del fondo + Slide up de la tarjeta en paralelo
-			Animated.parallel([
-				Animated.timing(fadeAnim, {
-					toValue: 1,
-					duration: 300,
-					useNativeDriver: true,
-				}),
-				Animated.timing(slideAnim, {
-					toValue: 0,
-					duration: 350,
-					useNativeDriver: true,
-				}),
-			]).start();
-		}
-	}, [visible]);
-
-	// 🏃‍♂️ Función para cerrar con animación antes de desmontar el modal
-	const handleClose = () => {
-		Animated.parallel([
-			Animated.timing(fadeAnim, {
-				toValue: 0,
-				duration: 250,
-				useNativeDriver: true,
-			}),
-			Animated.timing(slideAnim, {
-				toValue: SCREEN_HEIGHT,
-				duration: 300,
-				useNativeDriver: true,
-			}),
-		]).start(() => {
-			onClose(); // Le avisa al padre que ya puede cambiar el estado visible a false
-		});
-	};
 
 	return (
-		<GatedModal
-			visible={visible}
-			transparent
-			animationType="none"
-			onRequestClose={handleClose}
-			statusBarTranslucent={true}
-		>
-			<TouchableWithoutFeedback onPress={handleClose}>
-				<Animated.View style={[
-						styles.overlay,
-						{ backgroundColor: colors.scrim, opacity: fadeAnim },
-					]}>
-					<TouchableWithoutFeedback>
-						<Animated.View
-							style={[
-								styles.container,
-								{
-									backgroundColor: colors.surfaceLight,
-									borderColor: colors.borderStrong,
-									transform: [{ translateY: slideAnim }],
-									// Libera la barra de navegación del sistema y nunca pasa de la pantalla (en tablet horizontal
-									// el contenido se desplaza en vez de esconder el botón de cerrar).
-									paddingBottom: Spacing.lg + insets.bottom,
-									maxHeight: SCREEN_HEIGHT - insets.top - Spacing.lg,
-								},
-							]}
-						>
+		<AnimatedModal visible={visible} onRequestClose={onClose} variant="sheet">
+			<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
 							<View style={styles.menuHeader}>
 								<View style={styles.titleRow}>
 								<Text
@@ -131,7 +46,7 @@ export const CustomContextMenu = ({
 								>
 									{title}
 								</Text>
-								<TouchableOpacity onPress={handleClose} hitSlop={10} accessibilityLabel="Cerrar">
+								<TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Cerrar">
 									<Ionicons name="close" size={24} color={colors.textSecondaryLight} />
 								</TouchableOpacity>
 								</View>
@@ -167,7 +82,7 @@ export const CustomContextMenu = ({
 										},
 									]}
 									onPress={() => {
-										handleClose();
+										onClose();
 										setTimeout(item.onPress, 350);
 									}}
 									activeOpacity={0.7}
@@ -206,49 +121,15 @@ export const CustomContextMenu = ({
 							))}
 							</ScrollView>
 
-							{/* Botón Cancelar */}
-							<TouchableOpacity
-								style={[
-									styles.cancelBtn,
-									{
-										backgroundColor: colors.errorLight,
-										borderColor: colors.error,
-										borderWidth: StyleSheet.hairlineWidth,
-									},
-								]}
-								onPress={handleClose}
-								activeOpacity={0.7}
-							>
-								<Text
-									style={[
-										styles.cancelText,
-										{ color: colors.error },
-									]}
-								>
-									Cancelar
-								</Text>
-							</TouchableOpacity>
-						</Animated.View>
-					</TouchableWithoutFeedback>
-				</Animated.View>
-			</TouchableWithoutFeedback>
-		</GatedModal>
+				<SecondaryButton title="Cancelar" onPress={onClose} style={styles.cancelBtn} />
+			</View>
+		</AnimatedModal>
 	);
 };
 
 const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		justifyContent: "flex-end", // Mantiene la tarjeta pegada abajo
-	},
-	container: {
-		width: "100%",
-		maxWidth: MAX_WIDTH,
-		alignSelf: "center",
-		padding: Spacing.lg,
-		...SheetEdge,
-		...Shadow.xl,
-	},
+	// Una lista larga se desplaza: el botón de cancelar no se esconde.
+	container: { flexShrink: 1, padding: Spacing.lg },
 	menuHeader: {
 		paddingBottom: Spacing.md,
 		marginBottom: Spacing.sm,
@@ -292,14 +173,5 @@ const styles = StyleSheet.create({
 		fontSize: FontSize.md,
 		fontWeight: FontWeight.medium,
 	},
-	cancelBtn: {
-		padding: Spacing.md,
-		alignItems: "center",
-		marginTop: Spacing.lg,
-		borderRadius: BorderRadius.md,
-	},
-	cancelText: {
-		fontSize: FontSize.md,
-		fontWeight: FontWeight.bold,
-	},
+	cancelBtn: { marginTop: Spacing.lg },
 });

@@ -13,9 +13,12 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@coco/shared/components/Typography";
 import { FontSize, BorderRadius, FontWeight } from "@coco/shared/config/theme";
-import { InputField, ToggleField } from "@coco/shared/components";
+import { InputField } from "@coco/shared/components";
 import { useFormKeys } from "@coco/shared/hooks/useFormKeys";
 import { ImageField } from "@/screens/Catalog/components/ImageField";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { SettingList, SettingSheet } from "@/components/SettingList";
 import { ScreenHeader, saveBarButtonStyle } from "@coco/shared/components";
 import type { VariantRow } from "../productOptionsForm";
 
@@ -29,6 +32,7 @@ interface RouteParams {
 }
 
 export const VariantForm = () => {
+	const examples = examplesFor(useAppStore((s) => s.activeBusiness?.category));
 	const navigation = useNavigation<any>();
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
@@ -66,6 +70,8 @@ export const VariantForm = () => {
 		}
 	}, [variant]);
 
+	const [sheet, setSheet] = useState<"photo" | "stock" | null>(null);
+
 	const handleSave = () => {
 		const price = parseAmount(form.price) || 0;
 		const found: { name?: string; price?: string } = {};
@@ -102,12 +108,12 @@ export const VariantForm = () => {
 				showsVerticalScrollIndicator={false}
 			>
 				<FormColumns>
-				<FormBlock title="Datos básicos" weight={1.1}>
+				<FormBlock>
 				<View ref={validation.field("name")} collapsable={false}>
 					<InputField
 						label="Nombre de la variante"
 						maxLength={30}
-						placeholder="Ej. 250 g, Mediana, Roja"
+						placeholder={`Ej. ${examples.variant}`}
 						value={form.name}
 						onChangeText={(val) => {
 							setForm({ ...form, name: val });
@@ -119,16 +125,7 @@ export const VariantForm = () => {
 				</View>
 				</FormBlock>
 
-				<FormBlock title="Imagen" weight={1.9}>
-				<ImageField
-					label="Foto de la variante (opcional)"
-					uri={form.imageUrl}
-					onPick={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))}
-					onRemove={() => setForm((f) => ({ ...f, imageUrl: undefined }))}
-				/>
-				</FormBlock>
-
-				<FormBlock title="Precio" weight={1.1}>
+				<FormBlock>
 				<View ref={validation.field("price")} collapsable={false}>
 					<InputField money
 						label={params.priceUnit ? `Precio por ${params.priceUnit} (opcional)` : "Precio (opcional)"}
@@ -140,30 +137,19 @@ export const VariantForm = () => {
 							if (errors.price) setErrors((e) => ({ ...e, price: undefined }));
 						}}
 						error={errors.price}
-						{...keys.next(1)}
+						{...keys.last(1, handleSave)}
 					/>
 				</View>
 				</FormBlock>
 
-				<FormBlock title="Inventario" weight={1.1}>
-				<InputField
-					label="Inventario (opcional)"
-					placeholder="Sin control"
-					value={form.stock}
-					onChangeText={(val) => setForm({ ...form, stock: val.replace(/\D/g, "") })}
-					keyboardType="number-pad"
-					maxLength={6}
-					{...keys.last(2, handleSave)}
-				/>
-				</FormBlock>
-
-				<FormBlock title="Estado" weight={1}>
-				<ToggleField
-					label="Disponibilidad"
-					activeDescription="Los clientes pueden elegir esta variante"
-					inactiveDescription="Variante oculta"
-					value={form.isAvailable}
-					onValueChange={(val) => setForm({ ...form, isAvailable: val })}
+				<FormBlock side="right">
+				<SettingList
+					title="Opcional"
+					items={[
+						{ key: "photo", label: "Foto", value: form.imageUrl ? "Con foto" : "Sin agregar", set: !!form.imageUrl, onPress: () => setSheet("photo") },
+						{ key: "stock", label: "Inventario", value: form.stock !== "" ? `${form.stock} piezas` : "Sin control", set: form.stock !== "", onPress: () => setSheet("stock") },
+						{ key: "available", label: "Visible para clientes", toggle: { value: form.isAvailable, onChange: (isAvailable) => setForm((f) => ({ ...f, isAvailable })) } },
+					]}
 				/>
 				</FormBlock>
 
@@ -192,6 +178,30 @@ export const VariantForm = () => {
 					</Text>
 				</TouchableOpacity>
 			</StickyFooter>
+			<SettingSheet visible={sheet === "photo"} title="Foto" onClose={() => setSheet(null)}>
+				<ImageField
+					label="Foto (opcional)"
+					uri={form.imageUrl}
+					onPick={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))}
+					onRemove={() => setForm((f) => ({ ...f, imageUrl: undefined }))}
+				/>
+			</SettingSheet>
+			<SettingSheet
+				visible={sheet === "stock"}
+				title="Inventario"
+				hint="Cuando llegue a 0 se marca como agotada."
+				onClose={() => setSheet(null)}
+				onRemove={form.stock !== "" ? () => setForm((f) => ({ ...f, stock: "" })) : undefined}
+			>
+				<InputField
+					label="Piezas disponibles"
+					placeholder="Sin control"
+					value={form.stock}
+					onChangeText={(val) => setForm((f) => ({ ...f, stock: val.replace(/\D/g, "") }))}
+					keyboardType="number-pad"
+					maxLength={6}
+				/>
+			</SettingSheet>
 		</SoftKeyboardAvoidingView>
 	);
 };

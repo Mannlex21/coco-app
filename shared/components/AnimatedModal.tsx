@@ -22,7 +22,7 @@ interface AnimatedModalProps {
 	variant?: "center" | "sheet";
 	/** Si es false, ni tocar el fondo ni arrastrar la pestaña cierran. */
 	dismissOnBackdrop?: boolean;
-	/** Solo en `sheet`: encabezado con pestaña; la hoja sigue al dedo al arrastrarlo y, al soltar abajo, se cierra. */
+	/** Solo en `sheet`: contenido bajo la pestaña que también sirve para arrastrar (p. ej. el título). */
 	handle?: React.ReactNode;
 	children: React.ReactNode;
 }
@@ -212,13 +212,14 @@ export const AnimatedModal = ({
 				<Animated.View
 					style={[
 						variant === "sheet"
-							? [styles.sheetContent, { borderColor: colors.borderStrong }]
+							? [styles.sheetContent, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceLight }]
 							: styles.centerContent,
 						contentStyle,
 					]}
 				>
-					{variant === "sheet" && !!handle && (
-						<View {...pan.panHandlers} style={[styles.handle, { backgroundColor: colors.surfaceLight }]}>
+					{/* Toda hoja que se puede cerrar lleva pestaña: se arrastra hacia abajo. */}
+					{variant === "sheet" && (dismissOnBackdrop || !!handle) && (
+						<View {...pan.panHandlers} style={[styles.handle, !handle && styles.gripOnly]}>
 							<View style={[styles.grip, { backgroundColor: colors.borderStrong }]} />
 							{handle}
 						</View>
@@ -263,6 +264,8 @@ const styles = StyleSheet.create({
 	sheet: { justifyContent: "flex-end", alignItems: "center" },
 	above: { width: "100%", maxWidth: MAX_SHEET_WIDTH },
 	handle: { borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md },
+	// Sin título, la pestaña tiene alto suficiente para el dedo y se mete un poco en el margen de la hoja.
+	gripOnly: { paddingBottom: Spacing.md, marginBottom: -Spacing.sm },
 	grip: { alignSelf: "center", width: 40, height: 4, borderRadius: 2 },
 	centerContent: { width: "100%", maxWidth: MAX_DIALOG_WIDTH, alignItems: "center" },
 	// Una hoja más alta que el espacio libre (p. ej. con el teclado abierto) se encoge hasta él;

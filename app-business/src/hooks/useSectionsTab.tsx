@@ -1,6 +1,5 @@
 import { useDebouncedSearch } from "@coco/shared/hooks/useDebouncedSearch";
 import { usePermission } from "@coco/shared/hooks/useStaffAccess";
-import { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useProduct, useSection } from "@coco/shared/hooks/supabase";
 import { useContextMenu, useDialog } from "@coco/shared/providers";
@@ -15,7 +14,6 @@ export const useSectionsTab = () => {
 	const { showDialog } = useDialog();
 	const { showContextMenu } = useContextMenu();
 	const canEditCatalog = usePermission("catalog_edit");
-	const [movingSectionId, setMovingSectionId] = useState<string | null>(null);
 	// Traemos el hook base de Supabase que ya tenías
 	const {
 		sections,
@@ -24,7 +22,7 @@ export const useSectionsTab = () => {
 		setSearchTerm,
 		deleteSection,
 		toggleSectionAvailability,
-		moveSection,
+		reorderSections,
 		fetch,
 		loadings,
 	} = useSection();
@@ -44,28 +42,11 @@ export const useSectionsTab = () => {
 		fetch("");
 	};
 
-	const handleMoveSection = async (
-		currentSection: Section,
-		direction: "up" | "down",
-	) => {
-		setMovingSectionId(currentSection.id);
-		const result = await moveSection(currentSection, direction);
-		setMovingSectionId(null);
-
+	const handleReorderSections = async (ordered: Section[]) => {
+		const result = await reorderSections(ordered);
 		if (!result.success) {
-			showDialog({
-				title: "¡Atención!",
-				message: result.message || "Ocurrió un error inesperado.",
-				intent: "info",
-			});
-			return;
+			showDialog({ title: "¡Atención!", message: result.message || "Ocurrió un error inesperado.", intent: "info" });
 		}
-
-		showDialog({
-			title: "¡Éxito!",
-			message: "Posición actualizada correctamente.",
-			intent: "success",
-		});
 	};
 
 	const handleDelete = (sectionId: string, sectionName: string) => {
@@ -94,47 +75,9 @@ export const useSectionsTab = () => {
 		});
 	};
 
-	// `canMove`: solo cuando la lista está en el orden del cliente y sin filtros; ordenada A–Z, subir o bajar no se vería.
-	const getMenuOptions = (section: Section, canMove: boolean, kind?: "product" | "service"): ContextMenuItem[] => {
+	const getMenuOptions = (section: Section, kind?: "product" | "service"): ContextMenuItem[] => {
 		if (!section || !colors) return [];
-		const options: ContextMenuItem[] = [];
-		const index = sections.findIndex((s) => s.id === section.id);
-
-		if (canMove && index > 0) {
-			options.push({
-				label: "Subir Posición",
-				icon: <MaterialIcons name="arrow-upward" size={20} color={colors.textPrimaryLight} />,
-				onPress: () => handleMoveSection(section, "up"),
-			});
-		}
-		if (canMove && index !== -1 && index < sections.length - 1) {
-			options.push({
-				label: "Bajar Posición",
-				icon: <MaterialIcons name="arrow-downward" size={20} color={colors.textPrimaryLight} />,
-				onPress: () => handleMoveSection(section, "down"),
-			});
-		}
-
 		return [
-			...((section.products?.length ?? 0) > 1
-				? [
-						{
-							label: "Ordenar productos",
-							icon: (
-								<MaterialIcons
-									name="swap-vert"
-									size={20}
-									color={colors.textPrimaryLight}
-								/>
-							),
-							onPress: () =>
-								navigation.navigate("SectionProductsOrder", {
-									sectionId: section.id,
-								}),
-						},
-					]
-				: []),
-			...options,
 			{
 				label: section.isAvailable
 					? "Pausar Sección"
@@ -187,12 +130,12 @@ export const useSectionsTab = () => {
 		];
 	};
 
-	const handleOpenMenu = (section: Section, canMove = false, kind?: "product" | "service") => {
+	const handleOpenMenu = (section: Section, kind?: "product" | "service") => {
 		if (!canEditCatalog) return;
 
 		showContextMenu(
 			section?.name || "",
-			getMenuOptions(section, canMove, kind),
+			getMenuOptions(section, kind),
 			section?.description || "Sin descripción",
 		);
 	};
@@ -206,7 +149,7 @@ export const useSectionsTab = () => {
 		handleSearch,
 		handleClearSearch,
 		handleOpenMenu,
-		movingSectionId,
+		handleReorderSections,
 		loadings,
 		handleRefresh,
 	};

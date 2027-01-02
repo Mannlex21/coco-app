@@ -8,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@coco/shared/components/Typography";
 import { AddZonesSheet } from "@coco/shared/components/AddZonesSheet";
-import { FloatingSaveButton, InputField, PrimaryButton, ScreenHeader, useSaveButtonClearance } from "@coco/shared/components";
+import { FloatingSaveButton, InputField, PrimaryButton, SecondaryButton, ScreenHeader, useSaveButtonClearance } from "@coco/shared/components";
 import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { useIsTablet } from "@coco/shared/hooks/useIsTablet";
@@ -275,9 +275,7 @@ export const BusinessCoverageScreen = ({ navigation, route }: any) => {
 											{...keys.last(0, saveEdit, saving)}
 										/>
 										<View style={styles.editActions}>
-											<TouchableOpacity onPress={() => setEditing(null)} style={styles.cancel}>
-												<Text style={{ color: colors.textSecondaryLight }}>Cancelar</Text>
-											</TouchableOpacity>
+											<SecondaryButton title="Cancelar" onPress={() => setEditing(null)} disabled={saving} style={{ flex: 1 }} />
 											<View style={{ flex: 1 }}>
 												<PrimaryButton title="Guardar" loading={saving} onPress={saveEdit} />
 											</View>
@@ -305,5 +303,4 @@ const styles = StyleSheet.create({
 	},
 	rowTop: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
 	editActions: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
-	cancel: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm },
 });

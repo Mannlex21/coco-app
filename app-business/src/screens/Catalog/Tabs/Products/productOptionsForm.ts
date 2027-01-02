@@ -133,3 +133,31 @@ export const toOptionsInput = (form: OptionsForm, isService: boolean): ProductOp
 		attachmentCount: !isService && form.asksFile ? form.attachmentCount : "manual",
 	};
 };
+
+export type ProductOption =
+	| "variants" | "modifiers" | "allowNote" | "stock" | "unit" | "tiers" | "lead" | "file"
+	| "maxPerOrder" | "compareAt" | "tags" | "calories" | "priceType" | "photos" | "showImage";
+
+const FOOD: ProductOption[] = ["variants", "modifiers", "allowNote"];
+const BY_WEIGHT: ProductOption[] = ["unit", "stock", "allowNote"];
+const MADE_TO_ORDER: ProductOption[] = ["lead", "variants", "allowNote"];
+const RECOMMENDED: Record<string, ProductOption[]> = {
+	food: FOOD, fast_food: FOOD, cafe: FOOD, icecream: FOOD, snacks: FOOD, tortilla: FOOD,
+	butcher: BY_WEIGHT, poultry: BY_WEIGHT, seafood: BY_WEIGHT, produce: BY_WEIGHT, dairy: BY_WEIGHT,
+	bakery: MADE_TO_ORDER, florist: MADE_TO_ORDER, gifts: MADE_TO_ORDER,
+	stationery: ["file", "tiers", "lead"],
+	water: ["variants", "stock", "maxPerOrder"],
+	candy: ["unit", "tiers", "stock"],
+	grocery: ["stock", "unit", "maxPerOrder"],
+	pharmacy: ["stock", "maxPerOrder", "compareAt"],
+	hardware: ["unit", "tiers", "stock"],
+	fabrics: ["unit", "variants", "stock"],
+	paint: ["variants", "unit", "stock"],
+	furniture: ["variants", "lead", "compareAt"],
+	home_improvement: ["variants", "unit", "lead"],
+	auto_parts: ["variants", "stock", "allowNote"],
+};
+
+/** Las tres opciones que van arriba según el giro (ropa y tiendas: variantes, inventario y oferta); ninguna otra se bloquea. */
+export const recommendedOptions = (category: string | undefined): ProductOption[] =>
+	RECOMMENDED[category ?? ""] ?? ["variants", "stock", "compareAt"];

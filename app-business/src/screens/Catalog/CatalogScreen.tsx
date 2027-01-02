@@ -17,6 +17,9 @@ import { ModifiersGroupTab } from "@/screens/Catalog/Tabs/ModifiersGroup/Modifie
 import { ModifiersTab } from "@/screens/Catalog/Tabs/Modifiers/ModifiersTab";
 import { CrossSellsTab } from "@/screens/Catalog/Tabs/CrossSells/CrossSellsTab";
 import { BusinessPreviewModal } from "@/screens/Catalog/Preview/BusinessPreviewModal";
+import { CatalogHelpSheet, type HelpTab } from "@/screens/Catalog/components/CatalogHelp";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
+import { usePermission } from "@coco/shared/hooks/useStaffAccess";
 
 type TabType = "secciones" | "productos" | "grupoModificadores" | "modificadores" | "ventasCruzadas";
 
@@ -73,6 +76,8 @@ export const CatalogScreen = () => {
 		}, [both, area]),
 	);
 	const [previewing, setPreviewing] = useState(false);
+	const [helping, setHelping] = useState(false);
+	const canEditCatalog = usePermission("catalog_edit");
 	// Tablet y web: el «Nuevo …» de la pestaña abierta va a la derecha de «Vista previa».
 	const [addButton, setAddButton] = useState<ReactNode>(null);
 	const isTablet = useIsTablet();
@@ -190,8 +195,29 @@ export const CatalogScreen = () => {
 		</TouchableOpacity>
 	);
 
+	const service = area === "services";
+	const noun = service ? "Servicio" : "Producto";
+	// Lo que abre el botón de crear del panel de ayuda; las sugerencias piden elegir antes un producto.
+	const create: Partial<Record<HelpTab, () => void>> = {
+		secciones: () => navigation.navigate("SectionForm", { title: "Nueva Sección", kind: service ? "service" : "product" }),
+		productos: () => navigation.navigate("ProductForm", { title: `Nuevo ${noun}`, kind: service ? "service" : "product" }),
+		grupoModificadores: () => navigation.navigate("ModifierGroupForm", { title: "Nuevo Grupo de Modificadores" }),
+		modificadores: () => navigation.navigate("ModifierForm", {}),
+	};
+
 	const actions = (
 		<View style={styles.actions}>
+			{area && (
+				<TouchableOpacity
+					onPress={() => setHelping(true)}
+					style={[styles.previewBtn, { backgroundColor: colors.inputBg }]}
+					activeOpacity={0.7}
+					accessibilityRole="button"
+					accessibilityLabel="Ayuda para armar tu catálogo"
+				>
+					<Ionicons name="help" size={22} color={colors.textPrimaryLight} />
+				</TouchableOpacity>
+			)}
 			{previewButton}
 			{addButton}
 		</View>
@@ -208,6 +234,14 @@ export const CatalogScreen = () => {
 				<DashboardHeader label={title} onBack={onBack} extraAction={actions} />
 			)}
 			<BusinessPreviewModal visible={previewing} business={activeBusiness} onClose={() => setPreviewing(false)} />
+			<CatalogHelpSheet
+				visible={helping}
+				onClose={() => setHelping(false)}
+				tab={currentTab}
+				service={service}
+				examples={examplesFor(activeBusiness.category, service ? "service" : "product")}
+				onAction={canEditCatalog ? create[currentTab] : undefined}
+			/>
 			{statusNote && (
 				<View
 					style={[
@@ -303,7 +337,7 @@ export const CatalogScreen = () => {
 						</ScrollView>
 					</View>
 
-					{currentTab === "secciones" && <SectionsTab key={area} kind={area === "services" ? "service" : "product"} />}
+					{currentTab === "secciones" && <SectionsTab key={area} kind={area === "services" ? "service" : "product"} onPreview={() => setPreviewing(true)} />}
 					{currentTab === "productos" && (
 						<ProductsTab
 							key={area}

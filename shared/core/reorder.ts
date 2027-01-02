@@ -26,3 +26,16 @@ export const sectionProducts = <T>(
 		.sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
 		.map((row) => row.products)
 		.filter((p): p is T => p !== null && p !== undefined);
+
+/** Lugar donde quedaría lo arrastrado: celdas iguales de `width` x `height`, en `columns` columnas. */
+export const dragTarget = (from: number, dx: number, dy: number, width: number, height: number, columns: number, count: number) => {
+	const column = Math.max(0, Math.min(columns - 1, (from % columns) + (columns > 1 ? Math.round(dx / (width || 1)) : 0)));
+	const row = Math.floor(from / columns) + Math.round(dy / (height || 1));
+	return Math.max(0, Math.min(count - 1, row * columns + column));
+};
+
+/** Cuántas columnas y renglones se corre el elemento `i` para abrir hueco mientras `from` va hacia `to`. */
+export const dragShift = (i: number, from: number, to: number, columns: number) => {
+	const next = i > from && i <= to ? i - 1 : i < from && i >= to ? i + 1 : i;
+	return { columns: (next % columns) - (i % columns), rows: Math.floor(next / columns) - Math.floor(i / columns) };
+};

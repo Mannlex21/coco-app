@@ -1,18 +1,19 @@
 import { AppSwitch } from "@coco/shared/components/AppSwitch";
 import { InputField } from "@coco/shared/components/InputField";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View  } from "react-native";
-import { GatedModal } from "@coco/shared/components/GatedModal";
+import { StyleSheet, View } from "react-native";
+import { AnimatedModal } from "@coco/shared/components/AnimatedModal";
+import { SheetActions } from "@coco/shared/components/SheetActions";
 import { BiometricIcon } from "@coco/shared/components/BiometricIcon";
 import { Text } from "@coco/shared/components/Typography";
 import { MenuRow } from "@coco/shared/components/MenuKit";
-import { BorderRadius, FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
+import { FontSize, FontWeight, Spacing } from "@coco/shared/config/theme";
 import { useAppStore } from "@coco/shared/hooks/useAppStore";
 import { useHasPassword } from "@coco/shared/hooks/useHasPassword";
 import { useRoleColor } from "@coco/shared/hooks/useRoleColor";
 import { useTheme } from "@coco/shared/hooks/useTheme";
 import { authenticateBiometric, biometricName, useBiometricAvailable, useBiometricKind, useBiometricStore } from "@coco/shared/hooks/useBiometricLock";
-import { useDialog } from "@coco/shared/providers/DialogContext";
+import { useNotice } from "@coco/shared/components/StickyFooter";
 import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
 
 /**
@@ -22,9 +23,7 @@ import { useSupabaseContext } from "@coco/shared/providers/SupabaseContext";
  */
 export const BiometricRow = ({ last }: { last?: boolean }) => {
 	const { colors } = useTheme();
-	const accent = useRoleColor();
 	const supabase = useSupabaseContext();
-	const { showDialog } = useDialog();
 	const user = useAppStore((s) => s.user);
 	const hasPassword = useHasPassword();
 	const available = useBiometricAvailable();
@@ -33,6 +32,9 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 	const [asking, setAsking] = useState(false);
 	const [password, setPassword] = useState("");
 	const [busy, setBusy] = useState(false);
+	const notice = useNotice();
+	/** Aviso bajo el campo: solo cuando lo que falla es la contraseña. */
+	const [passwordError, setPasswordError] = useState<string>();
 
 	if (!available || !user) return null;
 
@@ -44,6 +46,8 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 	const onToggle = async () => {
 		if (hasPassword) {
 			setPassword("");
+			notice.hide();
+			setPasswordError(undefined);
 			setAsking(true);
 			return;
 		}
@@ -53,11 +57,18 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 	};
 
 	const confirm = async () => {
-		if (!password) return;
+		if (!password) {
+			setPasswordError("Escribe tu contraseña.");
+			notice.show("error", "Escribe tu contraseña.");
+			return;
+		}
 		setBusy(true);
 		try {
 			const { error } = await supabase.auth.signInWithPassword({ email: user.email ?? "", password });
-			if (error) throw new Error("La contraseña es incorrecta.");
+			if (error) {
+				setPasswordError("La contraseña es incorrecta.");
+				throw new Error("La contraseña es incorrecta.");
+			}
 			// Al activar se comprueba que la huella funcione antes de dejarla como única llave.
 			if (!enabled && !(await authenticateBiometric(`Confirma con ${name}`))) {
 				setAsking(false);
@@ -66,7 +77,7 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 			await apply();
 			setAsking(false);
 		} catch (e: any) {
-			showDialog({ title: "No se pudo confirmar", message: e?.message ?? "Inténtalo de nuevo.", intent: "error" });
+			notice.show("error", e?.message ?? "No se pudo confirmar. Inténtalo de nuevo.");
 		} finally {
 			setBusy(false);
 		}
@@ -85,45 +96,33 @@ export const BiometricRow = ({ last }: { last?: boolean }) => {
 				}
 				last={last}
 			/>
-			<GatedModal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
-				<View style={[styles.backdrop, { backgroundColor: colors.scrim }]}>
-					<View style={[styles.card, { backgroundColor: colors.surfaceLight, borderColor: colors.borderStrong }]}>
-						<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
-							{enabled ? `Desactivar ${name}` : `Activar ${name}`}
-						</Text>
-						<Text style={{ color: colors.textSecondaryLight }}>Escribe tu contraseña para confirmar.</Text>
-						<InputField
-							value={password}
-							onChangeText={setPassword}
-							placeholder="Contraseña"
-							autoFocus
-							onSubmitEditing={confirm}
-							flush
-							secureTextEntry
-						/>
-						<View style={styles.actions}>
-							<TouchableOpacity onPress={() => setAsking(false)} disabled={busy} style={styles.action}>
-								<Text style={{ color: colors.textSecondaryLight, fontWeight: FontWeight.semibold }}>Cancelar</Text>
-							</TouchableOpacity>
-							<TouchableOpacity onPress={confirm} disabled={busy || !password} style={[styles.action, { opacity: password ? 1 : 0.5 }]}>
-								{busy ? (
-									<ActivityIndicator color={accent} />
-								) : (
-									<Text style={{ color: accent, fontWeight: FontWeight.bold }}>Confirmar</Text>
-								)}
-							</TouchableOpacity>
-						</View>
-					</View>
+			<AnimatedModal visible={asking} onRequestClose={() => setAsking(false)} variant="sheet">
+				<View style={[styles.sheet, { backgroundColor: colors.surfaceLight }]}>
+					<Text style={[styles.title, { color: colors.textPrimaryLight }]}>
+						{enabled ? `Desactivar ${name}` : `Activar ${name}`}
+					</Text>
+					<Text style={{ color: colors.textSecondaryLight }}>Escribe tu contraseña para confirmar.</Text>
+					<InputField
+						value={password}
+						onChangeText={(text) => {
+							setPassword(text);
+							setPasswordError(undefined);
+						}}
+						error={passwordError}
+						placeholder="Contraseña"
+						autoFocus
+						onSubmitEditing={confirm}
+						flush
+						secureTextEntry
+					/>
+					<SheetActions cancelTitle="Cancelar" onCancel={() => setAsking(false)} confirmTitle="Confirmar" onConfirm={confirm} loading={busy} disabled={busy} notice={notice} />
 				</View>
-			</GatedModal>
+			</AnimatedModal>
 		</>
 	);
 };
 
 const styles = StyleSheet.create({
-	backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: Spacing.lg },
-	card: { width: "100%", maxWidth: 480, borderRadius: BorderRadius.xl, borderWidth: 1, padding: Spacing.lg, gap: Spacing.sm },
+	sheet: { padding: Spacing.lg, gap: Spacing.sm },
 	title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
-	actions: { flexDirection: "row", justifyContent: "flex-end", gap: Spacing.lg, marginTop: Spacing.sm },
-	action: { minWidth: 72, height: 40, alignItems: "center", justifyContent: "center" },
 });

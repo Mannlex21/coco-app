@@ -19,16 +19,12 @@ const SECTION: Record<string, string> = {
 	ProductPicker: "Catálogo",
 	VariantForm: "Catálogo",
 	SectionForm: "Catálogo",
-	SectionsOrder: "Catálogo",
-	SectionProductsOrder: "Catálogo",
 	ModifierGroupForm: "Catálogo",
 	ModifierGroupPicker: "Catálogo",
 	ModifierForm: "Catálogo",
 	ModifierPicker: "Catálogo",
 	CrossSellAssociation: "Catálogo",
 	CrossSellItemsConfig: "Catálogo",
-	AddItem: "Catálogo",
-	LinkedOrder: "Catálogo",
 	Inbox: "Perfil",
 };
 

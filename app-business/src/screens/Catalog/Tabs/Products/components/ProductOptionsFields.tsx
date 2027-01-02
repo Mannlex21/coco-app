@@ -1,4 +1,6 @@
 import { Chip } from "@coco/shared/components/Chip";
+import { useAppStore } from "@coco/shared/hooks/useAppStore";
+import { examplesFor } from "@coco/shared/utils/categoryExamples";
 import { decimalInput } from "@coco/shared/utils/numberInput";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,7 +13,11 @@ import { PhotoPicker, pickSquarePhoto } from "@/screens/Catalog/components/Photo
 import type { OptionsForm } from "../productOptionsForm";
 import { priceUnitLabel } from "../productOptionsForm";
 
+/** Cada parte se edita en su propia hoja. */
+export type OptionsPart = "unit" | "tiers" | "lead" | "file";
+
 interface Props {
+	part: OptionsPart;
 	value: OptionsForm;
 	onChange: (next: OptionsForm) => void;
 	disabled?: boolean;
@@ -25,7 +31,7 @@ const ATTACHMENT_IDEAS = ["Diseño", "Foto", "Documento a imprimir"];
 const integer = (t: string) => t.replace(/\D/g, "");
 
 /** Venta por unidad, mayoreo, encargo y archivo adjunto (solo productos). Las variantes van aparte, en el formulario. */
-export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices }: Props) => {
+export const ProductOptionsFields = ({ part, value, onChange, disabled, canEditPrices }: Props) => {
 	const { colors } = useTheme();
 	const set = (patch: Partial<OptionsForm>) => onChange({ ...value, ...patch });
 	const step = amountLabel(value.saleUnit, Number(value.unitStep) || 0);
@@ -39,6 +45,8 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 
 	return (
 		<View>
+			{part === "unit" && (
+			<>
 			{title("Se vende por")}
 			<View style={styles.row}>
 				{SALE_UNITS.map((u) => chip(u.label, value.saleUnit === u.value, () => set({ saleUnit: u.value, unitStep: DEFAULT_STEP[u.value] })))}
@@ -58,7 +66,11 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 				</>
 			)}
 
-			{title("Mayoreo (opcional)")}
+			</>
+			)}
+
+			{part === "tiers" && (
+			<>
 			{value.tiers.map((tier, i) => (
 				<View key={i} style={styles.line}>
 					<View style={styles.flex}>
@@ -90,8 +102,12 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 				<View style={styles.row}>{chip("+ Agregar precio por mayoreo", false, () => set({ tiers: [...value.tiers, { min: "", price: "" }] }))}</View>
 			)}
 
+			</>
+			)}
+
+			{part === "lead" && (
 			<InputField
-				label="Por encargo: horas de anticipación (opcional)"
+				label="Horas de anticipación"
 				placeholder="Vacío = se entrega al momento. Ej. 48"
 				value={value.leadTimeHours}
 				onChangeText={(t) => set({ leadTimeHours: integer(t) })}
@@ -99,7 +115,10 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 				maxLength={3}
 				editable={!disabled}
 			/>
+			)}
 
+			{part === "file" && (
+			<>
 			{title("El cliente debe adjuntar")}
 			<View style={styles.row}>
 				{chip("Nada", !value.asksFile, () => set({ asksFile: false }))}
@@ -109,7 +128,7 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 				<>
 					<InputField
 						label="¿Qué le pides?"
-						placeholder="Ej. Diseño"
+						placeholder={`Ej. ${examplesFor(useAppStore.getState().activeBusiness?.category).attachment}`}
 						value={value.attachmentLabel}
 						onChangeText={(t) => set({ attachmentLabel: t })}
 						maxLength={60}
@@ -132,6 +151,8 @@ export const ProductOptionsFields = ({ value, onChange, disabled, canEditPrices 
 						{chip("Por página (documentos)", value.attachmentCount === "page", () => set({ attachmentCount: "page" }))}
 					</View>
 				</>
+			)}
+			</>
 			)}
 		</View>
 	);

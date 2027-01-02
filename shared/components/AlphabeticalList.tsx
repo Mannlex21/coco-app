@@ -18,6 +18,8 @@ interface Props<T> {
 	contentContainerStyle?: StyleProp<ViewStyle>;
 	refreshControl?: ReactElement<RefreshControlProps>;
 	ListEmptyComponent?: ReactElement;
+	/** Va arriba y se desplaza con la lista. */
+	ListHeaderComponent?: ReactElement;
 	/** Desde cuántos elementos aparece la tira de letras (por omisión `ALPHA_INDEX_MIN_ITEMS`). */
 	minIndexItems?: number;
 }
@@ -29,7 +31,7 @@ interface Props<T> {
  * Es un ScrollView (no una lista virtualizada): así la posición de cada inicial se mide de verdad y el salto cae
  * justo ahí. Son listas de administración de un negocio, de decenas o pocos cientos de elementos.
  */
-export function AlphabeticalList<T>({ items, getName, getKey, renderItem, columns = 1, rowStyle, contentContainerStyle, refreshControl, ListEmptyComponent, minIndexItems = ALPHA_INDEX_MIN_ITEMS }: Props<T>) {
+export function AlphabeticalList<T>({ items, getName, getKey, renderItem, columns = 1, rowStyle, contentContainerStyle, refreshControl, ListEmptyComponent, ListHeaderComponent, minIndexItems = ALPHA_INDEX_MIN_ITEMS }: Props<T>) {
 	const { colors } = useTheme();
 	const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 	const tops = useRef<Record<string, number>>({});
@@ -47,7 +49,7 @@ export function AlphabeticalList<T>({ items, getName, getKey, renderItem, column
 
 	// Los encabezados son los hijos que se fijan arriba: su índice entre los hijos del ScrollView.
 	const headerIndices: number[] = [];
-	let child = 0;
+	let child = ListHeaderComponent ? 1 : 0;
 	for (const s of sections) {
 		headerIndices.push(child);
 		child += 1 + s.rows.length;
@@ -62,6 +64,7 @@ export function AlphabeticalList<T>({ items, getName, getKey, renderItem, column
 				refreshControl={refreshControl}
 				keyboardShouldPersistTaps="handled"
 			>
+				{ListHeaderComponent ? <View>{ListHeaderComponent}</View> : null}
 				{sections.length === 0
 					? ListEmptyComponent
 					: sections.flatMap((s) => [

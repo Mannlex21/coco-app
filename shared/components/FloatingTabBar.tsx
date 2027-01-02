@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "react-native-reanimated";
 import {
 	Animated,
+	Keyboard,
 	Platform,
 	Pressable,
 	StyleSheet,
@@ -59,6 +60,16 @@ export const FloatingTabBar = ({
 	icons,
 }: Props) => {
 	const bottom = useTabBarBottom();
+	// En Android la ventana se encoge con el teclado y la barra subiría encima de él: se esconde mientras está abierto.
+	const [typing, setTyping] = useState(false);
+	useEffect(() => {
+		const show = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
+		const hide = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+		return () => {
+			show.remove();
+			hide.remove();
+		};
+	}, []);
 	const { colors } = useTheme();
 
 	const tabs = state.routes.filter((r) => r.name !== roundRoute);
@@ -139,8 +150,8 @@ export const FloatingTabBar = ({
 
 	return (
 		<View
-			style={[styles.wrap, { paddingBottom: bottom }]}
-			pointerEvents="box-none"
+			style={[styles.wrap, { paddingBottom: bottom }, typing && styles.hidden]}
+			pointerEvents={typing ? "none" : "box-none"}
 		>
 			<View style={styles.row}>
 			<View style={[styles.capsule, surface]} onLayout={(e) => setCapsule(e.nativeEvent.layout)}>
@@ -261,6 +272,8 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		alignItems: "center",
 	},
+	// Sin desmontar: la gota conserva su sitio.
+	hidden: { opacity: 0 },
 	// En tablet la barra no se estira de lado a lado: se queda del ancho de un teléfono grande, centrada.
 	row: {
 		width: "100%",
